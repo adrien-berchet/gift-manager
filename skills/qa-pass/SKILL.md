@@ -1,6 +1,6 @@
 ---
 name: qa-pass
-description: Run a browser QA pass of Gift Manager against the local Docker app as one or several users, before a release or after a feature, and write a findings report in docs/qa/. Use when asked to QA, test the app in a browser, do a pre-release check, or verify a feature end to end. Report-only: fixes are a separate step.
+description: "Run a browser QA pass of Gift Manager against the local Docker app as one or several users, before a release or after a feature, and write a findings report in docs/qa/. Use when asked to QA, test the app in a browser, do a pre-release check, or verify a feature end to end. Report-only: fixes are a separate step."
 ---
 
 # QA Pass
