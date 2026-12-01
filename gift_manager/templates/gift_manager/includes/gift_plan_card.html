@@ -4,7 +4,13 @@
          data-recipient-key="{{ card.relation.recipient_key }}">
     <div class="gift-plan-card-topline">
         <a href="{% url 'gift_manager:relation_status_detail' card.relation.status.pk %}" class="status-link" title="{% trans 'See all gift plans with this status' %}"><span class="gift-plan-status-badge {{ card.status_class }}">
+            {% if card.is_given and card.relation.given_on %}
+            {# A given plan's status badge also says when, instead of a separate date badge #}
+            <i class="fas fa-calendar-check" aria-hidden="true"></i>
+            <span class="text-truncate">{% blocktrans with date=card.relation.given_on|date:"DATE_FORMAT" %}Given on {{ date }}{% endblocktrans %}</span>
+            {% else %}
             {{ card.relation.status }}
+            {% endif %}
         </span></a>
         {% if card.relation.revealed_at %}
         <span class="badge bg-success-subtle text-success-emphasis border gift-plan-revealed-badge"
@@ -12,14 +18,8 @@
             <i class="fas fa-bullhorn me-1" aria-hidden="true"></i>{% trans "Revealed" %}
         </span>
         {% endif %}
-        {% if card.is_given %}
-        {% if card.relation.given_on %}
-        <span class="gift-plan-due-badge gift-plan-due-badge--completed">
-            <i class="fas fa-calendar-check" aria-hidden="true"></i>
-            {% blocktrans with date=card.relation.given_on|date:"DATE_FORMAT" %}Given on {{ date }}{% endblocktrans %}
-        </span>
-        {% endif %}
-        {% elif card.relation.due_date %}
+        {% if not card.is_given %}
+        {% if card.relation.due_date %}
         <span class="gift-plan-due-badge gift-plan-due-badge--{{ card.urgency_key }}">
             <i class="fas fa-calendar-day" aria-hidden="true"></i>
             {{ card.relation.due_date|date:"DATE_FORMAT" }}
@@ -29,6 +29,7 @@
             <i class="fas fa-calendar-plus" aria-hidden="true"></i>
             {% trans "No date" %}
         </span>
+        {% endif %}
         {% endif %}
     </div>
 
