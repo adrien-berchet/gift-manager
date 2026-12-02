@@ -69,9 +69,8 @@
 .form-section-summary::after {
     color: var(--text-muted, #6b7280);
     content: "\f078";
-    font-family: "Font Awesome 6 Free", "Font Awesome 5 Free";
+    font: var(--fa-font-solid);
     font-size: 0.75rem;
-    font-weight: 900;
     transition: transform 0.15s ease-in-out;
 }
 

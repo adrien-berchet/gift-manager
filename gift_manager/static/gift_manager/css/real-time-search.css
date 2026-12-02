@@ -125,8 +125,7 @@
 
 .search-input-wrapper::before {
     content: '\f002';
-    font-family: 'Font Awesome 5 Free';
-    font-weight: 900;
+    font: var(--fa-font-solid);
     position: absolute;
     left: 0.75rem;
     top: 50%;

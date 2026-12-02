@@ -144,29 +144,6 @@
 }
 
 /* =========================================================================
-   Notification Types with Icons
-   ========================================================================= */
-
-.toast.notification-success .toast-body::before {
-    content: '\f058'; /* fa-check-circle */
-    font-family: 'Font Awesome 6 Free';
-    font-weight: 900;
-    color: rgba(255, 255, 255, 0.9);
-    margin-right: var(--space-2);
-    font-size: var(--text-lg);
-}
-
-.toast.notificatio
-st.notification-info .toast-body::before {
-    content: '\f05a'; /* fa-info-circle */
-    font-family: 'Font Awesome 6 Free';
-    font-weight: 900;
-    color: rgba(255, 255, 255, 0.9);
-    margin-right: var(--space-2);
-    font-size: var(--text-lg);
-}
-
-/* =========================================================================
    Validation Error Notifications
    ========================================================================= */
 
