@@ -58,6 +58,10 @@ ignore-comments=yes
 ignore-docstrings=yes
 
 [TYPECHECK]
+# pytest-django >= 4.14 creates its assertions at runtime and declares them only in
+# asserts.pyi, which pylint does not read.
+ignored-modules=pytest_django.asserts
+
 # List of classes names for which member attributes should not be checked
 # (useful for classes with attributes dynamically set).
 
