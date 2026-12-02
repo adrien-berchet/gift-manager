@@ -1,5 +1,6 @@
 """Regression tests for deployment and operations hardening."""
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -96,14 +97,17 @@ def test_main_template_uses_pinned_runtime_cdns():
 
     assert "https://code.jquery.com" not in template
     assert "https://unpkg.com" not in template
-    for url in (
-        "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/",
-        "https://cdn.jsdelivr.net/npm/htmx.org@1.9.10/",
-        "https://cdn.jsdelivr.net/npm/gridjs@6.2.0/",
-        "https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/",
-        "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/",
+    # Check that each asset is pinned to an exact version, not which version it is,
+    # so dependency-update PRs (Renovate) do not have to edit this test.
+    exact_version = r"\d+\.\d+\.\d+"
+    for url_pattern in (
+        rf"https://cdn\.jsdelivr\.net/npm/bootstrap@{exact_version}/",
+        rf"https://cdn\.jsdelivr\.net/npm/htmx\.org@{exact_version}/",
+        rf"https://cdn\.jsdelivr\.net/npm/gridjs@{exact_version}/",
+        rf"https://cdn\.jsdelivr\.net/npm/flatpickr@{exact_version}/",
+        rf"https://cdnjs\.cloudflare\.com/ajax/libs/font-awesome/{exact_version}/",
     ):
-        assert url in template
+        assert re.search(url_pattern, template), url_pattern
 
 
 def test_backup_scripts_have_required_safety_controls():
