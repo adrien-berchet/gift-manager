@@ -397,10 +397,10 @@ def test_ideas_get_does_not_generate_and_post_generates(client, user, monkeypatc
 
 
 def test_ideas_steering_controls_rendered_and_submitted(client, user, monkeypatch):
-    import datetime
+    import datetime as dt
 
-    today = datetime.date.today()
-    bday_date = today + datetime.timedelta(days=20)
+    today = dt.date.today()
+    bday_date = today + dt.timedelta(days=20)
     person = PersonFactory(
         birthday_day=bday_date.day,
         birthday_month=bday_date.month,

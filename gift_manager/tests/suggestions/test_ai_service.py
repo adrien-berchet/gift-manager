@@ -1,4 +1,4 @@
-import datetime
+import datetime as dt
 
 import pytest
 from django.http import Http404
@@ -225,7 +225,7 @@ def test_daily_limit_blocks_calls(user, share):
     share(user, person, level=PermissionLevel.VIEWER)
 
     # Create a generation from yesterday that shouldn't count against today's limit
-    yesterday = timezone.now() - datetime.timedelta(days=1)
+    yesterday = timezone.now() - dt.timedelta(days=1)
     old_gen = GiftSuggestionGeneration.objects.create(
         user=user, person=person, succeeded=True, idea_count=2
     )
@@ -576,7 +576,7 @@ def test_failed_generation_does_not_consume_daily_quota(user, share):
         assert service._get_today_generations_count() == 1
 
         # Once past the cooldown window, it no longer counts against the daily limit
-        gen.created_at = timezone.now() - datetime.timedelta(seconds=60)
+        gen.created_at = timezone.now() - dt.timedelta(seconds=60)
         gen.save(update_fields=["created_at"])
         assert service._get_today_generations_count() == 0
 

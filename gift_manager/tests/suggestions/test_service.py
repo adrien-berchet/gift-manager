@@ -376,7 +376,7 @@ def test_normalize_dismiss_input():
 
 
 def test_dismiss_suggestion_updates_updated_at(user, share):
-    import datetime
+    import datetime as dt
 
     from django.utils import timezone
 
@@ -391,7 +391,7 @@ def test_dismiss_suggestion_updates_updated_at(user, share):
         state=GiftSuggestion.State.PENDING,
     )
     # Artificially set updated_at in the past
-    past_time = timezone.now() - datetime.timedelta(days=10)
+    past_time = timezone.now() - dt.timedelta(days=10)
     GiftSuggestion.objects.filter(pk=suggestion.pk).update(updated_at=past_time)
     suggestion.refresh_from_db()
     assert suggestion.updated_at == past_time

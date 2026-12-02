@@ -1,6 +1,6 @@
 """Tests for Grid.js data serialization and json_script elements."""
 
-import datetime
+import datetime as dt
 import json
 import re
 import uuid
@@ -387,7 +387,7 @@ class TestRelationGridDataSerialization:
         gift = GiftFactory(shared_with=[user])
         person = PersonFactory(shared_with=[user])
         status = RelationStatusFactory()
-        due_date = datetime.date(2026, 12, 25)
+        due_date = dt.date(2026, 12, 25)
         relation = RelationFactory(
             gift=gift,
             person=person,
