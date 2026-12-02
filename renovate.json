@@ -2,6 +2,8 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", "schedule:monthly"],
   "timezone": "Europe/Paris",
+  "semanticCommits": "enabled",
+  "commitMessageLowerCase": "never",
   "lockFileMaintenance": {
     "enabled": true,
     "schedule": ["* 0-3 1 * *"]
@@ -10,6 +12,17 @@
     "enabled": true
   },
   "packageRules": [
+    {
+      "description": "commitlint requires start-case types: capitalize the types set by :semanticPrefixFixDepsChoreOthers (from config:recommended).",
+      "matchPackageNames": ["*"],
+      "semanticCommitType": "Chore"
+    },
+    {
+      "description": "Production dependencies get Fix, as in :semanticPrefixFixDepsChoreOthers.",
+      "matchManagers": ["pep621"],
+      "matchDepTypes": ["project.dependencies", "project.optional-dependencies"],
+      "semanticCommitType": "Fix"
+    },
     {
       "description": "pyproject.toml uses open ranges, so the monthly uv.lock refresh already brings in-range releases. Only propose a change when a release falls outside its range (e.g. Django 6).",
       "matchManagers": ["pep621"],

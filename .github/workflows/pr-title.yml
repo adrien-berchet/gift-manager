@@ -1,0 +1,37 @@
+name: PR Title
+
+# Squash merges use the PR title as the commit message on main, so lint it with
+# the same commitlint config as the local commit-msg hook.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+jobs:
+  commitlint:
+    name: Lint PR title
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: commitlint.config.js
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      # Installed next to the config: commitlint resolves `parserPreset` from there.
+      - name: Install commitlint
+        run: >-
+          npm install --no-save --no-package-lock --no-audit --no-fund
+          @commitlint/cli@21.3.0 conventional-changelog-conventionalcommits@9.3.1
+
+      - name: Lint PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE" | npx --no-install commitlint --verbose
