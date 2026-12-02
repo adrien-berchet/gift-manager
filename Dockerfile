@@ -39,7 +39,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 # Install Python dependencies from the lockfile without installing the local package.
 COPY pyproject.toml uv.lock ./
 RUN pip install --upgrade pip && \
-    pip install uv==0.10.7 && \
+    pip install uv==0.13.12 && \
     uv export --quiet --frozen --no-dev --no-emit-project --format requirements.txt --output-file /tmp/requirements.txt && \
     pip install --require-hashes -r /tmp/requirements.txt
 
