@@ -1,15 +1,21 @@
 """A given gift plan shows when it was given instead of a missing due date."""
 
+import re
 from datetime import UTC
 from datetime import date
 from datetime import datetime
+from datetime import timedelta
 
 import pytest
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
+from pytest_django.asserts import assertInHTML
 
 from gift_manager import plan_coordination
+from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
+from gift_manager.permissions import create_or_update_permission
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
@@ -121,15 +127,59 @@ def test_detail_page_of_a_plan_in_progress_still_asks_for_a_date(client, user):
     assert "Given on" not in content
 
 
+def _card_html(content):
+    """Return the single gift plan card rendered in *content*."""
+    cards = re.findall(r'<article class="gift-plan-card .*?</article>', content, re.DOTALL)
+    assert len(cards) == 1
+    return cards[0]
+
+
+def _given_on_badge(relation):
+    date = date_format(relation.given_on, "DATE_FORMAT")
+    return (
+        '<span class="gift-plan-status-badge gift-plan-status--given">'
+        '<i class="fas fa-calendar-check" aria-hidden="true"></i>'
+        f'<span class="text-truncate">Given on {date}</span>'
+        "</span>"
+    )
+
+
 @pytest.mark.django_db
-def test_workspace_card_shows_given_on(client, user):
+def test_workspace_card_shows_given_on_in_the_status_badge(client, user):
     relation = _plan(user, "Given")
     _set_status_date(relation, GIVEN_AT)
 
-    content = client.get(reverse("gift_manager:relations")).content.decode()
+    card = _card_html(client.get(reverse("gift_manager:relations")).content.decode())
 
-    assert "Given on" in content
-    assert "No date" not in content
+    assertInHTML(_given_on_badge(relation), card)
+    assert "gift-plan-due-badge" not in card
+    assert "No date" not in card
+
+
+@pytest.mark.django_db
+def test_workspace_card_of_a_given_plan_without_a_date_shows_the_plain_status(client, user):
+    relation = _plan(user, "Given")
+    _set_status_date(relation, None)
+
+    card = _card_html(client.get(reverse("gift_manager:relations")).content.decode())
+
+    assertInHTML('<span class="gift-plan-status-badge gift-plan-status--given">Given</span>', card)
+    assert "Given on" not in card
+    assert "gift-plan-due-badge" not in card
+    assert "No date" not in card
+
+
+@pytest.mark.django_db
+def test_dashboard_reaction_card_shows_given_on_in_the_status_badge(client, user):
+    relation = _plan(user, "Given")
+    # Only editors are asked for a reaction on the dashboard
+    create_or_update_permission(user, relation, permission_level=PermissionLevel.EDITOR)
+    _set_status_date(relation, timezone.now() - timedelta(days=2))
+
+    card = _card_html(client.get(reverse("gift_manager:home")).content.decode())
+
+    assertInHTML(_given_on_badge(relation), card)
+    assert "gift-plan-due-badge" not in card
 
 
 @pytest.mark.django_db

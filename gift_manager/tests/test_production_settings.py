@@ -504,7 +504,9 @@ def test_explicit_build_settings_module_imports_without_runtime_env():
         "from django.conf import settings; "
         "assert settings.DEBUG is False; "
         "assert settings.ALLOWED_HOSTS == ['localhost']; "
-        "assert settings.STATIC_ROOT.name == 'staticfiles'",
+        "assert settings.STATIC_ROOT.name == 'staticfiles'; "
+        "from cryptography.fernet import Fernet; "
+        "Fernet(settings.EMAIL_ENCRYPTION_KEY.encode())",
         env,
     )
 

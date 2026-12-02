@@ -26,6 +26,12 @@ libraries they need (that step uses `sudo`). On a new machine, install them once
 sudo "$(uv run which playwright)" install-deps
 ```
 
+## Locked Dependencies
+
+tox installs the versions pinned in `uv.lock` (via `tox-uv`), the same ones that are deployed.
+After changing dependencies in `pyproject.toml`, run `uv lock`, or tox fails with an outdated
+lock. Renovate (`renovate.json`) refreshes `uv.lock` once a month in its own pull request.
+
 ## Direct Django Checks
 
 ```bash

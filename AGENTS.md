@@ -7,12 +7,6 @@ Shared instructions for AI-assisted work on Gift Manager.
 Gift Manager is a Django application for managing gifts, people, events, relations,
 groups, tags, and sharing permissions.
 
-Primary stack:
-
-- Django 5.1, PostgreSQL, django-allauth, django-modeltranslation.
-- Bootstrap, HTMX, Grid.js, and vanilla JavaScript.
-- pytest, tox, Playwright, ruff, pre-commit, and GitHub Actions.
-
 Useful references:
 
 - Detailed historical Claude guide: `docs/ai/legacy-claude-guide.md`.
@@ -34,10 +28,8 @@ Useful references:
 
 ## Working Rules
 
-- Read the relevant code before changing it. Prefer existing local patterns over new abstractions.
 - Keep changes scoped to the requested behavior. Do not refactor unrelated code.
 - Preserve user work. Do not revert changes you did not make.
-- Use `rg` for search and targeted file reads for context.
 - In Codex shell sessions for this repo, prefix shell commands with `rtk` when available.
 - Use `apply_patch` for manual file edits.
 - Ask clarification only when a safe, reasonable assumption is not possible.
@@ -65,19 +57,6 @@ tox run -e e2e -- gift_manager/tests/e2e/path_to_test.py
 Use PostgreSQL for work involving Grid.js queries, JSONB, permissions, or e2e
 tests. SQLite is only acceptable for quick local model-level checks.
 
-Common commands:
-
-```bash
-python manage.py check
-python manage.py migrate
-python manage.py makemigrations
-python manage.py runserver
-python manage.py makemessages -l fr
-python manage.py compilemessages
-docker compose up
-docker compose exec web python manage.py migrate
-```
-
 ## Architecture Notes
 
 - Keep business rules in services or model/query helpers, not templates.
@@ -85,8 +64,6 @@ docker compose exec web python manage.py migrate
 - Group and tag hierarchies need cycle checks. Traverse them with `hierarchy_subquery`
   (one recursive query) rather than per-node loops; they are not cached.
 - HTMX views should return partial templates for HTMX requests and full templates for normal requests.
-- Template partials live in `gift_manager/templates/gift_manager/includes/`.
-- Static JavaScript lives under `gift_manager/static/gift_manager/`.
 - Keep translations current for user-facing strings.
 
 ## Frontend Notes
@@ -108,12 +85,9 @@ docker compose exec web python manage.py migrate
 
 ## Review Defaults
 
-When asked to review a PR, branch, or merge candidate:
-
-- Compare against `main` unless another base is specified.
-- Start read-only.
-- Lead with correctness, security, regression, and missing-test findings.
-- Do not make source changes during review unless explicitly asked.
+When asked to review a PR, branch, or merge candidate, follow
+`skills/deep-code-review/SKILL.md`. Do not make source changes during review unless
+explicitly asked.
 
 <!-- graft:start -->
 ## Graft — repo context graph

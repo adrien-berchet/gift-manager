@@ -1,6 +1,9 @@
 """Tests for email encryption functionality."""
 
+import base64
+
 import pytest
+from django.conf import settings
 from django.contrib.auth.models import User
 
 from gift_manager.email_encoding import decrypt_email
@@ -12,6 +15,13 @@ from gift_manager.models import Person
 from gift_manager.tests.factories import InvitationFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import UserFactory
+
+
+def test_testing_encryption_key_is_canonical_base64():
+    """The testing key must re-encode to itself: cryptography >= 51 rejects non-canonical keys."""
+    key = settings.EMAIL_ENCRYPTION_KEY
+
+    assert base64.urlsafe_b64encode(base64.urlsafe_b64decode(key)).decode() == key
 
 
 class TestEmailEncryptionFunctions:
