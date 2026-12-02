@@ -3105,14 +3105,15 @@ h4, h5, h6 {
    -------------------------------------------------------------------------- */
 
 /* Solid Font Awesome glyphs for the labels drawn in ::before. The alias only covers the
-   private use area, so the label text keeps the page font. Same file as the stylesheet
-   loaded in base.html. */
+   private use area, so the label text keeps the page font. Same release as the stylesheet
+   loaded in base.html (Renovate does not update this URL; test_font_awesome_assets.py fails
+   until it matches). */
 @font-face {
     font-family: "Grid Card Icons";
     font-style: normal;
     font-weight: 100 900;
     font-display: block;
-    src: url("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/webfonts/fa-solid-900.woff2") format("woff2");
+    src: url("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/webfonts/fa-solid-900.woff2") format("woff2");
     unicode-range: U+E000-F8FF;
 }
 

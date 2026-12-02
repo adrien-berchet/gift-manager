@@ -26,8 +26,8 @@
     <link rel="stylesheet" href="{% static 'gift_manager/vendor/gridjs-mermaid.css' %}">
     <!-- Flatpickr Date Picker -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
-    <!-- Font Awesome 6 -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <!-- Font Awesome: the card icon font in theme.css must use the same version -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
     {% include "gift_manager/includes/theme_init_script.html" %}
     <!-- Theme & Custom Styles -->
     <link rel="stylesheet" href="{% static 'gift_manager/css/theme.css' %}">
@@ -57,7 +57,7 @@
     {% block extra_head %}{% endblock %}
 </head>
 
-<body>
+<body class="fa-width-auto">
     <a class="skip-link" href="#main-content">{% trans "Skip to main content" %}</a>
     <a class="skip-link" href="#navigation">{% trans "Skip to navigation" %}</a>
     <div id="sr-live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>

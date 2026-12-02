@@ -54,6 +54,10 @@ python3 skills/qa-pass/scripts/cross_user_access.py alice bob --names "<private 
   it shows anything the visitor should not see.
 - Also try bad input by hand on changed forms and URLs: `javascript:` links, out-of-range
   numbers and dates, other users' ids in query parameters, very long text, `<script>` text.
+- For a Font Awesome update (Renovate), compare every page with the previous release:
+  `.tox/e2e/bin/python skills/qa-pass/scripts/font_awesome_ab.py --old <previous version>`.
+  It reports resized icons and containers, icons whose font is missing, new overflow and pixel
+  diffs; read the highlighted diff images of the top pages, at phone width first.
 
 ## 4. Browser scenarios
 

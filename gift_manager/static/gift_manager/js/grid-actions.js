@@ -290,14 +290,14 @@
         const urlAttribute = config.urlAttribute ? ` ${config.urlAttribute}="${href}"` : "";
         const dangerClass = config.danger ? " grid-action-menu-item--danger" : "";
         return `<li><a href="${href}" class="dropdown-item grid-action-menu-item${dangerClass}"
-                   data-action="${escapeAttribute(config.action)}"${urlAttribute} ${commonAttributes(item, safeId, permissionLevel)}>${iconHtml(config.icon, " fa-fw")}<span>${escapeHtml(title)}</span></a></li>`;
+                   data-action="${escapeAttribute(config.action)}"${urlAttribute} ${commonAttributes(item, safeId, permissionLevel)}>${iconHtml(config.icon, " fa-width-fixed")}<span>${escapeHtml(title)}</span></a></li>`;
     }
 
     /** A Delete entry that cannot be used, with the reason below it. */
     function blockedMenuItemHtml(item, reason) {
         const title = translate(item.config.titleKey, item.config.title);
         return `<li><span class="dropdown-item disabled grid-action-menu-item" aria-disabled="true"
-                   data-action-type="${escapeAttribute(item.type)}">${iconHtml(item.config.icon, " fa-fw")}<span>${escapeHtml(title)}</span></span>
+                   data-action-type="${escapeAttribute(item.type)}">${iconHtml(item.config.icon, " fa-width-fixed")}<span>${escapeHtml(title)}</span></span>
                 <span class="dropdown-item-text grid-action-menu-reason">${escapeHtml(reason)}</span></li>`;
     }
 
