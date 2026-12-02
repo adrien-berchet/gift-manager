@@ -52,10 +52,12 @@ test = [
     "pytest-django>=4",
     "pytest-html>=4",
     "pytest-playwright>=0.7",
-    "pytest>=8",
+    "pytest>=9.2",
     "tox-gh-actions>=3",
+    "tox-uv>=1",
     "tox>=4",
 ]
+lint = ["pre-commit>=3", "pylint>=3"]
 
 mypy = ["pytest-mypy>=0.10", "django-stubs>=4"]
 

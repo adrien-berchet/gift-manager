@@ -1,0 +1,42 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "schedule:monthly"],
+  "timezone": "Europe/Paris",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["* 0-3 1 * *"]
+  },
+  "pre-commit": {
+    "enabled": true
+  },
+  "packageRules": [
+    {
+      "description": "pyproject.toml uses open ranges, so the monthly uv.lock refresh already brings in-range releases. Only propose a change when a release falls outside its range (e.g. Django 6).",
+      "matchManagers": ["pep621"],
+      "rangeStrategy": "replace"
+    },
+    {
+      "description": "One monthly PR for CI actions, pre-commit hooks, Docker images and the pinned uv version.",
+      "matchManagers": ["github-actions", "pre-commit", "dockerfile", "docker-compose", "custom.regex"],
+      "groupName": "monthly tooling updates",
+      "groupSlug": "monthly-tooling"
+    },
+    {
+      "description": "Changing the PostgreSQL, Redis or Python version is a deliberate migration, not a routine bump.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres", "redis", "python"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "uv pinned with `pip install uv==X` in CI workflows and the Dockerfile.",
+      "managerFilePatterns": ["/(^|/)\\.github/workflows/.+\\.ya?ml$/", "/(^|/)Dockerfile[^/]*$/"],
+      "matchStrings": ["(?:^|\\s)uv==(?<currentValue>\\d[^\\s\"'&\\\\]*)"],
+      "datasourceTemplate": "pypi",
+      "depNameTemplate": "uv"
+    }
+  ]
+}
