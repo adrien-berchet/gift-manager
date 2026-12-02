@@ -94,13 +94,13 @@ Create HTMX-compatible views:
 class PersonEditView(HTMXResponseMixin, UpdateView):
     model = Person
     form_class = PersonForm
-    template_name = 'persons/person_form.html'
-    htmx_template_name = 'persons/person_form_partial.html'
+    template_name = "persons/person_form.html"
+    htmx_template_name = "persons/person_form_partial.html"
 
     def get_success_url(self):
         if self.is_htmx:
             return None  # No redirect for HTMX requests
-        return reverse('gift_manager:persons')
+        return reverse("gift_manager:persons")
 ```
 
 ## Features

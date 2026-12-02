@@ -89,9 +89,7 @@ class WishQuerySet(models.QuerySet):
 
 class Wish(models.Model):
     wish_id = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
-    wisher = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name="wishes"
-    )
+    wisher = models.ForeignKey(User, on_delete=models.CASCADE, related_name="wishes")
     title = models.CharField(gettext_lazy("Title"), max_length=255)
     url = models.URLField(
         gettext_lazy("Link"),
@@ -160,7 +158,9 @@ class Wish(models.Model):
 
     def is_updated_after_claim(self) -> bool:
         """Return whether the wisher modified this wish after it was claimed."""
-        return bool(self.claimed_at and self.wisher_updated_at and self.wisher_updated_at > self.claimed_at)
+        return bool(
+            self.claimed_at and self.wisher_updated_at and self.wisher_updated_at > self.claimed_at
+        )
 ```
 
 ### 2. Additions to `Profile`
@@ -208,9 +208,13 @@ In `Relation.clean()`:
 ```python
 if self.wish_id is not None:
     if self.group_id is not None:
-        raise ValidationError(gettext_lazy("A gift plan fulfilling a wish must target a person, not a group."))
+        raise ValidationError(
+            gettext_lazy("A gift plan fulfilling a wish must target a person, not a group.")
+        )
     if not self.person or self.person.account_id != self.wish.wisher_id:
-        raise ValidationError(gettext_lazy("The recipient person must represent the wisher of this wish."))
+        raise ValidationError(
+            gettext_lazy("The recipient person must represent the wisher of this wish.")
+        )
 ```
 
 ---

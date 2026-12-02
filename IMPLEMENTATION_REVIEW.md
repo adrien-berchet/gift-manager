@@ -260,10 +260,7 @@ class PersonManager(models.Manager):
     def with_complete_name(self):
         """Return persons with complete_name annotation."""
         return self.annotate(
-            complete_name=Concat(
-                "family_name", Value(" "), "first_name",
-                output_field=TextField()
-            )
+            complete_name=Concat("family_name", Value(" "), "first_name", output_field=TextField())
         )
 ```
 
@@ -283,13 +280,14 @@ class PersonManager(models.Manager):
 ```python
 # gift_manager/templatetags/grid_tags.py
 @register.simple_tag
-def grid_action_buttons(object_type, object_id, actions=['details', 'edit', 'delete']):
+def grid_action_buttons(object_type, object_id, actions=["details", "edit", "delete"]):
     """Generate action buttons for Grid.js."""
     return {
-        'details': reverse(f'gift_manager:{object_type}_detail', args=[object_id]),
-        'edit': reverse(f'gift_manager:{object_type}_update', args=[object_id]),
-        'delete': reverse(f'gift_manager:{object_type}_delete', args=[object_id]),
+        "details": reverse(f"gift_manager:{object_type}_detail", args=[object_id]),
+        "edit": reverse(f"gift_manager:{object_type}_update", args=[object_id]),
+        "delete": reverse(f"gift_manager:{object_type}_delete", args=[object_id]),
     }
+
 
 @register.filter
 def to_grid_data(queryset, columns):
@@ -344,7 +342,8 @@ class PersonSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Person
-        fields = ['person_id', 'first_name', 'family_name', 'email_address', 'groups']
+        fields = ["person_id", "first_name", "family_name", "email_address", "groups"]
+
 
 # gift_manager/api_views.py
 class PersonViewSet(viewsets.ModelViewSet):
@@ -367,9 +366,10 @@ Use django-mptt or implement materialized path pattern:
 ```python
 from mptt.models import MPTTModel, TreeForeignKey
 
+
 class GiftTag(MPTTModel):
     name = models.CharField(max_length=100)
-    parent = TreeForeignKey('self', null=True, blank=True, on_delete=models.CASCADE)
+    parent = TreeForeignKey("self", null=True, blank=True, on_delete=models.CASCADE)
 
     # MPTT automatically provides:
     # - get_ancestors()
@@ -391,9 +391,10 @@ class GiftTag(MPTTModel):
 from django.core.cache import cache
 from django.views.decorators.cache import cache_page
 
+
 class GiftTagExplorerView(LoginRequiredMixin, View):
     def get_descendants(self, tag):
-        cache_key = f'tag_descendants_{tag.tag_id}'
+        cache_key = f"tag_descendants_{tag.tag_id}"
         descendants = cache.get(cache_key)
 
         if descendants is None:
@@ -415,10 +416,11 @@ class GiftTagExplorerView(LoginRequiredMixin, View):
 from typing import Optional, List
 from django.contrib.auth.models import User
 
+
 def get_permission(
     obj: Person | PersonGroup | Gift | Event | Relation,
     user: User,
-    filter_name: Optional[str] = None
+    filter_name: Optional[str] = None,
 ) -> int:
     """Get the permission type for the user on the object."""
     # ... implementation
@@ -437,14 +439,15 @@ def get_permission(
 ```python
 from django.contrib.postgres.search import SearchVector, SearchQuery
 
+
 class PersonListView(BaseListView):
     def get_queryset(self):
-        search_query = self.request.GET.get('q')
+        search_query = self.request.GET.get("q")
         qs = Person.objects.accessible_by(self.request.user)
 
         if search_query:
             qs = qs.annotate(
-                search=SearchVector('first_name', 'family_name', 'email_address')
+                search=SearchVector("first_name", "family_name", "email_address")
             ).filter(search=SearchQuery(search_query))
 
         return qs
@@ -472,9 +475,10 @@ class PersonListView(BaseListView):
 from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 
+
 def test_person_list_query_count(self):
     with CaptureQueriesContext(connection) as context:
-        response = self.client.get(reverse('gift_manager:persons'))
+        response = self.client.get(reverse("gift_manager:persons"))
         self.assertEqual(response.status_code, 200)
 
     # Ensure we don't have N+1 queries

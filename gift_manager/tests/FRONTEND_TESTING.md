@@ -162,9 +162,7 @@ Videos are saved to `test-results/` directory.
 class TestMyFeature:
     """Tests for my new feature."""
 
-    def test_my_interaction(
-        self, page: Page, live_server, setup_group_hierarchy
-    ):
+    def test_my_interaction(self, page: Page, live_server, setup_group_hierarchy):
         """Test that my feature works."""
         # Log in
         login_user(page, live_server)
@@ -173,13 +171,13 @@ class TestMyFeature:
         page.goto(f"{live_server.url}/my-page/")
 
         # Find element
-        my_element = page.locator('.my-class')
+        my_element = page.locator(".my-class")
 
         # Interact
         my_element.click()
 
         # Assert
-        expect(my_element).to_have_class('active')
+        expect(my_element).to_have_class("active")
 ```
 
 ### Creating Fixtures for Live Server Tests
@@ -196,7 +194,7 @@ def my_test_data(transactional_db):
     user = UserFactory(username="testuser")
     group = PersonGroupFactory(name="Test Group")
     # Data is automatically committed and visible to live_server
-    return {'user': user, 'group': group}
+    return {"user": user, "group": group}
 ```
 
 ### Best Practices
@@ -215,7 +213,7 @@ def my_test_data(transactional_db):
 If tests are timing out, increase waits:
 
 ```python
-page.wait_for_selector('.my-element', timeout=10000)  # 10 seconds
+page.wait_for_selector(".my-element", timeout=10000)  # 10 seconds
 ```
 
 ### Element Not Found
@@ -238,6 +236,7 @@ If your test times out waiting for elements that should exist, the data created 
 @pytest.fixture
 def my_data(db):
     return MyModel.objects.create(...)
+
 
 # ✅ Correct - data is committed and visible
 @pytest.fixture

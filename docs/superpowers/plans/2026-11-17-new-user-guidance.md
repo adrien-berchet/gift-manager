@@ -81,11 +81,13 @@ class TestOwnedBy:
         assert shared not in Person.objects.owned_by(alice)
 
     @pytest.mark.parametrize("level", [PermissionLevel.VIEWER, PermissionLevel.EDITOR])
-    def test_non_owner_levels_excluded(self, user_factory, level): ...
+    def test_non_owner_levels_excluded(self, user_factory, level):
+        ...
         # gift with create_or_update_permission(alice, gift, permission_level=level)
         # -> not in Gift.objects.owned_by(alice)
 
-    def test_works_for_groups_gifts_and_plans(self, user_factory): ...
+    def test_works_for_groups_gifts_and_plans(self, user_factory):
+        ...
         # one owned PersonGroup, Gift, Relation each
         # (create_or_update_permission(alice, obj, permission_level=PermissionLevel.OWNER))
         # -> each appears in its model's owned_by(alice)
@@ -174,10 +176,14 @@ class TestHelpPages:
         response = client.get(reverse("gift_manager:help_index"))
         assert response.status_code == 200
         for topic in HELP_TOPICS:
-            assert reverse("gift_manager:help_topic", args=[topic.slug]) in response.content.decode()
+            assert (
+                reverse("gift_manager:help_topic", args=[topic.slug]) in response.content.decode()
+            )
 
     @pytest.mark.parametrize("slug", [t.slug for t in HELP_TOPICS])
-    def test_every_topic_renders_logged_out(self, client, slug): ...  # 200, contains str(topic.title)
+    def test_every_topic_renders_logged_out(
+        self, client, slug
+    ): ...  # 200, contains str(topic.title)
 
     def test_topic_renders_logged_in(self, authenticated_client): ...  # how-it-works 200
 
@@ -185,11 +191,14 @@ class TestHelpPages:
     def test_unknown_topic_is_404(self, client, slug): ...
 
     def test_core_page_has_every_section_anchor(self, client):
-        html = client.get(reverse("gift_manager:help_topic", args=["how-it-works"])).content.decode()
+        html = client.get(
+            reverse("gift_manager:help_topic", args=["how-it-works"])
+        ).content.decode()
         for section_id in CORE_SECTION_IDS:
             assert f'id="{section_id}"' in html
 
-    def test_navbar_has_help_link_for_everyone(self, client, authenticated_client): ...
+    def test_navbar_has_help_link_for_everyone(self, client, authenticated_client):
+        ...
         # GET home logged out and logged in: href of help_index present in both
 
     def test_welcome_page_links_to_core_topic(self, client): ...
@@ -319,7 +328,14 @@ Add to the test list: `test_soft_deleted_wish_does_not_tick_wish_step` (a wish w
 class TestComputeGettingStarted:
     def test_empty_account_has_nothing_done(self, user):
         gs = compute_getting_started(user)
-        assert [s.key for s in gs.steps] == ["recipient", "gift", "plan", "progress", "wish", "friend"]
+        assert [s.key for s in gs.steps] == [
+            "recipient",
+            "gift",
+            "plan",
+            "progress",
+            "wish",
+            "friend",
+        ]
         assert [s.optional for s in gs.steps] == [False] * 4 + [True] * 2
         assert gs.core_done_count == 0 and not gs.all_done
 
@@ -328,10 +344,14 @@ class TestComputeGettingStarted:
     def test_owned_plan_ticks_plan_step_but_not_progress_when_idea(self, user): ...
     @pytest.mark.parametrize("status", ["Purchased", "Given"])
     def test_purchased_or_given_plan_ticks_progress(self, user, status): ...
-    def test_progress_detected_under_french_locale(self, user): ...      # with translation.override("fr")
-    def test_shared_only_objects_tick_nothing(self, user, user_factory): ...
+    def test_progress_detected_under_french_locale(
+        self, user
+    ): ...  # with translation.override("fr")
+    def test_shared_only_objects_tick_nothing(self, user, user_factory):
+        ...
         # friend owns person, gift, Given plan; all shared with `user` as VIEWER/EDITOR
         # -> steps recipient/gift/plan/progress all done == False
+
     def test_wish_ticks_wish_step(self, user): ...
     def test_friend_or_sent_invitation_ticks_friend_step(self, user, user_factory): ...  # two cases
     def test_all_done_when_every_step_done(self, user, user_factory): ...
@@ -524,16 +544,20 @@ git commit -m "Feat: Show a dismissible getting-started checklist on the dashboa
 ```python
 @pytest.mark.django_db
 class TestHelpLinks:
-    @pytest.mark.parametrize(("url_name", "href"), [
-        ("relations", "/help/how-it-works/#gift-plans"),
-        ("recipients", "/help/how-it-works/#recipients"),
-        ("wishlist_list", "/help/wishlist/"),
-        ("received_gift_list", "/help/received-gifts/"),
-        ("secret_santa_list", "/help/secret-santa/"),
-        ("share_objects", "/help/friends-and-sharing/"),
-        ("profile_detail", "/help/quick-capture/"),
-    ])
-    def test_page_links_to_its_help_topic(self, authenticated_client, url_name, href): ...
+    @pytest.mark.parametrize(
+        ("url_name", "href"),
+        [
+            ("relations", "/help/how-it-works/#gift-plans"),
+            ("recipients", "/help/how-it-works/#recipients"),
+            ("wishlist_list", "/help/wishlist/"),
+            ("received_gift_list", "/help/received-gifts/"),
+            ("secret_santa_list", "/help/secret-santa/"),
+            ("share_objects", "/help/friends-and-sharing/"),
+            ("profile_detail", "/help/quick-capture/"),
+        ],
+    )
+    def test_page_links_to_its_help_topic(self, authenticated_client, url_name, href):
+        ...
         # build href with reverse(); assert it is in the page HTML for an empty account
 
     def test_gift_list_shows_empty_state_without_gifts(self, authenticated_client):
@@ -543,8 +567,10 @@ class TestHelpLinks:
         assert reverse("gift_manager:help_topic", args=["how-it-works"]) + "#gifts" in html
 
     def test_gift_list_shows_grid_with_gifts(self, authenticated_client, user): ...
-    def test_unassigned_filter_with_no_match_keeps_grid(self, authenticated_client, user): ...
+    def test_unassigned_filter_with_no_match_keeps_grid(self, authenticated_client, user):
+        ...
         # user owns a gift used by a plan; GET ?unassigned=1 -> 'id="gift-grid"' present
+
     def test_wishlist_has_a_single_learn_more_when_empty(self, authenticated_client):
         html = authenticated_client.get(reverse("gift_manager:wishlist_list")).content.decode()
         assert html.count(reverse("gift_manager:help_topic", args=["wishlist"])) == 1

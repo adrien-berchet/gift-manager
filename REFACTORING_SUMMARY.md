@@ -61,9 +61,7 @@ for person in persons_shared:
 **Solution**:
 ```python
 # After - Single query with prefetch
-persons_shared = Person.objects.filter(
-    shared_with=request.user
-).prefetch_related("shared_with")
+persons_shared = Person.objects.filter(shared_with=request.user).prefetch_related("shared_with")
 for person in persons_shared:
     if friend in person.shared_with.all():  # Uses prefetched data
         person.shared_with.remove(friend)

@@ -199,6 +199,7 @@ Use the provided base classes for consistent test structure:
 ```python
 from gift_manager.tests.e2e.base_test import BaseE2ETest, BaseCRUDTest
 
+
 class TestMyFeature(BaseE2ETest):
     """Test my feature with common utilities."""
 

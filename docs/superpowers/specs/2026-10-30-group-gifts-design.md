@@ -112,7 +112,9 @@ class RelationContribution(models.Model):
         decimal_places=2,
         default=Decimal("0.00"),
         validators=[MinValueValidator(Decimal("0.00"))],
-        help_text=gettext_lazy("Stored share amount in custom mode, or frozen paid amount in equal mode."),
+        help_text=gettext_lazy(
+            "Stored share amount in custom mode, or frozen paid amount in equal mode."
+        ),
     )
     is_paid = models.BooleanField(
         gettext_lazy("Paid"),
@@ -174,7 +176,9 @@ class SplitMode(models.TextChoices):
 is_group_gift = models.BooleanField(
     gettext_lazy("Group gift"),
     default=False,
-    help_text=gettext_lazy("Whether this gift plan is funded collaboratively by multiple contributors."),
+    help_text=gettext_lazy(
+        "Whether this gift plan is funded collaboratively by multiple contributors."
+    ),
 )
 split_mode = models.CharField(
     max_length=20,
@@ -225,14 +229,18 @@ def is_recipient_of_plan(relation: Relation, user: User) -> bool:
     if relation.person_id and relation.person.account_id == user.pk:
         return True
     if relation.group_id:
-        is_member = relation.group.get_all_members(include_nested=True).filter(account=user).exists()
+        is_member = (
+            relation.group.get_all_members(include_nested=True).filter(account=user).exists()
+        )
         if is_member:
             level = PermissionService.get_effective_permission(relation, user)
             return level < PermissionLevel.OWNER
     return False
 
 
-def _require_group_gift_access(relation: Relation, user: User, minimum_level: int = PermissionLevel.VIEWER) -> int:
+def _require_group_gift_access(
+    relation: Relation, user: User, minimum_level: int = PermissionLevel.VIEWER
+) -> int:
     """Validate user permission and assert user is not the recipient of the plan.
 
     Reuses plan_coordination.require_level to enforce hidden surprises.
