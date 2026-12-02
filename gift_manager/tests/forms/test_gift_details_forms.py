@@ -50,11 +50,11 @@ def test_gift_form_rejects_invalid_price(price):
     assert "price" in form.errors
 
 
-def test_gift_form_normalizes_scheme_less_url_to_http():
-    # Django's URLField prepends http://, which is still a safe http(s) URL
+def test_gift_form_normalizes_scheme_less_url_to_https():
+    # Django >= 6.0 URLField prepends https:// (assume_scheme default), a safe http(s) URL
     form = GiftForm(_gift_data(url="example.com"))
     assert form.is_valid(), form.errors
-    assert form.save().url == "http://example.com"
+    assert form.save().url == "https://example.com"
 
 
 def test_gift_form_accepts_zero_price():

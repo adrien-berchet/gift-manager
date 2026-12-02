@@ -1773,9 +1773,9 @@ class Relation(models.Model):
                 )
 
     @classmethod
-    def from_db(cls, db, field_names, values):
+    def from_db(cls, db, field_names, values, *, fetch_mode=None):
         """Remember the loaded status so ``save`` can detect status changes."""
-        instance = super().from_db(db, field_names, values)
+        instance = super().from_db(db, field_names, values, fetch_mode=fetch_mode)
         instance._loaded_status_id = instance.__dict__.get(  # noqa: SLF001
             "status_id", _STATUS_NOT_LOADED
         )
@@ -2302,8 +2302,8 @@ class ReceivedGift(models.Model):
         super().save(*args, **kwargs)
 
     @classmethod
-    def from_db(cls, db, field_names, values):
-        instance = super().from_db(db, field_names, values)
+    def from_db(cls, db, field_names, values, *, fetch_mode=None):
+        instance = super().from_db(db, field_names, values, fetch_mode=fetch_mode)
         instance._loaded_wish_id = instance.__dict__.get("wish_id", _WISH_NOT_LOADED)  # noqa: SLF001
         return instance
 

@@ -1,6 +1,7 @@
 """Regression tests for production settings fail-closed behavior."""
 
 import ast
+import json
 import os
 import subprocess
 import sys
@@ -25,6 +26,12 @@ def _isolated_env() -> dict[str, str]:
         "DB_PASSWORD",
         "DB_HOST",
         "EMAIL_HOST",
+        "EMAIL_PORT",
+        "EMAIL_HOST_USER",
+        "EMAIL_HOST_PASSWORD",
+        "EMAIL_USE_TLS",
+        "EMAIL_USE_SSL",
+        "DJANGO_ADMINS",
         "ALLOWED_HOSTS",
         "CSRF_TRUSTED_ORIGINS",
         "VERCEL",
@@ -192,6 +199,78 @@ def test_production_settings_reject_invalid_email_encryption_key():
 
     assert result.returncode != 0
     assert "EMAIL_ENCRYPTION_KEY must be a valid Fernet key" in result.stderr
+
+
+_MAIL_SETTINGS_SCRIPT = """
+import json
+import warnings
+
+from django.utils.deprecation import RemovedInDjango2028Warning
+
+warnings.filterwarnings("error", category=RemovedInDjango2028Warning)
+
+from django.conf import settings
+
+print(json.dumps({"MAILERS": settings.MAILERS, "ADMINS": settings.ADMINS}))
+"""
+
+
+def _production_mail_settings(env: dict[str, str]) -> dict:
+    env = {**env, "DJANGO_SETTINGS_MODULE": "GiftManager.settings"}
+    result = _run_python(_MAIL_SETTINGS_SCRIPT, env)
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout.strip().splitlines()[-1])
+
+
+def test_production_default_mailer_uses_smtp_with_safe_defaults():
+    """The default mailer is configured via MAILERS (no deprecated EMAIL_* settings)."""
+    mail_settings = _production_mail_settings(_production_env())
+
+    assert mail_settings["MAILERS"] == {
+        "default": {
+            "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+            "OPTIONS": {
+                "host": "smtp.example.com",
+                "port": 587,
+                "username": "",
+                "password": "",
+                "use_tls": True,
+                "use_ssl": False,
+            },
+        }
+    }
+
+
+def test_production_default_mailer_reads_smtp_env_variables():
+    env = _production_env()
+    env.update(
+        {
+            "EMAIL_PORT": "465",
+            "EMAIL_HOST_USER": "mailer",
+            "EMAIL_HOST_PASSWORD": "mailer-password",
+            "EMAIL_USE_TLS": "false",
+            "EMAIL_USE_SSL": "true",
+        }
+    )
+
+    options = _production_mail_settings(env)["MAILERS"]["default"]["OPTIONS"]
+
+    assert options == {
+        "host": "smtp.example.com",
+        "port": 465,
+        "username": "mailer",
+        "password": "mailer-password",
+        "use_tls": False,
+        "use_ssl": True,
+    }
+
+
+def test_production_admins_are_plain_addresses():
+    """DJANGO_ADMINS keeps its ``Name:email`` format; ADMINS only holds the addresses."""
+    env = _production_env()
+    env["DJANGO_ADMINS"] = "Alice:alice@example.com; bob@example.com ;"
+
+    assert _production_mail_settings(env)["ADMINS"] == ["alice@example.com", "bob@example.com"]
 
 
 def test_production_settings_valid_environment_imports():

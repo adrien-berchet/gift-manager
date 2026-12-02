@@ -188,9 +188,12 @@ class _NewObjectStepForm(_GuidedStepForm):
             # The chooser is not used in this mode: ignore whatever it still holds
             self.errors.pop(self.chooser_name, None)
             cleaned_data[self.chooser_name] = None
-        elif self.chooser_name not in self.errors and not cleaned_data.get(self.chooser_name):
-            if self.choose_message:
-                self.add_error(self.chooser_name, self.choose_message)
+        elif (
+            self.chooser_name not in self.errors
+            and not cleaned_data.get(self.chooser_name)
+            and self.choose_message
+        ):
+            self.add_error(self.chooser_name, self.choose_message)
         return cleaned_data
 
     def is_valid(self) -> bool:

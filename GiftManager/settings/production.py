@@ -224,22 +224,29 @@ SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 # EMAIL CONFIGURATION
 # =============================================================================
 
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = get_env_variable("EMAIL_HOST", required=True)
-EMAIL_PORT = int(get_env_variable("EMAIL_PORT", "587"))
-EMAIL_USE_TLS = get_bool_env("EMAIL_USE_TLS", default=True)
-EMAIL_USE_SSL = get_bool_env("EMAIL_USE_SSL", default=False)
-EMAIL_HOST_USER = get_env_variable("EMAIL_HOST_USER", "")
-EMAIL_HOST_PASSWORD = get_env_variable("EMAIL_HOST_PASSWORD", "")
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": get_env_variable("EMAIL_HOST", required=True),
+            # MAILERS has no port default (smtplib would fall back to 25)
+            "port": int(get_env_variable("EMAIL_PORT", "587")),
+            "username": get_env_variable("EMAIL_HOST_USER", ""),
+            "password": get_env_variable("EMAIL_HOST_PASSWORD", ""),
+            "use_tls": get_bool_env("EMAIL_USE_TLS", default=True),
+            "use_ssl": get_bool_env("EMAIL_USE_SSL", default=False),
+        },
+    },
+}
 DEFAULT_FROM_EMAIL = get_env_variable("DEFAULT_FROM_EMAIL", required=True)
 SERVER_EMAIL = get_env_variable("SERVER_EMAIL", DEFAULT_FROM_EMAIL)
 
-# Admin emails for error notifications
+# Admin emails for error notifications. DJANGO_ADMINS is a ";"-separated list of
+# "Name:email" or "email" entries; Django only accepts plain addresses.
 ADMINS = [
-    (name.strip(), email.strip())
+    admin.rsplit(":", 1)[-1].strip()
     for admin in get_env_variable("DJANGO_ADMINS", "").split(";")
     if admin.strip()
-    for name, email in [admin.split(":")]
 ]
 
 # =============================================================================

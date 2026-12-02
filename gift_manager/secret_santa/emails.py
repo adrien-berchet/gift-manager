@@ -18,7 +18,7 @@ from django.conf import settings
 from django.core import signing
 from django.core.cache import cache
 from django.core.mail import EmailMultiAlternatives
-from django.core.mail import get_connection
+from django.core.mail import mailers
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from collections.abc import Iterable
     from datetime import datetime
+
+    from django.core.mail.backends.base import BaseEmailBackend
 
 logger = logging.getLogger(__name__)
 
@@ -124,7 +126,6 @@ def _build_message(
     participant: ExchangeParticipant,
     recipient: str,
     build_absolute_uri: Callable[[str], str],
-    connection,
     kind: str = ASSIGNMENT,
 ) -> EmailMultiAlternatives:
     exchange = participant.exchange
@@ -149,7 +150,6 @@ def _build_message(
                 "List-Unsubscribe": f"<{stop_url}>",
                 "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
             },
-            connection=connection,
         )
         message.attach_alternative(
             render_to_string(f"{template}.html", context),
@@ -196,7 +196,8 @@ def _send_each(
             report.over_limit.extend(rest for rest, _ in eligible[index:])
             return
         try:
-            _build_message(participant, address, build_absolute_uri, connection, kind).send()
+            message = _build_message(participant, address, build_absolute_uri, kind)
+            connection.send_messages([message])
         except Exception:
             # One broken recipient must not stop the emails of the others
             logger.exception("Could not send the Secret Santa email to %s", participant.pk)
@@ -230,6 +231,11 @@ def send_invitations(exchange: Exchange, build_absolute_uri: Callable[[str], str
     return report
 
 
+def _mail_connection() -> BaseEmailBackend:
+    """Return a new connection of the default mailer, opened once for a whole batch."""
+    return mailers.default
+
+
 def _send(
     exchange: Exchange,
     participants: Iterable[ExchangeParticipant],
@@ -241,7 +247,7 @@ def _send(
     if not eligible:
         return report
 
-    connection = get_connection()
+    connection = _mail_connection()
     try:
         connection.open()
     except Exception:

@@ -130,7 +130,7 @@ class FlakyConnection:
 def test_one_failing_recipient_does_not_stop_the_others(exchange, monkeypatch):
     people = drawn(exchange)
     connection = FlakyConnection(people[1].email)
-    monkeypatch.setattr(emails, "get_connection", lambda: connection)
+    monkeypatch.setattr(emails, "_mail_connection", lambda: connection)
 
     report = send_assignments(exchange, people, build)
 
@@ -147,7 +147,7 @@ def test_mail_server_down_reports_everyone_as_failed(exchange, monkeypatch):
         def open(self):
             raise ConnectionRefusedError
 
-    monkeypatch.setattr(emails, "get_connection", lambda: DownConnection(""))
+    monkeypatch.setattr(emails, "_mail_connection", lambda: DownConnection(""))
 
     report = send_assignments(exchange, people, build)
 
@@ -278,7 +278,7 @@ def test_a_redraw_resets_the_email_state_of_whoever_was_not_reached(exchange, mo
     send_assignments(exchange, people, build)
     service.run_draw(exchange, rng=random.Random(2))  # noqa: S311 - reproducible test
     connection = FlakyConnection(people[0].email)
-    monkeypatch.setattr(emails, "get_connection", lambda: connection)
+    monkeypatch.setattr(emails, "_mail_connection", lambda: connection)
 
     report = send_assignments(exchange, people, build)
 

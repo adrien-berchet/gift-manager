@@ -19,7 +19,7 @@ dependencies = [
     "django-grappelli>=4.0",
     "django-modeltranslation>=0.18",
     "django-redis>=5",
-    "django>=5.2.17,<6.0",
+    "django>=6.1.4,<6.2",
     "gunicorn>=21.0",
     "openai>=3.35.1",
     "psycopg[binary]>=3.1",
@@ -90,7 +90,10 @@ skip = ["GiftManager/settings"]
 DJANGO_SETTINGS_MODULE = "GiftManager.settings.testing"
 python_files = ["test_*.py"]
 testpaths = ["gift_manager/tests"]
-filterwarnings = []
+filterwarnings = [
+    # Fail on Django deprecations so they get fixed as soon as they appear
+    "error::django.utils.deprecation.RemovedInDjango2028Warning",
+]
 markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",
     "frontend: marks tests as frontend/browser tests",
