@@ -79,7 +79,7 @@ def _get_test_database_config() -> dict:
 DATABASES = _get_test_database_config()
 
 # Use in-memory email backend
-EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+MAILERS = {"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}}
 EMAIL_ENCRYPTION_KEY = "THIS-IS-NOT-A-SECURE-KEY-FOR-TESTING-ONLY-8="
 
 # Use local memory cache for testing

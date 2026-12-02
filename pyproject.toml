@@ -90,7 +90,10 @@ skip = ["GiftManager/settings"]
 DJANGO_SETTINGS_MODULE = "GiftManager.settings.testing"
 python_files = ["test_*.py"]
 testpaths = ["gift_manager/tests"]
-filterwarnings = []
+filterwarnings = [
+    # Fail on Django deprecations so they get fixed as soon as they appear
+    "error::django.utils.deprecation.RemovedInDjango2028Warning",
+]
 markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",
     "frontend: marks tests as frontend/browser tests",
