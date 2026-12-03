@@ -42,6 +42,24 @@ def test_only_the_active_theme_images_are_shown_and_downloaded(page, live_server
     expect(page.locator(f".help-figure__img--{other}").first).to_be_hidden()
 
 
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_figures_are_framed_apart_from_the_page(page, live_server, theme):
+    """Screenshots share the page background, so their frame must stand out from it."""
+    _open_in_theme(page, live_server, theme)
+
+    frame = page.evaluate("""() => {
+        const style = getComputedStyle(document.querySelector('.help-figure'));
+        return {
+            background: style.backgroundColor,
+            border: style.borderTopWidth,
+            page: getComputedStyle(document.body).backgroundColor,
+        };
+    }""")
+
+    assert frame["background"] not in (frame["page"], "rgba(0, 0, 0, 0)")
+    assert frame["border"] != "0px"
+
+
 def test_switching_theme_swaps_the_images(page, live_server):
     _open_in_theme(page, live_server, "light")
 
