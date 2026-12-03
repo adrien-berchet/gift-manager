@@ -3582,6 +3582,11 @@ msgstr "vous y réfléchissez encore."
 #: gift_manager/templates/gift_manager/includes/budget_summary.html:8
 #: gift_manager/templates/gift_manager/includes/person_wish_item_partial.html:66
 msgid "Planned"
+msgstr "Planifié"
+
+#: gift_manager/templates/gift_manager/includes/budget_summary.html
+msgctxt "budget amount"
+msgid "Planned"
 msgstr "Prévu"
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:39
@@ -3639,7 +3644,7 @@ msgstr ""
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:57
 msgid "Move the plan to Planned, then Purchased once you have bought the gift."
-msgstr "Passez le projet en Prévu, puis en Acheté une fois le cadeau acheté."
+msgstr "Passez le projet en Planifié, puis en Acheté une fois le cadeau acheté."
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:58
 msgid ""

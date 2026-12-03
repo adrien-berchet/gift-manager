@@ -44,7 +44,7 @@ PASSWORD = "help-screenshots-1"
 # Canonical statuses with the names the app shows in each language
 STATUS_NAMES = {
     "Idea": "Idée",
-    "Planned": "Prévu",
+    "Planned": "Planifié",
     "Purchased": "Acheté",
     "Given": "Offert",
     "Abandoned": "Abandonné",
