@@ -98,3 +98,50 @@
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
 }
+
+/* Screenshots: one image per theme, only the active theme's is displayed (and downloaded).
+   Screenshots share the page background, so each one sits on a tinted, framed stage
+   that hugs it: the frame shows where the screenshot ends and the Help text resumes. */
+.help-figure {
+    width: fit-content;
+    max-width: 100%;
+    margin: var(--space-4) 0;
+    padding: var(--space-3);
+    background: color-mix(in srgb, var(--border-color) 45%, var(--surface-background));
+    border: 1px solid var(--border-color-hover);
+    border-radius: var(--radius-lg);
+}
+
+.help-figure__img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--border-color-hover);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+}
+
+html[data-theme="dark"] .help-figure__img--light,
+html:not([data-theme="dark"]) .help-figure__img--dark {
+    display: none;
+}
+
+.help-figure__caption {
+    margin-top: var(--space-2);
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+}
+
+.help-status-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.help-status-badges__separator {
+    width: 1px;
+    height: 1.25rem;
+    margin: 0 var(--space-2);
+    background: var(--border-color);
+}

@@ -138,3 +138,43 @@ def test_dashboard_renders_in_french(client, user):
         assert expected in french
     for english in ("Next actions", ">Library<", "Dashboard summary"):
         assert english not in french
+
+
+# French names stored with the canonical gift plan statuses (seed data, Help screenshots)
+STORED_STATUS_NAMES_FR = {
+    "Idea": "Idée",
+    "Planned": "Planifié",
+    "Purchased": "Acheté",
+    "Given": "Offert",
+    "Abandoned": "Abandonné",
+}
+
+
+@pytest.mark.parametrize(("english", "french"), STORED_STATUS_NAMES_FR.items())
+def test_status_labels_match_the_stored_status_names(english, french):
+    """A status reads the same whether it comes from the database or from a template."""
+    from gift_manager.tests.e2e.help_screenshots.sample_data import STATUS_NAMES
+
+    with override("fr"):
+        assert translation.gettext(english) == french
+    assert STATUS_NAMES[english] == french
+
+
+def test_planned_budget_amount_keeps_its_own_french_label():
+    """The budget's planned amount is not the Planned status."""
+    with override("fr"):
+        assert translation.pgettext("budget amount", "Planned") == "Prévu"
+
+
+def test_budget_summary_labels_the_planned_amount_in_french():
+    from decimal import Decimal
+    from types import SimpleNamespace
+
+    budget = SimpleNamespace(has_data=True, planned=Decimal(50), spent=Decimal(20), without_price=0)
+    request = SimpleNamespace(user=SimpleNamespace(profile=SimpleNamespace(currency="EUR")))
+    with override("fr"):
+        html = render_to_string(
+            "gift_manager/includes/budget_summary.html", {"budget": budget, "request": request}
+        )
+
+    assert '<dt class="col-6">Prévu</dt>' in html

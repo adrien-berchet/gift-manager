@@ -1,0 +1,162 @@
+{
+  "en/dark/bookmarklet": {
+    "height": 416,
+    "width": 1265
+  },
+  "en/dark/gift-card": {
+    "height": 287,
+    "width": 317
+  },
+  "en/dark/gift-plan-card": {
+    "height": 297,
+    "width": 318
+  },
+  "en/dark/gift-plan-claimed": {
+    "height": 82,
+    "width": 403
+  },
+  "en/dark/gift-suggestion": {
+    "height": 137,
+    "width": 635
+  },
+  "en/dark/received-gift-card": {
+    "height": 297,
+    "width": 318
+  },
+  "en/dark/recipient-card": {
+    "height": 222,
+    "width": 317
+  },
+  "en/dark/reminders-settings": {
+    "height": 822,
+    "width": 1265
+  },
+  "en/dark/secret-santa-participant": {
+    "height": 453,
+    "width": 633
+  },
+  "en/dark/wishlist-guest-link": {
+    "height": 427,
+    "width": 1265
+  },
+  "en/light/bookmarklet": {
+    "height": 416,
+    "width": 1265
+  },
+  "en/light/gift-card": {
+    "height": 287,
+    "width": 317
+  },
+  "en/light/gift-plan-card": {
+    "height": 297,
+    "width": 318
+  },
+  "en/light/gift-plan-claimed": {
+    "height": 82,
+    "width": 403
+  },
+  "en/light/gift-suggestion": {
+    "height": 137,
+    "width": 635
+  },
+  "en/light/received-gift-card": {
+    "height": 297,
+    "width": 318
+  },
+  "en/light/recipient-card": {
+    "height": 222,
+    "width": 317
+  },
+  "en/light/reminders-settings": {
+    "height": 822,
+    "width": 1265
+  },
+  "en/light/secret-santa-participant": {
+    "height": 453,
+    "width": 633
+  },
+  "en/light/wishlist-guest-link": {
+    "height": 427,
+    "width": 1265
+  },
+  "fr/dark/bookmarklet": {
+    "height": 441,
+    "width": 1265
+  },
+  "fr/dark/gift-card": {
+    "height": 297,
+    "width": 317
+  },
+  "fr/dark/gift-plan-card": {
+    "height": 297,
+    "width": 318
+  },
+  "fr/dark/gift-plan-claimed": {
+    "height": 82,
+    "width": 497
+  },
+  "fr/dark/gift-suggestion": {
+    "height": 137,
+    "width": 635
+  },
+  "fr/dark/received-gift-card": {
+    "height": 297,
+    "width": 318
+  },
+  "fr/dark/recipient-card": {
+    "height": 222,
+    "width": 317
+  },
+  "fr/dark/reminders-settings": {
+    "height": 844,
+    "width": 1265
+  },
+  "fr/dark/secret-santa-participant": {
+    "height": 453,
+    "width": 633
+  },
+  "fr/dark/wishlist-guest-link": {
+    "height": 427,
+    "width": 1265
+  },
+  "fr/light/bookmarklet": {
+    "height": 441,
+    "width": 1265
+  },
+  "fr/light/gift-card": {
+    "height": 297,
+    "width": 317
+  },
+  "fr/light/gift-plan-card": {
+    "height": 297,
+    "width": 318
+  },
+  "fr/light/gift-plan-claimed": {
+    "height": 82,
+    "width": 497
+  },
+  "fr/light/gift-suggestion": {
+    "height": 137,
+    "width": 635
+  },
+  "fr/light/received-gift-card": {
+    "height": 297,
+    "width": 318
+  },
+  "fr/light/recipient-card": {
+    "height": 222,
+    "width": 317
+  },
+  "fr/light/reminders-settings": {
+    "height": 844,
+    "width": 1265
+  },
+  "fr/light/secret-santa-participant": {
+    "height": 453,
+    "width": 633
+  },
+  "fr/light/wishlist-guest-link": {
+    "height": 427,
+    "width": 1265
+  }
+}

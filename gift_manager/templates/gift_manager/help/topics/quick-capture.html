@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n help_tags %}
 <section>
   <h2>{% trans "What it's for" %}</h2>
   <p>{% trans "The bookmarklet is a button in your browser's bookmarks bar. On a product page, one click saves the product to Gift Manager with its name, link and price when the page provides them." %}</p>
@@ -16,5 +16,6 @@
     <li>{% trans "Drag the button to your bookmarks bar." %}</li>
     <li>{% trans "On a product page, click the bookmark." %}</li>
   </ol>
+  {% help_figure "bookmarklet" %}
   <p><a href="{% url 'gift_manager:profile_detail' %}">{% trans "Open my profile" %}</a></p>
 </section>

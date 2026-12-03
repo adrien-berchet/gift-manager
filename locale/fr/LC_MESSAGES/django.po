@@ -3582,6 +3582,11 @@ msgstr "vous y réfléchissez encore."
 #: gift_manager/templates/gift_manager/includes/budget_summary.html:8
 #: gift_manager/templates/gift_manager/includes/person_wish_item_partial.html:66
 msgid "Planned"
+msgstr "Planifié"
+
+#: gift_manager/templates/gift_manager/includes/budget_summary.html
+msgctxt "budget amount"
+msgid "Planned"
 msgstr "Prévu"
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:39
@@ -3639,7 +3644,7 @@ msgstr ""
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:57
 msgid "Move the plan to Planned, then Purchased once you have bought the gift."
-msgstr "Passez le projet en Prévu, puis en Acheté une fois le cadeau acheté."
+msgstr "Passez le projet en Planifié, puis en Acheté une fois le cadeau acheté."
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:58
 msgid ""
@@ -8310,6 +8315,86 @@ msgid "%(counter)s entry without a name or unreadable was left out."
 msgid_plural "%(counter)s entries without a name or unreadable were left out."
 msgstr[0] "%(counter)s entrée sans nom ou illisible a été écartée."
 msgstr[1] "%(counter)s entrées sans nom ou illisibles ont été écartées."
+
+#: gift_manager/help_figures.py
+msgid "A gift plan card, as it appears in your gift plans list."
+msgstr "Une carte de projet de cadeau, telle qu'elle apparaît dans votre liste de projets de cadeaux."
+
+#: gift_manager/help_figures.py
+msgid "A gift plan card showing its status, due date, gift, recipient and occasion"
+msgstr "Une carte de projet de cadeau avec son statut, son échéance, le cadeau, le destinataire et l'occasion"
+
+#: gift_manager/help_figures.py
+msgid "A recipient card, as it appears in your recipients list."
+msgstr "Une carte de destinataire, telle qu'elle apparaît dans votre liste de destinataires."
+
+#: gift_manager/help_figures.py
+msgid "A recipient card showing the person and the group they belong to"
+msgstr "Une carte de destinataire montrant la personne et le groupe auquel elle appartient"
+
+#: gift_manager/help_figures.py
+msgid "A gift idea card, as it appears in your gifts list."
+msgstr "Une carte d'idée de cadeau, telle qu'elle apparaît dans votre liste de cadeaux."
+
+#: gift_manager/help_figures.py
+msgid "A gift idea card showing the gift and its tags"
+msgstr "Une carte d'idée de cadeau montrant le cadeau et ses tags"
+
+#: gift_manager/help_figures.py
+msgid "A suggestion on a recipient's page, ready to be accepted."
+msgstr "Une suggestion sur la page d'un destinataire, prête à être acceptée."
+
+#: gift_manager/help_figures.py
+msgid "A gift suggestion from your catalogue with its accept button"
+msgstr "Une suggestion de cadeau tirée de votre catalogue, avec son bouton pour l'accepter"
+
+#: gift_manager/help_figures.py
+msgid "The guest link, at the bottom of your wishlist page."
+msgstr "Le lien invité, en bas de la page de votre liste d'envies."
+
+#: gift_manager/help_figures.py
+msgid "The wishlist page with the guest link section highlighted"
+msgstr "La page de la liste d'envies, avec la section du lien invité mise en évidence"
+
+#: gift_manager/help_figures.py
+msgid "A shared gift plan claimed by a friend, so nobody buys it twice."
+msgstr "Un projet de cadeau partagé, pris en charge par un ami pour que personne ne l'achète en double."
+
+#: gift_manager/help_figures.py
+msgid "The coordination section of a shared gift plan showing who claimed it"
+msgstr "La section de coordination d'un projet de cadeau partagé, montrant qui l'a pris en charge"
+
+#: gift_manager/help_figures.py
+msgid "What a participant sees when they open their personal link."
+msgstr "Ce que voit un participant en ouvrant son lien personnel."
+
+#: gift_manager/help_figures.py
+msgid "A Secret Santa participant page showing whom they drew"
+msgstr "La page d'un participant au Père Noël secret, montrant la personne qu'il a tirée au sort"
+
+#: gift_manager/help_figures.py
+msgid "A received gift, with its thank-you still to write."
+msgstr "Un cadeau reçu, avec son remerciement encore à écrire."
+
+#: gift_manager/help_figures.py
+msgid "A received gift card showing the gift, who gave it and the thank-you marker"
+msgstr "Une carte de cadeau reçu montrant le cadeau, qui l'a offert et l'indicateur de remerciement"
+
+#: gift_manager/help_figures.py
+msgid "The Browser bookmarklet section of your profile."
+msgstr "La section Marque-page du navigateur de votre profil."
+
+#: gift_manager/help_figures.py
+msgid "The profile page with the Browser bookmarklet section highlighted"
+msgstr "La page du profil, avec la section Marque-page du navigateur mise en évidence"
+
+#: gift_manager/help_figures.py
+msgid "The Reminders section of your profile."
+msgstr "La section Rappels de votre profil."
+
+#: gift_manager/help_figures.py
+msgid "The profile page with the Reminders section highlighted"
+msgstr "La page du profil, avec la section Rappels mise en évidence"
 
 #~ msgid "This participation is already linked to an account."
 #~ msgstr "Cette participation est déjà liée à un compte."

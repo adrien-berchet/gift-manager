@@ -79,3 +79,16 @@ class TestHelpPages:
         """The registry lookup gives None for a slug it does not know."""
         assert get_help_topic("nope") is None
         assert get_help_topic("wishlist").slug == "wishlist"
+
+    def test_statuses_section_shows_real_badges(self, client):
+        """The statuses section shows the real status badges, in their usual order."""
+        html = client.get(
+            reverse("gift_manager:help_topic", args=["how-it-works"])
+        ).content.decode()
+
+        positions = [
+            html.find(f"gift-plan-status-badge gift-plan-status--{slug}")
+            for slug in ("idea", "planned", "purchased", "given", "abandoned")
+        ]
+        assert -1 not in positions
+        assert positions == sorted(positions)
