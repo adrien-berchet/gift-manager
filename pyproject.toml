@@ -46,6 +46,7 @@ test = [
     "hypothesis>=6.0",
     "icalendar>=6",
     "mock>=5",
+    "pillow>=11",
     "pip-audit>=2.9",
     "playwright>=1.39",
     "pytest-cov>=6",
