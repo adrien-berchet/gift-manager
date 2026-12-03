@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n help_tags %}
 <section>
   <h2>{% trans "What it's for" %}</h2>
   <p>{% trans "Received gifts is your private memory of the gifts you were given: what, from whom and when." %}</p>
@@ -11,6 +11,7 @@
     <li>{% trans "Mark a received gift as fulfilling one of your wishes." %}</li>
     <li>{% trans "Share your reaction with the friend who gave it." %}</li>
   </ul>
+  {% help_figure "received-gift-card" %}
   <p>{% trans "Only you can see this list." %}</p>
 </section>
 

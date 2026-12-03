@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n help_tags %}
 <section>
   <h2>{% trans "What it's for" %}</h2>
   <p>{% trans "Reminders make sure an occasion never takes you by surprise." %}</p>
@@ -15,5 +15,6 @@
 <section>
   <h2>{% trans "How to start" %}</h2>
   <p>{% trans "Both settings are in the Reminders section of your profile. Reminder emails are off until you turn them on." %}</p>
+  {% help_figure "reminders-settings" %}
   <p><a href="{% url 'gift_manager:profile_detail' %}">{% trans "Open my profile" %}</a></p>
 </section>

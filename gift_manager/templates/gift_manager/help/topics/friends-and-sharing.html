@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n help_tags %}
 <section>
   <h2>{% trans "What it's for" %}</h2>
   <p>{% trans "Friends are other Gift Manager users you trust. Once connected, you can see each other's wishlists and plan gifts together." %}</p>
@@ -11,6 +11,7 @@
     <li>{% trans "Share recipients, gifts or gift plans with friends, as viewers or as editors, to prepare a shared gift or split the work." %}</li>
     <li>{% trans "On a shared gift plan, a friend can claim the gift so that nobody buys it twice." %}</li>
   </ul>
+  {% help_figure "gift-plan-claimed" %}
   <p>{% trans "Nothing is shared until you choose to share it." %}</p>
 </section>
 

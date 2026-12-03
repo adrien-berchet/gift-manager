@@ -1,9 +1,10 @@
-{% load i18n %}
+{% load i18n help_tags %}
 <p class="lead">{% trans "Gift Manager helps you plan gifts for the people you care about, from the first idea to the day you give it." %}</p>
 
 <section id="gift-plans" aria-labelledby="gift-plans-title">
   <h2 id="gift-plans-title"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i>{% trans "Gift plans" %}</h2>
   <p>{% trans "A gift plan is the heart of the app. It links a recipient and a gift, usually for an occasion, and has a status that moves until the gift is given." %}</p>
+  {% help_figure "gift-plan-card" %}
   <p>{% trans "Your gift plans list shows what needs doing next, and the dashboard reminds you of the plans that are due soon." %}</p>
   <p>
     <a href="{% url 'gift_manager:relation_create' %}">{% trans "Create a gift plan" %}</a>
@@ -14,6 +15,7 @@
 <section id="recipients" aria-labelledby="recipients-title">
   <h2 id="recipients-title"><i class="fas fa-users" aria-hidden="true"></i>{% trans "Recipients" %}</h2>
   <p>{% trans "Recipients are the people you give gifts to, and the groups they belong to, such as a family or a team." %}</p>
+  {% help_figure "recipient-card" %}
   <p>{% trans "A gift plan for a group is one shared gift for the whole group. To give each member their own gift, create one plan per person." %}</p>
   <p>{% trans "Already keep your contacts on your phone, in Google Contacts, Apple Contacts or Outlook? Export them as a vCard (.vcf) or CSV file and import them: you choose which contacts to add, and their email addresses and birthdays come along." %}</p>
   <p>
@@ -25,6 +27,7 @@
 <section id="gifts" aria-labelledby="gifts-title">
   <h2 id="gifts-title"><i class="fas fa-gift" aria-hidden="true"></i>{% trans "Gifts" %}</h2>
   <p>{% trans "Gifts are your catalogue of ideas. Write an idea down once, then reuse it in as many gift plans as you like. Tags help you sort them." %}</p>
+  {% help_figure "gift-card" %}
   <p><a href="{% url 'gift_manager:gift_create' %}">{% trans "Add a gift idea" %}</a></p>
 </section>
 
@@ -61,6 +64,7 @@
 <section id="suggestions" aria-labelledby="suggestions-title">
   <h2 id="suggestions-title"><i class="fas fa-lightbulb" aria-hidden="true"></i>{% trans "Suggestions" %}</h2>
   <p>{% trans "Short of ideas? A recipient's page suggests gifts from your catalogue and, when AI is available, new ideas based on what you know about them. Accept a suggestion to turn it into a gift plan." %}</p>
+  {% help_figure "gift-suggestion" %}
 </section>
 
 <section id="typical-workflow" aria-labelledby="typical-workflow-title">

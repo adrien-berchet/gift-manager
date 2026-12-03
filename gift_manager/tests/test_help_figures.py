@@ -2,11 +2,16 @@
 
 import json
 import logging
+import re
+from pathlib import Path
 
 import pytest
 from django.conf import settings
+from django.contrib.staticfiles import finders
 from django.template import Context
 from django.template import Template
+from django.template.loader import get_template
+from django.urls import reverse
 from django.utils import translation
 
 from gift_manager import help_figures
@@ -16,6 +21,7 @@ from gift_manager.help_figures import figure_static_path
 from gift_manager.help_figures import help_language
 from gift_manager.help_figures import load_manifest
 from gift_manager.help_figures import manifest_key
+from gift_manager.help_topics import HELP_TOPICS
 
 
 @pytest.fixture(autouse=True)
@@ -137,3 +143,44 @@ def test_uncaptured_figure_renders_nothing_and_logs(fake_manifest, caplog):
 
     assert "<figure" not in html
     assert "gift-plan-card" in caplog.text
+
+
+FIGURE_TAG = re.compile(r"""\{%\s*help_figure\s+["']([a-z-]+)["']""")
+
+
+def _figures_used_in_help_topics() -> list[str]:
+    used = []
+    for topic in HELP_TOPICS:
+        source = Path(get_template(topic.template).origin.name).read_text(encoding="utf-8")
+        used += FIGURE_TAG.findall(source)
+    return used
+
+
+def test_every_figure_is_placed_once_in_the_help_topics():
+    used = _figures_used_in_help_topics()
+
+    assert sorted(used) == sorted(FIGURE_NAMES)
+
+
+@pytest.mark.parametrize("name", FIGURE_NAMES)
+def test_every_figure_is_captured_for_every_language_and_theme(name):
+    load_manifest.cache_clear()
+    manifest = load_manifest()
+
+    for lang in help_figures.HELP_LANGUAGES:
+        for theme in help_figures.HELP_THEMES:
+            assert manifest_key(name, lang, theme) in manifest
+            assert finders.find(figure_static_path(name, lang, theme))
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("lang", ["en", "fr"])
+def test_help_topic_shows_figures_in_the_page_language(client, lang):
+    load_manifest.cache_clear()
+    with translation.override(lang):
+        url = reverse("gift_manager:help_topic", args=["how-it-works"])
+
+    html = client.get(url).content.decode()
+
+    assert f"images/help/{lang}/light/gift-plan-card.webp" in html
+    assert f"images/help/{lang}/dark/gift-plan-card.webp" in html
