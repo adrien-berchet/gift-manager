@@ -38,6 +38,17 @@
 <section id="statuses" aria-labelledby="statuses-title">
   <h2 id="statuses-title"><i class="fas fa-tasks" aria-hidden="true"></i>{% trans "Statuses" %}</h2>
   <p>{% trans "Each gift plan has a status that shows where it stands:" %}</p>
+  <p class="help-status-badges">
+    <span class="gift-plan-status-badge gift-plan-status--idea">{% trans "Idea" %}</span>
+    <i class="fas fa-arrow-right text-muted" aria-hidden="true"></i>
+    <span class="gift-plan-status-badge gift-plan-status--planned">{% trans "Planned" %}</span>
+    <i class="fas fa-arrow-right text-muted" aria-hidden="true"></i>
+    <span class="gift-plan-status-badge gift-plan-status--purchased">{% trans "Purchased" %}</span>
+    <i class="fas fa-arrow-right text-muted" aria-hidden="true"></i>
+    <span class="gift-plan-status-badge gift-plan-status--given">{% trans "Given" %}</span>
+    <span class="help-status-badges__separator" aria-hidden="true"></span>
+    <span class="gift-plan-status-badge gift-plan-status--abandoned">{% trans "Abandoned" %}</span>
+  </p>
   <ol>
     <li><strong>{% trans "Idea" %}</strong>: {% trans "you are still thinking about it." %}</li>
     <li><strong>{% trans "Planned" %}</strong>: {% trans "you have decided to give it." %}</li>

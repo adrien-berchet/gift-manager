@@ -98,3 +98,41 @@
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
 }
+
+/* Screenshots: one image per theme, only the active theme's is displayed (and downloaded). */
+.help-figure {
+    margin: var(--space-4) 0;
+}
+
+.help-figure__img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+}
+
+html[data-theme="dark"] .help-figure__img--light,
+html:not([data-theme="dark"]) .help-figure__img--dark {
+    display: none;
+}
+
+.help-figure__caption {
+    margin-top: var(--space-2);
+    color: var(--text-muted);
+    font-size: 0.875rem;
+}
+
+.help-status-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.help-status-badges__separator {
+    width: 1px;
+    height: 1.25rem;
+    margin: 0 var(--space-2);
+    background: var(--border-color);
+}
