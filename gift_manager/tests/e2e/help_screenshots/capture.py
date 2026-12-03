@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 DEVICE_SCALE_FACTOR = 2
 VIEWPORT = {"width": 1280, "height": 900}
 WEBP_QUALITY = 80
-PADDING = 16
+PADDING = 8
 HIGHLIGHT_CONTEXT_PX = 120
 BROWSER_LOCALES = {"en": "en-US", "fr": "fr-FR"}
 
@@ -79,9 +79,13 @@ def write_manifest(entries: dict[str, dict[str, int]], path: Path) -> None:
 
 
 def new_capture_context(
-    browser: Browser, base_url: str, lang: str, theme: str, session_cookie: dict[str, str]
+    browser: Browser,
+    base_url: str,
+    lang: str,
+    theme: str,
+    session_cookie: dict[str, str] | None = None,
 ) -> BrowserContext:
-    """Open a signed-in browser context in ``lang`` and ``theme``, ready for captures."""
+    """Open a browser context in ``lang`` and ``theme``, signed in when given a session."""
     context = browser.new_context(
         base_url=base_url,
         viewport=VIEWPORT,
@@ -91,12 +95,10 @@ def new_capture_context(
         reduced_motion="reduce",
         extra_http_headers={"Accept-Language": BROWSER_LOCALES[lang]},
     )
-    context.add_cookies(
-        [
-            {**session_cookie, "url": base_url},
-            {"name": "django_language", "value": lang, "url": base_url},
-        ]
-    )
+    cookies = [{"name": "django_language", "value": lang, "url": base_url}]
+    if session_cookie:
+        cookies.append({**session_cookie, "url": base_url})
+    context.add_cookies(cookies)
     context.add_init_script(
         f"if (location.origin !== 'null') {{ localStorage.setItem('theme', '{theme}'); }}"
     )

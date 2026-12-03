@@ -69,3 +69,14 @@ def test_clip_rect_unites_several_boxes():
 def test_clip_rect_rejects_no_boxes():
     with pytest.raises(ValueError, match="no element"):
         clip_rect([], padding=0, doc_width=100, doc_height=100)
+
+
+def test_sample_text_has_the_same_keys_in_every_language():
+    """Every sample string exists in each Help language, and the French data is French."""
+    from gift_manager.help_figures import HELP_LANGUAGES
+    from gift_manager.tests.e2e.help_screenshots.sample_data import SAMPLE_TEXT
+
+    assert set(SAMPLE_TEXT) == set(HELP_LANGUAGES)
+    assert set(SAMPLE_TEXT["en"]) == set(SAMPLE_TEXT["fr"])
+    assert SAMPLE_TEXT["fr"]["event"] == "Noël"
+    assert SAMPLE_TEXT["en"]["username"] != SAMPLE_TEXT["fr"]["username"]

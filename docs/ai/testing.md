@@ -45,6 +45,23 @@ python manage.py makemigrations --check --dry-run
 - PostgreSQL is recommended for all integration, Grid.js, JSONB, permission, and e2e work.
 - SQLite fallback is only for quick local checks that do not depend on PostgreSQL behavior.
 
+## Help Screenshots
+
+The Help pages show screenshots registered in `gift_manager/help_figures.py`. They are
+generated from a fictional sample account, in English and French and in the light and dark
+themes, by an e2e module that is skipped unless `HELP_SCREENSHOTS=1`:
+
+```bash
+HELP_SCREENSHOTS=1 tox run -e e2e -- gift_manager/tests/e2e/help_screenshots/
+```
+
+Rerun it after a UI change to any captured element (gift plan, recipient, gift and received
+gift cards, suggestions, plan coordination, wishlist share link, Secret Santa participant page,
+profile bookmarklet and reminders sections), look at the images, and commit them with
+`gift_manager/static/gift_manager/images/help/manifest.json`. To add a figure, register it in
+`help_figures.py`, add its capture to `test_capture_help_screenshots.py`, and place it in a
+Help topic with `{% help_figure "<name>" %}`.
+
 ## Coverage And Reports
 
 tox writes reports under `reports/`, including:
