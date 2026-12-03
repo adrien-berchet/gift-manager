@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from django.conf import settings
 from django.contrib.staticfiles import finders
+from django.core.exceptions import ImproperlyConfigured
 from django.template import Context
 from django.template import Template
 from django.template.loader import get_template
@@ -128,7 +129,8 @@ def test_figure_uses_french_images_under_french(fake_manifest):
     assert "images/help/en/" not in html
 
 
-def test_unregistered_figure_renders_nothing_and_logs(fake_manifest, caplog):
+def test_unregistered_figure_renders_nothing_and_logs(fake_manifest, caplog, settings):
+    settings.TESTING = False
     with caplog.at_level(logging.ERROR):
         html = render('{% help_figure "nope" %}')
 
@@ -136,13 +138,23 @@ def test_unregistered_figure_renders_nothing_and_logs(fake_manifest, caplog):
     assert "nope" in caplog.text
 
 
-def test_uncaptured_figure_renders_nothing_and_logs(fake_manifest, caplog):
-    """A registered figure missing from the manifest does not break the page."""
+def test_uncaptured_figure_renders_nothing_and_logs(fake_manifest, caplog, settings):
+    """Outside tests, a registered figure missing from the manifest does not break the page."""
+    settings.TESTING = False
     with caplog.at_level(logging.ERROR):
         html = render('{% help_figure "gift-plan-card" %}')
 
     assert "<figure" not in html
     assert "gift-plan-card" in caplog.text
+
+
+@pytest.mark.parametrize("name", ["nope", "gift-plan-card"])
+def test_missing_figure_fails_loudly_in_tests(fake_manifest, settings, name):
+    """A figure placed anywhere without a capture breaks the test suite, not a production page."""
+    settings.TESTING = True
+
+    with pytest.raises(ImproperlyConfigured, match=name):
+        render(f'{{% help_figure "{name}" %}}')
 
 
 FIGURE_TAG = re.compile(r"""\{%\s*help_figure\s+["']([a-z-]+)["']""")
