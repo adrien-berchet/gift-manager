@@ -1,0 +1,8 @@
+{% if figure %}
+<figure class="help-figure">
+  {% for image in images %}
+  <img class="help-figure__img help-figure__img--{{ image.theme }}" src="{{ image.url }}" alt="{{ figure.alt }}" width="{{ image.width }}" height="{{ image.height }}" loading="lazy" decoding="async">
+  {% endfor %}
+  <figcaption class="help-figure__caption">{{ figure.caption }}</figcaption>
+</figure>
+{% endif %}
