@@ -354,17 +354,20 @@ if SENTRY_DSN:
     sentry_sdk.init(
         dsn=SENTRY_DSN,
         integrations=[
-            DjangoIntegration(
-                transaction_style="url",
-                middleware_spans=True,
-            ),
+            DjangoIntegration(middleware_spans=True),
             LoggingIntegration(
                 level=None,  # Capture all logs
                 event_level=None,  # Don't send logs as events (use breadcrumbs)
             ),
         ],
         traces_sample_rate=float(get_env_variable("SENTRY_TRACES_SAMPLE_RATE", "0.1")),
-        profiles_sample_rate=float(get_env_variable("SENTRY_PROFILES_SAMPLE_RATE", "0.1")),
-        send_default_pii=False,
+        # sentry-sdk 3 replaced transaction-based `profiles_sample_rate` with
+        # session profiling; the "trace" lifecycle profiles only while a sampled
+        # transaction is running, which matches the previous behavior.
+        profile_session_sample_rate=float(get_env_variable("SENTRY_PROFILES_SAMPLE_RATE", "0.1")),
+        profile_lifecycle="trace",
+        # sentry-sdk 3 replaced `send_default_pii=False` and by default collects user
+        # info and request bodies; keep both out (bodies carry gift and person data).
+        data_collection={"user_info": False, "http_bodies": []},
         environment=get_env_variable("SENTRY_ENVIRONMENT", "production"),
     )

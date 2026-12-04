@@ -38,6 +38,10 @@ def _isolated_env() -> dict[str, str]:
         "VERCEL_ENV",
         "VERCEL_URL",
         "VERCEL_BRANCH_URL",
+        "SENTRY_DSN",
+        "SENTRY_ENVIRONMENT",
+        "SENTRY_TRACES_SAMPLE_RATE",
+        "SENTRY_PROFILES_SAMPLE_RATE",
     ):
         env.pop(key, None)
     env["PYTHON_DOTENV_DISABLED"] = "1"
@@ -279,6 +283,37 @@ def test_production_settings_valid_environment_imports():
 
     assert result.returncode == 0, result.stderr
     assert result.stdout == ""
+
+
+def test_production_settings_initialize_sentry_when_dsn_is_set():
+    """Sentry init must match the installed SDK's API: a bad kwarg crashes every request."""
+    env = _production_env()
+    env.update(
+        {
+            "SENTRY_DSN": "https://public@sentry.example.com/1",
+            "SENTRY_ENVIRONMENT": "preview",
+            "SENTRY_TRACES_SAMPLE_RATE": "0.25",
+            "SENTRY_PROFILES_SAMPLE_RATE": "0.5",
+        }
+    )
+
+    result = _run_python(
+        "import GiftManager.settings, sentry_sdk; "
+        "from sentry_sdk.integrations.django import DjangoIntegration; "
+        "client = sentry_sdk.get_client(); "
+        "options = client.options; "
+        "assert client.is_active(); "
+        "assert client.get_integration(DjangoIntegration).middleware_spans is True; "
+        "assert options['environment'] == 'preview', options['environment']; "
+        "assert options['traces_sample_rate'] == 0.25, options['traces_sample_rate']; "
+        "assert options['profile_session_sample_rate'] == 0.5; "
+        "assert options['profile_lifecycle'] == 'trace'; "
+        "assert options['data_collection']['user_info'] is False; "
+        "assert options['data_collection']['http_bodies'] == []",
+        env,
+    )
+
+    assert result.returncode == 0, result.stderr
 
 
 def test_vercel_preview_host_is_added_to_hosts_and_csrf_origins():

@@ -983,7 +983,7 @@ requires-dist = [
     { name = "python-dateutil", specifier = ">=2.8" },
     { name = "python-dotenv", specifier = ">=1.2.2" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.3" },
-    { name = "sentry-sdk", extras = ["django"], specifier = ">=1.40" },
+    { name = "sentry-sdk", specifier = ">=3" },
     { name = "sqlparse", specifier = ">=0.6.0" },
     { name = "tox", marker = "extra == 'test'", specifier = ">=4" },
     { name = "tox-gh-actions", marker = "extra == 'test'", specifier = ">=3" },
