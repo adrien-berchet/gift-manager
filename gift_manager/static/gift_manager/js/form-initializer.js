@@ -364,6 +364,15 @@
         if (firstField) {
             // Use setTimeout to ensure the offcanvas animation is complete
             setTimeout(() => {
+                // Keep the field the user reached meanwhile, or their next keys land in this one
+                const active = document.activeElement;
+                if (
+                    active &&
+                    (form.contains(active) ||
+                        active.matches("input, select, textarea, [contenteditable]"))
+                ) {
+                    return;
+                }
                 firstField.focus();
             }, 300);
         }
