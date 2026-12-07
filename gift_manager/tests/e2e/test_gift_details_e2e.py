@@ -80,6 +80,24 @@ class TestGiftDetailsWorkflow:
         assert gift.url == "https://shop.example/form"
         assert gift.price == Decimal("19.90")
 
+    def test_delayed_auto_focus_keeps_the_field_the_user_is_typing_in(
+        self, page: Page, live_server, seed_data_e2e
+    ):
+        login(page, live_server.url)
+        # Freeze timers so the form's delayed first-field focus fires only when told to
+        page.clock.install()
+        page.goto(f"{live_server.url}/gifts/create/", wait_until="domcontentloaded")
+
+        page.locator("details", has_text="Link and price").locator("summary").click()
+        price = page.locator("input[name='price']")
+        price.focus()
+        page.clock.run_for(1000)
+
+        expect(price).to_be_focused()
+        page.keyboard.type("19.90")
+        expect(price).to_have_value("19.90")
+        expect(page.locator("input[name='name']")).to_have_value("")
+
 
 CONTRAST_JS = """
 () => {

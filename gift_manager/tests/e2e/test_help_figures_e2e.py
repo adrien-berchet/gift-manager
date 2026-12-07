@@ -83,6 +83,8 @@ def test_section_anchor_stays_in_place_while_images_load(page, live_server):
     page.add_init_script("localStorage.setItem('theme', 'light')")
     page.route("**/images/help/**", hold_help_images)
     page.goto(f"{live_server.url}{CORE_PAGE}#statuses", wait_until="domcontentloaded")
+    # A late web font reflows the text and moves the section: measure once fonts are settled
+    page.evaluate("() => document.fonts.ready.then(() => undefined)")
     before = page.evaluate("() => document.getElementById('statuses').offsetTop")
 
     page.evaluate("() => window.scrollTo(0, 0)")
