@@ -27,7 +27,8 @@ def wait_for_list_idle(page):
     """Wait until the list grid has settled after loading.
 
     The grid is aria-busy while its page size update measures the cards and re-renders the
-    rows, hiding them meanwhile: a click on a row action then lands on nothing.
+    rows, hiding them meanwhile, and until its initial sort has re-rendered the rows: a click
+    on a row action then lands on nothing.
     """
     expect(page.locator(".gridjs-tbody .gridjs-tr").first).to_be_attached()
     expect(page.locator('[aria-busy="true"]:has(.gridjs-tbody)')).to_have_count(0)

@@ -1,0 +1,160 @@
+"""Regression coverage for Grid.js re-renders that race with the list updates.
+
+Grid.js may process the data a second time shortly after a forced render has already
+finished, and that late processing can fail on slow devices and leave the grid on its error
+message. The initial sort also re-renders the rows shortly after the page loaded.
+"""
+
+import pytest
+from playwright.sync_api import Page
+from playwright.sync_api import expect
+
+from gift_manager.tests.e2e.base_test import BaseE2ETest
+
+pytestmark = [pytest.mark.frontend, pytest.mark.django_db(transaction=True)]
+
+# After the next data update (updateConfig({data}) then forceRender) has rendered, make one
+# more pipeline processing fail, as the late Grid.js processing does on slow devices.
+INJECT_LATE_GRID_FAILURE = """(() => {
+    const RENDERED = 3;
+    const state = window.__gridLateFailure = { armed: false, injected: 0 };
+    let gridjs;
+    let patched = false;
+    Object.defineProperty(window, 'gridjs', {
+        configurable: true,
+        set(value) { gridjs = value; },
+        get() {
+            if (patched || !gridjs || !gridjs.Grid) return gridjs;
+            patched = true;
+            const render = gridjs.Grid.prototype.render;
+            gridjs.Grid.prototype.render = function (...args) {
+                const grid = this;
+                let dataUpdated = false;
+                let failAfterRender = false;
+                const updateConfig = grid.updateConfig;
+                grid.updateConfig = function (config) {
+                    if (state.armed && config && 'data' in config) dataUpdated = true;
+                    return updateConfig.call(this, config);
+                };
+                const forceRender = grid.forceRender;
+                grid.forceRender = function () {
+                    if (dataUpdated) {
+                        dataUpdated = false;
+                        state.armed = false;
+                        failAfterRender = true;
+                    }
+                    return forceRender.call(this);
+                };
+                const result = render.apply(this, args);
+                grid.config.store.subscribe((current, previous) => {
+                    if (!failAfterRender || current.status !== RENDERED) return;
+                    if (previous && previous.status === RENDERED) return;
+                    failAfterRender = false;
+                    state.grid = grid;
+                    const pipeline = grid.config.pipeline;
+                    const process = pipeline.process;
+                    pipeline.process = function () {
+                        pipeline.process = process;
+                        state.injected += 1;
+                        return Promise.reject(new Error('Injected late Grid.js failure'));
+                    };
+                    setTimeout(() => pipeline.emit('updated'), 0);
+                });
+                return result;
+            };
+            return gridjs;
+        },
+    });
+})()"""
+
+
+class TestGridRecoversFromLateRenderFailure(BaseE2ETest):
+    """A list update must not leave the grid on the Grid.js error message."""
+
+    def open_persons_list(self, page: Page, live_server, test_user) -> int:
+        page.add_init_script(INJECT_LATE_GRID_FAILURE)
+        self.login_as_user(page, live_server, test_user)
+        self.navigate_to_entity_list(page, live_server, "persons")
+        expect(page.locator('[aria-busy="true"]:has(.gridjs-tbody)')).to_have_count(0)
+        return self.get_list_item_count(page)
+
+    def assert_grid_recovered(self, page: Page, expected_count: int) -> None:
+        # The rows are right until the late failure lands: once it happened, the grid has been
+        # loading again and only gets back to rendered if it recovered from the error
+        page.wait_for_function("window.__gridLateFailure.injected === 1")
+        page.wait_for_function(
+            "window.__gridLateFailure.grid.config.store.getState().status === 3",
+            timeout=self.ajax_timeout,
+        )
+        expect(page.locator(".list-container .gridjs-message")).to_have_count(0)
+        self.wait_for_list_item_count(page, expected_count)
+
+    def test_list_refresh_after_create(self, page: Page, live_server, test_user, sample_persons):
+        initial_count = self.open_persons_list(page, live_server, test_user)
+
+        self.get_create_button(page).click()
+        self.wait_for_panel(page)
+        panel = page.locator("#editPanel")
+        panel.locator("[name='first_name']").fill("Late")
+        panel.locator("[name='family_name']").fill("Failure")
+        page.evaluate("window.__gridLateFailure.armed = true")
+        self.submit_panel_form(page)
+        self.wait_for_panel_close(page)
+
+        self.assert_grid_recovered(page, initial_count + 1)
+        expect(self.get_list_items(page).filter(has_text="Late")).to_have_count(1)
+
+    def test_row_removal_after_delete(self, page: Page, live_server, test_user, sample_persons):
+        initial_count = self.open_persons_list(page, live_server, test_user)
+
+        row = self.get_list_items(page).filter(has_text="Johnson").first
+        self.click_row_action(row, "delete")
+        self.wait_for_modal(page)
+        page.evaluate("window.__gridLateFailure.armed = true")
+        self.confirm_modal_action(page)
+
+        self.assert_grid_recovered(page, initial_count - 1)
+        expect(self.get_list_items(page).filter(has_text="Johnson")).to_have_count(0)
+
+
+@pytest.fixture
+def alice_page(page, client, live_server, seed_data_e2e, settings):
+    client.force_login(seed_data_e2e.alice)
+    page.context.add_cookies(
+        [
+            {
+                "name": settings.SESSION_COOKIE_NAME,
+                "value": client.cookies[settings.SESSION_COOKIE_NAME].value,
+                "url": live_server.url,
+            }
+        ]
+    )
+    return page
+
+
+def test_grid_stays_busy_until_initial_sort_rendered(alice_page, live_server):
+    """The initial sort re-renders every row: a click meanwhile lands on a removed row."""
+    page = alice_page
+    page.goto(f"{live_server.url}/en/gifts/")
+    expect(page.locator(".gridjs-tbody .gridjs-tr").first).to_be_attached()
+    expect(page.locator('[aria-busy="true"]:has(.gridjs-tbody)')).to_have_count(0)
+    # Checked right away: the grid must not report idle before its initial sort was applied
+    assert page.locator(".gridjs-th .gridjs-sort-asc, .gridjs-th .gridjs-sort-desc").count() == 1
+
+    page.evaluate("""() => {
+        window.__removedRows = 0;
+        const tbody = document.querySelector('.gridjs-tbody');
+        new MutationObserver(mutations => {
+            for (const mutation of mutations) {
+                for (const node of mutation.removedNodes) {
+                    if (node.nodeType === 1 && node.querySelector('[data-action="edit"]')) {
+                        window.__removedRows += 1;
+                    }
+                }
+            }
+        }).observe(tbody.closest('[id]'), { childList: true, subtree: true });
+    }""")
+    # Longer than the 100ms sort delay plus the 100ms Grid.js processing throttle
+    page.wait_for_timeout(800)
+
+    assert page.evaluate("window.__removedRows") == 0

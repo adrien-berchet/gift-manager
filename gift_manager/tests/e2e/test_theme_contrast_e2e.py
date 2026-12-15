@@ -4,6 +4,7 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import Page
+from playwright.sync_api import expect
 
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
@@ -27,13 +28,40 @@ COLORS_JS = """(selector) => [...document.querySelectorAll(selector)]
     })"""
 
 
+# Wait until the colour transitions of the visible elements matching the selector and of their
+# ancestors, which give the background, have finished. Getting the animations applies the pending
+# style changes first, so the transitions a theme switch or a hover just started are included.
+# Only rendered elements: Firefox never runs the transitions of hidden ones (closed modals...).
+TRANSITIONS_DONE_JS = """(selector) => {
+    const nodes = new Set();
+    for (const el of document.querySelectorAll(selector)) {
+        if (!el.getClientRects().length) continue;
+        for (let node = el; node; node = node.parentElement) nodes.add(node);
+    }
+    const transitions = [...nodes].flatMap(node => node.getAnimations())
+        .filter(animation => animation instanceof CSSTransition);
+    const done = Promise.all(transitions.map(animation => animation.finished.catch(() => null)));
+    const timeout = new Promise((resolve, reject) => setTimeout(() => reject(new Error(
+        'Transitions still running: ' + transitions
+            .filter(animation => animation.playState === 'running')
+            .map(animation => animation.transitionProperty).join(', ')
+    )), 5000));
+    return Promise.race([done, timeout]);
+}"""
+
+
+def _wait_for_transitions(page: Page, selector: str) -> None:
+    """Wait for the colours to settle: a fixed delay is too short on a busy CI."""
+    page.evaluate(TRANSITIONS_DONE_JS, selector)
+
+
 def _assert_readable(page: Page, url: str, selectors: list[str]) -> None:
     for theme in ("light", "dark"):
         open_page(page, url)
         page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
-        page.wait_for_timeout(600)  # colours transition
         for selector in selectors:
             page.wait_for_selector(selector, state="visible")
+            _wait_for_transitions(page, selector)
             cells = page.evaluate(COLORS_JS, selector)
             assert cells, (theme, selector)
             unreadable = [
@@ -103,8 +131,12 @@ def test_grid_filter_panel_buttons_are_readable(page: Page, live_server, seed_da
         open_page(page, url)
         page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
         page.locator(".advanced-list-tools-summary").first.click()
-        page.wait_for_timeout(600)
+        # The grid renders its rows again for its page size and initial sort meanwhile
+        expect(page.locator(".gridjs-tbody .gridjs-tr").first).to_be_attached()
+        expect(page.locator('[aria-busy="true"]:has(.gridjs-tbody)')).to_have_count(0)
         for selector in ("[id^=toggle-selection-]", ".gridjs-td .badge"):
+            page.wait_for_selector(selector, state="visible")
+            _wait_for_transitions(page, selector)
             cells = page.evaluate(COLORS_JS, selector)
             assert cells, (theme, selector)
             unreadable = [cell for cell in cells if _contrast(cell[1], cell[2]) < MIN_CONTRAST]
@@ -175,13 +207,13 @@ def test_outlined_buttons_are_outlined_and_readable(page: Page, live_server, see
                 + '<a href="#" class="btn btn-outline-info btn-sm">Plan</a></span>')"""
         )
         page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
-        page.wait_for_timeout(600)  # colours transition
         for selector in (redraw, remove, close, success, info):
+            _wait_for_transitions(page, selector)
             fg, bg, border = page.locator(selector).first.evaluate(OWN_COLORS_JS)
             assert border == "solid", (theme, selector)
             assert _contrast(fg, bg) >= MIN_CONTRAST, (theme, selector, fg, bg)
             page.locator(selector).first.hover()
-            page.wait_for_timeout(400)
+            _wait_for_transitions(page, selector)
             fg, bg, _ = page.locator(selector).first.evaluate(OWN_COLORS_JS)
             assert _contrast(fg, bg) >= MIN_CONTRAST, (theme, selector, "hover", fg, bg)
             page.mouse.move(0, 0)
