@@ -921,21 +921,10 @@
                     // data it is still processing (e.g. the page size update that closing the
                     // panel triggers on a slow device): wait for a quiet grid, and render again
                     // if the render still ended in an error
-                    const renderRefreshedData = function (retriesLeft) {
-                        whenGridRendered(grid, function () {
-                            grid.updateConfig({ data: extractedData });
-                            forceRenderAndWait(grid, function () {
-                                const store = grid.config.store;
-                                const failed = store && store.getState().status === GRID_STATUS_ERROR;
-                                if (failed && retriesLeft > 0) {
-                                    renderRefreshedData(retriesLeft - 1);
-                                } else {
-                                    onRendered();
-                                }
-                            });
-                        });
-                    };
-                    renderRefreshedData(MAX_RENDER_RETRIES);
+                    whenGridRendered(grid, function () {
+                        grid.updateConfig({ data: extractedData });
+                        forceRenderWithRetry(grid, onRendered);
+                    });
 
                 } catch (parseError) {
                     console.error(`[${entityType}List] Error parsing refreshed data:`, parseError);
@@ -1150,14 +1139,15 @@
             const newData = [...currentData];
             newData.splice(itemIndex, 1);
 
-            // Update the grid with new data
+            // Update the grid data right away, so that a following delete starts from it, and
+            // render it again if a late Grid.js processing failed the render
             gridInstance.updateConfig({
                 data: newData
-            }).forceRender();
-
-            // Wait for Grid.js to finish rendering using MutationObserver
-            const gridContainer = document.getElementById(gridInstance._containerId);
-            if (gridContainer) {
+            });
+            forceRenderWithRetry(gridInstance, () => {
+                // Wait for the DOM mutations of the render to stop
+                const gridContainer = document.getElementById(gridInstance._containerId);
+                if (!gridContainer) return;
                 waitForGridRenderComplete(gridContainer, () => {
                     // Fix Grid.js bug: forceRender with empty data doesn't show noRecordsFound
                     // Use force=true because Grid.js leaves stale rows in DOM after forceRender
@@ -1169,19 +1159,16 @@
                     }));
                     // Update pagination footer after DOM is fully rendered
                     updatePaginationVisibility(gridInstance, newData.length);
+                    // The callback works on the rows: run it on those of the final render
+                    if (postUpdateCallback && typeof postUpdateCallback === 'function') {
+                        postUpdateCallback();
+                    }
                 });
-            }
+            });
 
             // Update global data variable
             if (window.data) {
                 window.data = newData;
-            }
-
-            // Run post-update callback if provided
-            if (postUpdateCallback && typeof postUpdateCallback === 'function') {
-                setTimeout(() => {
-                    postUpdateCallback();
-                }, 150);
             }
 
             // Reset all delete button states after grid update
@@ -1695,6 +1682,39 @@
     }
 
     /**
+     * Record that the grid was just asked to process its data again, so that waiting for a
+     * quiet grid also covers the processing Grid.js runs after its throttle delay.
+     */
+    function noteGridActivity(grid) {
+        var store = grid.config && grid.config.store;
+        if (!store || typeof store.subscribe !== 'function') return;
+        trackGridActivity(grid);
+        grid._lastGridActivityAt = Date.now();
+    }
+
+    /**
+     * Mark the grid container aria-busy while any of its updates is in progress (page size,
+     * initial sort...): they re-render the rows, and a click on a row meanwhile is lost.
+     *
+     * @param {Element} container - The grid container
+     * @param {string} reason - The update, so that overlapping updates are tracked apart
+     * @param {boolean} busy - Whether that update starts or ends
+     */
+    function setGridBusy(container, reason, busy) {
+        var reasons = container._gridBusyReasons || (container._gridBusyReasons = {});
+        if (busy) {
+            reasons[reason] = true;
+        } else {
+            delete reasons[reason];
+        }
+        if (Object.keys(reasons).length > 0) {
+            container.setAttribute('aria-busy', 'true');
+        } else {
+            container.removeAttribute('aria-busy');
+        }
+    }
+
+    /**
      * Run callback once the grid is not processing data. Calling forceRender() while
      * Grid.js still processes a render makes it fail and show its error message. That includes
      * a pipeline update (sort, search...) whose throttled processing has not started yet, so
@@ -1760,9 +1780,35 @@
     }
 
     /**
+     * Force a render and run callback once the grid has settled, rendering again if it ended
+     * in an error. Grid.js may process the data a second time after the forced render has
+     * already finished, and that late processing can fail on slow devices (a plugin registers
+     * its processor while the first one runs, which leaves the pipeline cache out of step):
+     * only a grid that stayed quiet for longer than the processing throttle tells whether the
+     * render really succeeded. Only the latest of overlapping calls renders again, so that two
+     * failed renders never force two renders over each other.
+     */
+    function forceRenderWithRetry(grid, callback, retriesLeft) {
+        if (retriesLeft === undefined) retriesLeft = MAX_RENDER_RETRIES;
+        var generation = grid._retryRenderGeneration = (grid._retryRenderGeneration || 0) + 1;
+        forceRenderAndWait(grid, function () {
+            whenGridRendered(grid, function () {
+                var store = grid.config.store;
+                var failed = store && store.getState().status === GRID_STATUS_ERROR;
+                var latest = generation === grid._retryRenderGeneration;
+                if (failed && latest && retriesLeft > 0) {
+                    forceRenderWithRetry(grid, callback, retriesLeft - 1);
+                } else {
+                    callback();
+                }
+            });
+        });
+    }
+
+    /**
      * Enable dynamic page size adjustment on window resize and view mode changes.
      * Updates are serialized so a new render never starts while one is in progress, and the
-     * container is marked aria-busy while the page size is being updated.
+     * container is marked aria-busy while the page size is being updated (see setGridBusy).
      *
      * @param {Object} grid - The Grid.js instance
      * @param {Object} [options] - Options passed to calculateOptimalPageSize
@@ -1792,14 +1838,14 @@
             pendingRemeasure = Boolean(pendingRemeasure) || remeasure;
             if (updating) return;
             updating = true;
-            container.setAttribute('aria-busy', 'true');
+            setGridBusy(container, 'page-size', true);
             // Measuring only needs rendered rows; the quiet grid is only needed to re-render
             waitForGridState(grid, isGridRenderSettled, runPendingUpdate);
         }
 
         function finishUpdate() {
             updating = false;
-            container.removeAttribute('aria-busy');
+            setGridBusy(container, 'page-size', false);
             container.classList.remove('grid-page-resizing');
         }
 
@@ -2099,6 +2145,9 @@
 
         // Apply initial sort (only when there is data - sorting empty grid triggers forceRender bug)
         if (features.initialSort && features.initialSort.length > 0 && data.length > 0) {
+            // The sort re-renders every row: a click on a row meanwhile would be lost
+            var sortedContainer = document.getElementById(gridId);
+            if (sortedContainer) setGridBusy(sortedContainer, 'initial-sort', true);
             setTimeout(function () {
                 features.initialSort.forEach(function (sortConfig, index) {
                     var header = document.querySelector('#' + gridId + ' ' + sortConfig.columnSelector);
@@ -2115,6 +2164,11 @@
                             header.dispatchEvent(shiftClick);
                         }
                     }
+                });
+                // Grid.js processes the sort after its throttle delay: wait for that render
+                noteGridActivity(grid);
+                whenGridRendered(grid, function () {
+                    if (sortedContainer) setGridBusy(sortedContainer, 'initial-sort', false);
                 });
             }, 100);
         }
