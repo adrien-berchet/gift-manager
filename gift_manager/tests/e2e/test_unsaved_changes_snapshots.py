@@ -122,6 +122,9 @@ def test_submitting_form_suppresses_navigation_warning(tracked_page: Page):
     assert navigation_is_blocked(tracked_page)
     tracked_page.evaluate("""() => {
         const form = document.querySelector('form');
+        // Firefox submits a form even for a synthetic submit event: the navigation would
+        // destroy the page under the next check. Cancel it as htmx does for its forms.
+        form.addEventListener('submit', event => event.preventDefault());
         form.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
     }""")
     assert not navigation_is_blocked(tracked_page)
