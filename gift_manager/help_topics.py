@@ -31,6 +31,13 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         template=_template("how-it-works"),
     ),
     HelpTopic(
+        slug="event-recipients",
+        title=_("Who gets a gift at each event"),
+        summary=_("List the people you give a gift to at an event and see who still needs one."),
+        icon="fas fa-user-check",
+        template=_template("event-recipients"),
+    ),
+    HelpTopic(
         slug="wishlist",
         title=_("Wishlist and guest links"),
         summary=_(

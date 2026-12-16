@@ -1,0 +1,22 @@
+{% load i18n help_tags %}
+<section>
+  <h2>{% trans "What it's for" %}</h2>
+  <p>{% trans "For each event, list the people you give a gift to: its expected recipients. The event page then shows, date by date, who already has a gift plan and who still needs one." %}</p>
+</section>
+
+<section>
+  <h2>{% trans "When to use it" %}</h2>
+  <ul>
+    <li>{% trans "For events you celebrate with the same people every year, such as Christmas or Mother's Day: write the list once and it applies to every date." %}</li>
+    <li>{% trans "A gift plan counts for the first date of the event on or after its due date. A plan without a due date counts for the next date. A plan for a group counts for each of its members." %}</li>
+    <li>{% trans "When the event comes up, the dashboard lists who still needs a gift plan, with a shortcut that fills in the recipient, the event and the date. Choose how many days ahead on the event page (30 by default)." %}</li>
+    <li>{% trans "Your expected recipients are private: people you share the event with keep their own list." %}</li>
+  </ul>
+  {% help_figure "event-recipients" %}
+</section>
+
+<section>
+  <h2>{% trans "How to start" %}</h2>
+  <p>{% trans "Open an event and add people, or all the members of a group, under Expected recipients. In the side panel, open Manage expected recipients. On a recurring event, Always expect keeps someone who already has a plan for the next dates." %}</p>
+  <p><a href="{% url 'gift_manager:events' %}">{% trans "See your events" %}</a></p>
+</section>

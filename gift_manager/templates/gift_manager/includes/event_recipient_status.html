@@ -18,7 +18,7 @@
                aria-label="{% blocktrans with date=status.previous_occurrence|date:'DATE_FORMAT' %}Previous date: {{ date }}{% endblocktrans %}"
                data-occurrence-nav="previous">
                 <i class="fas fa-chevron-left" aria-hidden="true"></i>
-                <span>{% if event.recurrence == "yearly" %}{{ status.previous_occurrence|date:"Y" }}{% else %}{{ status.previous_occurrence|date:"SHORT_DATE_FORMAT" }}{% endif %}</span>
+                <span>{% if event.recurrence == "yearly" %}{{ status.previous_occurrence.year|unlocalize }}{% else %}{{ status.previous_occurrence|date:"SHORT_DATE_FORMAT" }}{% endif %}</span>
             </a>
             {% endif %}
             <div class="event-occurrence-current">
@@ -36,7 +36,7 @@
                {% if not full_page_detail %}hx-get="{{ detail_url }}?occurrence={{ status.next_occurrence|date:'Y-m-d' }}{% if back_url %}&amp;back={{ back_url|urlencode }}{% endif %}" hx-target="#detailContent" hx-swap="innerHTML"{% endif %}
                aria-label="{% blocktrans with date=status.next_occurrence|date:'DATE_FORMAT' %}Next date: {{ date }}{% endblocktrans %}"
                data-occurrence-nav="next">
-                <span>{% if event.recurrence == "yearly" %}{{ status.next_occurrence|date:"Y" }}{% else %}{{ status.next_occurrence|date:"SHORT_DATE_FORMAT" }}{% endif %}</span>
+                <span>{% if event.recurrence == "yearly" %}{{ status.next_occurrence.year|unlocalize }}{% else %}{{ status.next_occurrence|date:"SHORT_DATE_FORMAT" }}{% endif %}</span>
                 <i class="fas fa-chevron-right" aria-hidden="true"></i>
             </a>
             {% endif %}
@@ -45,6 +45,11 @@
         <small class="text-muted">{% trans "This event has no date: all its gift plans are shown." %}</small>
         {% endif %}
     </div>
+
+    <p class="text-muted small mb-3">
+        {% trans "Who gets a gift on this date, and who still needs a gift plan." %}
+        {% include "gift_manager/includes/help_learn_more.html" with topic="event-recipients" %}
+    </p>
 
     {% if status.total_count %}
     <div class="event-recipients-summary" data-testid="event-recipients-summary">

@@ -5,6 +5,7 @@ from django.urls import reverse
 
 from gift_manager.models import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import RelationFactory
 
@@ -42,6 +43,22 @@ class TestHelpLinks:
 
         assert f'href="{_help(topic, anchor)}"' in html
         assert "help-learn-more" in html
+
+    def test_event_page_links_to_the_event_recipients_topic(self, authenticated_client, user):
+        """The recipients section of an event carries the Learn more link, on both surfaces."""
+        event = EventFactory(shared_with=[user])
+        url = reverse("gift_manager:event_detail", kwargs={"pk": event.event_id})
+
+        for extra in ({}, {"HTTP_HX_REQUEST": "true"}):
+            html = authenticated_client.get(url, **extra).content.decode()
+
+            assert html.count(f'href="{_help("event-recipients")}"') == 1
+
+    def test_how_it_works_links_to_the_event_recipients_topic(self, client):
+        """The events section of the core page points to the dedicated topic."""
+        html = client.get(_help("how-it-works")).content.decode()
+
+        assert f'href="{_help("event-recipients")}"' in html
 
     def test_wishlist_has_a_single_learn_more_when_empty(self, authenticated_client):
         """The intro line carries the link, so the empty state does not repeat it."""
