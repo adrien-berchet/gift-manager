@@ -1,6 +1,7 @@
 """Event-related views."""
 
 import uuid
+from datetime import date
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -10,10 +11,13 @@ from django.shortcuts import redirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.urls import reverse_lazy
+from django.utils import timezone
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_http_methods
 
+from gift_manager.expected_recipients.service import OCCURRENCE_PARAM
+from gift_manager.expected_recipients.status import build_event_recipient_status
 from gift_manager.forms import EventForm
 from gift_manager.mixins.fallback_mode import FallbackModeFormMixin
 from gift_manager.mixins.fallback_mode import FallbackModeListMixin
@@ -21,13 +25,11 @@ from gift_manager.mixins.performance import QueryOptimizationMixin
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.mixins.permissions import PermissionUpdateMixin
 from gift_manager.models import Event
-from gift_manager.models import Relation
 from gift_manager.models import RelationStatus
 from gift_manager.plan_repeat import find_repeat_candidates
 from gift_manager.plan_repeat import repeat_plans
 from gift_manager.plan_repeat import supports_plan_again
 from gift_manager.services import BudgetService
-from gift_manager.services import PermissionService
 from gift_manager.views.base import BaseCreateView
 from gift_manager.views.base import BaseDeleteView
 from gift_manager.views.base import BaseDetailView
@@ -143,16 +145,12 @@ class EventDetailView(BaseDetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        relations = (
-            Relation.objects.accessible_by(self.request.user)
-            .filter(event=self.object)
-            .select_related("person", "group", "gift", "event", "status")
-            .with_edit_flag(self.request.user)
-            .order_by("status__pk", "person__first_name", "person__family_name", "gift__name")
-        )
-        # Each plan carries what deleting it does for the user: delete, or only leave it
-        context["relations"] = PermissionService.with_delete_modes(
-            self.request.user, relations, "relation_id"
+        # One occurrence of the event, with one row per recipient and each plan's actions
+        context["recipient_status"] = build_event_recipient_status(
+            self.request.user,
+            self.object,
+            timezone.localdate(),
+            parse_occurrence(self.request.GET.get(OCCURRENCE_PARAM)),
         )
         context["relation_statuses"] = RelationStatus.objects.all()
         context["budget"] = BudgetService.for_event(self.request.user, self.object)
@@ -189,6 +187,14 @@ class EventDetailView(BaseDetailView):
                 },
             )
         return context
+
+
+def parse_occurrence(raw) -> date | None:
+    """Return the date of an ``occurrence`` query value, or None when it is not a valid date."""
+    try:
+        return date.fromisoformat(raw) if raw else None
+    except ValueError:
+        return None
 
 
 def parse_uuids(raw_values) -> list[uuid.UUID]:

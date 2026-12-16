@@ -19,7 +19,7 @@
 {% include "gift_manager/includes/action_buttons.html" with buttons=action_buttons %}
 
 <div class="detail-page-shell"
-     hx-get="{% url 'gift_manager:event_detail' pk=object.event_id %}?surface=page{% if back_url %}&amp;back={{ back_url|urlencode }}{% endif %}"
+     hx-get="{% url 'gift_manager:event_detail' pk=object.event_id %}?surface=page{% if request.GET.occurrence and recipient_status.occurrence %}&amp;occurrence={{ recipient_status.occurrence|date:'Y-m-d' }}{% endif %}{% if back_url %}&amp;back={{ back_url|urlencode }}{% endif %}"
      hx-trigger="list:update[!detail || detail.source !== 'inline_reaction'] from:body"
      hx-target="this"
      hx-swap="innerHTML"

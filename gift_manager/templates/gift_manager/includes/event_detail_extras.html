@@ -1,0 +1,24 @@
+{% load i18n %}{# Sharing and budget of an event (event detail page and panel). #}
+<!-- Shared With -->
+{% if shared_users %}
+<div class="detail-section mb-4">
+    <h6 class="detail-section-title text-muted mb-3">
+        <i class="fas fa-share-alt me-2"></i>{% trans "Shared With" %}
+        <span class="badge bg-secondary ms-2">{{ shared_users|length }}</span>
+    </h6>
+
+    <div class="shared-users-list">
+        {% for shared_user in shared_users %}
+        <div class="d-flex align-items-center justify-content-between py-2 border-bottom">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-user me-2 text-muted"></i>
+                <span>{{ shared_user.user.username }}</span>
+            </div>
+            <span class="badge bg-outline-secondary">{{ shared_user.permission_label }}</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% include "gift_manager/includes/budget_summary.html" %}

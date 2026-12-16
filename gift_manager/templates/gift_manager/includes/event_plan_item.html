@@ -1,0 +1,65 @@
+{% load i18n %}{# One gift plan of the event recipients list, with its view, edit and delete (or leave access) actions. Takes ``relation`` and ``show_recipient``. #}
+<div class="relation-item event-plan-item">
+    <div class="event-plan-item-body text-break">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <i class="fas fa-gift text-primary" aria-hidden="true"></i>
+            <strong>{{ relation.gift.name }}</strong>
+            {% if relation.status %}
+            <a href="{% url 'gift_manager:relation_status_detail' relation.status.pk %}" class="status-link" title="{% trans 'See all gift plans with this status' %}"><span class="badge bg-info">{{ relation.status }}</span></a>
+            {% endif %}
+        </div>
+        <div class="event-plan-item-meta text-muted small">
+            {% if show_recipient %}
+            <span>
+                <i class="fas {% if relation.is_group_targeted %}fa-layer-group{% else %}fa-user{% endif %} me-1" aria-hidden="true"></i>{% trans "Recipient:" %} {{ relation.recipient_name }}
+            </span>
+            {% endif %}
+            <span>
+                <i class="fas fa-clock me-1" aria-hidden="true"></i>{% if relation.due_date %}{% trans "Due:" %} {{ relation.due_date|date:"DATE_FORMAT" }}{% else %}{% trans "No due date" %}{% endif %}
+            </span>
+            {% if relation.comment %}
+            <span><i class="fas fa-comment me-1" aria-hidden="true"></i>{{ relation.comment|truncatechars:100 }}</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="relation-actions d-flex gap-1">
+        <a href="{% url 'gift_manager:relation_detail' pk=relation.relation_id %}"
+           class="btn btn-outline-secondary btn-sm"
+           data-action="detail"
+           data-detail-url="{% url 'gift_manager:relation_detail' pk=relation.relation_id %}"
+           title="{% trans 'View gift plan details' %}"
+           aria-label="{% trans 'View gift plan details' %}">
+            <i class="fas fa-eye" aria-hidden="true"></i>
+        </a>
+        {% if relation.can_edit %}
+        <a href="{% url 'gift_manager:relation_edit' pk=relation.relation_id %}"
+           class="btn btn-outline-primary btn-sm"
+           data-action="edit"
+           data-edit-url="{% url 'gift_manager:relation_edit' pk=relation.relation_id %}"
+           title="{% trans 'Edit gift plan' %}"
+           aria-label="{% trans 'Edit gift plan' %}">
+            <i class="fas fa-edit" aria-hidden="true"></i>
+        </a>
+        {% endif %}
+        {% if relation.delete_mode == "delete" %}
+        <a href="{% url 'gift_manager:relation_delete' pk=relation.relation_id %}"
+           class="btn btn-outline-danger btn-sm"
+           data-action="delete"
+           data-delete-url="{% url 'gift_manager:relation_delete' pk=relation.relation_id %}"
+           title="{% trans 'Delete gift plan' %}"
+           aria-label="{% trans 'Delete gift plan' %}">
+            <i class="fas fa-trash" aria-hidden="true"></i>
+        </a>
+        {% elif relation.delete_mode == "leave" or relation.delete_mode == "handover" %}
+        <a href="{% url 'gift_manager:relation_delete' pk=relation.relation_id %}?intent=leave_access"
+           class="btn btn-outline-danger btn-sm"
+           data-action="delete"
+           data-delete-url="{% url 'gift_manager:relation_delete' pk=relation.relation_id %}?intent=leave_access"
+           title="{% if relation.delete_mode == 'handover' %}{% trans 'Hand over and remove my access' %}{% else %}{% trans 'Remove my access' %}{% endif %}"
+           aria-label="{% if relation.delete_mode == 'handover' %}{% trans 'Hand over and remove my access' %}{% else %}{% trans 'Remove my access' %}{% endif %}">
+            <i class="fas fa-user-minus" aria-hidden="true"></i>
+        </a>
+        {% endif %}
+    </div>
+</div>

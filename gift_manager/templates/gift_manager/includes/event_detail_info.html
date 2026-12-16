@@ -1,0 +1,78 @@
+{% load i18n %}{# Name, comment and schedule of an event (event detail page and panel). #}
+<!-- Basic Information -->
+<div class="detail-section mb-4">
+    <h6 class="detail-section-title text-muted mb-3">
+        <i class="fas fa-calendar-alt me-2"></i>{% trans "Basic Information" %}
+    </h6>
+
+    <div class="row g-3">
+        <div class="col-12">
+            <div class="detail-field">
+                <label class="detail-label">{% trans "Name" %}</label>
+                <div class="detail-value">{{ object.name }}</div>
+            </div>
+        </div>
+        {% if object.comment %}
+        <div class="col-12">
+            <div class="detail-field">
+                <label class="detail-label">{% trans "Comment" %}</label>
+                <div class="detail-value">{{ object.comment }}</div>
+            </div>
+        </div>
+        {% endif %}
+        <div class="col-12">
+            <div class="detail-field">
+                <label class="detail-label">{% trans "Created" %}</label>
+                <div class="detail-value">
+                    <i class="fas fa-calendar me-1 text-muted"></i>
+                    {{ object.creation_date|date:"DATE_FORMAT" }}
+                    <small class="text-muted">{{ object.creation_date|time:"H:i" }}</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Schedule Information -->
+<div class="detail-section mb-4">
+    <h6 class="detail-section-title text-muted mb-3">
+        <i class="fas fa-clock me-2"></i>{% trans "Schedule" %}
+    </h6>
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="detail-field">
+                <label class="detail-label">{% trans "Schedule" %}</label>
+                <div class="detail-value">
+                    <i class="fas fa-calendar-day me-1 text-muted"></i>
+                    {{ object.date_summary }}
+                </div>
+                {% if object.is_birthday and not object.is_scheduled %}
+                <div class="form-text">{% trans "The due date of a gift plan is the recipient's next birthday." %}</div>
+                {% endif %}
+            </div>
+        </div>
+        {% if object.is_scheduled %}
+        <div class="col-md-6">
+            <div class="detail-field">
+                <label class="detail-label">{% trans "Date" %}</label>
+                <div class="detail-value">
+                    <i class="fas fa-calendar-check me-1 text-muted"></i>
+                    {{ object.date|date:"DATE_FORMAT" }}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% if object.is_recurring %}
+        <div class="col-12">
+            <div class="detail-field">
+                <label class="detail-label">{% trans "Recurrence" %}</label>
+                <div class="detail-value">
+                    <i class="fas fa-redo me-1 text-muted"></i>
+                    {{ object.get_recurrence_display }}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
