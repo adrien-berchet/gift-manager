@@ -361,27 +361,21 @@ class PersonDetailView(QueryOptimizationMixin, SingleObjectPermissionMixin, Base
 
         visible_group_ids = VisibleMetadata.for_request(self.request).group_ids
 
-        # Get all groups this person belongs to
-        person_groups = list(self.object.groups.all())
-
-        # The person's groups and all their ancestors, for the inherited plans
-        all_groups_with_ancestors = PersonGroup.hierarchy_subquery(
-            person_groups, ancestors=True, include_start=True
+        # The groups of this person the user can see, and their visible ancestors:
+        # groups the user cannot see must not reveal this person's membership.
+        visible_groups = [g for g in self.object.groups.all() if g.pk in visible_group_ids]
+        ancestor_groups = list(
+            PersonGroup.objects.filter(
+                pk__in=PersonGroup.hierarchy_subquery(visible_groups, ancestors=True)
+            ).filter(pk__in=visible_group_ids)
         )
-        # Only expose ancestors reached through groups the user can see
-        visible_groups = [g for g in person_groups if g.pk in visible_group_ids]
-        ancestor_groups_only = PersonGroup.objects.filter(
-            pk__in=PersonGroup.hierarchy_subquery(visible_groups, ancestors=True)
-        ).filter(pk__in=visible_group_ids)
+        context["direct_groups"] = visible_groups
+        context["ancestor_groups"] = sorted(ancestor_groups, key=lambda g: g.name)
 
-        # Add groups to context for display, limited to the groups the user can see
-        context["direct_groups"] = [g for g in person_groups if g.pk in visible_group_ids]
-        context["ancestor_groups"] = sorted(ancestor_groups_only, key=lambda g: g.name)
-
-        # Query relations for person directly and all related groups (including ancestors)
+        # Plans for the person directly and for the groups shown above
         relations = list(
             Relation.objects.accessible_by(self.request.user)
-            .filter(Q(person=self.object) | Q(group__in=all_groups_with_ancestors))
+            .filter(Q(person=self.object) | Q(group__in=visible_groups + ancestor_groups))
             .select_related("status", "gift", "event", "person", "group", "claimed_by")
             .with_edit_flag(self.request.user)
             .prefetch_related("gift__tags")

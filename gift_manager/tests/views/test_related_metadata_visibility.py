@@ -161,6 +161,35 @@ def test_person_detail_gift_plan_hides_private_tags(client, viewer, gift, person
     _assert_only_visible_tag(response)
 
 
+def test_person_detail_gift_plans_hide_private_group_plans(client, viewer, person):
+    """A plan for a group the viewer cannot see must not reveal it on the member's page."""
+    private_group = person.groups.get(name=PRIVATE_GROUP)
+    RelationFactory(group=private_group, person=None, shared_with=[viewer])
+
+    response = client.get(reverse("gift_manager:person_detail", kwargs={"pk": person.person_id}))
+
+    assert response.status_code == 200
+    assert PRIVATE_GROUP not in response.content.decode()
+
+
+def test_person_detail_gift_plans_keep_visible_group_plans(client, viewer, person):
+    visible_group = person.groups.get(name=VISIBLE_GROUP)
+    parent = PersonGroupFactory(name="VisibleParentXxx", shared_with=[viewer])
+    visible_group.parent_groups.add(parent)
+    RelationFactory(
+        gift__name="DirectGroupPlanGift", group=visible_group, person=None, shared_with=[viewer]
+    )
+    RelationFactory(
+        gift__name="ParentGroupPlanGift", group=parent, person=None, shared_with=[viewer]
+    )
+
+    response = client.get(reverse("gift_manager:person_detail", kwargs={"pk": person.person_id}))
+
+    body = response.content.decode()
+    assert "DirectGroupPlanGift" in body
+    assert "ParentGroupPlanGift" in body
+
+
 def test_tag_explorer_hides_private_sibling_tags(client, viewer, gift):
     visible_tag = gift.tags.get(name=VISIBLE_TAG)
 
