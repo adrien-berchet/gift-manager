@@ -11,6 +11,7 @@ from django.db.models import Q
 from django.db.models import Value
 from django.urls import reverse
 from django.urls import reverse_lazy
+from django.utils import timezone
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
@@ -21,6 +22,7 @@ from gift_manager.account_links import clean_person_email
 from gift_manager.account_links import format_link_label
 from gift_manager.account_links import link_suggestion
 from gift_manager.email_encoding import decode_email
+from gift_manager.expected_recipients.dashboard import expected_events_for
 from gift_manager.forms import PersonForm
 from gift_manager.invitations import best_email_for_account
 from gift_manager.invitations import user_has_email
@@ -371,6 +373,11 @@ class PersonDetailView(QueryOptimizationMixin, SingleObjectPermissionMixin, Base
         )
         context["direct_groups"] = visible_groups
         context["ancestor_groups"] = sorted(ancestor_groups, key=lambda g: g.name)
+        today = timezone.localdate()
+        context["expected_for_events"] = [
+            (event, event.next_occurrence(today))
+            for event in expected_events_for(self.request.user, self.object)
+        ]
 
         # Plans for the person directly and for the groups shown above
         relations = list(

@@ -162,6 +162,45 @@
     </section>
     {% endif %}
 
+    {% if upcoming_expected_events %}
+    <section class="dashboard-birthdays dashboard-expected-events" aria-labelledby="dashboard-expected-events-heading">
+        <div class="section-heading">
+            <h2 id="dashboard-expected-events-heading">{% trans "Upcoming events" %}</h2>
+            <span class="dashboard-action-count">{{ upcoming_expected_events|length }}</span>
+        </div>
+        <ul class="birthday-cards">
+            {% for entry in upcoming_expected_events %}
+            <li class="birthday-card">
+                <div class="birthday-card-header">
+                    <i class="fas fa-calendar-day birthday-card-icon" aria-hidden="true"></i>
+                    <div class="birthday-card-body">
+                        <a href="{% url 'gift_manager:event_detail' pk=entry.event.event_id %}?occurrence={{ entry.occurrence|date:'Y-m-d' }}" class="birthday-card-name">{{ entry.event.name }}</a>
+                        <span class="birthday-card-when">
+                            {{ entry.occurrence|date:"DATE_FORMAT" }} &middot;
+                            {% if entry.days_until == 0 %}{% trans "Today" %}{% elif entry.days_until == 1 %}{% trans "Tomorrow" %}{% else %}{% blocktrans with days=entry.days_until %}In {{ days }} days{% endblocktrans %}{% endif %}
+                        </span>
+                        <span class="birthday-card-when">
+                            {% blocktrans count counter=entry.total_count with covered=entry.covered_count %}{{ covered }} of {{ counter }} recipient covered{% plural %}{{ covered }} of {{ counter }} recipients covered{% endblocktrans %}
+                        </span>
+                    </div>
+                </div>
+                <ul class="expected-event-missing">
+                    {% for row in entry.missing %}
+                    <li>
+                        <span class="expected-event-missing-name">{{ row.name }}</span>
+                        <a href="{{ row.create_url }}" class="quick-action-btn" data-action="create"
+                           aria-label="{% blocktrans with name=row.name %}Create a gift plan for {{ name }}{% endblocktrans %}">
+                            <i class="fas fa-plus" aria-hidden="true"></i>{% trans "Create a gift plan" %}
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
     <section class="dashboard-secondary-section" aria-labelledby="dashboard-library-heading">
         <div class="section-heading">
             <h2 id="dashboard-library-heading">{% trans "Library" %}</h2>

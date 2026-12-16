@@ -640,6 +640,28 @@
         text-align: center;
     }
 
+    /* Upcoming events: the people still missing a gift plan, one line each */
+    .expected-event-missing {
+        display: grid;
+        gap: var(--space-2);
+        margin: auto 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .expected-event-missing li {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--space-2);
+    }
+
+    .expected-event-missing-name {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
     .dashboard-empty-action {
         display: grid;
         justify-items: center;
