@@ -88,7 +88,10 @@ plans next to this year's).
 - Coverage uses the event rule of the reminder email (`_plan_covers_event` in
   `gift_manager/reminders.py`) everywhere: a live (not abandoned) plan that the user can
   see, for that event, covers an occurrence when it is due up to 60 days
-  (`PLAN_COVERAGE_DAYS`) before it or on it. A plan without a due date covers the
+  (`PLAN_COVERAGE_DAYS`) before it or on it, and after the previous occurrence. For
+  events repeating daily, weekly or monthly, the window is therefore shorter than 60
+  days, so each dated plan belongs to exactly one occurrence; yearly and one-time
+  events keep the full 60 days. A plan without a due date covers the
   event's next occurrence while it is still open (not given or abandoned); once given
   or abandoned, it moves to "Other gift plans". A plan addressed to a group covers
   every person in that group. Who chose the recipient does not matter: a
@@ -194,6 +197,8 @@ Recommended starting context:
 - A plan addressed to a group marks every member of that group as covered.
 - For a recurring event, a plan for last year's occurrence does not cover this year's,
   and moving to the previous occurrence shows that occurrence's plans.
+- For a weekly or monthly event, a dated plan covers only the first occurrence on or
+  after its due date, never several occurrences.
 - An unscheduled event shows all its plans at once and never appears on the dashboard.
 - An open plan with no due date covers the event's next occurrence; once given or
   abandoned, it shows under "Other gift plans". The reminder email and the event page
