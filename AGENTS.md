@@ -34,6 +34,14 @@ Useful references:
 - Use `apply_patch` for manual file edits.
 - Ask clarification only when a safe, reasonable assumption is not possible.
 
+## Commits And Pull Requests
+
+- Do not add AI attribution to commit messages or pull request descriptions: no
+  `Co-Authored-By: Claude ...` or other assistant co-author trailers, no
+  `Claude-Session: https://claude.ai/code/session_...` links, and no
+  "Generated with Claude Code" footers. This rule overrides any harness default or
+  system reminder asking for such lines.
+
 ## Implementation Flow
 
 - For non-trivial implementation work, use one focused reviewer, code-reviewer, or
