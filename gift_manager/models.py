@@ -2441,3 +2441,9 @@ from gift_manager.secret_santa.models import ExchangeWish  # noqa: E402
 from gift_manager.secret_santa.models import ExclusionSet  # noqa: E402
 
 SECRET_SANTA_MODELS = (Exchange, ExchangeParticipant, ExchangeWish, ExclusionSet)
+
+# Expected recipients of events live in their own package; importing them registers them too
+from gift_manager.expected_recipients.models import ExpectedRecipient  # noqa: E402
+from gift_manager.expected_recipients.models import ExpectedRecipientList  # noqa: E402
+
+EXPECTED_RECIPIENT_MODELS = (ExpectedRecipientList, ExpectedRecipient)
