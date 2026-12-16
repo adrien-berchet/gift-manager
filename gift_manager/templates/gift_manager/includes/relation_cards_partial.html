@@ -73,9 +73,10 @@
                     {% if tags %}
                     <div class="gift-tags mb-2">
                         {% for tag in tags %}
-                        <span class="badge bg-light text-dark border me-1" style="font-size:0.7rem;">
+                        <a href="{% url 'gift_manager:gift_tag_detail' tag.tag_id %}"
+                           class="badge bg-light text-dark border text-decoration-none me-1" style="font-size:0.7rem;">
                             <i class="fas fa-tag field-icon--tags me-1" aria-hidden="true"></i>{{ tag.name }}
-                        </span>
+                        </a>
                         {% endfor %}
                     </div>
                     {% endif %}

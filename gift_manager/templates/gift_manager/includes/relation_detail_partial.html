@@ -254,9 +254,10 @@
             <div class="gift-tags">
                 <small class="text-muted">{% trans "Tags:" %}</small>
                 {% for tag in tags %}
-                <span class="gift-plan-tag-badge">
-                    <i class="fas fa-tag me-1"></i>{{ tag.name }}
-                </span>
+                <a href="{% url 'gift_manager:gift_tag_detail' tag.tag_id %}"
+                   class="gift-plan-tag-badge">
+                    <i class="fas fa-tag me-1" aria-hidden="true"></i>{{ tag.name }}
+                </a>
                 {% endfor %}
             </div>
             {% endif %}
