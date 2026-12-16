@@ -2,7 +2,7 @@
 
 ## Status
 
-Ready
+Implemented
 
 ## Summary
 
@@ -233,3 +233,55 @@ None identified.
 
 Mockups of the event detail page and of the offcanvas:
 https://claude.ai/artifact/UJhABVQQpxaNN98sJiK5qJ
+
+## Decisions
+
+- **Models:** `ExpectedRecipientList` (one per owner and event, unique; carries
+  `dashboard_window_days`, 30 by default, 1 to 365, enforced by a check constraint) and
+  `ExpectedRecipient` (one row per person in a list, unique), in
+  `gift_manager/expected_recipients/models.py`, migration `0053`. Lists are private: every
+  read and write is scoped to the owner. The global Birthday event never gets a list (the
+  service refuses it and the views answer 404). People and events are always read through
+  `accessible_by`, so an entry for someone the user can no longer see drops out everywhere
+  without being deleted, and comes back if access returns; such an entry cannot be removed
+  while it is hidden.
+- **One coverage rule:** `gift_manager/event_coverage.py` (`plan_occurrence`, `plan_covers`)
+  is shared by the reminder email, the event page, its summary and the dashboard. Abandoned
+  plans cover nothing. A dated plan belongs to `event.next_occurrence(due_date)` when that is
+  at most 60 days (`PLAN_COVERAGE_DAYS`) after its due date, else to no occurrence. An undated
+  open plan belongs to the next occurrence from today. On an unscheduled event, every plan
+  that is not abandoned covers its single implicit period. The email's behaviour is unchanged.
+- **Occurrences:** `Event.previous_occurrence(before)` is new. The event page shows
+  `?occurrence=YYYY-MM-DD` when it is a real occurrence, else the next one from today (a
+  one-time event: its date), with links to the previous and next occurrences; past
+  occurrences use the same expected recipients.
+- **Groups:** a plan for a group the user can see shows a group row and covers the members
+  the user can see whose direct group is that group or one of its visible subgroups (one
+  recursive `hierarchy_subquery` per group). A group the user cannot see reveals no
+  membership. Members covered only through a group get their own "Covered" row ("by the
+  plan for ..."); the summary counts people, not groups. Adding a group's members expands
+  them once, the same way.
+- **Rows and other plans:** one row per person: "Plan expected" (expected, no covering plan,
+  with the create shortcut) or "Covered" (any covering plan, expected or not). A recipient of
+  a visible plan whom the user cannot see gets a row with no link. Plans that fall under no
+  occurrence, and abandoned plans on undated events, are listed under "Other gift plans".
+  "Always expect" appears on covered people not yet expected, on recurring events only.
+- **Managing:** on the full page, an "Expected recipients" card in the right column with plain
+  forms (people, a group's members, removal, dashboard window; the window is hidden on undated
+  events). In the panel, a closed "Manage expected recipients" section whose HTMX forms
+  replace the recipients section (422 when input is refused) and keep it open. Adding someone
+  already expected is harmless; removing someone never touches their plans.
+- **Shortcut:** `relation_create?expected_for=<person>&for_event=<event>&occurrence=<date>`
+  fills the recipient, the event and the occurrence's date as due date; each value is
+  checked on its own and ignored when invalid or inaccessible (`expected_plan_initial`). A
+  create link inside the detail panel closes the panel, as edit does.
+- **Dashboard:** "Upcoming events" after "Upcoming birthdays" lists dated events whose next
+  occurrence is within the owner's window and that still miss plans, sorted by date, built
+  with the event page's status builder (without plan actions) so both always agree. The
+  person page lists, read only, the events where the user expects a plan for that person.
+- **Help:** topic "Who gets a gift at each event" (`event-recipients`) with the
+  `event-recipients` screenshot, linked from the event page's intro line and from "How Gift
+  Manager works".
+- **Not done from the mockups:** the filter chips (All / Plan expected / Covered), and a
+  per-row removal button on the full page: removal lives in the managing controls on both
+  surfaces.
