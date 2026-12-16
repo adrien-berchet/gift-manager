@@ -67,12 +67,29 @@ document.addEventListener('DOMContentLoaded', function() {
                 case 'edit':
                     handleEditFromDetail(actionButton);
                     break;
+                case 'create':
+                    // app-shell.js opens the form; like edit, it replaces the detail modal
+                    hideDetailModal();
+                    break;
                 default:
                     // Delete and other actions are handled globally (app-shell.js)
                     break;
             }
         }
     });
+
+    /**
+     * Close the detail modal, if open, before a form replaces it
+     */
+    function hideDetailModal() {
+        const detailPanel = document.getElementById('detailPanel');
+        if (detailPanel) {
+            const detailModal = bootstrap.Modal.getInstance(detailPanel);
+            if (detailModal) {
+                detailModal.hide();
+            }
+        }
+    }
 
     /**
      * Handle edit button clicks from within detail views
@@ -85,14 +102,7 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
-        // Close detail modal
-        const detailPanel = document.getElementById('detailPanel');
-        if (detailPanel) {
-            const detailModal = bootstrap.Modal.getInstance(detailPanel);
-            if (detailModal) {
-                detailModal.hide();
-            }
-        }
+        hideDetailModal();
 
         // Show edit panel with loading state
         showOffcanvasLoading('editPanel');

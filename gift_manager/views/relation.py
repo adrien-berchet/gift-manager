@@ -42,6 +42,10 @@ from django.views.generic import DetailView
 from gift_manager import group_gifts
 from gift_manager import plan_coordination
 from gift_manager.birthdays import BIRTHDAY_FOR_PARAM
+from gift_manager.expected_recipients.service import EXPECTED_FOR_PARAM
+from gift_manager.expected_recipients.service import FOR_EVENT_PARAM
+from gift_manager.expected_recipients.service import OCCURRENCE_PARAM
+from gift_manager.expected_recipients.service import expected_plan_initial
 from gift_manager.forms import GiftRelationForm
 from gift_manager.forms import GroupGiftContributorForm
 from gift_manager.forms import PersonGroupRelationForm
@@ -797,6 +801,14 @@ class RelationCreateView(RevealOfferMixin, BaseCreateView):
     def get_initial(self):
         initial = super().get_initial()
         initial.update(self._birthday_initial())
+        initial.update(
+            expected_plan_initial(
+                self.request.user,
+                self.request.GET.get(EXPECTED_FOR_PARAM, ""),
+                self.request.GET.get(FOR_EVENT_PARAM, ""),
+                self.request.GET.get(OCCURRENCE_PARAM, ""),
+            )
+        )
         initial.update(self._duplicate_initial())
         return initial
 

@@ -8,6 +8,7 @@ through ``Event.objects.accessible_by``. The global Birthday event never gets a 
 
 from __future__ import annotations
 
+import uuid
 from datetime import date
 from urllib.parse import urlencode
 
@@ -120,6 +121,39 @@ def parse_occurrence(raw) -> date | None:
         return date.fromisoformat(raw) if raw else None
     except (TypeError, ValueError):
         return None
+
+
+def _parse_uuid(raw) -> uuid.UUID | None:
+    try:
+        return uuid.UUID(raw) if raw else None
+    except (TypeError, ValueError):
+        return None
+
+
+def expected_plan_initial(user, person_id: str, event_id: str, occurrence: str) -> dict:
+    """Return the gift plan form's initial values for the "Create a gift plan" shortcut.
+
+    Each value is checked on its own, and unknown, invalid or inaccessible ones are ignored, like
+    any other bad query value: the person must be one the user can see, the event a non-birthday
+    event they can see, and the date one of that event's occurrences.
+    """
+    initial = {}
+    person_uuid = _parse_uuid(person_id)
+    if person_uuid is not None:
+        person = Person.objects.accessible_by(user).filter(person_id=person_uuid).first()
+        if person is not None:
+            initial["recipient"] = f"person:{person.person_id}"
+    event_uuid = _parse_uuid(event_id)
+    event = None
+    if event_uuid is not None:
+        event = Event.objects.accessible_by(user).filter(event_id=event_uuid).first()
+    if event is None or not supports_expected_recipients(event):
+        return initial
+    initial["event"] = event.pk
+    day = parse_occurrence(occurrence)
+    if day is not None and event.is_scheduled and event.next_occurrence(day) == day:
+        initial["due_date"] = day
+    return initial
 
 
 def expected_plan_url(person: Person, event: Event, occurrence: date | None) -> str:
