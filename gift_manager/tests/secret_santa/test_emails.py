@@ -1,6 +1,7 @@
 """Tests of the Secret Santa emails."""
 
 import random
+import re
 from datetime import timedelta
 
 import pytest
@@ -75,8 +76,12 @@ def test_email_names_the_participant_and_holds_the_personal_and_stop_links(excha
     assert message.body.startswith(f"Hello {me.name},")
     assert "Olivia Organizer" in message.body
     assert f"https://gifts.example.com/en/secret-santa/p/{me.token}/" in message.body
-    stop_link = build(emails.stop_path(me))
-    assert stop_link in message.body
+    # The stop token is timestamped by signing.dumps, so rebuilding it here could differ by a
+    # second from the one sent: read the sent link back and check it names this participant.
+    match = re.search(r"https://gifts\.example\.com/en/secret-santa/stop/([^/\s]+)/", message.body)
+    assert match is not None
+    assert emails.read_stop_token(match.group(1)) == me.pk
+    stop_link = match.group(0)
     assert message.extra_headers["List-Unsubscribe"] == f"<{stop_link}>"
     assert message.extra_headers["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
     html = message.alternatives[0][0]
