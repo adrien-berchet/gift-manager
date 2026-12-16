@@ -176,7 +176,10 @@ class TestPrivacy:
 
         content = client.get(detail_url(christmas)).content.decode()
 
-        assert "Annabelle" not in content
+        # Annabelle is only offered in the other user's own "Add people" picker
+        assert "Plan expected" not in content
+        assert "0 people · only you see them" in content
+        assert 'class="event-recipient-name">Annabelle' not in content
 
     def test_event_the_user_cannot_see(self, client, owner):
         hidden = EventFactory()

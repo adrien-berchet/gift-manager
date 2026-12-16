@@ -8,7 +8,7 @@ through ``Event.objects.accessible_by``. The global Birthday event never gets a 
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from datetime import date
 from urllib.parse import urlencode
 
 from django.db import transaction
@@ -21,9 +21,6 @@ from gift_manager.expected_recipients.models import ExpectedRecipientList
 from gift_manager.models import Event
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
-
-if TYPE_CHECKING:
-    from datetime import date
 
 # Query parameters of the gift plan form shortcut (see RelationCreateView)
 EXPECTED_FOR_PARAM = "expected_for"
@@ -115,6 +112,14 @@ def set_window(user, event: Event, days: int) -> ExpectedRecipientList:
     recipient_list.full_clean()
     recipient_list.save(update_fields=["dashboard_window_days"])
     return recipient_list
+
+
+def parse_occurrence(raw) -> date | None:
+    """Return the date of an ``occurrence`` query value, or None when it is not a valid date."""
+    try:
+        return date.fromisoformat(raw) if raw else None
+    except (TypeError, ValueError):
+        return None
 
 
 def expected_plan_url(person: Person, event: Event, occurrence: date | None) -> str:

@@ -64,6 +64,16 @@
     </div>
     {% endif %}
 
+    {% if status.can_manage and not full_page_detail %}
+    <details class="event-recipients-manage"{% if keep_manage_open %} open{% endif %}>
+        <summary>
+            <span>{% trans "Manage expected recipients" %}</span>
+            <span class="text-muted small ms-auto">{% blocktrans count counter=status.expected_people|length %}{{ counter }} person{% plural %}{{ counter }} people{% endblocktrans %}</span>
+        </summary>
+        {% include "gift_manager/includes/expected_recipients_manage.html" %}
+    </details>
+    {% endif %}
+
     {% if status.rows %}
     <ul class="event-recipient-rows list-unstyled mb-0">
         {% for row in status.rows %}
@@ -88,6 +98,19 @@
                 {% endif %}
                 {% if row.member_names %}
                 <small class="text-muted">{{ row.member_names|join:", " }}</small>
+                {% endif %}
+                {% if row.can_always_expect %}
+                {% url 'gift_manager:event_expected_recipients_add' pk=event.event_id as add_url %}
+                <form method="post" action="{{ add_url }}" class="event-recipient-always-expect"
+                      {% if not full_page_detail %}hx-post="{{ add_url }}" hx-target="#event-recipients-{{ event.event_id }}" hx-swap="outerHTML"{% endif %}>
+                    {% csrf_token %}
+                    <input type="hidden" name="people" value="{{ row.person.person_id }}">
+                    {% include "gift_manager/includes/expected_recipients_hidden_fields.html" with keep_open=False %}
+                    <button type="submit" class="btn btn-link btn-sm p-0"
+                            title="{% trans 'Expect this person on the following dates too' %}">
+                        <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "Always expect" %}
+                    </button>
+                </form>
                 {% endif %}
                 {% if row.create_url %}
                 <a href="{{ row.create_url }}" class="btn btn-outline-primary btn-sm event-recipient-create" data-action="create">

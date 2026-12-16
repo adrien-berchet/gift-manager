@@ -617,3 +617,54 @@
     font-weight: 600;
     margin-bottom: 0.25rem;
 }
+
+.event-recipients-manage {
+    margin-bottom: 1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+}
+
+.event-recipients-manage > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    font-weight: 600;
+    color: var(--bs-link-color);
+    cursor: pointer;
+}
+
+.event-recipients-manage > .expected-recipients-manage {
+    padding: 0.25rem 0.75rem 0.75rem;
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.expected-recipients-manage {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.expected-recipients-manage .form-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.expected-recipients-people li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--bs-border-color-translucent);
+}
+
+.expected-recipients-manage input[name="days"] {
+    width: 5.5rem;
+}
+
+.event-recipient-always-expect {
+    display: inline;
+}

@@ -1,7 +1,6 @@
 """Event-related views."""
 
 import uuid
-from datetime import date
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -17,6 +16,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_http_methods
 
 from gift_manager.expected_recipients.service import OCCURRENCE_PARAM
+from gift_manager.expected_recipients.service import parse_occurrence
 from gift_manager.expected_recipients.status import build_event_recipient_status
 from gift_manager.forms import EventForm
 from gift_manager.mixins.fallback_mode import FallbackModeFormMixin
@@ -37,6 +37,7 @@ from gift_manager.views.base import BaseListView
 from gift_manager.views.base import BaseUpdateView
 from gift_manager.views.base import QueryStringPrefillMixin
 from gift_manager.views.base import delete_action_button
+from gift_manager.views.expected_recipients import manage_forms
 
 
 class EventListView(
@@ -146,12 +147,15 @@ class EventDetailView(BaseDetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         # One occurrence of the event, with one row per recipient and each plan's actions
-        context["recipient_status"] = build_event_recipient_status(
+        status = build_event_recipient_status(
             self.request.user,
             self.object,
             timezone.localdate(),
             parse_occurrence(self.request.GET.get(OCCURRENCE_PARAM)),
         )
+        context["recipient_status"] = status
+        if status.can_manage:
+            context.update(manage_forms(self.request.user, status))
         context["relation_statuses"] = RelationStatus.objects.all()
         context["budget"] = BudgetService.for_event(self.request.user, self.object)
 
@@ -187,14 +191,6 @@ class EventDetailView(BaseDetailView):
                 },
             )
         return context
-
-
-def parse_occurrence(raw) -> date | None:
-    """Return the date of an ``occurrence`` query value, or None when it is not a valid date."""
-    try:
-        return date.fromisoformat(raw) if raw else None
-    except ValueError:
-        return None
 
 
 def parse_uuids(raw_values) -> list[uuid.UUID]:

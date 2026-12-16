@@ -240,10 +240,14 @@ document.addEventListener('DOMContentLoaded', function() {
      * Store current detail URL for refresh purposes
      */
     document.addEventListener('htmx:beforeRequest', function(e) {
-        if (e.detail.target && e.detail.target.id === 'detailContent') {
+        const config = e.detail.requestConfig || {};
+        // Only page loads (GET) can be reloaded on list:update; htmx 1.9 puts the URL in
+        // requestConfig.path (pathInfo.requestPath)
+        if (e.detail.target && e.detail.target.id === 'detailContent' &&
+            (!config.verb || config.verb.toLowerCase() === 'get')) {
             const detailPanel = document.getElementById('detailPanel');
             if (detailPanel) {
-                const url = e.detail.path || (e.detail.requestConfig && e.detail.requestConfig.url);
+                const url = (e.detail.pathInfo && e.detail.pathInfo.requestPath) || config.path;
                 if (url) {
                     detailPanel.dataset.currentUrl = url;
                 }

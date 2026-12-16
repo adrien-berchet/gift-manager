@@ -386,7 +386,9 @@
             // A refused claim (409) or comment/group-gift action (422) answers with the fragment,
             // alert included: show it instead of dropping the response
             const target = e.detail.target;
-            if (target && (target.id === 'relation-coordination' || target.id === 'relation-group-gift') &&
+            // Fragments marked data-swap-error-responses re-render their refused form the same way
+            if (target && (target.id === 'relation-coordination' || target.id === 'relation-group-gift' ||
+                target.hasAttribute('data-swap-error-responses')) &&
                 (xhr.status === 409 || xhr.status === 422)) {
                 e.detail.shouldSwap = true;
                 e.detail.isError = false;
