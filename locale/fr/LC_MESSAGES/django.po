@@ -3181,7 +3181,7 @@ msgstr "Gardez ici vos idées de cadeaux et réutilisez-les dans vos projets de 
 #: gift_manager/templates/gift_manager/gift_tag_detail.html:5
 #: gift_manager/templates/gift_manager/gift_tag_detail.html:11
 msgid "Gift tag details"
-msgstr "Détails du cadeau"
+msgstr "Détails du tag"
 
 #: gift_manager/templates/gift_manager/gift_tag_detail.html:12
 #: gift_manager/templates/gift_manager/person_group_detail.html:120
@@ -3190,7 +3190,7 @@ msgstr "Nom :"
 
 #: gift_manager/templates/gift_manager/gift_tag_detail.html:13
 msgid "Parent tags:"
-msgstr "Tags parents:"
+msgstr "Tags parents :"
 
 #: gift_manager/templates/gift_manager/gift_tag_detail.html:17
 #: gift_manager/templates/gift_manager/gift_tag_detail.html:23
@@ -3199,7 +3199,7 @@ msgstr "Aucun"
 
 #: gift_manager/templates/gift_manager/gift_tag_detail.html:19
 msgid "Children tags:"
-msgstr "Tags enfants:"
+msgstr "Tags enfants :"
 
 #: gift_manager/templates/gift_manager/gift_tag_detail.html:26
 #: gift_manager/templates/gift_manager/person_group_detail.html:122
@@ -3293,7 +3293,7 @@ msgstr "Explorateur de tags"
 
 #: gift_manager/templates/gift_manager/gift_tag_explorer.html:20
 msgid "Create new gift tag"
-msgstr "Créer un nouveau tag de cadeau"
+msgstr "Créer un nouveau tag"
 
 #: gift_manager/templates/gift_manager/gift_tag_explorer.html:26
 msgid "Tag explorer path"
