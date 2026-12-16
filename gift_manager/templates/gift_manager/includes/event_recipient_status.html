@@ -3,7 +3,8 @@
 <section id="event-recipients-{{ event.event_id }}"
          class="detail-section mb-4 event-recipients"
          aria-labelledby="event-recipients-heading-{{ event.event_id }}"
-         data-swap-error-responses>
+         data-swap-error-responses
+         data-restore-focus>
     <div class="event-recipients-header">
         <h6 id="event-recipients-heading-{{ event.event_id }}" class="detail-section-title text-muted mb-0">
             <i class="fas fa-users me-2" aria-hidden="true"></i>{% trans "Recipients" %}
@@ -71,7 +72,7 @@
 
     {% if status.can_manage and not full_page_detail %}
     <details class="event-recipients-manage"{% if keep_manage_open %} open{% endif %}>
-        <summary>
+        <summary data-focus-fallback>
             <span>{% trans "Manage expected recipients" %}</span>
             <span class="text-muted small ms-auto">{% blocktrans count counter=status.expected_people|length %}{{ counter }} person{% plural %}{{ counter }} people{% endblocktrans %}</span>
         </summary>
@@ -118,7 +119,8 @@
                 </form>
                 {% endif %}
                 {% if row.create_url %}
-                <a href="{{ row.create_url }}" class="btn btn-outline-primary btn-sm event-recipient-create" data-action="create">
+                <a href="{{ row.create_url }}" class="btn btn-outline-primary btn-sm event-recipient-create" data-action="create"
+                   aria-label="{% blocktrans with name=row.name %}Create a gift plan for {{ name }}{% endblocktrans %}">
                     <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "Create a gift plan" %}
                 </a>
                 {% endif %}

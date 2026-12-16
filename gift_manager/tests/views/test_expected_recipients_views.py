@@ -163,6 +163,59 @@ class TestAddGroup:
         assert service.expected_people(owner, christmas) == []
 
 
+class TestAccessibility:
+    def test_refused_input_is_announced(self, client, owner, christmas):
+        content = client.post(
+            url("event_expected_recipients_window", christmas), {"days": "0"}, **HTMX
+        ).content.decode()
+
+        assert '<div class="invalid-feedback d-block" role="alert">' in content
+
+    def test_manage_buttons_keep_their_id_across_swaps(self, client, owner, christmas):
+        """Htmx puts the focus back on an element with the same id after the swap."""
+        page = client.get(detail_url(christmas), **HTMX).content.decode()
+        swapped = client.post(
+            url("event_expected_recipients_window", christmas), {"days": "7"}, **HTMX
+        ).content.decode()
+
+        for name in ("add-people", "add-group", "window"):
+            button_id = f'id="expected-{name}-{christmas.event_id}"'
+            assert button_id in page
+            assert button_id in swapped
+
+    def test_create_links_name_the_person(self, client, owner, christmas):
+        anna = PersonFactory(first_name="Anna", family_name="Martin", shared_with=[owner])
+        service.add_people(owner, christmas, [anna])
+
+        content = client.get(detail_url(christmas)).content.decode()
+
+        assert 'aria-label="Create a gift plan for Anna Martin"' in content
+
+
+class TestBackLink:
+    @pytest.mark.parametrize(
+        "back", ["javascript:alert(1)", "//evil.example/", "https://evil.example/events/"]
+    )
+    def test_unsafe_back_values_are_dropped(self, client, owner, christmas, back):
+        content = client.post(
+            url("event_expected_recipients_window", christmas),
+            {"days": "7", "back": back},
+            **HTMX,
+        ).content.decode()
+
+        assert "evil.example" not in content
+        assert "javascript:" not in content
+
+    def test_local_back_value_is_kept(self, client, owner, christmas):
+        content = client.post(
+            url("event_expected_recipients_window", christmas),
+            {"days": "7", "back": "/en/events/"},
+            **HTMX,
+        ).content.decode()
+
+        assert 'name="back" value="/en/events/"' in content
+
+
 class TestRemove:
     def test_remove_never_touches_gift_plans(self, client, owner, christmas):
         anna = PersonFactory(shared_with=[owner])

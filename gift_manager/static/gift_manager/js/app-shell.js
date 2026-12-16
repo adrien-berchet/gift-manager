@@ -395,6 +395,30 @@
             }
         });
 
+        // A form inside a [data-restore-focus] fragment replaces the whole fragment, and its
+        // submit button is disabled while it saves, so the browser drops the keyboard focus. Give
+        // it back to the button with the same id in the new fragment, else to its
+        // [data-focus-fallback] element.
+        let pendingFocusId = null;
+        document.addEventListener('submit', function(e) {
+            const form = e.target;
+            if (!form.closest || !form.closest('[data-restore-focus]')) return;
+            const submitter = e.submitter || document.activeElement;
+            pendingFocusId = submitter && submitter.id ? submitter.id : '';
+        }, true);
+
+        document.body.addEventListener('htmx:afterSettle', function(e) {
+            if (pendingFocusId === null) return;
+            const fragment = e.target && e.target.closest && e.target.closest('[data-restore-focus]');
+            if (!fragment) return;
+            const focusTarget = (pendingFocusId && document.getElementById(pendingFocusId)) ||
+                fragment.querySelector('[data-focus-fallback]');
+            pendingFocusId = null;
+            if (focusTarget && (document.activeElement === document.body || !document.activeElement)) {
+                focusTarget.focus();
+            }
+        });
+
         // Handle form submissions with HTMX
         document.body.addEventListener('htmx:afterRequest', function(e) {
             const xhr = e.detail.xhr;

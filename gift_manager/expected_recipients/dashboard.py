@@ -61,7 +61,7 @@ def build_upcoming_expected_events(user, today: date) -> list[UpcomingExpectedEv
         days_until = (occurrence - today).days
         if days_until > recipient_list.dashboard_window_days:
             continue
-        status = build_event_recipient_status(user, event, today, occurrence)
+        status = build_event_recipient_status(user, event, today, occurrence, with_actions=False)
         missing = [row for row in status.person_rows if row.state == EXPECTED]
         if missing:
             entries.append(

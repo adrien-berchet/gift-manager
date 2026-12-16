@@ -109,24 +109,38 @@ def resolve_occurrence(event: Event, requested: date | None, today: date) -> dat
     return event.next_occurrence(today) or event.date
 
 
-def event_plans(user, event: Event) -> list[Relation]:
-    """Return the event's plans the user can see, with their edit flag and delete mode."""
+def event_plans(user, event: Event, *, with_actions: bool = True) -> list[Relation]:
+    """Return the event's plans the user can see.
+
+    With ``with_actions``, each plan also carries its edit flag and delete mode, which only the
+    plan actions of the event page need.
+    """
     plans = (
         Relation.objects.accessible_by(user)
         .filter(event=event)
         .select_related("person", "group", "gift", "event", "status")
-        .with_edit_flag(user)
         .order_by("due_date", "gift__name", "pk")
     )
-    return PermissionService.with_delete_modes(user, plans, "relation_id")
+    if not with_actions:
+        return list(plans)
+    return PermissionService.with_delete_modes(user, plans.with_edit_flag(user), "relation_id")
 
 
 def build_event_recipient_status(
-    user, event: Event, today: date, occurrence: date | None = None
+    user,
+    event: Event,
+    today: date,
+    occurrence: date | None = None,
+    *,
+    with_actions: bool = True,
 ) -> EventRecipientStatus:
-    """Return the status list of one occurrence of an event (the next one by default)."""
+    """Return the status list of one occurrence of an event (the next one by default).
+
+    Without ``with_actions`` (the dashboard), plans carry no edit flag or delete mode and the
+    dashboard window is not read, which saves their queries.
+    """
     occurrence = resolve_occurrence(event, occurrence, today)
-    plans = event_plans(user, event)
+    plans = event_plans(user, event, with_actions=with_actions)
     covering = [plan for plan in plans if plan_covers(event, plan, occurrence, today)]
     if event.is_scheduled:
         others = [plan for plan in plans if plan_occurrence(event, plan, today) is None]
@@ -151,7 +165,9 @@ def build_event_recipient_status(
         other_plans=others,
         can_manage=can_manage,
         expected_people=expected,
-        dashboard_window_days=service.dashboard_window_days(user, event) if can_manage else 0,
+        dashboard_window_days=(
+            service.dashboard_window_days(user, event) if can_manage and with_actions else 0
+        ),
     )
 
 

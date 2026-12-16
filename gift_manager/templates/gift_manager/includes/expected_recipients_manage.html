@@ -34,9 +34,9 @@
         {% include "gift_manager/includes/expected_recipients_hidden_fields.html" %}
         <label for="{{ add_people_form.people.id_for_label }}" class="form-label">{{ add_people_form.people.label }}</label>
         {{ add_people_form.people }}
-        {% for error in add_people_form.people.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        {% for error in add_people_form.people.errors %}<div class="invalid-feedback d-block" role="alert">{{ error }}</div>{% endfor %}
         <div class="form-text">{% trans "Hold Ctrl (or Cmd) to choose several people." %}</div>
-        <button type="submit" class="btn btn-outline-primary btn-sm mt-2">
+        <button type="submit" id="expected-add-people-{{ event.event_id }}" class="btn btn-outline-primary btn-sm mt-2">
             <i class="fas fa-user-plus me-1" aria-hidden="true"></i>{% trans "Add" %}
         </button>
     </form>
@@ -48,9 +48,9 @@
         <label for="{{ add_group_form.group.id_for_label }}" class="form-label">{{ add_group_form.group.label }}</label>
         <div class="d-flex gap-2">
             {{ add_group_form.group }}
-            <button type="submit" class="btn btn-outline-primary btn-sm text-nowrap">{% trans "Add" %}</button>
+            <button type="submit" id="expected-add-group-{{ event.event_id }}" class="btn btn-outline-primary btn-sm text-nowrap">{% trans "Add" %}</button>
         </div>
-        {% for error in add_group_form.group.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        {% for error in add_group_form.group.errors %}<div class="invalid-feedback d-block" role="alert">{{ error }}</div>{% endfor %}
     </form>
 
     {% if event.is_scheduled %}{# Only dated events reach the dashboard #}
@@ -62,9 +62,9 @@
         <div class="d-flex flex-wrap align-items-center gap-2">
             {{ window_form.days }}
             <span class="text-muted small">{% trans "days before the event" %}</span>
-            <button type="submit" class="btn btn-outline-primary btn-sm">{% trans "Save" %}</button>
+            <button type="submit" id="expected-window-{{ event.event_id }}" class="btn btn-outline-primary btn-sm">{% trans "Save" %}</button>
         </div>
-        {% for error in window_form.days.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        {% for error in window_form.days.errors %}<div class="invalid-feedback d-block" role="alert">{{ error }}</div>{% endfor %}
     </form>
     {% endif %}
 </div>

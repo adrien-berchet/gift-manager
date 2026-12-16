@@ -79,3 +79,28 @@ class TestExpectedRecipientsWorkflow:
 
         # Everyone is covered now: the event leaves the dashboard section
         expect(entry).to_have_count(0)
+
+    def test_panel_keeps_the_keyboard_focus_after_a_change(
+        self, page: Page, live_server, seed_data_e2e, housewarming
+    ):
+        login(page, live_server.url)
+        page.goto(f"{live_server.url}/events/", wait_until="networkidle")
+        page.add_style_tag(content=HIDE_DEBUG_TOOLBAR)
+        page.wait_for_function("typeof window.htmx?.process === 'function'")
+        page.locator(
+            f'[data-action="detail"][data-detail-url*="{housewarming.event_id}"]'
+        ).first.click()
+        section = page.locator(f"#detailPanel #event-recipients-{housewarming.event_id}")
+        section.locator("details summary").click()
+
+        section.locator("input[name=days]").fill("12")
+        save = section.locator(f"#expected-window-{housewarming.event_id}")
+        save.focus()
+        with page.expect_response(lambda response: "/window/" in response.url):
+            page.keyboard.press("Enter")
+
+        # The section is replaced: wait for the new one (its form is no longer locked)
+        expect(section.locator("details[open]")).to_have_count(1)
+        expect(save).to_be_enabled()
+        expect(save).to_be_focused()
+        assert service.dashboard_window_days(seed_data_e2e.alice, housewarming) == 12
