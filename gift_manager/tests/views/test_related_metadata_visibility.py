@@ -110,6 +110,23 @@ def test_person_detail_hides_private_ancestor_groups(client, viewer, person):
     assert "PrivateAncestorZzz" not in response.content.decode()
 
 
+@pytest.mark.parametrize("htmx", [False, True], ids=["page", "offcanvas"])
+def test_person_detail_groups_link_to_group_detail(client, viewer, person, htmx):
+    visible_group = person.groups.get(name=VISIBLE_GROUP)
+    parent = PersonGroupFactory(name="VisibleParentXxx", shared_with=[viewer])
+    visible_group.parent_groups.add(parent)
+    headers = {"HTTP_HX_REQUEST": "true"} if htmx else {}
+
+    response = client.get(
+        reverse("gift_manager:person_detail", kwargs={"pk": person.person_id}), **headers
+    )
+
+    body = response.content.decode()
+    for group in (visible_group, parent):
+        url = reverse("gift_manager:person_group_detail", kwargs={"pk": group.group_id})
+        assert f'href="{url}"' in body
+
+
 def test_relation_detail_hides_private_tags(client, viewer, gift):
     relation = RelationFactory(gift=gift, shared_with=[viewer])
 
