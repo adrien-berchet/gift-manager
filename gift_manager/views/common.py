@@ -14,6 +14,7 @@ from django.utils.translation import gettext
 from django.views.decorators.http import require_GET
 
 from gift_manager.birthdays import build_upcoming_birthdays
+from gift_manager.expected_recipients.dashboard import build_upcoming_expected_events
 from gift_manager.getting_started import compute_getting_started
 from gift_manager.gift_plan_cards import build_dashboard_summary
 from gift_manager.gift_plan_cards import build_gift_plan_action_groups
@@ -148,6 +149,7 @@ def home(request):
         )
 
         context["upcoming_birthdays"] = build_upcoming_birthdays(user, today)
+        context["upcoming_expected_events"] = build_upcoming_expected_events(user, today)
         context["secret_santa_cards"] = secret_santa_dashboard.cards(user)
 
         if not attention_groups:

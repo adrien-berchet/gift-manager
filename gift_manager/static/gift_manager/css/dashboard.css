@@ -640,6 +640,43 @@
         text-align: center;
     }
 
+    /* Upcoming events: the people still missing a gift plan, one line each, under the event's
+       details; a few at a time, with the card's pager at its bottom. The script gives the list
+       the height of its tallest page: a shorter page keeps its rows at the top */
+    .expected-event-missing {
+        display: grid;
+        align-content: start;
+        gap: var(--space-2);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .expected-event-pager {
+        margin-top: auto;
+    }
+
+    /* A long name wraps on several lines; the button keeps its place on the right */
+    .expected-event-missing li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
+    }
+
+    .expected-event-missing-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* The small button of the gift plan cards, centred on the name */
+    .expected-event-missing .gift-plan-card-actions {
+        flex: 0 0 auto;
+        margin-top: 0;
+        padding-top: 0;
+    }
+
     .dashboard-empty-action {
         display: grid;
         justify-items: center;

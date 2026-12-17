@@ -17,13 +17,11 @@ from django.core.exceptions import ImproperlyConfigured
 from django.urls import reverse
 from django.utils import timezone
 
-from gift_manager.birthdays import PLAN_COVERAGE_DAYS
 from gift_manager.birthdays import build_upcoming_birthdays
+from gift_manager.event_coverage import plan_covers
 from gift_manager.gift_plan_cards import build_gift_plan_action_groups
 from gift_manager.models import Event
 from gift_manager.models import Relation
-from gift_manager.statuses import is_abandoned_status
-from gift_manager.statuses import is_terminal_status
 
 UNSUBSCRIBE_SALT = "gift_manager.digest_unsubscribe"
 # Daily, weekly and monthly events would show up in every digest: only the ones that really
@@ -75,20 +73,6 @@ def unsubscribe_url(user) -> str:
     return absolute_url(path)
 
 
-def _plan_covers_event(relation: Relation, occurrence: date) -> bool:
-    """Return whether a plan counts as covering one occurrence of an event.
-
-    Abandoned plans never do. A dated plan covers the occurrence when it is due up to
-    ``PLAN_COVERAGE_DAYS`` before it or on it (so a plan given for last year's occurrence does
-    not hide the next one); an undated plan only while it is still open.
-    """
-    if is_abandoned_status(relation.status):
-        return False
-    if relation.due_date is None:
-        return not is_terminal_status(relation.status)
-    return occurrence - timedelta(days=PLAN_COVERAGE_DAYS) <= relation.due_date <= occurrence
-
-
 def build_unplanned_events(user, today: date, lookahead_days: int) -> list[dict]:
     """Return the events happening within the window that have no gift plan yet.
 
@@ -126,7 +110,7 @@ def build_unplanned_events(user, today: date, lookahead_days: int) -> list[dict]
         }
         for occurrence, event in candidates
         if not any(
-            _plan_covers_event(plan, occurrence) for plan in plans_by_event.get(event.pk, [])
+            plan_covers(event, plan, occurrence, today) for plan in plans_by_event.get(event.pk, [])
         )
     ]
     return sorted(items, key=lambda item: (item["date"], item["event"].name.lower()))

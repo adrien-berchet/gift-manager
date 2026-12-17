@@ -1,0 +1,151 @@
+{% load i18n l10n %}{# Per-recipient status list of one occurrence of an event. Takes ``status`` (EventRecipientStatus), ``full_page_detail`` and ``back_url``. #}
+{% with event=status.event %}
+<section id="event-recipients-{{ event.event_id }}"
+         class="detail-section mb-4 event-recipients"
+         aria-labelledby="event-recipients-heading-{{ event.event_id }}"
+         data-swap-error-responses
+         data-restore-focus>
+    <div class="event-recipients-header">
+        <h6 id="event-recipients-heading-{{ event.event_id }}" class="detail-section-title text-muted mb-0">
+            <i class="fas fa-users me-2" aria-hidden="true"></i>{% trans "Recipients" %}
+        </h6>
+        {% if status.occurrence %}
+        <nav class="event-occurrence-nav" aria-label="{% trans 'Dates of the event' %}">
+            {% if status.previous_occurrence %}
+            {% url 'gift_manager:event_detail' pk=event.event_id as detail_url %}
+            <a class="btn btn-outline-secondary btn-sm event-occurrence-link"
+               href="{{ detail_url }}?occurrence={{ status.previous_occurrence|date:'Y-m-d' }}"
+               {% if not full_page_detail %}hx-get="{{ detail_url }}?occurrence={{ status.previous_occurrence|date:'Y-m-d' }}{% if back_url %}&amp;back={{ back_url|urlencode }}{% endif %}" hx-target="#detailContent" hx-swap="innerHTML"{% endif %}
+               aria-label="{% blocktrans with date=status.previous_occurrence|date:'DATE_FORMAT' %}Previous date: {{ date }}{% endblocktrans %}"
+               data-occurrence-nav="previous">
+                <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                <span>{% if event.recurrence == "yearly" %}{{ status.previous_occurrence.year|unlocalize }}{% else %}{{ status.previous_occurrence|date:"SHORT_DATE_FORMAT" }}{% endif %}</span>
+            </a>
+            {% endif %}
+            <div class="event-occurrence-current">
+                <strong>{{ status.occurrence|date:"DATE_FORMAT" }}</strong>
+                <small class="text-muted">
+                    {% with days=status.days_until %}
+                    {% if days == 0 %}{% trans "Today" %}{% elif days == 1 %}{% trans "Tomorrow" %}{% elif days > 1 %}{% blocktrans %}In {{ days }} days{% endblocktrans %}{% elif days == -1 %}{% trans "Yesterday" %}{% else %}{% blocktrans with days=status.days_since %}{{ days }} days ago{% endblocktrans %}{% endif %}
+                    {% endwith %}
+                </small>
+            </div>
+            {% if status.next_occurrence %}
+            {% url 'gift_manager:event_detail' pk=event.event_id as detail_url %}
+            <a class="btn btn-outline-secondary btn-sm event-occurrence-link"
+               href="{{ detail_url }}?occurrence={{ status.next_occurrence|date:'Y-m-d' }}"
+               {% if not full_page_detail %}hx-get="{{ detail_url }}?occurrence={{ status.next_occurrence|date:'Y-m-d' }}{% if back_url %}&amp;back={{ back_url|urlencode }}{% endif %}" hx-target="#detailContent" hx-swap="innerHTML"{% endif %}
+               aria-label="{% blocktrans with date=status.next_occurrence|date:'DATE_FORMAT' %}Next date: {{ date }}{% endblocktrans %}"
+               data-occurrence-nav="next">
+                <span>{% if event.recurrence == "yearly" %}{{ status.next_occurrence.year|unlocalize }}{% else %}{{ status.next_occurrence|date:"SHORT_DATE_FORMAT" }}{% endif %}</span>
+                <i class="fas fa-chevron-right" aria-hidden="true"></i>
+            </a>
+            {% endif %}
+        </nav>
+        {% elif not event.is_scheduled and not event.is_birthday %}
+        <small class="text-muted">{% trans "This event has no date: all its gift plans are shown." %}</small>
+        {% endif %}
+    </div>
+
+    <p class="text-muted small mb-3">
+        {% trans "Who gets a gift on this date, and who still needs a gift plan." %}
+        {% include "gift_manager/includes/help_learn_more.html" with topic="event-recipients" %}
+    </p>
+
+    {% if status.total_count %}
+    <div class="event-recipients-summary" data-testid="event-recipients-summary">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+            <span>{% blocktrans count counter=status.total_count with covered=status.covered_count %}<strong>{{ covered }} of {{ counter }}</strong> recipient covered{% plural %}<strong>{{ covered }} of {{ counter }}</strong> recipients covered{% endblocktrans %}</span>
+            {% if status.missing_count %}
+            <span class="event-recipients-missing">{% blocktrans count counter=status.missing_count %}{{ counter }} plan expected{% plural %}{{ counter }} plans expected{% endblocktrans %}</span>
+            {% endif %}
+        </div>
+        {% localize off %}
+        <div class="progress event-recipients-progress" role="progressbar"
+             aria-label="{% trans 'Recipients covered' %}"
+             aria-valuenow="{{ status.covered_count }}" aria-valuemin="0" aria-valuemax="{{ status.total_count }}">
+            <div class="progress-bar bg-success" style="width: {{ status.covered_percent }}%;"></div>
+        </div>
+        {% endlocalize %}
+    </div>
+    {% endif %}
+
+    {% if status.can_manage and not full_page_detail %}
+    <details class="event-recipients-manage"{% if keep_manage_open %} open{% endif %}>
+        <summary data-focus-fallback>
+            <span>{% trans "Manage expected recipients" %}</span>
+            <span class="text-muted small ms-auto">{% blocktrans count counter=status.expected_people|length %}{{ counter }} person{% plural %}{{ counter }} people{% endblocktrans %}</span>
+        </summary>
+        {% include "gift_manager/includes/expected_recipients_manage.html" %}
+    </details>
+    {% endif %}
+
+    {% if status.rows %}
+    <ul class="event-recipient-rows list-unstyled mb-0">
+        {% for row in status.rows %}
+        <li class="event-recipient-row" data-recipient-state="{{ row.state }}">
+            <div class="event-recipient-row-header">
+                {% if row.person %}
+                <a href="{% url 'gift_manager:person_detail' pk=row.person.person_id %}" class="event-recipient-name">{{ row.name }}</a>
+                {% elif row.group %}
+                <a href="{% url 'gift_manager:person_group_detail' pk=row.group.group_id %}" class="event-recipient-name">{{ row.name }}</a>
+                {% else %}
+                <span class="event-recipient-name">{{ row.name }}</span>
+                {% endif %}
+                {% if row.state == "expected" %}
+                <span class="badge text-bg-warning">{% trans "Plan expected" %}</span>
+                {% elif row.state == "covered" %}
+                <span class="badge text-bg-success">{% trans "Covered" %}</span>
+                {% else %}
+                <span class="badge recipient-type-badge recipient-type-badge--group">{% trans "Group" %}</span>
+                {% endif %}
+                {% if row.covering_groups %}
+                <small class="text-muted">{% blocktrans with groups=row.covering_groups|join:", " %}by the plan for {{ groups }}{% endblocktrans %}</small>
+                {% endif %}
+                {% if row.member_names %}
+                <small class="text-muted">{{ row.member_names|join:", " }}</small>
+                {% endif %}
+                {% if row.can_always_expect %}
+                {% url 'gift_manager:event_expected_recipients_add' pk=event.event_id as add_url %}
+                <form method="post" action="{{ add_url }}" class="event-recipient-always-expect"
+                      {% if not full_page_detail %}hx-post="{{ add_url }}" hx-target="#event-recipients-{{ event.event_id }}" hx-swap="outerHTML"{% endif %}>
+                    {% csrf_token %}
+                    <input type="hidden" name="people" value="{{ row.person.person_id }}">
+                    {% include "gift_manager/includes/expected_recipients_hidden_fields.html" with keep_open=False %}
+                    <button type="submit" class="btn btn-link btn-sm p-0"
+                            title="{% trans 'Expect this person on the following dates too' %}">
+                        <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "Always expect" %}
+                    </button>
+                </form>
+                {% endif %}
+                {% if row.create_url %}
+                <a href="{{ row.create_url }}" class="btn btn-outline-primary btn-sm event-recipient-create" data-action="create"
+                   aria-label="{% blocktrans with name=row.name %}Create a gift plan for {{ name }}{% endblocktrans %}">
+                    <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "Create a gift plan" %}
+                </a>
+                {% endif %}
+            </div>
+            {% for relation in row.plans %}
+            {% include "gift_manager/includes/event_plan_item.html" with relation=relation show_recipient=False %}
+            {% endfor %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% elif not status.other_plans %}
+    <p class="text-muted small mb-0">{% if status.occurrence %}{% trans "Nobody is concerned by this date yet." %}{% else %}{% trans "Nobody is concerned by this event yet." %}{% endif %}</p>
+    {% endif %}
+
+    {% if status.other_plans %}
+    <div class="event-other-plans">
+        <h6 class="event-other-plans-title">
+            {% trans "Other gift plans" %}
+            <span class="badge bg-secondary ms-1">{{ status.other_plans|length }}</span>
+        </h6>
+        <p class="text-muted small mb-2">{% trans "Plans for this event that fall under none of its dates, or abandoned plans." %}</p>
+        {% for relation in status.other_plans %}
+        {% include "gift_manager/includes/event_plan_item.html" with relation=relation show_recipient=True %}
+        {% endfor %}
+    </div>
+    {% endif %}
+</section>
+{% endwith %}

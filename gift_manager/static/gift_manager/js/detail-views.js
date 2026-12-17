@@ -28,7 +28,14 @@ document.addEventListener('DOMContentLoaded', function() {
             console.error('Detail button missing data-detail-url attribute');
             return;
         }
+        openDetailView(detailUrl);
+    }
 
+    /**
+     * Open the detail modal on a detail URL, loading it fresh
+     * @param {string} detailUrl - The URL of the detail partial
+     */
+    function openDetailView(detailUrl) {
         // Show loading state
         showOffcanvasLoading('detailPanel');
 
@@ -67,12 +74,48 @@ document.addEventListener('DOMContentLoaded', function() {
                 case 'edit':
                     handleEditFromDetail(actionButton);
                     break;
+                case 'create':
+                    // app-shell.js opens the form, which replaces the detail modal until it closes
+                    reopenDetailAfterForm(actionButton);
+                    hideDetailModal();
+                    break;
                 default:
                     // Delete and other actions are handled globally (app-shell.js)
                     break;
             }
         }
     });
+
+    /**
+     * Show the detail modal again, up to date, once the form panel opened from it closes
+     * (saved or not). A full detail page also has a .detail-content: only a button inside
+     * the open modal counts.
+     * @param {HTMLElement} button - The create button that was clicked
+     */
+    function reopenDetailAfterForm(button) {
+        const detailPanel = document.getElementById('detailPanel');
+        const editPanel = document.getElementById('editPanel');
+        if (!detailPanel || !editPanel || !detailPanel.contains(button) ||
+            !detailPanel.classList.contains('show')) return;
+        const detailUrl = detailPanel.dataset.currentUrl;
+        if (!detailUrl) return;
+        editPanel.addEventListener('hidden.bs.offcanvas', function() {
+            openDetailView(detailUrl);
+        }, { once: true });
+    }
+
+    /**
+     * Close the detail modal, if open, before a form replaces it
+     */
+    function hideDetailModal() {
+        const detailPanel = document.getElementById('detailPanel');
+        if (detailPanel) {
+            const detailModal = bootstrap.Modal.getInstance(detailPanel);
+            if (detailModal) {
+                detailModal.hide();
+            }
+        }
+    }
 
     /**
      * Handle edit button clicks from within detail views
@@ -85,14 +128,7 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
-        // Close detail modal
-        const detailPanel = document.getElementById('detailPanel');
-        if (detailPanel) {
-            const detailModal = bootstrap.Modal.getInstance(detailPanel);
-            if (detailModal) {
-                detailModal.hide();
-            }
-        }
+        hideDetailModal();
 
         // Show edit panel with loading state
         showOffcanvasLoading('editPanel');
@@ -240,10 +276,14 @@ document.addEventListener('DOMContentLoaded', function() {
      * Store current detail URL for refresh purposes
      */
     document.addEventListener('htmx:beforeRequest', function(e) {
-        if (e.detail.target && e.detail.target.id === 'detailContent') {
+        const config = e.detail.requestConfig || {};
+        // Only page loads (GET) can be reloaded on list:update; htmx 1.9 puts the URL in
+        // requestConfig.path (pathInfo.requestPath)
+        if (e.detail.target && e.detail.target.id === 'detailContent' &&
+            (!config.verb || config.verb.toLowerCase() === 'get')) {
             const detailPanel = document.getElementById('detailPanel');
             if (detailPanel) {
-                const url = e.detail.path || (e.detail.requestConfig && e.detail.requestConfig.url);
+                const url = (e.detail.pathInfo && e.detail.pathInfo.requestPath) || config.path;
                 if (url) {
                     detailPanel.dataset.currentUrl = url;
                 }

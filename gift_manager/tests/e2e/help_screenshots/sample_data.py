@@ -17,6 +17,7 @@ from django.utils import timezone
 
 from gift_manager import plan_coordination
 from gift_manager.email_encoding import encode_email
+from gift_manager.expected_recipients import service as expected_recipients
 from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
@@ -129,6 +130,7 @@ class HelpSampleData:
     gift_planned_id: str
     plan: Relation
     shared_plan: Relation
+    event: Event
     participant: ExchangeParticipant
 
 
@@ -274,6 +276,8 @@ def build_help_sample_data(lang: str) -> HelpSampleData:
         plan,
         shared_plan,
     )
+    # Noah is still missing a gift plan for Christmas
+    expected_recipients.add_people(user, event, [recipient, sibling, grandma])
     create_or_update_permission(friend, shared_plan, permission_level=PermissionLevel.EDITOR)
     plan_coordination.claim(shared_plan, friend)
 
@@ -308,5 +312,6 @@ def build_help_sample_data(lang: str) -> HelpSampleData:
         gift_planned_id=str(gift_planned.gift_id),
         plan=plan,
         shared_plan=shared_plan,
+        event=event,
         participant=_build_secret_santa(user, text),
     )

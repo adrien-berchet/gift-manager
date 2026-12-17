@@ -54,7 +54,7 @@ def render(source: str) -> str:
 
 def test_registry_names_are_unique_and_complete():
     """Every planned figure is registered once, with a caption and an alt text."""
-    assert len(FIGURE_NAMES) == len(set(FIGURE_NAMES)) == 10
+    assert len(FIGURE_NAMES) == len(set(FIGURE_NAMES)) == 11
     assert set(FIGURE_NAMES) == {
         "gift-plan-card",
         "recipient-card",
@@ -66,6 +66,7 @@ def test_registry_names_are_unique_and_complete():
         "received-gift-card",
         "bookmarklet",
         "reminders-settings",
+        "event-recipients",
     }
     for figure in HELP_FIGURES:
         assert str(figure.caption)

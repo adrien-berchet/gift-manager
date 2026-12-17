@@ -386,10 +386,36 @@
             // A refused claim (409) or comment/group-gift action (422) answers with the fragment,
             // alert included: show it instead of dropping the response
             const target = e.detail.target;
-            if (target && (target.id === 'relation-coordination' || target.id === 'relation-group-gift') &&
+            // Fragments marked data-swap-error-responses re-render their refused form the same way
+            if (target && (target.id === 'relation-coordination' || target.id === 'relation-group-gift' ||
+                target.hasAttribute('data-swap-error-responses')) &&
                 (xhr.status === 409 || xhr.status === 422)) {
                 e.detail.shouldSwap = true;
                 e.detail.isError = false;
+            }
+        });
+
+        // A form inside a [data-restore-focus] fragment replaces the whole fragment, and its
+        // submit button is disabled while it saves, so the browser drops the keyboard focus. Give
+        // it back to the button with the same id in the new fragment, else to its
+        // [data-focus-fallback] element.
+        let pendingFocusId = null;
+        document.addEventListener('submit', function(e) {
+            const form = e.target;
+            if (!form.closest || !form.closest('[data-restore-focus]')) return;
+            const submitter = e.submitter || document.activeElement;
+            pendingFocusId = submitter && submitter.id ? submitter.id : '';
+        }, true);
+
+        document.body.addEventListener('htmx:afterSettle', function(e) {
+            if (pendingFocusId === null) return;
+            const fragment = e.target && e.target.closest && e.target.closest('[data-restore-focus]');
+            if (!fragment) return;
+            const focusTarget = (pendingFocusId && document.getElementById(pendingFocusId)) ||
+                fragment.querySelector('[data-focus-fallback]');
+            pendingFocusId = null;
+            if (focusTarget && (document.activeElement === document.body || !document.activeElement)) {
+                focusTarget.focus();
             }
         });
 
@@ -617,7 +643,9 @@
                             backdrop.remove();
                         });
                         document.body.classList.remove('offcanvas-open');
-                        if (!document.querySelector('.modal.show')) {
+                        // A modal (re)opening right now has body.modal-open before .show
+                        if (!document.querySelector('.modal.show') &&
+                            !document.body.classList.contains('modal-open')) {
                             document.body.style.overflow = '';
                             document.body.style.paddingRight = '';
                         }

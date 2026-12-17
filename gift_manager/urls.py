@@ -659,6 +659,26 @@ urlpatterns = [
         views.event_plan_again,
         name="event_plan_again",
     ),
+    path(
+        "events/<uuid:pk>/expected-recipients/add/",
+        views.expected_recipients_add,
+        name="event_expected_recipients_add",
+    ),
+    path(
+        "events/<uuid:pk>/expected-recipients/add-group/",
+        views.expected_recipients_add_group,
+        name="event_expected_recipients_add_group",
+    ),
+    path(
+        "events/<uuid:pk>/expected-recipients/<uuid:person_id>/remove/",
+        views.expected_recipients_remove,
+        name="event_expected_recipients_remove",
+    ),
+    path(
+        "events/<uuid:pk>/expected-recipients/window/",
+        views.expected_recipients_window,
+        name="event_expected_recipients_window",
+    ),
     path("events/<uuid:pk>/edit/", views.EventUpdateView.as_view(), name="event_edit"),
     path("events/<uuid:pk>/delete/", views.EventDeleteView.as_view(), name="event_delete"),
     path("relation_statuses/", views.RelationStatusListView.as_view(), name="relation_statuses"),

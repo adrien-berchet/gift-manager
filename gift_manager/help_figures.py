@@ -49,6 +49,14 @@ HELP_FIGURES: tuple[HelpFigure, ...] = (
         alt=_("A gift suggestion from your catalogue with its accept button"),
     ),
     HelpFigure(
+        name="event-recipients",
+        caption=_("The recipients of one date of an event, on the event page."),
+        alt=_(
+            "An event's recipient list showing who is covered by a gift plan and who still "
+            "needs one"
+        ),
+    ),
+    HelpFigure(
         name="wishlist-guest-link",
         caption=_("The guest link, at the bottom of your wishlist page."),
         alt=_("The wishlist page with the guest link section highlighted"),

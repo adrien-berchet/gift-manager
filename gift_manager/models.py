@@ -1414,6 +1414,47 @@ class Event(models.Model):
         handler = recurrence_handlers.get(self.recurrence)
         return handler(today) if handler else None
 
+    def previous_occurrence(self, before: date_class) -> date_class | None:
+        """Return the last occurrence strictly before ``before``, or None if there is none.
+
+        Days that do not exist in a month or year are clamped as in ``next_occurrence``.
+        """
+        if not self.is_scheduled or before <= self.date:
+            return None
+        if self.schedule_type == self.ScheduleType.ONE_TIME:
+            return self.date
+
+        recurrence_handlers = {
+            "daily": self._previous_daily_occurrence,
+            "weekly": self._previous_weekly_occurrence,
+            "monthly": self._previous_monthly_occurrence,
+            "yearly": self._previous_yearly_occurrence,
+        }
+        handler = recurrence_handlers.get(self.recurrence)
+        # ``before`` is after the first occurrence, so the result is never before it
+        return handler(before) if handler else None
+
+    def _previous_daily_occurrence(self, before: date_class) -> date_class:
+        return before - timedelta(days=1)
+
+    def _previous_weekly_occurrence(self, before: date_class) -> date_class:
+        days_since_last = (before - self.date).days % 7 or 7
+        return before - timedelta(days=days_since_last)
+
+    def _previous_monthly_occurrence(self, before: date_class) -> date_class:
+        year, month = before.year, before.month
+        candidate = date_class(year, month, min(self.date.day, calendar.monthrange(year, month)[1]))
+        if candidate < before:
+            return candidate
+        year, month = (year - 1, 12) if month == 1 else (year, month - 1)
+        return date_class(year, month, min(self.date.day, calendar.monthrange(year, month)[1]))
+
+    def _previous_yearly_occurrence(self, before: date_class) -> date_class:
+        candidate = date_in_year(before.year, self.date.month, self.date.day)
+        if candidate < before:
+            return candidate
+        return date_in_year(before.year - 1, self.date.month, self.date.day)
+
     def _next_daily_occurrence(self, today: date_class) -> date_class:
         return today
 
@@ -2400,3 +2441,9 @@ from gift_manager.secret_santa.models import ExchangeWish  # noqa: E402
 from gift_manager.secret_santa.models import ExclusionSet  # noqa: E402
 
 SECRET_SANTA_MODELS = (Exchange, ExchangeParticipant, ExchangeWish, ExclusionSet)
+
+# Expected recipients of events live in their own package; importing them registers them too
+from gift_manager.expected_recipients.models import ExpectedRecipient  # noqa: E402
+from gift_manager.expected_recipients.models import ExpectedRecipientList  # noqa: E402
+
+EXPECTED_RECIPIENT_MODELS = (ExpectedRecipientList, ExpectedRecipient)

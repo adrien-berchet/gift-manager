@@ -133,6 +133,23 @@
         </div>
         {% endif %}
 
+        <!-- Events where the user expects a gift plan for this person (their own lists only) -->
+        {% if expected_for_events %}
+        <div class="detail-section mb-4">
+            <h6 class="detail-section-title text-muted mb-3">
+                <i class="fas fa-user-check me-2" aria-hidden="true"></i>{% trans "Expected for" %}
+            </h6>
+            <ul class="list-unstyled mb-0">
+                {% for event, next_date in expected_for_events %}
+                <li class="mb-1">
+                    <a href="{% url 'gift_manager:event_detail' pk=event.event_id %}">{{ event.name }}</a>
+                    {% if next_date %}<span class="text-muted small">&middot; {{ next_date|date:"DATE_FORMAT" }}</span>{% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
         <!-- Shared With -->
         {% if shared_users %}
         <div class="detail-section mb-4">

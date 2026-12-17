@@ -35,6 +35,7 @@
   <h2 id="occasions-title"><i class="fas fa-calendar-alt" aria-hidden="true"></i>{% trans "Events and birthdays" %}</h2>
   <p>{% trans "Events are the occasions you give gifts for, such as Christmas or a wedding. They can repeat every year. For a birthday, pick the Birthday event: the due date is the recipient's next birthday." %}</p>
   <p>{% trans "Linking a gift plan to an event gives it a due date." %}</p>
+  <p>{% trans "Add the people you give a gift to at an event, and its page shows who still needs one." %} <a href="{% url 'gift_manager:help_topic' 'event-recipients' %}">{% trans "Who gets a gift at each event" %}</a></p>
   <p><a href="{% url 'gift_manager:events' %}">{% trans "See your events" %}</a></p>
 </section>
 

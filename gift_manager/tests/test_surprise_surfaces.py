@@ -13,7 +13,8 @@ the surprise flag was introduced (idea 0007):
   confirmation: LEAK, now counts through ``accessible_by``.
 - Dashboard stats, plan list, advanced list, search, global search, detail, edit, person / group
   / gift / event detail, gift history, sharing page, budgets, reminders digest, calendar feed,
-  birthdays and plan repeat all go through ``accessible_by``: safe, pinned by the tests below.
+  birthdays, plan repeat and expected recipients (event status list, dashboard) all go through
+  ``accessible_by``: safe, pinned by the tests below.
 - Management commands (audit, merge, seed) are operator tools, out of scope.
 
 Every test also checks that a collaborator still sees the plan (the control), so a page that
@@ -29,6 +30,9 @@ from django.urls import reverse
 
 from gift_manager.birthdays import build_upcoming_birthdays
 from gift_manager.calendar_feed import build_calendar
+from gift_manager.expected_recipients import service as expected_recipients
+from gift_manager.expected_recipients.dashboard import build_upcoming_expected_events
+from gift_manager.expected_recipients.status import build_event_recipient_status
 from gift_manager.mixins.performance import QueryOptimizationMixin
 from gift_manager.models import Event
 from gift_manager.models import Gift
@@ -268,6 +272,35 @@ def test_birthday_planning_ignores_the_hidden_plan(scene):
 
     assert has_plan(scene.collaborator) is True
     assert has_plan(scene.recipient) is False
+
+
+def test_expected_recipients_ignore_the_hidden_plan(scene):
+    """The recipient expecting themselves still sees "Plan expected", on the event and dashboard."""
+    today = date.today()
+    Event.objects.filter(pk=scene.event.pk).update(
+        schedule_type=Event.ScheduleType.ONE_TIME, recurrence=None, date=today + timedelta(days=3)
+    )
+    scene.event.refresh_from_db()
+    for user in (scene.recipient, scene.collaborator):
+        expected_recipients.add_people(user, scene.event, [scene.person])
+
+    def state(user) -> str:
+        status = build_event_recipient_status(user, scene.event, today)
+        return [row.state for row in status.person_rows if row.person == scene.person][0]
+
+    def plans_shown(user) -> set:
+        status = build_event_recipient_status(user, scene.event, today)
+        shown = {plan.pk for row in status.rows for plan in row.plans}
+        return shown | {plan.pk for plan in status.other_plans}
+
+    assert state(scene.collaborator) == "covered"
+    assert state(scene.recipient) == "expected"
+    assert scene.plan.pk in plans_shown(scene.collaborator)
+    assert scene.plan.pk not in plans_shown(scene.recipient)
+    assert build_upcoming_expected_events(scene.collaborator, today) == []
+    assert [entry.event for entry in build_upcoming_expected_events(scene.recipient, today)] == [
+        scene.event
+    ]
 
 
 def test_plan_again_candidates_ignore_the_hidden_plan(scene):

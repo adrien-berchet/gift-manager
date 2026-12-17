@@ -35,6 +35,10 @@ from .event import EventDetailView
 from .event import EventListView
 from .event import EventUpdateView
 from .event import event_plan_again
+from .expected_recipients import expected_recipients_add
+from .expected_recipients import expected_recipients_add_group
+from .expected_recipients import expected_recipients_remove
+from .expected_recipients import expected_recipients_window
 
 # Gift views
 from .gift import GiftCreateView
@@ -315,6 +319,10 @@ __all__ = [
     "contact_import_cancel",
     "dismissed_url_for",
     "event_plan_again",
+    "expected_recipients_add",
+    "expected_recipients_add_group",
+    "expected_recipients_remove",
+    "expected_recipients_window",
     "get_user",
     "global_search",
     "home",

@@ -109,6 +109,16 @@ FIGURES = (
         target=lambda _: ".gift-suggestions-catalogue-block",
     ),
     FigureSpec(
+        name="event-recipients",
+        url=lambda d: reverse("gift_manager:event_detail", args=[d.event.event_id]),
+        # The date, the summary and the rows: not the Other gift plans section below them
+        target=lambda d: [
+            f"#event-recipients-{d.event.event_id} .event-recipients-header",
+            f"#event-recipients-{d.event.event_id} .event-recipient-rows",
+        ],
+        kind="region",
+    ),
+    FigureSpec(
         name="wishlist-guest-link",
         url=lambda _: reverse("gift_manager:wishlist_list"),
         target=lambda _: "section.wishlist-share",
