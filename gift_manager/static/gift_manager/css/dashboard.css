@@ -641,9 +641,11 @@
     }
 
     /* Upcoming events: the people still missing a gift plan, one line each, under the event's
-       details; a few at a time, with the card's pager at its bottom */
+       details; a few at a time, with the card's pager at its bottom. The script gives the list
+       the height of its tallest page: a shorter page keeps its rows at the top */
     .expected-event-missing {
         display: grid;
+        align-content: start;
         gap: var(--space-2);
         margin: 0;
         padding: 0;

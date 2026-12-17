@@ -313,3 +313,140 @@ class TestDashboardEventCardPager:
 
         expect(_missing_names(card)).to_have_text(["Best Friend Pal", "Dad Seed", "Mom Seed"])
         expect(card.locator(".expected-event-pager [aria-live=polite]")).to_have_text("1 / 2")
+
+
+# Where the pager sits in its card, the card's height, the list's height, and the height
+# the list's shown rows take (top of the first to bottom of the last)
+CARD_GEOMETRY = """card => {
+    const list = card.querySelector('.expected-event-missing');
+    const pager = card.querySelector('.expected-event-pager');
+    const rows = [...list.children].filter(row => !row.hidden);
+    const cardBox = card.getBoundingClientRect();
+    return {
+        pagerOffset: pager && !pager.hidden ? pager.getBoundingClientRect().top - cardBox.top : null,
+        cardHeight: cardBox.height,
+        listHeight: list.getBoundingClientRect().height,
+        rowsHeight: rows.at(-1).getBoundingClientRect().bottom - rows[0].getBoundingClientRect().top,
+    };
+}"""
+# A few frames: enough for a resize observer and the frame it hands its work to
+SETTLE_FRAMES = """() => new Promise(resolve => {
+    let frames = 4;
+    const tick = () => (--frames ? requestAnimationFrame(tick) : resolve());
+    requestAnimationFrame(tick);
+})"""
+LONG_NAME = ("Maximiliana-Josephina", "Van Der Berghe-Oudenaarde de la Tour")
+
+
+def _geometry_of_each_page(card):
+    """Page through the card from page 1 and return its geometry on each page."""
+    status = card.locator(".expected-event-pager [aria-live=polite]")
+    page_count = int(status.inner_text().split("/")[1])
+    geometries = []
+    for number in range(1, page_count + 1):
+        if number > 1:
+            card.get_by_role("button", name="Next recipients").click()
+        expect(status).to_have_text(f"{number} / {page_count}")
+        geometries.append(card.evaluate(CARD_GEOMETRY))
+    for number in range(page_count - 1, 0, -1):
+        card.get_by_role("button", name="Previous recipients").click()
+        expect(status).to_have_text(f"{number} / {page_count}")
+    return geometries
+
+
+def _assert_pager_stays_in_place(geometries):
+    offsets = [geometry["pagerOffset"] for geometry in geometries]
+    heights = [geometry["cardHeight"] for geometry in geometries]
+    assert max(offsets) - min(offsets) < 1, geometries
+    assert max(heights) - min(heights) < 1, geometries
+    # The list keeps the height of its tallest page, no more
+    tallest_page = max(geometry["rowsHeight"] for geometry in geometries)
+    assert all(abs(geometry["listHeight"] - tallest_page) < 1.5 for geometry in geometries), (
+        geometries
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.frontend
+@pytest.mark.e2e
+class TestDashboardEventCardPagerPlace:
+    """An event card keeps the height of its tallest page, so its pager does not move."""
+
+    @pytest.fixture
+    def open_card(self, page: Page, live_server, seed_data_e2e, housewarming):
+        def open_card(width: int, *, long_name_on_page_two: bool = False):
+            if long_name_on_page_two:
+                # Sorted by name: Best Friend, Colleague, Dad | Maximiliana-Josephina, Mom
+                sister = seed_data_e2e.persons["sister"]
+                sister.first_name, sister.family_name = LONG_NAME
+                sister.save()
+            service.add_people(
+                seed_data_e2e.alice, housewarming, list(seed_data_e2e.persons.values())
+            )
+            page.set_viewport_size({"width": width, "height": 900})
+            login(page, live_server.url)
+            page.goto(f"{live_server.url}/", wait_until="networkidle")
+            page.add_style_tag(content=HIDE_DEBUG_TOOLBAR)
+            return page.locator(
+                ".dashboard-expected-events .birthday-card", has_text="Housewarming"
+            )
+
+        return open_card
+
+    @pytest.mark.parametrize("width", [1280, 390])
+    def test_pager_stays_in_place_when_page_two_has_fewer_rows(self, open_card, width):
+        card = open_card(width)
+
+        geometries = _geometry_of_each_page(card)
+
+        assert len(geometries) == 2
+        _assert_pager_stays_in_place(geometries)
+
+    @pytest.mark.parametrize("width", [1280, 390])
+    def test_pager_stays_in_place_when_a_long_name_wraps_on_page_two(self, open_card, width):
+        card = open_card(width, long_name_on_page_two=True)
+        long_name = " ".join(LONG_NAME)
+
+        card.get_by_role("button", name="Next recipients").click()
+        expect(_missing_names(card)).to_have_text([long_name, "Mom Seed"])
+        name_box = card.get_by_text(long_name, exact=True).bounding_box()
+        button_box = card.get_by_role(
+            "link", name=f"Create a gift plan for {long_name}"
+        ).bounding_box()
+        assert name_box["height"] > button_box["height"]  # the name wraps
+        card.get_by_role("button", name="Previous recipients").click()
+
+        _assert_pager_stays_in_place(_geometry_of_each_page(card))
+
+    def test_pager_stays_in_place_after_the_width_changes(self, page: Page, open_card):
+        card = open_card(1280, long_name_on_page_two=True)
+        list_heights = {}
+
+        for width in (1280, 390, 1280):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.evaluate(SETTLE_FRAMES)
+            geometries = _geometry_of_each_page(card)
+            _assert_pager_stays_in_place(geometries)
+            list_heights.setdefault(width, []).append(geometries[0]["listHeight"])
+
+        # The long name wraps differently at each width: the reserved height follows it
+        assert abs(list_heights[1280][0] - list_heights[390][0]) > 5
+        assert abs(list_heights[1280][0] - list_heights[1280][1]) < 1
+
+    def test_reserved_height_follows_the_plans_created_from_the_card(self, page: Page, open_card):
+        card = open_card(1280)
+        status = card.locator(".expected-event-pager [aria-live=polite]")
+        card.get_by_role("button", name="Next recipients").click()
+
+        # Mom leaves page 2: Sister alone is left there, and the pager still does not move
+        _create_plan_from_dashboard(page, card, "Mom Seed", "Scarf")
+        expect(status).to_have_text("2 / 2")
+        card.get_by_role("button", name="Previous recipients").click()
+        _assert_pager_stays_in_place(_geometry_of_each_page(card))
+
+        # Sister leaves too: one page, no pager, and the list is no taller than its rows
+        card.get_by_role("button", name="Next recipients").click()
+        _create_plan_from_dashboard(page, card, "Sister Seed", "Book")
+        expect(card.locator(".expected-event-pager")).to_be_hidden()
+        geometry = card.evaluate(CARD_GEOMETRY)
+        assert abs(geometry["listHeight"] - geometry["rowsHeight"]) < 1.5, geometry

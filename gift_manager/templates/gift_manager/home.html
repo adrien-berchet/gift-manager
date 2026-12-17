@@ -170,9 +170,11 @@
         </div>
         <ul class="birthday-cards">
             {% for entry in upcoming_expected_events %}
-            {# The card keeps its page (by event and occurrence) when the dashboard refreshes #}
+            {# The card keeps its page (by event and occurrence) when the dashboard refreshes,
+               and the height of its tallest page, so its pager does not move when paging #}
             <li class="birthday-card"
                 data-dashboard-action-paginated
+                data-dashboard-reserve-height
                 data-dashboard-page-key="{{ entry.page_key }}"
                 data-dashboard-items-per-page="{{ entry.page_size }}">
                 <div class="birthday-card-header">
@@ -345,6 +347,13 @@
         // dashboard refresh that replaces the group after a save
         const keptPages = {};
         let resizeTimer = null;
+        // Lists that keep the height of their tallest page (data-dashboard-reserve-height):
+        // their rows wrap differently when the card's width changes, so they are measured again
+        const reservedLists = new Set();
+        const reservedListObserver = 'ResizeObserver' in window
+            ? new ResizeObserver(onReservedListsResized)
+            : null;
+        let reservedListsFrame = null;
 
         function getCards(list) {
             return Array.from(list.children);
@@ -384,6 +393,69 @@
             return Math.max(columns || 1, 1);
         }
 
+        // The height of the tallest page: every row is shown and measured, then hidden again by
+        // the caller, in one go, so nothing is painted in between
+        function measureTallestPage(list, items, pageSize) {
+            items.forEach((item) => {
+                item.hidden = false;
+            });
+            const gap = Number.parseFloat(window.getComputedStyle(list).rowGap) || 0;
+            const heights = items.map((item) => item.getBoundingClientRect().height);
+            let tallest = 0;
+            for (let start = 0; start < heights.length; start += pageSize) {
+                const page = heights.slice(start, start + pageSize);
+                const pageHeight = page.reduce((sum, height) => sum + height, 0)
+                    + gap * (page.length - 1);
+                tallest = Math.max(tallest, pageHeight);
+            }
+            return Math.ceil(tallest);
+        }
+
+        function reservePageHeight(group, list, items, pageSize, pageCount) {
+            if (!group.hasAttribute('data-dashboard-reserve-height')) return;
+
+            observeReservedList(list);
+            const minHeight = pageCount > 1 ? `${measureTallestPage(list, items, pageSize)}px` : '';
+            // Written only when it changes, so the resize observer does not loop
+            if (list.style.minHeight !== minHeight) {
+                list.style.minHeight = minHeight;
+            }
+        }
+
+        function observeReservedList(list) {
+            if (!reservedListObserver || reservedLists.has(list)) return;
+
+            reservedLists.add(list);
+            reservedListObserver.observe(list);
+        }
+
+        // Lists replaced by a dashboard refresh are no longer observed
+        function forgetRemovedLists() {
+            reservedLists.forEach((list) => {
+                if (!list.isConnected) {
+                    reservedListObserver.unobserve(list);
+                    reservedLists.delete(list);
+                }
+            });
+        }
+
+        // Measured again in the next frame: a height written inside the observer's callback
+        // would report a resize loop
+        function onReservedListsResized() {
+            if (reservedListsFrame !== null) return;
+
+            reservedListsFrame = window.requestAnimationFrame(function () {
+                reservedListsFrame = null;
+                forgetRemovedLists();
+                reservedLists.forEach((list) => {
+                    const group = list.closest('[data-dashboard-action-paginated]');
+                    if (group) {
+                        updateGroup(group);
+                    }
+                });
+            });
+        }
+
         function updateGroup(group) {
             const list = group.querySelector('[data-dashboard-action-list]');
             const pagination = group.querySelector('[data-dashboard-pagination]');
@@ -403,6 +475,7 @@
 
             setCurrentPage(group, currentPage);
             group.dataset.dashboardPageSize = pageSize.toString();
+            reservePageHeight(group, list, cards, pageSize, pageCount);
 
             cards.forEach((card, index) => {
                 card.hidden = index < firstVisibleIndex || index >= firstHiddenIndex;
@@ -428,6 +501,7 @@
                 ? [scope]
                 : Array.from(scope.querySelectorAll('[data-dashboard-action-paginated]'));
 
+            forgetRemovedLists();
             groups.forEach(updateGroup);
         }
 

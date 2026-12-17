@@ -288,13 +288,15 @@ https://claude.ai/artifact/UJhABVQQpxaNN98sJiK5qJ
   rest with its own small pager at the bottom of the card ("‹ 1 / 2 ›", labelled "Previous
   recipients" and "Next recipients"); a card with 3 people or fewer has no pager. The server
   still renders every row, and the script hides the extra ones, so the list stays complete
-  without JavaScript. When a plan is created from a card, that person leaves the list and the
-  people after them move up; the card stays on the page the user was on, or goes back one
-  page if that page is now empty. Covered people are not listed: the "N of M recipients
-  covered" line and the link to the event page give the rest. The row's "Create a gift plan"
-  button is the small button of the dashboard's gift plan cards, not the larger birthday-card
-  button. The sections themselves are unchanged ("Upcoming birthdays", then "Upcoming
-  events"). Options compared before choosing this one:
+  without JavaScript. The card keeps the height of its tallest page, so the pager does not
+  move when paging: the script measures the pages, and measures them again when the card's
+  width changes or the dashboard refreshes. When a plan is created from a card, that person
+  leaves the list and the people after them move up; the card stays on the page the user was
+  on, or goes back one page if that page is now empty. Covered people are not listed: the "N
+  of M recipients covered" line and the link to the event page give the rest. The row's
+  "Create a gift plan" button is the small button of the dashboard's gift plan cards, not the
+  larger birthday-card button. The sections themselves are unchanged ("Upcoming birthdays",
+  then "Upcoming events"). Options compared before choosing this one:
   https://claude.ai/artifact/4d9qh1x28Nf9W3vbjoS8F1
 - **Help:** topic "Who gets a gift at each event" (`event-recipients`) with the
   `event-recipients` screenshot, linked from the event page's intro line and from "How Gift
