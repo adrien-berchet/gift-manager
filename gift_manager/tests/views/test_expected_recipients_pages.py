@@ -64,6 +64,37 @@ class TestDashboard:
         shortcut = service.expected_plan_url(anna, christmas, date(2026, 12, 25))
         assert shortcut.replace("&", "&amp;") in content
 
+    def test_card_renders_every_missing_person_and_a_hidden_pager(self, client, user, christmas):
+        names = ["Anna", "Bob", "Chloe", "Dan"]
+        service.add_people(
+            user,
+            christmas,
+            [PersonFactory(first_name=name, family_name="Z", shared_with=[user]) for name in names],
+        )
+
+        content = client.get(HOME_URL).content.decode()
+
+        # Without JavaScript, every row shows and the pager stays hidden
+        for name in names:
+            assert f"Create a gift plan for {name} Z" in content
+        assert 'data-dashboard-items-per-page="3"' in content
+        assert f'data-dashboard-page-key="expected-{christmas.event_id}-2026-12-25"' in content
+        assert "expected-event-pager" in content
+        assert 'aria-label="Previous recipients"' in content
+        assert 'aria-label="Next recipients"' in content
+
+    def test_card_has_no_pager_for_three_missing_people(self, client, user, christmas):
+        service.add_people(
+            user,
+            christmas,
+            [PersonFactory(first_name=name, shared_with=[user]) for name in ("A", "B", "C")],
+        )
+
+        content = client.get(HOME_URL).content.decode()
+
+        assert "expected-event-pager" not in content
+        assert "Next recipients" not in content
+
     def test_section_is_absent_when_everyone_is_covered(self, client, user, christmas, anna):
         service.add_people(user, christmas, [anna])
         RelationFactory(person=anna, event=christmas, due_date=None, shared_with=[user])

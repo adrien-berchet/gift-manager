@@ -209,6 +209,9 @@ Recommended starting context:
   recipients have no covering plan, the dashboard lists them with a "Create a gift
   plan" shortcut. Once every expected recipient is covered, the event leaves the
   section.
+- A dashboard event card shows at most 3 missing people at a time, with a pager inside
+  the card when there are more; creating a plan from page 2 keeps the card on page 2
+  unless that page is now empty, in which case it shows page 1.
 - The shortcut opens the gift plan form with recipient, event and due date filled in.
 - Another user the event is shared with does not see the user's expected recipients,
   and has their own.
@@ -280,6 +283,19 @@ https://claude.ai/artifact/UJhABVQQpxaNN98sJiK5qJ
   occurrence is within the owner's window and that still miss plans, sorted by date, built
   with the event page's status builder (without plan actions) so both always agree. The
   person page lists, read only, the events where the user expects a plan for that person.
+- **Dashboard event cards stay small:** an event card never grows with its number of missing
+  people. It lists at most 3 of them, right under the event's details, and pages through the
+  rest with its own small pager at the bottom of the card ("‹ 1 / 2 ›", labelled "Previous
+  recipients" and "Next recipients"); a card with 3 people or fewer has no pager. The server
+  still renders every row, and the script hides the extra ones, so the list stays complete
+  without JavaScript. When a plan is created from a card, that person leaves the list and the
+  people after them move up; the card stays on the page the user was on, or goes back one
+  page if that page is now empty. Covered people are not listed: the "N of M recipients
+  covered" line and the link to the event page give the rest. The row's "Create a gift plan"
+  button is the small button of the dashboard's gift plan cards, not the larger birthday-card
+  button. The sections themselves are unchanged ("Upcoming birthdays", then "Upcoming
+  events"). Options compared before choosing this one:
+  https://claude.ai/artifact/4d9qh1x28Nf9W3vbjoS8F1
 - **Help:** topic "Who gets a gift at each event" (`event-recipients`) with the
   `event-recipients` screenshot, linked from the event page's intro line and from "How Gift
   Manager works".

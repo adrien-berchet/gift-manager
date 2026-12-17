@@ -170,7 +170,11 @@
         </div>
         <ul class="birthday-cards">
             {% for entry in upcoming_expected_events %}
-            <li class="birthday-card">
+            {# The card keeps its page (by event and occurrence) when the dashboard refreshes #}
+            <li class="birthday-card"
+                data-dashboard-action-paginated
+                data-dashboard-page-key="{{ entry.page_key }}"
+                data-dashboard-items-per-page="{{ entry.page_size }}">
                 <div class="birthday-card-header">
                     <i class="fas fa-calendar-day birthday-card-icon" aria-hidden="true"></i>
                     <div class="birthday-card-body">
@@ -184,17 +188,39 @@
                         </span>
                     </div>
                 </div>
-                <ul class="expected-event-missing">
+                <ul class="expected-event-missing" data-dashboard-action-list>
                     {% for row in entry.missing %}
                     <li>
                         <span class="expected-event-missing-name">{{ row.name }}</span>
-                        <a href="{{ row.create_url }}" class="quick-action-btn" data-action="create"
-                           aria-label="{% blocktrans with name=row.name %}Create a gift plan for {{ name }}{% endblocktrans %}">
-                            <i class="fas fa-plus" aria-hidden="true"></i>{% trans "Create a gift plan" %}
-                        </a>
+                        <span class="gift-plan-card-actions">
+                            <a href="{{ row.create_url }}" class="btn btn-sm btn-outline-primary" data-action="create"
+                               aria-label="{% blocktrans with name=row.name %}Create a gift plan for {{ name }}{% endblocktrans %}">
+                                <i class="fas fa-plus" aria-hidden="true"></i>{% trans "Create a gift plan" %}
+                            </a>
+                        </span>
                     </li>
                     {% endfor %}
                 </ul>
+                {% if entry.is_paginated %}
+                <div class="dashboard-action-pagination expected-event-pager" data-dashboard-pagination hidden>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary"
+                            data-dashboard-page="previous"
+                            aria-label="{% trans 'Previous recipients' %}">
+                        <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                    </button>
+                    <span class="dashboard-action-page-status"
+                          data-dashboard-page-status
+                          aria-live="polite"
+                          aria-atomic="true">1 / 1</span>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary"
+                            data-dashboard-page="next"
+                            aria-label="{% trans 'Next recipients' %}">
+                        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                    </button>
+                </div>
+                {% endif %}
             </li>
             {% endfor %}
         </ul>
@@ -315,10 +341,38 @@
 <script>
     (function () {
         const defaultRowsPerPage = 2;
+        // Page of each group that names one (data-dashboard-page-key): it outlives the
+        // dashboard refresh that replaces the group after a save
+        const keptPages = {};
         let resizeTimer = null;
 
-        function getCards(group) {
-            return Array.from(group.querySelectorAll('.gift-plan-card'));
+        function getCards(list) {
+            return Array.from(list.children);
+        }
+
+        function getCurrentPage(group) {
+            const key = group.dataset.dashboardPageKey;
+            const page = group.dataset.dashboardCurrentPage ?? (key ? keptPages[key] : undefined);
+            return Number.parseInt(page || '0', 10) || 0;
+        }
+
+        function setCurrentPage(group, page) {
+            group.dataset.dashboardCurrentPage = page.toString();
+            if (group.dataset.dashboardPageKey) {
+                keptPages[group.dataset.dashboardPageKey] = page;
+            }
+        }
+
+        // A fixed number of items per page, or so many rows of cards
+        function getPageSize(group, list) {
+            const itemsPerPage = Number.parseInt(group.dataset.dashboardItemsPerPage || '', 10);
+            if (itemsPerPage > 0) return itemsPerPage;
+
+            const rowsPerPage = Number.parseInt(
+                group.dataset.dashboardRowsPerPage || defaultRowsPerPage.toString(),
+                10
+            ) || defaultRowsPerPage;
+            return Math.max(getColumnCount(list) * rowsPerPage, 1);
         }
 
         function getColumnCount(list) {
@@ -336,23 +390,18 @@
             const previousButton = group.querySelector('[data-dashboard-page="previous"]');
             const nextButton = group.querySelector('[data-dashboard-page="next"]');
             const status = group.querySelector('[data-dashboard-page-status]');
-            const cards = getCards(group);
+            const cards = list ? getCards(list) : [];
 
             if (!list || cards.length === 0) return;
 
-            const rowsPerPage = Number.parseInt(
-                group.dataset.dashboardRowsPerPage || defaultRowsPerPage.toString(),
-                10
-            ) || defaultRowsPerPage;
-            const columns = getColumnCount(list);
-            const pageSize = Math.max(columns * rowsPerPage, 1);
+            const pageSize = getPageSize(group, list);
             const pageCount = Math.max(Math.ceil(cards.length / pageSize), 1);
-            const requestedPage = Number.parseInt(group.dataset.dashboardCurrentPage || '0', 10);
-            const currentPage = Math.min(Math.max(requestedPage || 0, 0), pageCount - 1);
+            // A page emptied by a save shows the last page left
+            const currentPage = Math.min(Math.max(getCurrentPage(group), 0), pageCount - 1);
             const firstVisibleIndex = currentPage * pageSize;
             const firstHiddenIndex = firstVisibleIndex + pageSize;
 
-            group.dataset.dashboardCurrentPage = currentPage.toString();
+            setCurrentPage(group, currentPage);
             group.dataset.dashboardPageSize = pageSize.toString();
 
             cards.forEach((card, index) => {
@@ -390,8 +439,7 @@
             if (!group) return;
 
             const direction = button.dataset.dashboardPage === 'next' ? 1 : -1;
-            const currentPage = Number.parseInt(group.dataset.dashboardCurrentPage || '0', 10) || 0;
-            group.dataset.dashboardCurrentPage = (currentPage + direction).toString();
+            setCurrentPage(group, getCurrentPage(group) + direction);
             updateGroup(group);
         });
 

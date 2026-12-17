@@ -23,6 +23,10 @@ if TYPE_CHECKING:
     from gift_manager.expected_recipients.status import RecipientRow
 
 
+# How many missing people a dashboard event card shows at a time; its pager shows the rest
+MISSING_PAGE_SIZE = 3
+
+
 @dataclass(frozen=True)
 class UpcomingExpectedEvent:
     """An event coming up with expected recipients still missing a gift plan."""
@@ -33,6 +37,20 @@ class UpcomingExpectedEvent:
     missing: list[RecipientRow]
     covered_count: int
     total_count: int
+
+    @property
+    def page_size(self) -> int:
+        return MISSING_PAGE_SIZE
+
+    @property
+    def is_paginated(self) -> bool:
+        """Whether the card needs its pager to show every missing person."""
+        return len(self.missing) > MISSING_PAGE_SIZE
+
+    @property
+    def page_key(self) -> str:
+        """Name of the card's page, kept by the dashboard script across its refreshes."""
+        return f"expected-{self.event.event_id}-{self.occurrence.isoformat()}"
 
 
 def build_upcoming_expected_events(user, today: date) -> list[UpcomingExpectedEvent]:

@@ -200,3 +200,116 @@ class TestExpectedRecipientsWorkflow:
         assert abs(button_box["x"] + button_box["width"] - (item_box["x"] + item_box["width"])) < 1
         assert button_box["y"] < name_box["y"] + name_box["height"]
         assert button.evaluate(CONTENT_SPREAD) < 5
+
+    @pytest.mark.parametrize("width", [1280, 390])
+    def test_dashboard_button_matches_the_gift_plan_card_buttons(
+        self, page: Page, live_server, seed_data_e2e, housewarming, width
+    ):
+        service.add_people(seed_data_e2e.alice, housewarming, [seed_data_e2e.persons["colleague"]])
+        page.set_viewport_size({"width": width, "height": 900})
+        login(page, live_server.url)
+        page.goto(f"{live_server.url}/", wait_until="networkidle")
+
+        button = page.locator(".dashboard-expected-events .expected-event-missing a").first
+        style = button.evaluate(
+            "el => ({height: el.getBoundingClientRect().height,"
+            " fontSize: parseFloat(getComputedStyle(el).fontSize),"
+            " rem: parseFloat(getComputedStyle(document.documentElement).fontSize)})"
+        )
+
+        # The small button of the gift plan cards: about 1.75rem high, 0.78rem text
+        assert abs(style["height"] - 1.75 * style["rem"]) < 3
+        assert abs(style["fontSize"] - 0.78 * style["rem"]) < 0.5
+
+
+def _missing_names(card):
+    """Names of the missing people shown (not hidden) in a dashboard event card."""
+    return card.locator(".expected-event-missing li:visible .expected-event-missing-name")
+
+
+def _create_plan_from_dashboard(page: Page, card, name: str, gift_name: str):
+    card.get_by_role("link", name=f"Create a gift plan for {name}").click()
+    panel = page.locator("#editPanel")
+    panel.locator("#id_new_gift_name").fill(gift_name)
+    panel.get_by_role("button", name="Save").click()
+    expect(panel).to_be_hidden()
+    expect(card.get_by_text(name, exact=True)).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.frontend
+@pytest.mark.e2e
+class TestDashboardEventCardPager:
+    """An event card shows at most 3 missing people and pages through the rest."""
+
+    @pytest.fixture
+    def card(self, page: Page, live_server, seed_data_e2e, housewarming):
+        # Five missing people, sorted by name: Best Friend, Colleague, Dad | Mom, Sister
+        service.add_people(seed_data_e2e.alice, housewarming, list(seed_data_e2e.persons.values()))
+        login(page, live_server.url)
+        page.goto(f"{live_server.url}/", wait_until="networkidle")
+        page.add_style_tag(content=HIDE_DEBUG_TOOLBAR)
+        return page.locator(".dashboard-expected-events .birthday-card", has_text="Housewarming")
+
+    def test_shows_three_people_and_pages_through_the_rest(self, page: Page, card):
+        pager = card.locator(".expected-event-pager")
+        status = pager.locator("[aria-live=polite]")
+        previous = pager.get_by_role("button", name="Previous recipients")
+        following = pager.get_by_role("button", name="Next recipients")
+
+        # Every row is rendered; only the first three show
+        expect(card.locator(".expected-event-missing li")).to_have_count(5)
+        expect(_missing_names(card)).to_have_text(["Best Friend Pal", "Colleague Work", "Dad Seed"])
+        expect(pager).to_be_visible()
+        expect(status).to_have_text("1 / 2")
+        expect(previous).to_be_disabled()
+
+        following.click()
+        expect(_missing_names(card)).to_have_text(["Mom Seed", "Sister Seed"])
+        expect(status).to_have_text("2 / 2")
+        expect(following).to_be_disabled()
+
+        previous.click()
+        expect(_missing_names(card)).to_have_text(["Best Friend Pal", "Colleague Work", "Dad Seed"])
+
+        # The list sits right under the event's details, the pager at the bottom of the card
+        header_box = card.locator(".birthday-card-header").bounding_box()
+        list_box = card.locator(".expected-event-missing").bounding_box()
+        card_box, pager_box = card.bounding_box(), pager.bounding_box()
+        assert list_box["y"] - (header_box["y"] + header_box["height"]) < 20
+        assert (card_box["y"] + card_box["height"]) - (pager_box["y"] + pager_box["height"]) < 20
+
+    def test_no_pager_for_three_people_or_fewer(
+        self, page: Page, live_server, seed_data_e2e, housewarming
+    ):
+        persons = seed_data_e2e.persons
+        service.add_people(
+            seed_data_e2e.alice, housewarming, [persons["mom"], persons["dad"], persons["sister"]]
+        )
+        login(page, live_server.url)
+        page.goto(f"{live_server.url}/", wait_until="networkidle")
+
+        card = page.locator(".dashboard-expected-events .birthday-card", has_text="Housewarming")
+        expect(_missing_names(card)).to_have_text(["Dad Seed", "Mom Seed", "Sister Seed"])
+        expect(card.get_by_role("button", name="Next recipients")).to_have_count(0)
+
+    def test_creating_a_plan_keeps_the_page_until_it_is_empty(self, page: Page, card):
+        status = card.locator(".expected-event-pager [aria-live=polite]")
+        card.get_by_role("button", name="Next recipients").click()
+        expect(status).to_have_text("2 / 2")
+
+        # Mom leaves the list: the card stays on page 2, where Sister moved up
+        _create_plan_from_dashboard(page, card, "Mom Seed", "Scarf")
+        expect(_missing_names(card)).to_have_text(["Sister Seed"])
+        expect(status).to_have_text("2 / 2")
+
+        # Sister was the last one of page 2: the card goes back to page 1
+        _create_plan_from_dashboard(page, card, "Sister Seed", "Book")
+        expect(_missing_names(card)).to_have_text(["Best Friend Pal", "Colleague Work", "Dad Seed"])
+        expect(card.locator(".expected-event-pager")).to_be_hidden()
+
+    def test_creating_a_plan_from_page_one_moves_the_next_person_up(self, page: Page, card):
+        _create_plan_from_dashboard(page, card, "Colleague Work", "Mug")
+
+        expect(_missing_names(card)).to_have_text(["Best Friend Pal", "Dad Seed", "Mom Seed"])
+        expect(card.locator(".expected-event-pager [aria-live=polite]")).to_have_text("1 / 2")

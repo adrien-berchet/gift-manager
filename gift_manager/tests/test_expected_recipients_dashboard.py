@@ -5,6 +5,7 @@ from datetime import date
 import pytest
 
 from gift_manager.expected_recipients import service
+from gift_manager.expected_recipients.dashboard import MISSING_PAGE_SIZE
 from gift_manager.expected_recipients.dashboard import build_upcoming_expected_events
 from gift_manager.expected_recipients.dashboard import expected_events_for
 from gift_manager.models import Event
@@ -156,6 +157,25 @@ class TestUpcomingExpectedEvents:
 
     def test_no_lists(self, user):
         assert build_upcoming_expected_events(user, TODAY) == []
+
+    @pytest.mark.parametrize(("count", "paginated"), [(3, False), (4, True)])
+    def test_card_pages_beyond_three_missing_people(self, user, christmas, count, paginated):
+        people = [person(user, name) for name in ("Anna", "Bob", "Chloe", "Dan")[:count]]
+        service.add_people(user, christmas, people)
+
+        (entry,) = build_upcoming_expected_events(user, TODAY)
+
+        assert MISSING_PAGE_SIZE == 3
+        assert entry.page_size == MISSING_PAGE_SIZE
+        assert len(entry.missing) == count
+        assert entry.is_paginated is paginated
+
+    def test_page_key_names_the_event_and_its_occurrence(self, user, christmas):
+        service.add_people(user, christmas, [person(user, "Anna")])
+
+        (entry,) = build_upcoming_expected_events(user, TODAY)
+
+        assert entry.page_key == f"expected-{christmas.event_id}-2026-12-25"
 
 
 class TestExpectedEventsFor:
