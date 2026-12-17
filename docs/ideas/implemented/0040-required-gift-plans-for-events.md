@@ -274,7 +274,8 @@ https://claude.ai/artifact/UJhABVQQpxaNN98sJiK5qJ
 - **Shortcut:** `relation_create?expected_for=<person>&for_event=<event>&occurrence=<date>`
   fills the recipient, the event and the occurrence's date as due date; each value is
   checked on its own and ignored when invalid or inaccessible (`expected_plan_initial`). A
-  create link inside the detail panel closes the panel, as edit does.
+  create link inside the detail overlay hides it while the form is open, then shows it
+  again, reloaded, once the form closes (saved or not).
 - **Dashboard:** "Upcoming events" after "Upcoming birthdays" lists dated events whose next
   occurrence is within the owner's window and that still miss plans, sorted by date, built
   with the event page's status builder (without plan actions) so both always agree. The

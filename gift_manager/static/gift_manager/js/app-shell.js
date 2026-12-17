@@ -643,7 +643,9 @@
                             backdrop.remove();
                         });
                         document.body.classList.remove('offcanvas-open');
-                        if (!document.querySelector('.modal.show')) {
+                        // A modal (re)opening right now has body.modal-open before .show
+                        if (!document.querySelector('.modal.show') &&
+                            !document.body.classList.contains('modal-open')) {
                             document.body.style.overflow = '';
                             document.body.style.paddingRight = '';
                         }

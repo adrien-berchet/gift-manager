@@ -28,7 +28,14 @@ document.addEventListener('DOMContentLoaded', function() {
             console.error('Detail button missing data-detail-url attribute');
             return;
         }
+        openDetailView(detailUrl);
+    }
 
+    /**
+     * Open the detail modal on a detail URL, loading it fresh
+     * @param {string} detailUrl - The URL of the detail partial
+     */
+    function openDetailView(detailUrl) {
         // Show loading state
         showOffcanvasLoading('detailPanel');
 
@@ -68,7 +75,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     handleEditFromDetail(actionButton);
                     break;
                 case 'create':
-                    // app-shell.js opens the form; like edit, it replaces the detail modal
+                    // app-shell.js opens the form, which replaces the detail modal until it closes
+                    reopenDetailAfterForm(actionButton);
                     hideDetailModal();
                     break;
                 default:
@@ -77,6 +85,24 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
     });
+
+    /**
+     * Show the detail modal again, up to date, once the form panel opened from it closes
+     * (saved or not). A full detail page also has a .detail-content: only a button inside
+     * the open modal counts.
+     * @param {HTMLElement} button - The create button that was clicked
+     */
+    function reopenDetailAfterForm(button) {
+        const detailPanel = document.getElementById('detailPanel');
+        const editPanel = document.getElementById('editPanel');
+        if (!detailPanel || !editPanel || !detailPanel.contains(button) ||
+            !detailPanel.classList.contains('show')) return;
+        const detailUrl = detailPanel.dataset.currentUrl;
+        if (!detailUrl) return;
+        editPanel.addEventListener('hidden.bs.offcanvas', function() {
+            openDetailView(detailUrl);
+        }, { once: true });
+    }
 
     /**
      * Close the detail modal, if open, before a form replaces it
