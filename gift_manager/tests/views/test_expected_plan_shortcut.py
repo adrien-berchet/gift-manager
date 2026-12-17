@@ -9,6 +9,7 @@ from gift_manager.expected_recipients.service import expected_plan_url
 from gift_manager.models import Event
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import PersonFactory
+from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -59,6 +60,35 @@ def test_url_built_by_the_status_list_prefills_the_form(client, anna, christmas)
     assert initial["recipient"] == f"person:{anna.person_id}"
     assert initial["event"] == christmas.pk
     assert initial["due_date"] == date(2025, 12, 25)
+
+
+def test_prefills_a_group_recipient(client, user, christmas):
+    family = PersonGroupFactory(shared_with=[user])
+
+    response = client.get(expected_plan_url(family, christmas, date(2026, 12, 25)))
+
+    initial = response.context["form"].initial
+    assert initial["recipient"] == f"group:{family.group_id}"
+    assert initial["event"] == christmas.pk
+    assert initial["due_date"] == date(2026, 12, 25)
+
+
+@pytest.mark.parametrize("prefix", ["group:", "person:", "unknown:"])
+def test_inaccessible_or_invalid_typed_recipient_is_ignored(client, christmas, prefix):
+    hidden = PersonGroupFactory()
+
+    initial = initial_for(
+        client, expected_for=f"{prefix}{hidden.group_id}", for_event=str(christmas.event_id)
+    )
+
+    assert "recipient" not in initial
+    assert initial["event"] == christmas.pk
+
+
+def test_typed_person_recipient(client, anna, christmas):
+    initial = initial_for(client, expected_for=f"person:{anna.person_id}")
+
+    assert initial["recipient"] == f"person:{anna.person_id}"
 
 
 def test_prefilled_fields_are_rendered_in_the_offcanvas(client, anna, christmas):

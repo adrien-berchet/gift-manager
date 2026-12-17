@@ -172,6 +172,120 @@ class TestRows:
         assert status.rows[0].can_always_expect is False
 
 
+def group_plan(user, event, group, *, due=CHRISTMAS_2026, status="Planned"):
+    return GroupRelationFactory(
+        group=group,
+        event=event,
+        due_date=due,
+        status=RelationStatusFactory(status=status),
+        shared_with=[user],
+    )
+
+
+@pytest.mark.django_db
+class TestExpectedGroups:
+    def test_expected_group_without_a_plan(self, user, christmas):
+        family = PersonGroupFactory(name="Family", shared_with=[user])
+        person(user, "Hugo", groups=[family])
+        anna = person(user, "Anna")
+        service.add_people(user, christmas, [anna])
+        service.add_groups(user, christmas, [family])
+
+        status = build_event_recipient_status(user, christmas, TODAY)
+
+        # The group is expected, not its members
+        assert row_states(status) == [("Anna", "expected"), ("Family", "expected")]
+        group_row = status.rows[1]
+        assert group_row.is_group is True
+        assert group_row.group == family
+        assert group_row.is_expected is True
+        assert group_row.member_names == ["Hugo"]
+        assert group_row.create_url == service.expected_plan_url(family, christmas, CHRISTMAS_2026)
+        assert (status.covered_count, status.total_count) == (0, 2)
+        assert status.expected_groups == [family]
+
+    def test_expected_group_covered_by_its_plan(self, user, christmas):
+        family = PersonGroupFactory(name="Family", shared_with=[user])
+        person(user, "Hugo", groups=[family])
+        service.add_groups(user, christmas, [family])
+        covering = group_plan(user, christmas, family)
+
+        status = build_event_recipient_status(user, christmas, TODAY)
+
+        assert row_states(status) == [("Hugo", "covered"), ("Family", "covered")]
+        group_row = status.rows[1]
+        assert group_row.is_group is True
+        assert plan_ids(group_row.plans) == {covering.pk}
+        assert group_row.create_url is None
+        assert group_row.can_always_expect is False
+        # Hugo is covered by the group's plan, and counts within the group, not on his own
+        assert (status.covered_count, status.total_count) == (1, 1)
+
+    def test_members_count_on_their_own_when_expected_or_with_their_own_plan(self, user, christmas):
+        family = PersonGroupFactory(name="Family", shared_with=[user])
+        hugo = person(user, "Hugo", groups=[family])
+        lea = person(user, "Léa", groups=[family])
+        person(user, "Zoé", groups=[family])
+        service.add_groups(user, christmas, [family])
+        service.add_people(user, christmas, [hugo])
+        plan(user, christmas, lea)
+        group_plan(user, christmas, family)
+
+        status = build_event_recipient_status(user, christmas, TODAY)
+
+        assert [row.name for row in status.counted_rows] == ["Hugo", "Léa", "Family"]
+        assert (status.covered_count, status.total_count) == (3, 3)
+
+    def test_members_still_count_through_a_group_that_is_not_expected(self, user, christmas):
+        family = PersonGroupFactory(name="Family", shared_with=[user])
+        friends = PersonGroupFactory(name="Friends", shared_with=[user])
+        person(user, "Hugo", groups=[family, friends])
+        service.add_groups(user, christmas, [family])
+        group_plan(user, christmas, family)
+        group_plan(user, christmas, friends)
+
+        status = build_event_recipient_status(user, christmas, TODAY)
+
+        assert [row.name for row in status.counted_rows] == ["Hugo", "Family"]
+
+    def test_plans_for_every_member_do_not_cover_the_group(self, user, christmas):
+        family = PersonGroupFactory(name="Family", shared_with=[user])
+        hugo = person(user, "Hugo", groups=[family])
+        service.add_groups(user, christmas, [family])
+        plan(user, christmas, hugo)
+
+        status = build_event_recipient_status(user, christmas, TODAY)
+
+        assert row_states(status) == [("Family", "expected"), ("Hugo", "covered")]
+
+    def test_a_plan_on_another_date_does_not_cover_the_group(self, user, christmas):
+        family = PersonGroupFactory(name="Family", shared_with=[user])
+        service.add_groups(user, christmas, [family])
+        group_plan(user, christmas, family, due=date(2025, 12, 20), status="Given")
+
+        assert row_states(build_event_recipient_status(user, christmas, TODAY)) == [
+            ("Family", "expected")
+        ]
+        previous = build_event_recipient_status(user, christmas, TODAY, CHRISTMAS_2025)
+        assert row_states(previous) == [("Family", "covered")]
+
+    def test_covered_group_not_expected_can_be_always_expected(self, user, christmas):
+        family = PersonGroupFactory(name="Family", shared_with=[user])
+        group_plan(user, christmas, family)
+
+        (group_row,) = build_event_recipient_status(user, christmas, TODAY).rows
+
+        assert (group_row.state, group_row.can_always_expect) == ("group", True)
+
+    def test_hidden_covered_group_cannot_be_always_expected(self, user, christmas):
+        hidden = PersonGroupFactory(name="Secret club")
+        group_plan(user, christmas, hidden)
+
+        (group_row,) = build_event_recipient_status(user, christmas, TODAY).rows
+
+        assert group_row.can_always_expect is False
+
+
 @pytest.mark.django_db
 class TestOccurrences:
     def test_navigation_between_occurrences(self, user, christmas):

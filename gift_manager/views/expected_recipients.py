@@ -11,6 +11,7 @@ from datetime import date
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import Http404
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
@@ -23,21 +24,26 @@ from django.views.decorators.http import require_POST
 
 from gift_manager.expected_recipients import service
 from gift_manager.expected_recipients.forms import AddExpectedGroupForm
-from gift_manager.expected_recipients.forms import AddExpectedPeopleForm
+from gift_manager.expected_recipients.forms import AddExpectedRecipientsForm
 from gift_manager.expected_recipients.forms import ExpectedWindowForm
 from gift_manager.expected_recipients.status import build_event_recipient_status
 from gift_manager.models import Event
 from gift_manager.models import Person
+from gift_manager.models import PersonGroup
 
 SECTION_TEMPLATE = "gift_manager/includes/event_recipient_status.html"
 
 
 def manage_forms(user, status, **bound) -> dict:
     """Return the forms of the managing controls, unbound unless given in ``bound``."""
-    expected_ids = [person.pk for person in status.expected_people]
     return {
-        "add_people_form": bound.get("add_people_form")
-        or AddExpectedPeopleForm(user=user, expected_ids=expected_ids, auto_id="id_people_%s"),
+        "add_recipients_form": bound.get("add_recipients_form")
+        or AddExpectedRecipientsForm(
+            user=user,
+            expected_people=status.expected_people,
+            expected_groups=status.expected_groups,
+            auto_id="id_recipients_%s",
+        ),
         "add_group_form": bound.get("add_group_form")
         or AddExpectedGroupForm(user=user, auto_id="id_group_%s"),
         "window_form": bound.get("window_form")
@@ -95,17 +101,21 @@ def _respond(request, event, *, refused: bool = False, **bound) -> HttpResponse:
 @login_required
 @require_POST
 def expected_recipients_add(request, pk):
-    """Add one or more people (also "Always expect" from a covered row)."""
+    """Add one or more people or groups (also "Always expect" from a covered row)."""
     event = _event_or_404(request, pk)
-    form = AddExpectedPeopleForm(
+    form = AddExpectedRecipientsForm(
         request.POST,
         user=request.user,
-        expected_ids=[person.pk for person in service.expected_people(request.user, event)],
-        auto_id="id_people_%s",
+        expected_people=service.expected_people(request.user, event),
+        expected_groups=service.expected_groups(request.user, event),
+        auto_id="id_recipients_%s",
     )
     if not form.is_valid():
-        return _respond(request, event, refused=True, add_people_form=form)
-    service.add_people(request.user, event, form.cleaned_data["people"])
+        return _respond(request, event, refused=True, add_recipients_form=form)
+    chosen = form.cleaned_data["recipients"]
+    with transaction.atomic():
+        service.add_people(request.user, event, chosen["people"])
+        service.add_groups(request.user, event, chosen["groups"])
     return _respond(request, event)
 
 
@@ -128,6 +138,16 @@ def expected_recipients_remove(request, pk, person_id):
     event = _event_or_404(request, pk)
     person = get_object_or_404(Person.objects.accessible_by(request.user), person_id=person_id)
     service.remove_person(request.user, event, person)
+    return _respond(request, event)
+
+
+@login_required
+@require_POST
+def expected_recipients_remove_group(request, pk, group_id):
+    """Stop expecting a group; its gift plans are never changed."""
+    event = _event_or_404(request, pk)
+    group = get_object_or_404(PersonGroup.objects.accessible_by(request.user), group_id=group_id)
+    service.remove_group(request.user, event, group)
     return _respond(request, event)
 
 

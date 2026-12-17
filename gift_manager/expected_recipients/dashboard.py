@@ -2,7 +2,7 @@
 
 The dashboard reuses the event page's status builder, so both always agree on who is
 covered: an event is listed while its next occurrence is within the user's window for it and
-some of their expected recipients have no covering plan.
+some of their expected people or groups have no covering plan.
 """
 
 from __future__ import annotations
@@ -10,12 +10,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from django.db.models import Q
+
 from gift_manager.expected_recipients.models import ExpectedRecipientList
 from gift_manager.expected_recipients.service import supports_expected_recipients
 from gift_manager.expected_recipients.status import EXPECTED
 from gift_manager.expected_recipients.status import build_event_recipient_status
 from gift_manager.models import Event
 from gift_manager.models import Person
+from gift_manager.models import PersonGroup
 
 if TYPE_CHECKING:
     from datetime import date
@@ -29,7 +32,7 @@ MISSING_PAGE_SIZE = 3
 
 @dataclass(frozen=True)
 class UpcomingExpectedEvent:
-    """An event coming up with expected recipients still missing a gift plan."""
+    """An event coming up with expected people or groups still missing a gift plan."""
 
     event: Event
     occurrence: date
@@ -63,7 +66,10 @@ def build_upcoming_expected_events(user, today: date) -> list[UpcomingExpectedEv
         ExpectedRecipientList.objects.filter(
             owner=user,
             event__in=Event.objects.accessible_by(user),
-            entries__person__in=Person.objects.accessible_by(user),
+        )
+        .filter(
+            Q(entries__person__in=Person.objects.accessible_by(user))
+            | Q(entries__group__in=PersonGroup.objects.accessible_by(user))
         )
         .select_related("event")
         .distinct()
@@ -80,7 +86,7 @@ def build_upcoming_expected_events(user, today: date) -> list[UpcomingExpectedEv
         if days_until > recipient_list.dashboard_window_days:
             continue
         status = build_event_recipient_status(user, event, today, occurrence, with_actions=False)
-        missing = [row for row in status.person_rows if row.state == EXPECTED]
+        missing = [row for row in status.rows if row.state == EXPECTED]
         if missing:
             entries.append(
                 UpcomingExpectedEvent(

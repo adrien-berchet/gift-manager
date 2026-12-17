@@ -675,6 +675,11 @@ urlpatterns = [
         name="event_expected_recipients_remove",
     ),
     path(
+        "events/<uuid:pk>/expected-recipients/groups/<uuid:group_id>/remove/",
+        views.expected_recipients_remove_group,
+        name="event_expected_recipients_remove_group",
+    ),
+    path(
         "events/<uuid:pk>/expected-recipients/window/",
         views.expected_recipients_window,
         name="event_expected_recipients_window",

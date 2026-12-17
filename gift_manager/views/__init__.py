@@ -38,6 +38,7 @@ from .event import event_plan_again
 from .expected_recipients import expected_recipients_add
 from .expected_recipients import expected_recipients_add_group
 from .expected_recipients import expected_recipients_remove
+from .expected_recipients import expected_recipients_remove_group
 from .expected_recipients import expected_recipients_window
 
 # Gift views
@@ -322,6 +323,7 @@ __all__ = [
     "expected_recipients_add",
     "expected_recipients_add_group",
     "expected_recipients_remove",
+    "expected_recipients_remove_group",
     "expected_recipients_window",
     "get_user",
     "global_search",

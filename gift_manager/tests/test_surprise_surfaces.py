@@ -286,7 +286,7 @@ def test_expected_recipients_ignore_the_hidden_plan(scene):
 
     def state(user) -> str:
         status = build_event_recipient_status(user, scene.event, today)
-        return [row.state for row in status.person_rows if row.person == scene.person][0]
+        return [row.state for row in status.rows if row.person == scene.person][0]
 
     def plans_shown(user) -> set:
         status = build_event_recipient_status(user, scene.event, today)
