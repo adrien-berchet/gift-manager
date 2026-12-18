@@ -276,8 +276,9 @@ def build_help_sample_data(lang: str) -> HelpSampleData:
         plan,
         shared_plan,
     )
-    # Noah is still missing a gift plan for Christmas
+    # Noah, and the family's shared gift, are still missing a gift plan for Christmas
     expected_recipients.add_people(user, event, [recipient, sibling, grandma])
+    expected_recipients.add_groups(user, event, [group])
     create_or_update_permission(friend, shared_plan, permission_level=PermissionLevel.EDITOR)
     plan_coordination.claim(shared_plan, friend)
 

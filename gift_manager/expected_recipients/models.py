@@ -1,8 +1,8 @@
-"""Expected recipients models: a user's list of people to plan a gift for, per event.
+"""Expected recipients models: a user's list of people and groups to plan a gift for, per event.
 
 A list belongs to one user and is never shared, even when its event is: it does not go
-through ``PermissionService``, and every read filters its people with ``accessible_by``. It is
-not a gift plan (``Relation``), which needs a gift.
+through ``PermissionService``, and every read filters its people and groups with
+``accessible_by``. It is not a gift plan (``Relation``), which needs a gift.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ MAX_DASHBOARD_WINDOW_DAYS = 365
 
 
 class ExpectedRecipientList(models.Model):
-    """The people one user expects to give a gift to at an event, and when to be reminded."""
+    """The people and groups one user expects to give a gift to at an event, and when."""
 
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -73,13 +73,28 @@ class ExpectedRecipientList(models.Model):
 
 
 class ExpectedRecipient(models.Model):
-    """One person of an expected recipient list."""
+    """One person or one group of an expected recipient list.
+
+    An expected group waits for a gift plan addressed to that group, like a gift plan's
+    recipient: its members are not expected, and their own plans do not cover it.
+    """
 
     recipient_list = models.ForeignKey(
         ExpectedRecipientList, on_delete=models.CASCADE, related_name="entries"
     )
     person = models.ForeignKey(
-        "gift_manager.Person", on_delete=models.CASCADE, related_name="expected_entries"
+        "gift_manager.Person",
+        on_delete=models.CASCADE,
+        related_name="expected_entries",
+        null=True,
+        blank=True,
+    )
+    group = models.ForeignKey(
+        "gift_manager.PersonGroup",
+        on_delete=models.CASCADE,
+        related_name="expected_entries",
+        null=True,
+        blank=True,
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -91,7 +106,16 @@ class ExpectedRecipient(models.Model):
                 fields=["recipient_list", "person"],
                 name="expected_recipient_unique_person",
             ),
+            models.UniqueConstraint(
+                fields=["recipient_list", "group"],
+                name="expected_recipient_unique_group",
+            ),
+            models.CheckConstraint(
+                condition=Q(person__isnull=False, group__isnull=True)
+                | Q(person__isnull=True, group__isnull=False),
+                name="expected_recipient_person_xor_group",
+            ),
         ]
 
     def __str__(self) -> str:
-        return f"{self.recipient_list} - {self.person}"
+        return f"{self.recipient_list} - {self.person or self.group}"

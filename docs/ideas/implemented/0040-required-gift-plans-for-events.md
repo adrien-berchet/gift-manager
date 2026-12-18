@@ -115,7 +115,9 @@ plans next to this year's).
 - The global Birthday event: birthdays are already covered by the "Upcoming
   birthdays" section.
 - Groups as expected entries: expected recipients are people only; adding a group
-  adds its current members.
+  adds its current members. (Since added: a group can now be expected itself, and is
+  covered only by a plan addressed to that group; adding a group's members stays
+  available.)
 - Sharing expected recipients: users the event is shared with never see or edit
   another user's expected recipients.
 - Email digest and calendar feed entries (idea `0003`). They could follow once the

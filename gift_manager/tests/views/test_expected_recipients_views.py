@@ -1,4 +1,4 @@
-"""Managing expected recipients from the event page: add, add a group, remove, window."""
+"""Managing expected recipients from the event page: add, add a group's members, remove, window."""
 
 from datetime import date
 
@@ -9,6 +9,7 @@ from gift_manager.expected_recipients import service
 from gift_manager.models import Event
 from gift_manager.models import ExpectedRecipientList
 from gift_manager.models import PermissionLevel
+from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
 from gift_manager.services import PermissionService
 from gift_manager.tests.factories import EventFactory
@@ -44,6 +45,13 @@ def url(name, event, **kwargs):
     return reverse(f"gift_manager:{name}", kwargs={"pk": event.event_id, **kwargs})
 
 
+def typed(recipient):
+    """Return the value of a person or group in the recipients selector."""
+    if isinstance(recipient, PersonGroup):
+        return f"group:{recipient.group_id}"
+    return f"person:{recipient.person_id}"
+
+
 def detail_url(event, occurrence=None):
     base = reverse("gift_manager:event_detail", kwargs={"pk": event.event_id})
     return f"{base}?occurrence={occurrence}" if occurrence else base
@@ -56,7 +64,7 @@ class TestAddPeople:
 
         response = client.post(
             url("event_expected_recipients_add", christmas),
-            {"people": [anna.person_id, bob.person_id], "occurrence": "2025-12-25"},
+            {"recipients": [typed(anna), typed(bob)], "occurrence": "2025-12-25"},
         )
 
         assert response.status_code == 302
@@ -68,7 +76,7 @@ class TestAddPeople:
 
         response = client.post(
             url("event_expected_recipients_add", christmas),
-            {"people": [anna.person_id], "occurrence": "2026-12-25", "keep_manage_open": "1"},
+            {"recipients": [typed(anna)], "occurrence": "2026-12-25", "keep_manage_open": "1"},
             **HTMX,
         )
 
@@ -85,7 +93,7 @@ class TestAddPeople:
 
         content = client.post(
             url("event_expected_recipients_add", christmas),
-            {"people": [marie.person_id], "occurrence": "2026-12-25"},
+            {"recipients": [typed(marie)], "occurrence": "2026-12-25"},
             **HTMX,
         ).content.decode()
 
@@ -96,7 +104,7 @@ class TestAddPeople:
         service.add_people(owner, christmas, [anna])
 
         response = client.post(
-            url("event_expected_recipients_add", christmas), {"people": [anna.person_id]}, **HTMX
+            url("event_expected_recipients_add", christmas), {"recipients": [typed(anna)]}, **HTMX
         )
 
         assert response.status_code == 200
@@ -106,7 +114,7 @@ class TestAddPeople:
         hidden = PersonFactory()
 
         response = client.post(
-            url("event_expected_recipients_add", christmas), {"people": [hidden.person_id]}, **HTMX
+            url("event_expected_recipients_add", christmas), {"recipients": [typed(hidden)]}, **HTMX
         )
 
         assert response.status_code == 422
@@ -121,8 +129,46 @@ class TestAddPeople:
 
         content = response.content.decode()
         assert response.status_code == 422
-        assert f'<option value="{bob.person_id}"' in content
-        assert f'<option value="{anna.person_id}"' not in content
+        assert f'<option value="{typed(bob)}"' in content
+        assert f'<option value="{typed(anna)}"' not in content
+
+    def test_add_people_and_groups_at_once(self, client, owner, christmas):
+        anna = PersonFactory(shared_with=[owner])
+        family = PersonGroupFactory(shared_with=[owner])
+        PersonFactory(groups=[family], shared_with=[owner])
+
+        response = client.post(
+            url("event_expected_recipients_add", christmas),
+            {"recipients": [typed(anna), typed(family)]},
+        )
+
+        assert response.status_code == 302
+        assert service.expected_people(owner, christmas) == [anna]
+        assert service.expected_groups(owner, christmas) == [family]
+
+    def test_groups_are_offered_until_expected(self, client, owner, christmas):
+        family = PersonGroupFactory(name="Family", shared_with=[owner])
+        friends = PersonGroupFactory(name="Friends", shared_with=[owner])
+        service.add_groups(owner, christmas, [family])
+
+        content = client.get(detail_url(christmas)).content.decode()
+
+        assert '<optgroup label="Groups">' in content
+        assert f'<option value="{typed(friends)}"' in content
+        assert f'<option value="{typed(family)}"' not in content
+
+    @pytest.mark.parametrize("value", ["group:{hidden}", "group:not-a-uuid", "{hidden}", "x:1"])
+    def test_invalid_or_hidden_group_is_refused(self, client, owner, christmas, value):
+        hidden = PersonGroupFactory()
+
+        response = client.post(
+            url("event_expected_recipients_add", christmas),
+            {"recipients": [value.format(hidden=hidden.group_id)]},
+            **HTMX,
+        )
+
+        assert response.status_code == 422
+        assert service.expected_groups(owner, christmas) == []
 
     def test_nothing_selected_without_javascript(self, client, owner, christmas):
         response = client.post(url("event_expected_recipients_add", christmas), {}, follow=True)
@@ -178,7 +224,7 @@ class TestAccessibility:
             url("event_expected_recipients_window", christmas), {"days": "7"}, **HTMX
         ).content.decode()
 
-        for name in ("add-people", "add-group", "window"):
+        for name in ("add-recipients", "add-group", "window"):
             button_id = f'id="expected-{name}-{christmas.event_id}"'
             assert button_id in page
             assert button_id in swapped
@@ -247,6 +293,30 @@ class TestRemove:
         assert response.status_code == 404
 
 
+class TestRemoveGroup:
+    def test_remove_a_group(self, client, owner, christmas):
+        family = PersonGroupFactory(shared_with=[owner])
+        service.add_groups(owner, christmas, [family])
+
+        response = client.post(
+            url("event_expected_recipients_remove_group", christmas, group_id=family.group_id),
+            {"occurrence": "2026-12-25"},
+        )
+
+        assert response.status_code == 302
+        assert response.url == detail_url(christmas, "2026-12-25")
+        assert service.expected_groups(owner, christmas) == []
+
+    def test_remove_a_group_the_user_cannot_see(self, client, owner, christmas):
+        hidden = PersonGroupFactory()
+
+        response = client.post(
+            url("event_expected_recipients_remove_group", christmas, group_id=hidden.group_id)
+        )
+
+        assert response.status_code == 404
+
+
 class TestWindow:
     def test_change_the_window(self, client, owner, christmas):
         response = client.post(url("event_expected_recipients_window", christmas), {"days": "7"})
@@ -284,7 +354,7 @@ class TestAccess:
         anna = PersonFactory(shared_with=[owner])
 
         response = client.post(
-            url("event_expected_recipients_add", birthday), {"people": [anna.person_id]}
+            url("event_expected_recipients_add", birthday), {"recipients": [typed(anna)]}
         )
 
         assert response.status_code == 404
@@ -306,11 +376,27 @@ class TestAccess:
         service.add_people(owner, christmas, [anna])
         client.force_login(other)
 
-        client.post(url("event_expected_recipients_add", christmas), {"people": [anna.person_id]})
+        client.post(url("event_expected_recipients_add", christmas), {"recipients": [typed(anna)]})
         client.post(url("event_expected_recipients_remove", christmas, person_id=anna.person_id))
 
         assert service.expected_people(owner, christmas) == [anna]
         assert service.expected_people(other, christmas) == []
+
+    def test_a_viewer_of_the_event_cannot_remove_my_expected_group(self, client, owner, christmas):
+        other = UserFactory()
+        PermissionService.create_or_update_permission(
+            other, christmas, permission_level=PermissionLevel.VIEWER
+        )
+        family = PersonGroupFactory(shared_with=[owner, other])
+        service.add_groups(owner, christmas, [family])
+        client.force_login(other)
+
+        client.post(
+            url("event_expected_recipients_remove_group", christmas, group_id=family.group_id)
+        )
+
+        assert service.expected_groups(owner, christmas) == [family]
+        assert service.expected_groups(other, christmas) == []
 
 
 class TestManageUi:
@@ -323,8 +409,34 @@ class TestManageUi:
         assert url("event_expected_recipients_add", christmas) in content
         assert url("event_expected_recipients_add_group", christmas) in content
         assert url("event_expected_recipients_window", christmas) in content
-        assert f'value="{anna.person_id}"' in content
+        assert f'value="{typed(anna)}"' in content
         assert "<details" not in content
+
+    def test_expected_groups_are_listed_with_a_remove_button(self, client, owner, christmas):
+        family = PersonGroupFactory(name="Family", shared_with=[owner])
+        service.add_groups(owner, christmas, [family])
+
+        content = client.get(detail_url(christmas)).content.decode()
+
+        assert 'aria-label="Remove Family from expected recipients"' in content
+        remove_url = url(
+            "event_expected_recipients_remove_group", christmas, group_id=family.group_id
+        )
+        assert remove_url in content
+        assert 'aria-label="Create a gift plan for Family"' in content
+
+    def test_always_expect_a_group(self, client, owner, christmas):
+        family = PersonGroupFactory(shared_with=[owner])
+        plan = RelationFactory(
+            person=None, group=family, event=christmas, due_date=date(2026, 12, 20)
+        )
+        PermissionService.create_or_update_permission(
+            owner, plan, permission_level=PermissionLevel.VIEWER
+        )
+
+        content = client.get(detail_url(christmas)).content.decode()
+
+        assert f'name="recipients" value="{typed(family)}"' in content
 
     def test_panel_puts_the_controls_in_a_closed_section(self, client, owner, christmas):
         content = client.get(detail_url(christmas), **HTMX).content.decode()

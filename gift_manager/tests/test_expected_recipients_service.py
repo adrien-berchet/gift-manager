@@ -113,6 +113,62 @@ class TestAddGroupMembers:
 
 
 @pytest.mark.django_db
+class TestGroups:
+    def test_adds_groups_once(self, owner, event):
+        family = PersonGroupFactory(name="Family", shared_with=[owner])
+        friends = PersonGroupFactory(name="friends", shared_with=[owner])
+
+        assert service.add_groups(owner, event, [friends, family]) == 2
+        assert service.add_groups(owner, event, [family]) == 0
+        assert service.expected_groups(owner, event) == [family, friends]
+
+    def test_the_group_is_kept_without_its_members(self, owner, event):
+        family = PersonGroupFactory(shared_with=[owner])
+        PersonFactory(groups=[family], shared_with=[owner])
+
+        service.add_groups(owner, event, [family])
+
+        assert service.expected_people(owner, event) == []
+
+    def test_groups_the_user_cannot_see_are_ignored_and_drop_out(self, owner, event):
+        hidden = PersonGroupFactory()
+        family = PersonGroupFactory(shared_with=[owner])
+
+        assert service.add_groups(owner, event, [hidden, family]) == 1
+        # Access to the group is lost: it drops out, its entry stays
+        family.persongrouppermission_set.all().delete()
+
+        assert service.expected_groups(owner, event) == []
+        assert service.recipient_list_for(owner, event).entries.count() == 1
+
+    def test_people_and_groups_live_side_by_side(self, owner, event):
+        family = PersonGroupFactory(shared_with=[owner])
+        anna = PersonFactory(groups=[family], shared_with=[owner])
+
+        service.add_groups(owner, event, [family])
+        service.add_people(owner, event, [anna])
+
+        assert service.expected_people(owner, event) == [anna]
+        assert service.expected_groups(owner, event) == [family]
+
+    def test_remove_group_never_touches_gift_plans(self, owner, event):
+        family = PersonGroupFactory(shared_with=[owner])
+        plan = RelationFactory(person=None, group=family, event=event, shared_with=[owner])
+        service.add_groups(owner, event, [family])
+
+        assert service.remove_group(owner, event, family) is True
+        assert service.remove_group(owner, event, family) is False
+        assert service.expected_groups(owner, event) == []
+        assert Relation.objects.filter(pk=plan.pk).exists()
+
+    def test_the_birthday_event_has_no_expected_groups(self, owner):
+        birthday = Event.objects.get_birthday_event()
+
+        with pytest.raises(service.ExpectedRecipientsUnavailableError):
+            service.add_groups(owner, birthday, [PersonGroupFactory(shared_with=[owner])])
+
+
+@pytest.mark.django_db
 class TestRemovePerson:
     def test_removing_never_touches_gift_plans(self, owner, event):
         person = PersonFactory(shared_with=[owner])
@@ -154,6 +210,13 @@ class TestShortcutUrl:
         assert f"expected_for={person.person_id}" in url
         assert f"for_event={event.event_id}" in url
         assert "occurrence=2026-12-25" in url
+
+    def test_for_a_group(self, owner, event):
+        group = PersonGroupFactory(shared_with=[owner])
+
+        url = service.expected_plan_url(group, event, date(2026, 12, 25))
+
+        assert f"expected_for=group%3A{group.group_id}" in url
 
     def test_without_an_occurrence(self, owner, event):
         person = PersonFactory(shared_with=[owner])

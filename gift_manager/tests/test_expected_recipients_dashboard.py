@@ -78,6 +78,33 @@ class TestUpcomingExpectedEvents:
 
         assert build_upcoming_expected_events(user, TODAY) == []
 
+    def test_lists_an_expected_group_still_missing_its_plan(self, user, christmas):
+        family = PersonGroupFactory(name="Family", shared_with=[user])
+        service.add_groups(user, christmas, [family])
+
+        (entry,) = build_upcoming_expected_events(user, TODAY)
+
+        assert missing_names(entry) == ["Family"]
+        assert entry.missing[0].is_group is True
+        assert entry.missing[0].create_url == service.expected_plan_url(
+            family, christmas, date(2026, 12, 25)
+        )
+        assert (entry.covered_count, entry.total_count) == (0, 1)
+
+    def test_expected_group_leaves_once_its_plan_exists(self, user, christmas):
+        family = PersonGroupFactory(shared_with=[user])
+        service.add_groups(user, christmas, [family])
+        GroupRelationFactory(group=family, event=christmas, due_date=None, shared_with=[user])
+
+        assert build_upcoming_expected_events(user, TODAY) == []
+
+    def test_hidden_expected_group_is_not_listed(self, user, christmas):
+        family = PersonGroupFactory(shared_with=[user])
+        service.add_groups(user, christmas, [family])
+        family.persongrouppermission_set.all().delete()
+
+        assert build_upcoming_expected_events(user, TODAY) == []
+
     @pytest.mark.parametrize(("window", "listed"), [(9, True), (8, False), (30, True), (1, False)])
     def test_window(self, user, christmas, window, listed):
         service.add_people(user, christmas, [person(user, "Anna")])

@@ -176,9 +176,9 @@ class TestPrivacy:
 
         content = client.get(detail_url(christmas)).content.decode()
 
-        # Annabelle is only offered in the other user's own "Add people" picker
+        # Annabelle is only offered in the other user's own "Add recipients" picker
         assert "Plan expected" not in content
-        assert "0 people · only you see them" in content
+        assert "0 recipients · only you see them" in content
         assert 'class="event-recipient-name">Annabelle' not in content
 
     def test_event_the_user_cannot_see(self, client, owner):

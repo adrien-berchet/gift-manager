@@ -193,7 +193,7 @@
                 <ul class="expected-event-missing" data-dashboard-action-list>
                     {% for row in entry.missing %}
                     <li>
-                        <span class="expected-event-missing-name">{{ row.name }}</span>
+                        <span class="expected-event-missing-name">{% if row.is_group %}<i class="fas fa-users me-1 text-muted" aria-hidden="true" title="{% trans 'Group' %}"></i><span class="visually-hidden">{% trans "Group" %}: </span>{% endif %}{{ row.name }}</span>
                         <span class="gift-plan-card-actions">
                             <a href="{{ row.create_url }}" class="btn btn-sm btn-outline-primary" data-action="create"
                                aria-label="{% blocktrans with name=row.name %}Create a gift plan for {{ name }}{% endblocktrans %}">

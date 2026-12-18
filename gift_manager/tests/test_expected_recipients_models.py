@@ -10,6 +10,7 @@ from gift_manager.models import ExpectedRecipientList
 from gift_manager.models import Relation
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import PersonFactory
+from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import UserFactory
 
@@ -66,6 +67,33 @@ class TestExpectedRecipient:
 
         with pytest.raises(IntegrityError), transaction.atomic():
             ExpectedRecipient.objects.create(recipient_list=recipient_list, person=person)
+
+    def test_a_group_is_expected_once_per_list(self, recipient_list):
+        group = PersonGroupFactory()
+        ExpectedRecipient.objects.create(recipient_list=recipient_list, group=group)
+
+        with pytest.raises(IntegrityError), transaction.atomic():
+            ExpectedRecipient.objects.create(recipient_list=recipient_list, group=group)
+
+    @pytest.mark.parametrize("with_person", [True, False])
+    def test_an_entry_is_either_a_person_or_a_group(self, recipient_list, with_person):
+        """Both, or neither, are refused."""
+        person = PersonFactory() if with_person else None
+        group = PersonGroupFactory() if with_person else None
+
+        with pytest.raises(IntegrityError), transaction.atomic():
+            ExpectedRecipient.objects.create(
+                recipient_list=recipient_list, person=person, group=group
+            )
+
+    def test_deleting_the_group_removes_the_entry_only(self, recipient_list):
+        group = PersonGroupFactory()
+        ExpectedRecipient.objects.create(recipient_list=recipient_list, group=group)
+
+        group.delete()
+
+        assert ExpectedRecipientList.objects.filter(pk=recipient_list.pk).exists()
+        assert not ExpectedRecipient.objects.exists()
 
     def test_deleting_the_person_removes_the_entry_only(self, recipient_list):
         person = PersonFactory()

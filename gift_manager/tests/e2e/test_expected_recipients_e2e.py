@@ -54,7 +54,7 @@ class TestExpectedRecipientsWorkflow:
         page.goto(f"{live_server.url}/events/{housewarming.event_id}/", wait_until="networkidle")
         page.add_style_tag(content=HIDE_DEBUG_TOOLBAR)
         card = page.locator(".expected-recipients-card")
-        card.locator("select[name=people]").select_option(str(colleague.person_id))
+        card.locator("select[name=recipients]").select_option(f"person:{colleague.person_id}")
         card.get_by_role("button", name="Add", exact=True).first.click()
         page.wait_for_load_state("networkidle")
 
@@ -87,6 +87,43 @@ class TestExpectedRecipientsWorkflow:
 
         # Everyone is covered now: the event leaves the dashboard section
         expect(entry).to_have_count(0)
+
+    def test_expect_a_group_then_create_its_plan(
+        self, page: Page, live_server, seed_data_e2e, housewarming
+    ):
+        friends = seed_data_e2e.groups["friends"]
+        alice = seed_data_e2e.alice
+        login(page, live_server.url)
+
+        # The group itself is expected, not its members
+        page.goto(f"{live_server.url}/events/{housewarming.event_id}/", wait_until="networkidle")
+        page.add_style_tag(content=HIDE_DEBUG_TOOLBAR)
+        card = page.locator(".expected-recipients-card")
+        card.locator("select[name=recipients]").select_option(f"group:{friends.group_id}")
+        card.get_by_role("button", name="Add", exact=True).first.click()
+        page.wait_for_load_state("networkidle")
+
+        recipients = page.locator(f"#event-recipients-{housewarming.event_id}")
+        row = recipients.locator('.event-recipient-row[data-recipient-kind="group"]')
+        expect(row).to_contain_text("Friends")
+        expect(row).to_contain_text("Plan expected")
+        expect(recipients).to_contain_text("0 of 1 recipient covered")
+        assert service.expected_groups(alice, housewarming) == [friends]
+        assert service.expected_people(alice, housewarming) == []
+
+        # Its shortcut pre-fills the group as the recipient
+        row.get_by_role("link", name="Create a gift plan for Friends").click()
+        panel = page.locator("#editPanel")
+        form = panel.locator("form")
+        expect(form.locator("#id_recipient")).to_have_value(f"group:{friends.group_id}")
+        form.locator("#id_new_gift_name").fill("Board game")
+        panel.get_by_role("button", name="Save").click()
+        expect(panel).to_be_hidden()
+
+        plan = Relation.objects.get(gift__name="Board game")
+        assert (plan.group, plan.event) == (friends, housewarming)
+        page.goto(f"{live_server.url}/events/{housewarming.event_id}/", wait_until="networkidle")
+        expect(row).to_contain_text("Covered")
 
     def test_panel_keeps_the_keyboard_focus_after_a_change(
         self, page: Page, live_server, seed_data_e2e, housewarming

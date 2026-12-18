@@ -74,7 +74,7 @@
     <details class="event-recipients-manage"{% if keep_manage_open %} open{% endif %}>
         <summary data-focus-fallback>
             <span>{% trans "Manage expected recipients" %}</span>
-            <span class="text-muted small ms-auto">{% blocktrans count counter=status.expected_people|length %}{{ counter }} person{% plural %}{{ counter }} people{% endblocktrans %}</span>
+            <span class="text-muted small ms-auto">{% blocktrans count counter=status.expected_count %}{{ counter }} recipient{% plural %}{{ counter }} recipients{% endblocktrans %}</span>
         </summary>
         {% include "gift_manager/includes/expected_recipients_manage.html" %}
     </details>
@@ -83,7 +83,7 @@
     {% if status.rows %}
     <ul class="event-recipient-rows list-unstyled mb-0">
         {% for row in status.rows %}
-        <li class="event-recipient-row" data-recipient-state="{{ row.state }}">
+        <li class="event-recipient-row" data-recipient-state="{{ row.state }}"{% if row.is_group %} data-recipient-kind="group"{% endif %}>
             <div class="event-recipient-row-header">
                 {% if row.person %}
                 <a href="{% url 'gift_manager:person_detail' pk=row.person.person_id %}" class="event-recipient-name">{{ row.name }}</a>
@@ -92,12 +92,13 @@
                 {% else %}
                 <span class="event-recipient-name">{{ row.name }}</span>
                 {% endif %}
+                {% if row.is_group %}
+                <span class="badge recipient-type-badge recipient-type-badge--group">{% trans "Group" %}</span>
+                {% endif %}
                 {% if row.state == "expected" %}
                 <span class="badge text-bg-warning">{% trans "Plan expected" %}</span>
                 {% elif row.state == "covered" %}
                 <span class="badge text-bg-success">{% trans "Covered" %}</span>
-                {% else %}
-                <span class="badge recipient-type-badge recipient-type-badge--group">{% trans "Group" %}</span>
                 {% endif %}
                 {% if row.covering_groups %}
                 <small class="text-muted">{% blocktrans with groups=row.covering_groups|join:", " %}by the plan for {{ groups }}{% endblocktrans %}</small>
@@ -110,10 +111,10 @@
                 <form method="post" action="{{ add_url }}" class="event-recipient-always-expect"
                       {% if not full_page_detail %}hx-post="{{ add_url }}" hx-target="#event-recipients-{{ event.event_id }}" hx-swap="outerHTML"{% endif %}>
                     {% csrf_token %}
-                    <input type="hidden" name="people" value="{{ row.person.person_id }}">
+                    <input type="hidden" name="recipients" value="{% if row.is_group %}group:{{ row.group.group_id }}{% else %}person:{{ row.person.person_id }}{% endif %}">
                     {% include "gift_manager/includes/expected_recipients_hidden_fields.html" with keep_open=False %}
                     <button type="submit" class="btn btn-link btn-sm p-0"
-                            title="{% trans 'Expect this person on the following dates too' %}">
+                            title="{% if row.is_group %}{% trans 'Expect this group on the following dates too' %}{% else %}{% trans 'Expect this person on the following dates too' %}{% endif %}">
                         <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "Always expect" %}
                     </button>
                 </form>

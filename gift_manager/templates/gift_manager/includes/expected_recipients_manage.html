@@ -5,10 +5,10 @@
 {% url 'gift_manager:event_expected_recipients_window' pk=event.event_id as window_url %}
 <div class="expected-recipients-manage">
     <p class="text-muted small mb-0">
-        {% if full_page_detail %}{% blocktrans count counter=status.expected_people|length %}{{ counter }} person · only you see them{% plural %}{{ counter }} people · only you see them{% endblocktrans %}{% else %}{% trans "Only you see your expected recipients." %}{% endif %}
+        {% if full_page_detail %}{% blocktrans count counter=status.expected_count %}{{ counter }} recipient · only you see them{% plural %}{{ counter }} recipients · only you see them{% endblocktrans %}{% else %}{% trans "Only you see your expected recipients." %}{% endif %}
     </p>
 
-    {% if status.expected_people %}
+    {% if status.expected_people or status.expected_groups %}
     <ul class="expected-recipients-people list-unstyled mb-0">
         {% for person in status.expected_people %}
         <li>
@@ -25,6 +25,22 @@
             </form>
         </li>
         {% endfor %}
+        {% for group in status.expected_groups %}
+        {% url 'gift_manager:event_expected_recipients_remove_group' pk=event.event_id group_id=group.group_id as remove_group_url %}
+        <li>
+            <span class="text-break">{{ group.name }} <span class="badge recipient-type-badge recipient-type-badge--group">{% trans "Group" %}</span></span>
+            <form method="post" action="{{ remove_group_url }}"
+                  {% if not full_page_detail %}hx-post="{{ remove_group_url }}" hx-target="#event-recipients-{{ event.event_id }}" hx-swap="outerHTML"{% endif %}>
+                {% csrf_token %}
+                {% include "gift_manager/includes/expected_recipients_hidden_fields.html" %}
+                <button type="submit" class="btn btn-outline-secondary btn-sm"
+                        title="{% trans 'Remove from expected recipients' %}"
+                        aria-label="{% blocktrans with name=group.name %}Remove {{ name }} from expected recipients{% endblocktrans %}">
+                    <i class="fas fa-xmark" aria-hidden="true"></i>
+                </button>
+            </form>
+        </li>
+        {% endfor %}
     </ul>
     {% endif %}
 
@@ -32,11 +48,11 @@
           {% if not full_page_detail %}hx-post="{{ add_url }}" hx-target="#event-recipients-{{ event.event_id }}" hx-swap="outerHTML"{% endif %}>
         {% csrf_token %}
         {% include "gift_manager/includes/expected_recipients_hidden_fields.html" %}
-        <label for="{{ add_people_form.people.id_for_label }}" class="form-label">{{ add_people_form.people.label }}</label>
-        {{ add_people_form.people }}
-        {% for error in add_people_form.people.errors %}<div class="invalid-feedback d-block" role="alert">{{ error }}</div>{% endfor %}
-        <div class="form-text">{% trans "Hold Ctrl (or Cmd) to choose several people." %}</div>
-        <button type="submit" id="expected-add-people-{{ event.event_id }}" class="btn btn-outline-primary btn-sm mt-2">
+        <label for="{{ add_recipients_form.recipients.id_for_label }}" class="form-label">{{ add_recipients_form.recipients.label }}</label>
+        {{ add_recipients_form.recipients }}
+        {% for error in add_recipients_form.recipients.errors %}<div class="invalid-feedback d-block" role="alert">{{ error }}</div>{% endfor %}
+        <div class="form-text">{% trans "A group expects one gift plan for the whole group. Hold Ctrl (or Cmd) to choose several." %}</div>
+        <button type="submit" id="expected-add-recipients-{{ event.event_id }}" class="btn btn-outline-primary btn-sm mt-2">
             <i class="fas fa-user-plus me-1" aria-hidden="true"></i>{% trans "Add" %}
         </button>
     </form>

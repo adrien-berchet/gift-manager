@@ -4,7 +4,7 @@
     "width": 1265
   },
   "en/dark/event-recipients": {
-    "height": 518,
+    "height": 609,
     "width": 727
   },
   "en/dark/gift-card": {
@@ -17,7 +17,7 @@
   },
   "en/dark/gift-plan-claimed": {
     "height": 82,
-    "width": 403
+    "width": 406
   },
   "en/dark/gift-suggestion": {
     "height": 137,
@@ -48,7 +48,7 @@
     "width": 1265
   },
   "en/light/event-recipients": {
-    "height": 518,
+    "height": 609,
     "width": 727
   },
   "en/light/gift-card": {
@@ -61,7 +61,7 @@
   },
   "en/light/gift-plan-claimed": {
     "height": 82,
-    "width": 403
+    "width": 406
   },
   "en/light/gift-suggestion": {
     "height": 137,
@@ -92,7 +92,7 @@
     "width": 1265
   },
   "fr/dark/event-recipients": {
-    "height": 518,
+    "height": 609,
     "width": 727
   },
   "fr/dark/gift-card": {
@@ -105,7 +105,7 @@
   },
   "fr/dark/gift-plan-claimed": {
     "height": 82,
-    "width": 497
+    "width": 502
   },
   "fr/dark/gift-suggestion": {
     "height": 137,
@@ -136,7 +136,7 @@
     "width": 1265
   },
   "fr/light/event-recipients": {
-    "height": 518,
+    "height": 609,
     "width": 727
   },
   "fr/light/gift-card": {
@@ -149,7 +149,7 @@
   },
   "fr/light/gift-plan-claimed": {
     "height": 82,
-    "width": 497
+    "width": 502
   },
   "fr/light/gift-suggestion": {
     "height": 137,

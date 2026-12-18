@@ -1,37 +1,75 @@
 """Forms of the expected recipients controls on the event page."""
 
+import uuid
+
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from gift_manager.expected_recipients.models import MAX_DASHBOARD_WINDOW_DAYS
 from gift_manager.expected_recipients.models import MIN_DASHBOARD_WINDOW_DAYS
+from gift_manager.forms import person_group_choices
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 
+INVALID_RECIPIENT = _("Choose a valid recipient.")
 
-class AddExpectedPeopleForm(forms.Form):
-    """Add one or more people the user can see.
 
-    Every person the user can see is accepted, so adding someone already expected (a double
-    click, a stale page, "Always expect") is harmless; only the others are offered.
+class RecipientsField(forms.MultipleChoiceField):
+    """Typed ``person:<id>`` / ``group:<id>`` values, checked by the form against access.
+
+    The offered choices leave out who is already expected, yet those values stay valid: see
+    ``AddExpectedRecipientsForm``.
     """
 
-    people = forms.ModelMultipleChoiceField(
-        queryset=Person.objects.none(),
-        to_field_name="person_id",
-        label=_("Add people"),
-        widget=forms.SelectMultiple(attrs={"class": "form-select", "size": "6"}),
-        error_messages={"required": _("Choose at least one person.")},
+    def valid_value(self, _value) -> bool:
+        return True
+
+
+class AddExpectedRecipientsForm(forms.Form):
+    """Add one or more people or groups the user can see.
+
+    Every person or group the user can see is accepted, so adding one already expected (a double
+    click, a stale page, "Always expect") is harmless; only the others are offered. A group is
+    expected itself, not its members (see ``AddExpectedGroupForm`` for those).
+    """
+
+    recipients = RecipientsField(
+        label=_("Add recipients"),
+        widget=forms.SelectMultiple(attrs={"class": "form-select", "size": "8"}),
+        error_messages={"required": _("Choose at least one person or group.")},
     )
 
-    def __init__(self, *args, user, expected_ids=(), **kwargs):
+    def __init__(self, *args, user, expected_people=(), expected_groups=(), **kwargs):
         super().__init__(*args, **kwargs)
-        field = self.fields["people"]
-        field.queryset = Person.objects.accessible_by(user).order_by("first_name", "family_name")
-        field.widget.choices = [
-            (person.person_id, str(person))
-            for person in field.queryset.exclude(pk__in=list(expected_ids))
-        ]
+        self.user = user
+        people = (
+            Person.objects.accessible_by(user)
+            .exclude(pk__in=[person.pk for person in expected_people])
+            .order_by("first_name", "family_name")
+        )
+        groups = (
+            PersonGroup.objects.accessible_by(user)
+            .exclude(pk__in=[group.pk for group in expected_groups])
+            .order_by("name")
+        )
+        self.fields["recipients"].choices = person_group_choices(people, groups)
+
+    def clean_recipients(self) -> dict:
+        """Return the chosen ``people`` and ``groups``, all of them visible to the user."""
+        ids = {"person": set(), "group": set()}
+        for value in self.cleaned_data["recipients"]:
+            kind, _separator, object_id = value.partition(":")
+            try:
+                ids[kind].add(uuid.UUID(object_id))
+            except (KeyError, ValueError):
+                raise forms.ValidationError(INVALID_RECIPIENT) from None
+        people = list(Person.objects.accessible_by(self.user).filter(person_id__in=ids["person"]))
+        groups = list(
+            PersonGroup.objects.accessible_by(self.user).filter(group_id__in=ids["group"])
+        )
+        if len(people) != len(ids["person"]) or len(groups) != len(ids["group"]):
+            raise forms.ValidationError(INVALID_RECIPIENT)
+        return {"people": people, "groups": groups}
 
 
 class AddExpectedGroupForm(forms.Form):

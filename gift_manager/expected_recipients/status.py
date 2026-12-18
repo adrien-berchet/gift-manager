@@ -2,9 +2,10 @@
 
 One row per person concerned by the occurrence: each expected person without a covering plan
 ("Plan expected") and everyone with a covering plan ("Covered"), expected or not, plus one row
-per group with a covering plan. Plans that fall under no occurrence are listed apart, so every
-plan the user can see stays reachable. Coverage comes from ``gift_manager.event_coverage``, the
-rule the reminder email and the dashboard use too.
+per group that is expected or has a covering plan. An expected group is covered by a plan
+addressed to it only; the plans of its members do not cover it. Plans that fall under no
+occurrence are listed apart, so every plan the user can see stays reachable. Coverage comes from
+``gift_manager.event_coverage``, the rule the reminder email and the dashboard use too.
 """
 
 from __future__ import annotations
@@ -27,15 +28,18 @@ from gift_manager.statuses import is_abandoned_status
 
 EXPECTED = "expected"
 COVERED = "covered"
+# A group with a covering plan that is not expected: shown, but not counted (its members are)
 GROUP = "group"
+COUNTED_STATES = (EXPECTED, COVERED)
 
 
 @dataclass
 class RecipientRow:
-    """One row of the status list: a person, or a group with a covering plan."""
+    """One row of the status list: a person, or a group expected or with a covering plan."""
 
     name: str
     state: str
+    is_group: bool = False
     # The person or group, when the user can see it (rows link to it then)
     person: Person | None = None
     group: PersonGroup | None = None
@@ -45,12 +49,11 @@ class RecipientRow:
     # Visible members of a group row
     member_names: list[str] = field(default_factory=list)
     is_expected: bool = False
+    # Whether the summary counts it: no for someone covered only by an expected group's plan,
+    # who counts within that group
+    counted: bool = True
     can_always_expect: bool = False
     create_url: str | None = None
-
-    @property
-    def is_group(self) -> bool:
-        return self.state == GROUP
 
 
 @dataclass
@@ -66,19 +69,26 @@ class EventRecipientStatus:
     other_plans: list[Relation]
     can_manage: bool
     expected_people: list[Person]
+    expected_groups: list[PersonGroup]
     dashboard_window_days: int
 
     @property
-    def person_rows(self) -> list[RecipientRow]:
-        return [row for row in self.rows if not row.is_group]
+    def counted_rows(self) -> list[RecipientRow]:
+        """Rows of the summary: the people (see ``RecipientRow.counted``) and expected groups."""
+        return [row for row in self.rows if row.state in COUNTED_STATES and row.counted]
+
+    @property
+    def expected_count(self) -> int:
+        """How many people and groups the user expects (and can see)."""
+        return len(self.expected_people) + len(self.expected_groups)
 
     @property
     def total_count(self) -> int:
-        return len(self.person_rows)
+        return len(self.counted_rows)
 
     @property
     def covered_count(self) -> int:
-        return sum(1 for row in self.person_rows if row.state == COVERED)
+        return sum(1 for row in self.counted_rows if row.state == COVERED)
 
     @property
     def missing_count(self) -> int:
@@ -149,7 +159,15 @@ def build_event_recipient_status(
 
     can_manage = service.supports_expected_recipients(event)
     expected = service.expected_people(user, event) if can_manage else []
-    rows = _build_rows(user, event, occurrence, covering, expected, can_manage=can_manage)
+    groups = service.expected_groups(user, event) if can_manage else []
+    rows = _build_rows(
+        user,
+        event,
+        occurrence,
+        covering,
+        Expected(people=expected, groups=groups),
+        can_manage=can_manage,
+    )
 
     previous = next_one = None
     if occurrence is not None:
@@ -165,14 +183,23 @@ def build_event_recipient_status(
         other_plans=others,
         can_manage=can_manage,
         expected_people=expected,
+        expected_groups=groups,
         dashboard_window_days=(
             service.dashboard_window_days(user, event) if can_manage and with_actions else 0
         ),
     )
 
 
+@dataclass(frozen=True)
+class Expected:
+    """The people and groups the user expects at the event."""
+
+    people: list[Person]
+    groups: list[PersonGroup]
+
+
 def _build_rows(user, event, occurrence, covering, expected, *, can_manage) -> list[RecipientRow]:
-    expected_ids = {person.pk for person in expected}
+    expected_ids = {person.pk for person in expected.people}
     visible_ids = set(
         Person.objects.accessible_by(user)
         .filter(pk__in=[plan.person_id for plan in covering if plan.person_id])
@@ -190,18 +217,14 @@ def _build_rows(user, event, occurrence, covering, expected, *, can_manage) -> l
             visible = plan.person if plan.person_id in visible_ids else None
             person_row(plan.person_id, plan.recipient_name, visible).plans.append(plan)
 
-    group_rows = _group_rows(user, covering)
-    members = visible_group_members(user, list(group_rows))
-    member_people = Person.objects.in_bulk({pk for pks in members.values() for pk in pks})
-    for group_id, row in group_rows.items():
-        names = []
-        for pk in members.get(group_id, ()):
-            member = member_people[pk]
-            names.append(str(member))
-            person_row(pk, str(member), member).covering_groups.append(row.name)
-        row.member_names = sorted(names, key=str.casefold)
+    group_rows = _group_rows(user, event, occurrence, covering, expected.groups)
+    counted_through_groups = _cover_group_members(user, group_rows, person_row)
+    for row in group_rows.values():
+        row.can_always_expect = (
+            can_manage and event.is_recurring and row.state == GROUP and row.group is not None
+        )
 
-    for person in expected:
+    for person in expected.people:
         if person.pk not in person_rows:
             person_rows[person.pk] = RecipientRow(
                 name=str(person),
@@ -211,6 +234,7 @@ def _build_rows(user, event, occurrence, covering, expected, *, can_manage) -> l
             )
     for pk, row in person_rows.items():
         row.is_expected = pk in expected_ids
+        row.counted = row.is_expected or bool(row.plans) or pk in counted_through_groups
         row.covering_groups.sort(key=str.casefold)
         row.can_always_expect = (
             can_manage
@@ -223,15 +247,39 @@ def _build_rows(user, event, occurrence, covering, expected, *, can_manage) -> l
     def by_name(row: RecipientRow) -> tuple:
         return (row.name.casefold(), row.name)
 
+    rows = [*person_rows.values(), *group_rows.values()]
     return [
-        *sorted((row for row in person_rows.values() if row.state == EXPECTED), key=by_name),
+        *sorted((row for row in rows if row.state == EXPECTED), key=by_name),
         *sorted((row for row in person_rows.values() if row.state == COVERED), key=by_name),
-        *sorted(group_rows.values(), key=by_name),
+        *sorted((row for row in group_rows.values() if row.state != EXPECTED), key=by_name),
     ]
 
 
-def _group_rows(user, covering) -> dict[int, RecipientRow]:
-    """Return one row per group with a covering plan, keyed by group pk."""
+def _cover_group_members(user, group_rows, person_row) -> set[int]:
+    """Name the members of each group row and mark those its plans cover.
+
+    Return the people covered by the plan of a group that is not expected: they count on their
+    own, while those covered only by an expected group count within it.
+    """
+    members = visible_group_members(user, list(group_rows))
+    member_people = Person.objects.in_bulk({pk for pks in members.values() for pk in pks})
+    counted_through_groups = set()
+    for group_id, row in group_rows.items():
+        names = []
+        for pk in members.get(group_id, ()):
+            member = member_people[pk]
+            names.append(str(member))
+            # Only a plan covers members: an expected group without one covers nobody
+            if row.state != EXPECTED:
+                person_row(pk, str(member), member).covering_groups.append(row.name)
+                if not row.is_expected:
+                    counted_through_groups.add(pk)
+        row.member_names = sorted(names, key=str.casefold)
+    return counted_through_groups
+
+
+def _group_rows(user, event, occurrence, covering, expected_groups) -> dict[int, RecipientRow]:
+    """Return one row per group with a covering plan or expected, keyed by group pk."""
     group_plans = [plan for plan in covering if plan.group_id]
     visible_ids = set(
         PersonGroup.objects.accessible_by(user)
@@ -242,6 +290,21 @@ def _group_rows(user, covering) -> dict[int, RecipientRow]:
     for plan in group_plans:
         if plan.group_id not in rows:
             visible = plan.group if plan.group_id in visible_ids else None
-            rows[plan.group_id] = RecipientRow(name=plan.recipient_name, state=GROUP, group=visible)
+            rows[plan.group_id] = RecipientRow(
+                name=plan.recipient_name, state=GROUP, is_group=True, group=visible
+            )
         rows[plan.group_id].plans.append(plan)
+    for group in expected_groups:
+        if group.pk in rows:
+            rows[group.pk].state = COVERED
+            rows[group.pk].is_expected = True
+        else:
+            rows[group.pk] = RecipientRow(
+                name=group.name,
+                state=EXPECTED,
+                is_group=True,
+                group=group,
+                is_expected=True,
+                create_url=service.expected_plan_url(group, event, occurrence),
+            )
     return rows
