@@ -58,7 +58,10 @@ HELP_SCREENSHOTS=1 tox run -e e2e -- gift_manager/tests/e2e/help_screenshots/
 Rerun it after a UI change to any captured element (gift plan, recipient, gift and received
 gift cards, suggestions, plan coordination, wishlist share link, Secret Santa participant page,
 profile bookmarklet and reminders sections), look at the images, and commit them with
-`gift_manager/static/gift_manager/images/help/manifest.json`. To add a figure, register it in
+`gift_manager/static/gift_manager/images/help/manifest.json`. The capture freezes the server
+clock (`FROZEN_NOW`), so a figure only changes when its UI does: read dates through
+`django.utils.timezone` in code those pages use, or the freeze will not cover them. To add a
+figure, register it in
 `help_figures.py`, add its capture to `test_capture_help_screenshots.py`, and place it in a
 Help topic with `{% help_figure "<name>" %}`.
 
