@@ -150,7 +150,7 @@ def get_paginated_layout_metrics(page: Page, group_key: str) -> dict:
                 };
             }).filter(Boolean);
             const titleMetrics = visibleCards.map((card) => {
-                const title = card.querySelector('.gift-plan-card-title a');
+                const title = card.querySelector('.gift-plan-card-title > .gift-plan-card-text');
                 if (!title) return null;
                 const titleStyles = getComputedStyle(title);
                 return {
@@ -162,19 +162,15 @@ def get_paginated_layout_metrics(page: Page, group_key: str) -> dict:
                     whiteSpace: titleStyles.whiteSpace,
                 };
             }).filter(Boolean);
-            const recipientMetrics = visibleCards.map((card) => {
-                const recipientSelector = [
-                    '.gift-plan-card-meta-row a',
-                    '.gift-plan-card-meta-row span:not(.badge):not(.recipient-type-marker)',
-                ].join(', ');
-                const recipient = card.querySelector(recipientSelector);
-                if (!recipient) return null;
-                const recipientStyles = getComputedStyle(recipient);
+            const giftMetrics = visibleCards.map((card) => {
+                const gift = card.querySelector('.gift-plan-card-subtitle > .gift-plan-card-text');
+                if (!gift) return null;
+                const giftStyles = getComputedStyle(gift);
                 return {
-                    scrollWidth: recipient.scrollWidth,
-                    clientWidth: recipient.clientWidth,
-                    textOverflow: recipientStyles.textOverflow,
-                    whiteSpace: recipientStyles.whiteSpace,
+                    scrollWidth: gift.scrollWidth,
+                    clientWidth: gift.clientWidth,
+                    textOverflow: giftStyles.textOverflow,
+                    whiteSpace: giftStyles.whiteSpace,
                 };
             }).filter(Boolean);
 
@@ -199,14 +195,14 @@ def get_paginated_layout_metrics(page: Page, group_key: str) -> dict:
                 previousDisabled: group.querySelector('[data-dashboard-page="previous"]')?.disabled,
                 nextDisabled: group.querySelector('[data-dashboard-page="next"]')?.disabled,
                 visibleTitles: visibleCards.map((card) =>
-                    card.querySelector('.gift-plan-card-title')?.textContent.trim()
+                    card.querySelector('.gift-plan-card-subtitle')?.textContent.trim()
                 ),
                 positions,
                 visibleHeights,
                 visibleWidths,
                 noteMetrics,
                 titleMetrics,
-                recipientMetrics,
+                giftMetrics,
             };
         }"""
     )
@@ -239,8 +235,9 @@ def assert_paginated_action_layout(page: Page, group_key: str):
     )
     assert all(title["textOverflow"] == "ellipsis" for title in metrics["titleMetrics"])
     assert all(title["whiteSpace"] == "nowrap" for title in metrics["titleMetrics"])
-    assert all(recipient["textOverflow"] == "ellipsis" for recipient in metrics["recipientMetrics"])
-    assert all(recipient["whiteSpace"] == "nowrap" for recipient in metrics["recipientMetrics"])
+    assert metrics["giftMetrics"]
+    assert all(gift["textOverflow"] == "ellipsis" for gift in metrics["giftMetrics"])
+    assert all(gift["whiteSpace"] == "nowrap" for gift in metrics["giftMetrics"])
     baseline_client_height = metrics["clientHeight"]
     baseline_group_height = metrics["groupHeight"]
     baseline_pagination_offset_top = metrics["paginationOffsetTop"]
@@ -778,16 +775,16 @@ class TestDashboardLayout:
         card = cards.first
         topline = card.locator(".gift-plan-card-topline")
         title = card.locator(".gift-plan-card-title")
+        subtitle = card.locator(".gift-plan-card-subtitle")
         meta_rows = card.locator(".gift-plan-card-meta-row")
-        note = card.locator(".gift-plan-note")
         detail_action = card.locator(".gift-plan-card-actions [data-action='detail']")
 
         expect(list_grid).to_be_visible()
         expect(card).to_be_visible()
         expect(topline).to_be_visible()
         expect(title).to_be_visible()
+        expect(subtitle).to_be_visible()
         expect(meta_rows.first).to_be_visible()
-        expect(note).to_be_visible()
         expect(detail_action).to_be_visible()
         assert cards.count() >= 2
 
@@ -807,22 +804,23 @@ class TestDashboardLayout:
         second_card_box = cards.nth(1).bounding_box()
         topline_box = topline.bounding_box()
         title_box = title.bounding_box()
+        subtitle_box = subtitle.bounding_box()
         meta_box = meta_rows.first.bounding_box()
-        note_box = note.bounding_box()
         detail_box = detail_action.bounding_box()
         assert first_card_box is not None
         assert second_card_box is not None
         assert topline_box is not None
         assert title_box is not None
+        assert subtitle_box is not None
         assert meta_box is not None
-        assert note_box is not None
         assert detail_box is not None
         assert second_card_box["x"] > first_card_box["x"]
         assert abs(second_card_box["y"] - first_card_box["y"]) <= 2
         assert topline_box["y"] <= title_box["y"]
-        assert title_box["y"] <= meta_box["y"]
-        assert meta_box["y"] <= note_box["y"]
-        assert note_box["y"] <= detail_box["y"]
+        # Recipient title, then gift subtitle, then the meta rows
+        assert title_box["y"] < subtitle_box["y"]
+        assert subtitle_box["y"] < meta_box["y"]
+        assert meta_box["y"] <= detail_box["y"]
 
         page.set_viewport_size({"width": 700, "height": 900})
         page.wait_for_timeout(180)

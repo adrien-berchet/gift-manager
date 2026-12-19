@@ -4,9 +4,13 @@ from collections.abc import Sequence
 from datetime import date
 from datetime import timedelta
 
+from dateutil.relativedelta import relativedelta
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext
+from django.utils.translation import ngettext
+from django.utils.translation import pgettext
 
 from gift_manager.gift_plan_actions import build_gift_plan_quick_actions
 from gift_manager.gift_plan_actions import gift_plan_has_contextual_edit_action
@@ -32,6 +36,58 @@ def gift_plan_status_class(status) -> str:
     return f"gift-plan-status--{relation_status_slug(status)}"
 
 
+GIFT_PLAN_DUE_DAYS_LIMIT = 13
+GIFT_PLAN_DUE_WEEKS_LIMIT = 62
+
+
+def gift_plan_due_relative_label(due_date: date, today: date) -> str:
+    """Return how far a due date is from today, such as "in 6 days" or "3 weeks late".
+
+    Days are used up to 13 days, weeks up to 62 days and calendar months after that,
+    always rounded down, in both directions.
+    """
+    delta = (due_date - today).days
+    if delta == 0:
+        return pgettext("due date", "Today")
+    if delta == 1:
+        return pgettext("due date", "Tomorrow")
+
+    days = abs(delta)
+    if days <= GIFT_PLAN_DUE_DAYS_LIMIT:
+        count = days
+        if delta > 0:
+            label = ngettext("in %(count)s day", "in %(count)s days", count)
+        else:
+            label = ngettext("%(count)s day late", "%(count)s days late", count)
+    elif days <= GIFT_PLAN_DUE_WEEKS_LIMIT:
+        count = days // 7
+        if delta > 0:
+            label = ngettext("in %(count)s week", "in %(count)s weeks", count)
+        else:
+            label = ngettext("%(count)s week late", "%(count)s weeks late", count)
+    else:
+        span = relativedelta(max(due_date, today), min(due_date, today))
+        count = span.years * 12 + span.months
+        if delta > 0:
+            label = ngettext("in %(count)s month", "in %(count)s months", count)
+        else:
+            label = ngettext("%(count)s month late", "%(count)s months late", count)
+    return label % {"count": count}
+
+
+def gift_plan_due_date_display(due_date: date, today: date) -> str:
+    """Return a short due date, with the year only when it is not the current year."""
+    if due_date.year == today.year:
+        # Translators: PHP-style date format (Django "date" filter) for a day and a short month,
+        # such as "Dec. 24". Keep the format characters, only change their order.
+        date_pattern = pgettext("short date without year", "N j")
+    else:
+        # Translators: PHP-style date format (Django "date" filter) for a day, a short month and
+        # a year, such as "Feb. 14, 2027". Keep the format characters, only change their order.
+        date_pattern = pgettext("short date with year", "N j, Y")
+    return date_format(due_date, date_pattern)
+
+
 def build_gift_plan_card(
     relation: Relation,
     *,
@@ -39,12 +95,21 @@ def build_gift_plan_card(
     permission: int,
     event_options: Sequence[Event] | None = None,
     can_reveal: bool = False,
+    today: date | None = None,
 ) -> dict:
     """Build a card using the caller's grouping and resolved permission.
 
     Permission lookup stays with the caller so prefetched workspace permissions
-    can be reused without adding a query for every card.
+    can be reused without adding a query for every card. ``today`` defaults to the
+    local date and drives the relative due date label.
     """
+    if today is None:
+        today = timezone.localdate()
+    is_given = is_given_status(relation.status)
+    # A given plan shows when it was given instead of its due date
+    shows_due_date = relation.due_date is not None and not is_given
+    # A given or abandoned plan is over: "3 days late" would mean nothing there
+    shows_relative_due = shows_due_date and not is_terminal_status(relation.status)
     can_edit = permission >= PermissionLevel.EDITOR
     quick_actions = build_gift_plan_quick_actions(relation, urgency_key, can_edit=can_edit)
     has_planning_action = any(action["kind"] == "planning" for action in quick_actions)
@@ -53,7 +118,7 @@ def build_gift_plan_card(
         "relation": relation,
         "urgency_key": urgency_key,
         "status_class": gift_plan_status_class(relation.status),
-        "is_given": is_given_status(relation.status),
+        "is_given": is_given,
         "detail_url": reverse("gift_manager:relation_detail", kwargs={"pk": relation.relation_id}),
         "edit_url": reverse("gift_manager:relation_edit", kwargs={"pk": relation.relation_id}),
         "duplicate_url": duplicate_plan_url(relation),
@@ -78,6 +143,12 @@ def build_gift_plan_card(
         and relation.reaction_rating is None,
         "can_edit_reaction": can_edit and relation.has_visible_reaction,
         "reaction_is_estimate": is_abandoned_status(relation.status),
+        "due_relative_label": gift_plan_due_relative_label(relation.due_date, today)
+        if shows_relative_due
+        else "",
+        "due_date_display": gift_plan_due_date_display(relation.due_date, today)
+        if shows_due_date
+        else "",
     }
 
 
@@ -95,6 +166,7 @@ def _build_dashboard_action_item(
     user,
     permission: int | None = None,
     *,
+    today: date,
     can_reveal: bool = False,
 ) -> dict:
     """Return presentation data for a dashboard gift-plan action."""
@@ -111,6 +183,7 @@ def _build_dashboard_action_item(
         urgency_key=urgency_key,
         permission=permission,
         can_reveal=can_reveal,
+        today=today,
     )
 
 
@@ -218,7 +291,7 @@ def build_gift_plan_action_groups(
         )
         if group_key is not None:
             groups[group_key]["items"].append(
-                _build_dashboard_action_item(relation, group_key, user)
+                _build_dashboard_action_item(relation, group_key, user, today=today)
             )
 
     if reaction_entries:
@@ -230,6 +303,7 @@ def build_gift_plan_action_groups(
                     "reaction",
                     user,
                     permission,
+                    today=today,
                     can_reveal=relation.pk in revealable_pks,
                 )
             )

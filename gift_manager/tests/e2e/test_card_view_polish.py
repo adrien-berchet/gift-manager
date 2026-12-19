@@ -5,6 +5,7 @@ from datetime import date
 from datetime import timedelta
 
 import pytest
+from django.utils import timezone
 from playwright.sync_api import Page
 from playwright.sync_api import expect
 
@@ -493,6 +494,10 @@ def test_field_icons_share_one_color_per_kind_across_pages(
         person=seed_data_e2e.persons["dad"],
         gift=GiftFactory(name="Toned plan gift"),
         status=seed_data_e2e.statuses["planned"],
+        # Due soon, so the plan and its comment show on the dashboard (cards without a comment
+        # have no note row)
+        due_date=timezone.localdate() + timedelta(days=2),
+        comment="Toned plan comment",
     )
     _own(seed_data_e2e.alice, relation, relation.gift, relation.event)
 
@@ -524,7 +529,7 @@ def test_field_icons_share_one_color_per_kind_across_pages(
         {
             "event": ".gift-plan-card .field-icon--event",
             "person": ".gift-plan-card .recipient-type-marker--person",
-            "comment": ".gift-plan-card .field-icon--comment",
+            "comment": ".gift-plan-card .gift-plan-card-note .field-icon--comment",
         }
     )
 

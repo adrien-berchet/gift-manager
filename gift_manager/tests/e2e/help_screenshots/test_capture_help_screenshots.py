@@ -3,14 +3,19 @@
 Run with ``HELP_SCREENSHOTS=1 tox run -e e2e -- gift_manager/tests/e2e/help_screenshots/``.
 It writes every figure of ``gift_manager.help_figures`` in each Help language and theme under
 ``gift_manager/static/gift_manager/images/help/``, and replaces the manifest of their sizes.
+The server clock is frozen at ``FROZEN_NOW``, so the dates shown in the figures do not change
+from one run to the next.
 """
 
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from datetime import UTC
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
+from unittest import mock
 
 import pytest
 from django.conf import settings
@@ -45,6 +50,10 @@ pytestmark = [
 ]
 
 STATIC_DIR = Path(help_figures.__file__).resolve().parent / "static"
+# Every capture runs at this instant (Dec. 13, 2026 in Paris), so due dates, claim and receipt
+# dates and relative labels ("in 12 days") stay the same on each run. The sample Christmas
+# event, 12 days later, then falls on Dec. 25.
+FROZEN_NOW = datetime(2026, 12, 13, 9, 0, tzinfo=UTC)
 WAIT_MS = 20_000
 # Never part of a screenshot: the debug toolbar and transient messages. The fixed navbar
 # scrolls away with the page so that it never covers a capture lower down.
@@ -192,6 +201,18 @@ def _capture(context, spec: FigureSpec, data: HelpSampleData, dest: Path) -> tup
         page.close()
 
 
+@pytest.fixture
+def frozen_clock():
+    """Freeze ``timezone.now`` (and so ``localdate`` and ``auto_now``) for the data and the server.
+
+    The patch is process-wide, so it also covers the live server thread. The app reads the time
+    through ``django.utils.timezone`` on every page these figures show.
+    """
+    with mock.patch("django.utils.timezone.now", return_value=FROZEN_NOW):
+        yield
+
+
+@pytest.mark.usefixtures("frozen_clock")
 def test_capture_help_screenshots(browser, live_server, client):
     """Capture every Help figure in every language and theme, then rewrite the manifest."""
     assert {spec.name for spec in FIGURES} == set(FIGURE_NAMES)

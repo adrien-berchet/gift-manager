@@ -55,7 +55,7 @@ def section_metrics(page: Page, group_key: str) -> dict:
                 cardCount: cards.length,
                 columns,
                 shownTitles: shown.map((card) =>
-                    card.querySelector('.gift-plan-card-title').textContent.trim()
+                    card.querySelector('.gift-plan-card-subtitle').textContent.trim()
                 ),
                 shownRecipients: shown.map((card) => card.dataset.recipientKey),
                 paginationHidden: pagination.hidden,

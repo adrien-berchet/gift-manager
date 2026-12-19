@@ -1,12 +1,17 @@
 """Fictional, translated sample account shown in the Help screenshots.
 
 Each Help language gets its own account (distinct usernames, private tags and events), so both
-datasets live side by side in one test database.
+datasets live side by side in one test database. Whatever a figure shows is fixed, not random
+(dates come from the frozen clock of the capture, tokens and tag ids are set here), so the
+images only change when the UI does.
 """
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import random
+import uuid
 from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
@@ -151,6 +156,17 @@ def ensure_statuses() -> dict[str, RelationStatus]:
     return statuses
 
 
+def _sample_token(label: str) -> str:
+    """Return a fixed secret shaped like ``secrets.token_urlsafe(32)``, for stable figures."""
+    digest = hashlib.sha256(f"help-screenshots-{label}".encode()).digest()
+    return base64.urlsafe_b64encode(digest).decode().rstrip("=")
+
+
+def _sample_uuid(label: str) -> uuid.UUID:
+    """Return a fixed id: the gift list orders a gift's tags by their ids."""
+    return uuid.uuid5(uuid.NAMESPACE_URL, f"https://example.com/help-screenshots/{label}")
+
+
 def _own(user: User, *objects) -> None:
     for obj in objects:
         create_or_update_permission(user, obj, permission_level=PermissionLevel.OWNER)
@@ -207,8 +223,8 @@ def build_help_sample_data(lang: str) -> HelpSampleData:
     user.profile.friends.add(friend.profile)
 
     group = PersonGroupFactory(name=text["group"])
-    creative = GiftTagFactory(name=text["tag_creative"])
-    kids = GiftTagFactory(name=text["tag_kids"])
+    creative = GiftTagFactory(name=text["tag_creative"], tag_id=_sample_uuid(f"{lang}-creative"))
+    kids = GiftTagFactory(name=text["tag_kids"], tag_id=_sample_uuid(f"{lang}-kids"))
     recipient = PersonFactory(
         first_name=text["recipient"],
         family_name=text["recipient_family"],
@@ -291,8 +307,10 @@ def build_help_sample_data(lang: str) -> HelpSampleData:
             price_hint=Decimal(60),
             priority=priority,
         )
-    user.profile.regenerate_wishlist_share_token()
-    user.profile.regenerate_calendar_token()
+    profile = user.profile
+    profile.wishlist_share_token = _sample_token(f"{lang}-wishlist")
+    profile.calendar_token = _sample_token(f"{lang}-calendar")
+    profile.save(update_fields=["wishlist_share_token", "calendar_token"])
 
     ReceivedGiftFactory(
         recipient_user=user,
