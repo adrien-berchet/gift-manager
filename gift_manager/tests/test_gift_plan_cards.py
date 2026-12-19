@@ -115,7 +115,7 @@ def _render(user, relation, *, language="en"):
 
 
 def _due_badge_text(html):
-    match = re.search(r'<span class="gift-plan-due-text">(.*?)</span>\s*</span>', html, re.S)
+    match = re.search(r'<span class="gift-plan-due-text">(.*?)</span>\s*</span>', html, re.DOTALL)
     assert match, html
     return re.sub(r"<[^>]+>", "", match.group(1))
 
@@ -172,8 +172,8 @@ class TestCardTitleAndSubtitle:
     def test_person_plan_shows_the_recipient_then_the_gift(self, user):
         relation = _person_plan()
         html = _render(user, relation)
-        title = re.search(r'<h4 class="gift-plan-card-title[^"]*">(.*?)</h4>', html, re.S)
-        subtitle = re.search(r'<p class="gift-plan-card-subtitle[^"]*">(.*?)</p>', html, re.S)
+        title = re.search(r'<h4 class="gift-plan-card-title[^"]*">(.*?)</h4>', html, re.DOTALL)
+        subtitle = re.search(r'<p class="gift-plan-card-subtitle[^"]*">(.*?)</p>', html, re.DOTALL)
         assert title and subtitle
         assert html.index(title.group(0)) < html.index(subtitle.group(0))
         assert "recipient-type-marker--person" in title.group(1)
@@ -192,7 +192,7 @@ class TestCardTitleAndSubtitle:
             comment="",
         )
         html = _render(user, relation)
-        title = re.search(r'<h4 class="gift-plan-card-title[^"]*">(.*?)</h4>', html, re.S)
+        title = re.search(r'<h4 class="gift-plan-card-title[^"]*">(.*?)</h4>', html, re.DOTALL)
         assert "recipient-type-marker--group" in title.group(1)
         assert "The Martins" in title.group(1)
         assert "recipient-type-marker--person" not in html
@@ -208,7 +208,7 @@ class TestCardTitleAndSubtitle:
         prefix = f"gift-plan-card-{relation.relation_id}"
         assert f'aria-labelledby="{prefix}-recipient {prefix}-gift"' in html
         assert re.search(rf'id="{prefix}-recipient"[^>]*>Claire Dubois<', html)
-        assert re.search(rf'id="{prefix}-gift"[^>]*>Merino wool scarf<', html, re.S)
+        assert re.search(rf'id="{prefix}-gift"[^>]*>Merino wool scarf<', html, re.DOTALL)
 
     def test_no_note_row_without_a_comment(self, user):
         html = _render(user, _person_plan(comment=""))

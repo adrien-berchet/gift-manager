@@ -164,7 +164,9 @@ class TestRecipientFirstCards:
         assert all(abs(row["verticalOffset"]) <= 1 for row in rows), rows
 
     @pytest.mark.parametrize("theme", ["light", "dark"])
-    def test_recipient_title_then_gift_subtitle(self, page: Page, live_server, seed_data_e2e, theme):
+    def test_recipient_title_then_gift_subtitle(
+        self, page: Page, live_server, seed_data_e2e, theme
+    ):
         full_plan, group_plan = create_cards(seed_data_e2e, "full", "group")
         page.set_viewport_size({"width": 1280, "height": 900})
         login(page, live_server.url)
