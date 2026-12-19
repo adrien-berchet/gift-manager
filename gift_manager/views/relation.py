@@ -561,6 +561,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
             permission=permission,
             event_options=event_options,
             can_reveal=can_reveal,
+            today=today,
         )
 
     def get_workspace_card_permission(self, relation) -> int:

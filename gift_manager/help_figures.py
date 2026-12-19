@@ -31,7 +31,7 @@ HELP_FIGURES: tuple[HelpFigure, ...] = (
     HelpFigure(
         name="gift-plan-card",
         caption=_("A gift plan card, as it appears in your gift plans list."),
-        alt=_("A gift plan card showing its status, due date, gift, recipient and occasion"),
+        alt=_("A gift plan card showing its status, due date, recipient, gift and occasion"),
     ),
     HelpFigure(
         name="recipient-card",

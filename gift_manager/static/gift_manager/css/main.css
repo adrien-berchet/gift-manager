@@ -318,6 +318,7 @@ body.has-fixed-action-bar {
 /* Field icons: the same hue for the same kind of information on every page (tokens in theme.css).
    The extra specificity wins over generic icon color rules (meta rows, dark-theme inheritance). */
 .fas.field-icon--comment { color: var(--field-tone-comment); }
+.fas.field-icon--gift { color: var(--field-tone-gift); }
 .fas.field-icon--link { color: var(--field-tone-link); }
 .fas.field-icon--email { color: var(--field-tone-email); }
 .fas.field-icon--price { color: var(--field-tone-price); }
@@ -328,6 +329,7 @@ body.has-fixed-action-bar {
 .fas.field-icon--due-date { color: var(--field-tone-due-date); }
 
 [data-theme="dark"] .fas.field-icon--comment { color: var(--field-tone-comment); }
+[data-theme="dark"] .fas.field-icon--gift { color: var(--field-tone-gift); }
 [data-theme="dark"] .fas.field-icon--link { color: var(--field-tone-link); }
 [data-theme="dark"] .fas.field-icon--email { color: var(--field-tone-email); }
 [data-theme="dark"] .fas.field-icon--price { color: var(--field-tone-price); }

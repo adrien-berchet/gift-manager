@@ -317,7 +317,9 @@
     flex-wrap: nowrap;
 }
 
-.gift-plan-card-grid--paginated .gift-plan-card-title a {
+.gift-plan-card-grid--paginated .gift-plan-card-title a,
+.gift-plan-card-grid--paginated .gift-plan-card-title > .gift-plan-card-text,
+.gift-plan-card-grid--paginated .gift-plan-card-subtitle > .gift-plan-card-text {
     display: block;
     overflow: hidden;
     overflow-wrap: normal;
@@ -327,7 +329,7 @@
 }
 
 .gift-plan-card-grid--paginated .gift-plan-card-meta-row a,
-.gift-plan-card-grid--paginated .gift-plan-card-meta-row > span:not(.badge):not(.recipient-type-marker) {
+.gift-plan-card-grid--paginated .gift-plan-card-meta-row > span:not(.badge):not(.recipient-type-marker):not(.gift-plan-card-icon) {
     display: block;
 }
 
@@ -422,7 +424,8 @@
     min-width: 0;
 }
 
-.gift-plan-card-title a {
+.gift-plan-card-title a,
+.gift-plan-card-title > .gift-plan-card-text {
     color: var(--text-primary);
     display: -webkit-box;
     overflow: hidden;
@@ -474,7 +477,7 @@
     white-space: nowrap;
 }
 
-.gift-plan-card-meta-row > span:not(.badge):not(.recipient-type-marker) {
+.gift-plan-card-meta-row > span:not(.badge):not(.recipient-type-marker):not(.gift-plan-card-icon) {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -484,6 +487,137 @@
 .gift-plan-card-meta-row a:hover {
     color: var(--color-primary-hover);
     text-decoration: underline;
+}
+
+/* Recipient-first card: every row under the topline starts with an icon slot of the same width
+   and gap, so the icons share one column and the texts start at the same left edge. The
+   received gift card reuses the older classes and keeps its own layout. */
+.gift-plan-card {
+    --gift-plan-card-icon-slot: 1.25rem;
+    --gift-plan-card-icon-gap: 0.5rem;
+}
+
+.gift-plan-card .gift-plan-card-row {
+    display: flex;
+    align-items: center;
+    gap: var(--gift-plan-card-icon-gap);
+    min-width: 0;
+}
+
+.gift-plan-card-icon {
+    display: inline-flex;
+    flex: 0 0 var(--gift-plan-card-icon-slot);
+    align-items: center;
+    justify-content: center;
+    width: var(--gift-plan-card-icon-slot);
+    height: var(--gift-plan-card-icon-slot);
+    /* One line of its row: the slot keeps its row's font, so 1lh is the row's line height */
+    height: 1lh;
+}
+
+/* Only the icon itself is sized, the same in every row */
+.gift-plan-card-icon > i {
+    font-size: 0.8125rem;
+    line-height: 1;
+}
+
+.gift-plan-card-icon > .recipient-type-marker {
+    width: var(--gift-plan-card-icon-slot);
+    height: var(--gift-plan-card-icon-slot);
+    font-size: 0.625rem;
+}
+
+/* Links only cover their text, and still shrink to an ellipsis */
+.gift-plan-card-row > .gift-plan-card-text {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+/* Title and subtitle read as one "who and what" block, closer together than the other rows */
+.gift-plan-card-heading {
+    display: grid;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+/* Title and subtitle can wrap to two lines: their icon stays on the first line */
+.gift-plan-card .gift-plan-card-title,
+.gift-plan-card .gift-plan-card-subtitle {
+    align-items: flex-start;
+}
+
+.gift-plan-card-subtitle {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.gift-plan-card-subtitle > .gift-plan-card-text {
+    color: var(--text-primary);
+    display: -webkit-box;
+    overflow: hidden;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.gift-plan-card-subtitle > .gift-plan-card-text:hover {
+    color: var(--color-primary-hover);
+    text-decoration: underline;
+}
+
+/* Title and subtitle read as text, not as links, in both themes (the dark theme colors links) */
+[data-theme="dark"] .gift-plan-card-title > a.gift-plan-card-text,
+[data-theme="dark"] .gift-plan-card-subtitle > a.gift-plan-card-text {
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .gift-plan-card-title > a.gift-plan-card-text:hover,
+[data-theme="dark"] .gift-plan-card-subtitle > a.gift-plan-card-text:hover {
+    color: var(--color-primary-hover);
+}
+
+.gift-plan-card-tags > .gift-plan-tag-list,
+.gift-plan-card-link-price > .link-price-display {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.gift-plan-card-link-price > .link-price-display {
+    display: flex;
+    align-items: center;
+}
+
+.gift-plan-card-tags {
+    font-size: 0.8125rem;
+}
+
+.gift-plan-card-link-price {
+    font-size: 0.8125rem;
+    line-height: 1.35;
+}
+
+/* The note stays a direct child of the card (so it can shrink) and keeps its line clamp: its
+   icon is placed in the slot instead of flowing with the text */
+.gift-plan-note.gift-plan-card-note {
+    position: relative;
+    padding-left: calc(var(--gift-plan-card-icon-slot) + var(--gift-plan-card-icon-gap));
+}
+
+.gift-plan-card-note > .gift-plan-card-icon {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.gift-plan-due-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .gift-plan-note {
@@ -879,12 +1013,10 @@
     font-size: 0.7rem;
 }
 
+/* Received gift cards have fewer rows and keep a third note line on phones. A gift plan card
+   with every row only has room for two, so its note stays clamped to two lines there too. */
 @media (max-width: 575.98px) {
-    .gift-plan-card-grid--paginated {
-        --gift-plan-card-height: 17rem;
-    }
-
-    .gift-plan-card-grid--paginated .gift-plan-note {
+    .gift-plan-card-grid--paginated .gift-plan-note:not(.gift-plan-card-note) {
         -webkit-line-clamp: 3;
     }
 }

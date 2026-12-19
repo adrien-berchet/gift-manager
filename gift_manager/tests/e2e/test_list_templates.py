@@ -1308,7 +1308,7 @@ class TestRelationListGridLoading:
         section = page.locator(".gift-plan-urgency-section--needs_details").first
         ideas_section = page.locator(".gift-plan-urgency-section--ideas").first
         grid = section.locator(".gift-plan-card-grid").first
-        card = section.locator(".gift-plan-card").first
+        card = section.locator(".gift-plan-card", has_text="Equal Height Long Workspace Gift")
         title = card.locator(".gift-plan-card-title").first
         note = card.locator(".gift-plan-note").first
 
@@ -1323,7 +1323,10 @@ class TestRelationListGridLoading:
             """grid => {
                 const cardGrid = grid.querySelector('.gift-plan-card-grid');
                 const gridStyles = getComputedStyle(cardGrid);
-                const card = grid.querySelector('.gift-plan-card');
+                const card = Array.from(grid.querySelectorAll('.gift-plan-card'))
+                    .find((candidate) => (
+                        candidate.textContent.includes('Equal Height Long Workspace Gift')
+                    ));
                 const title = card.querySelector('.gift-plan-card-title');
                 const note = card.querySelector('.gift-plan-note');
                 const targetCards = Array.from(grid.querySelectorAll('.gift-plan-card'))

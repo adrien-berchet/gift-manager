@@ -378,7 +378,8 @@ def test_gift_details_render_hostile_values_escaped(authenticated_client, user):
     hostile_name = "<img src=x onerror=alert(1)>"
     hostile_url = 'https://a.example/?q="><script>alert(1)</script>'
     gift = GiftFactory(name=hostile_name, url=hostile_url, price=Decimal("1.50"))
-    relation = RelationFactory(gift=gift)
+    # The recipient is the card title and the gift its subtitle: both must be escaped
+    relation = RelationFactory(gift=gift, person__first_name=hostile_name)
     for obj in (gift, relation, relation.person):
         create_or_update_permission(user, obj, permission_level=PermissionLevel.OWNER)
 
@@ -400,6 +401,14 @@ def test_gift_details_render_hostile_values_escaped(authenticated_client, user):
         assert hostile_name not in page
         assert "<script>alert(1)</script>" not in page
         assert "&lt;img src=x" in page or "link-price-display" in page
+
+    # The card shows the recipient as its title and the gift as its subtitle: both are escaped
+    escaped = "&lt;img src=x onerror=alert(1)&gt;"
+    card_html = pages[0]
+    title = card_html.split('<h4 class="gift-plan-card-title', 1)[1].split("</h4>", 1)[0]
+    subtitle = card_html.split('<p class="gift-plan-card-subtitle', 1)[1].split("</p>", 1)[0]
+    assert f">{escaped}" in title
+    assert f">{escaped}</a>" in subtitle
 
 
 @pytest.mark.django_db

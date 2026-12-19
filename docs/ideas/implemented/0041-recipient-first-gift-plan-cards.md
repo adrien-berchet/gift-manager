@@ -2,7 +2,7 @@
 
 ## Status
 
-Ready
+Implemented
 
 ## Summary
 
@@ -208,6 +208,21 @@ Recommended starting context:
   is about recipients too, so the card wording should match it.
 - Follow-ups: the same layout for the advanced Grid.js card view of gift plans,
   and a giver-first layout for received gift cards.
+
+## Implementation Notes
+
+Decisions made while implementing (2026-12-19):
+
+- Abandoned plans, like given plans, show no relative label: their due badge keeps only
+  the date, since "3 days late" means nothing for a plan that is over.
+- The short date uses translatable Django date formats (`N j` and `N j, Y`, French
+  `j N` and `j N Y`). Months are calendar months rounded down (`relativedelta`).
+- Title and subtitle sit in one `.gift-plan-card-heading` block with a small gap, and
+  the paginated card is 17.5rem high on phones too (the phone-only 17rem override was
+  removed), so a card with every row keeps a two-line note on a phone. The gift plan
+  note is clamped to two lines on every width; received gift cards keep three on phones.
+- In the dark theme the title and subtitle use the primary text color instead of the
+  theme's link color.
 
 ## Open Questions
 

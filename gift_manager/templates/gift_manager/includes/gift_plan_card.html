@@ -1,7 +1,9 @@
 {% load i18n custom_filters %}
 
+{% with card_id=card.relation.relation_id|stringformat:"s" %}
 <article class="gift-plan-card gift-plan-card--{{ card.urgency_key }}"
-         data-recipient-key="{{ card.relation.recipient_key }}">
+         data-recipient-key="{{ card.relation.recipient_key }}"
+         aria-labelledby="gift-plan-card-{{ card_id }}-recipient gift-plan-card-{{ card_id }}-gift">
     <div class="gift-plan-card-topline">
         <a href="{% url 'gift_manager:relation_status_detail' card.relation.status.pk %}" class="status-link" title="{% trans 'See all gift plans with this status' %}"><span class="gift-plan-status-badge {{ card.status_class }}">
             {% if card.is_given and card.relation.given_on %}
@@ -20,9 +22,10 @@
         {% endif %}
         {% if not card.is_given %}
         {% if card.relation.due_date %}
-        <span class="gift-plan-due-badge gift-plan-due-badge--{{ card.urgency_key }}">
+        <span class="gift-plan-due-badge gift-plan-due-badge--{{ card.urgency_key }}"
+              title="{% if card.due_relative_label %}{{ card.due_relative_label }} · {% endif %}{{ card.due_date_display }}">
             <i class="fas fa-calendar-day" aria-hidden="true"></i>
-            {{ card.relation.due_date|date:"DATE_FORMAT" }}
+            <span class="gift-plan-due-text">{% if card.due_relative_label %}<span class="gift-plan-due-relative">{{ card.due_relative_label }}</span> · {% endif %}<span class="gift-plan-due-date">{{ card.due_date_display }}</span></span>
         </span>
         {% else %}
         <span class="gift-plan-due-badge gift-plan-due-badge--no_date">
@@ -33,46 +36,61 @@
         {% endif %}
     </div>
 
-    <h4 class="gift-plan-card-title">
-        <a href="{{ card.detail_url }}"
-           data-action="detail"
-           data-detail-url="{{ card.detail_url }}">
-            {{ card.relation.gift.name }}
-        </a>
-    </h4>
-
-    <div class="gift-plan-card-meta">
-        <div class="gift-plan-card-meta-row">
-            {% if card.relation.is_group_targeted %}
-            <span class="recipient-type-marker recipient-type-marker--group"
-                  role="img"
-                  data-bs-toggle="tooltip"
-                  title="{{ card.relation.recipient_type_label }}"
-                  aria-label="{{ card.relation.recipient_type_label }}">
-                <i class="fas fa-layer-group" aria-hidden="true"></i>
+    {# Recipient first: the card answers "who is this for?", then "what?" #}
+    <div class="gift-plan-card-heading">
+        <h4 class="gift-plan-card-title gift-plan-card-row">
+            <span class="gift-plan-card-icon">
+                {% if card.relation.is_group_targeted %}
+                <span class="recipient-type-marker recipient-type-marker--group"
+                      role="img"
+                      data-bs-toggle="tooltip"
+                      title="{{ card.relation.recipient_type_label }}"
+                      aria-label="{{ card.relation.recipient_type_label }}">
+                    <i class="fas fa-layer-group" aria-hidden="true"></i>
+                </span>
+                {% else %}
+                <span class="recipient-type-marker recipient-type-marker--person"
+                      role="img"
+                      data-bs-toggle="tooltip"
+                      title="{{ card.relation.recipient_type_label }}"
+                      aria-label="{{ card.relation.recipient_type_label }}">
+                    <i class="fas fa-user" aria-hidden="true"></i>
+                </span>
+                {% endif %}
             </span>
-            {% else %}
-            <span class="recipient-type-marker recipient-type-marker--person"
-                  role="img"
-                  data-bs-toggle="tooltip"
-                  title="{{ card.relation.recipient_type_label }}"
-                  aria-label="{{ card.relation.recipient_type_label }}">
-                <i class="fas fa-user" aria-hidden="true"></i>
-            </span>
-            {% endif %}
             {% if card.relation.recipient_url %}
-            <a href="{{ card.relation.recipient_url }}">{{ card.relation.recipient_name }}</a>
+            <a href="{{ card.relation.recipient_url }}"
+               class="gift-plan-card-text"
+               id="gift-plan-card-{{ card_id }}-recipient"
+               title="{{ card.relation.recipient_name }}">{{ card.relation.recipient_name }}</a>
             {% else %}
-            <span>{{ card.relation.recipient_name }}</span>
+            <span class="gift-plan-card-text"
+                  id="gift-plan-card-{{ card_id }}-recipient"
+                  title="{{ card.relation.recipient_name }}">{{ card.relation.recipient_name }}</span>
             {% endif %}
-        </div>
+        </h4>
 
+        <p class="gift-plan-card-subtitle gift-plan-card-row">
+            <span class="gift-plan-card-icon"><i class="fas fa-gift field-icon--gift" aria-hidden="true"></i></span>
+            <a href="{{ card.detail_url }}"
+               class="gift-plan-card-text"
+               id="gift-plan-card-{{ card_id }}-gift"
+               title="{{ card.relation.gift.name }}"
+               data-action="detail"
+               data-detail-url="{{ card.detail_url }}">{{ card.relation.gift.name }}</a>
+        </p>
+    </div>
+
+    {% if card.can_rate_inline or card.relation.has_visible_reaction or card.relation.event or card.has_missing_event %}
+    <div class="gift-plan-card-meta">
         {% if card.can_rate_inline %}
-        <div class="gift-plan-card-meta-row gift-plan-card-reaction">
+        <div class="gift-plan-card-meta-row gift-plan-card-row gift-plan-card-reaction">
+            <span class="gift-plan-card-icon"></span>
             {% include "gift_manager/includes/rating_inline.html" with card=card %}
         </div>
         {% elif card.relation.has_visible_reaction %}
-        <div class="gift-plan-card-meta-row gift-plan-card-reaction">
+        <div class="gift-plan-card-meta-row gift-plan-card-row gift-plan-card-reaction">
+            <span class="gift-plan-card-icon"></span>
             {% rating_stars card.relation.reaction_rating %}
             {% if card.can_edit_reaction %}
             <a href="{{ card.reaction_url }}"
@@ -88,14 +106,14 @@
         {% endif %}
 
         {% if card.relation.event %}
-        <div class="gift-plan-card-meta-row">
-            <i class="fas fa-calendar-alt field-icon--event" aria-hidden="true"></i>
-            <a href="{% url 'gift_manager:event_detail' card.relation.event.event_id %}">
-                {{ card.relation.event.name }}
-            </a>
+        <div class="gift-plan-card-meta-row gift-plan-card-row">
+            <span class="gift-plan-card-icon"><i class="fas fa-calendar-alt field-icon--event" aria-hidden="true"></i></span>
+            <a href="{% url 'gift_manager:event_detail' card.relation.event.event_id %}"
+               class="gift-plan-card-text">{{ card.relation.event.name }}</a>
         </div>
         {% elif card.has_missing_event %}
-        <div class="gift-plan-card-meta-row">
+        <div class="gift-plan-card-meta-row gift-plan-card-row">
+            <span class="gift-plan-card-icon"><i class="fas fa-calendar-alt field-icon--event" aria-hidden="true"></i></span>
             <span class="gift-plan-missing-data-badge"
                   title="{{ card.missing_event_label }}"
                   aria-label="{{ card.missing_event_label }}">
@@ -104,26 +122,52 @@
         </div>
         {% endif %}
     </div>
+    {% endif %}
 
     {% with tags=card.relation.gift|visible_tags:request %}
     {% if tags %}
-    <div class="gift-plan-tag-list">
-        {% for tag in tags %}
-        <a href="{% url 'gift_manager:gift_tag_detail' tag.tag_id %}"
-           class="gift-plan-tag-badge">
-            <i class="fas fa-tag field-icon--tags" aria-hidden="true"></i>{{ tag.name }}
-        </a>
-        {% endfor %}
+    <div class="gift-plan-card-row gift-plan-card-tags">
+        <span class="gift-plan-card-icon"><i class="fas fa-tag field-icon--tags" aria-hidden="true"></i></span>
+        <div class="gift-plan-tag-list">
+            {% for tag in tags %}
+            <a href="{% url 'gift_manager:gift_tag_detail' tag.tag_id %}"
+               class="gift-plan-tag-badge">{{ tag.name }}</a>
+            {% endfor %}
+        </div>
     </div>
     {% endif %}
     {% endwith %}
 
-    {% include "gift_manager/includes/link_price_display.html" with url=card.relation.effective_url price=card.relation.effective_price currency=request.user.profile.currency compact=True %}
+    {% with safe_url=card.relation.effective_url|safe_http_url price=card.relation.effective_price %}
+    {% if safe_url or price != None %}
+    {# Same markup as the compact link_price_display.html, with the first icon in the icon column #}
+    <div class="gift-plan-card-row gift-plan-card-link-price">
+        <span class="gift-plan-card-icon">
+            {% if price != None %}
+            <i class="fas fa-coins field-icon--price" aria-hidden="true"></i>
+            {% else %}
+            <i class="fas fa-up-right-from-square field-icon--link" aria-hidden="true"></i>
+            {% endif %}
+        </span>
+        <div class="link-price-display link-price-display--compact">
+            {% if price != None %}
+            <span class="link-price-display__price">
+                <span class="visually-hidden">{% trans "Estimated price" %}</span>
+                {{ price|format_price:request.user.profile.currency }}
+            </span>
+            {% endif %}
+            {% if safe_url %}
+            <a class="link-price-display__link" href="{{ safe_url }}" title="{{ safe_url|url_host }}" target="_blank" rel="noopener noreferrer nofollow">
+                {% if price != None %}<i class="fas fa-up-right-from-square field-icon--link me-1" aria-hidden="true"></i>{% endif %}<span class="link-price-display__host">{{ safe_url|url_host }}</span>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+    {% endwith %}
 
     {% if card.relation.comment %}
-    <p class="gift-plan-note"><i class="fas fa-comment field-icon--comment me-1" aria-hidden="true"></i>{{ card.relation.comment|truncatechars:160 }}</p>
-    {% else %}
-    <p class="gift-plan-note gift-plan-note--empty"><i class="fas fa-comment field-icon--comment me-1" aria-hidden="true"></i>{% trans "No notes yet." %}</p>
+    <p class="gift-plan-note gift-plan-card-note"><span class="gift-plan-card-icon"><i class="fas fa-comment field-icon--comment" aria-hidden="true"></i></span>{{ card.relation.comment|truncatechars:160 }}</p>
     {% endif %}
 
     <div class="gift-plan-card-actions{% if not card.has_contextual_edit_action %} gift-plan-card-actions--compact{% endif %}">
@@ -243,3 +287,4 @@
         {% endif %}
     </div>
 </article>
+{% endwith %}

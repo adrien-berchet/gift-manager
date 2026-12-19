@@ -92,7 +92,7 @@ status and notes to reflect the move.
 | 0038 | Delete For Everyone With Copies For Dependent Plans | Proposed | Sharing | The only owner of a shared object deletes it for everyone; owners of dependent plans keep a copy, so no plan is lost and no surprise is revealed. |
 | 0039 | Import Contacts From A File | Implemented | Recipients | Upload a vCard (parsed with `vobject`, chosen by a spike) or CSV export up to 2 MB / 1,000 contacts; preview with a duplicate check against owned and shared people. Phone contact picker is a follow-up. Moved to `implemented/`. |
 | 0040 | Required Gift Plans For Events | Implemented | Gift Plans | Private per-user expected recipients for an event, a per-recipient status list by occurrence on the event detail page, and a dashboard section like upcoming birthdays. Moved to `implemented/`. |
-| 0041 | Recipient-First Gift Plan Cards | Ready | Gift Plans | Recipient as card title and gift name as a clear subtitle on dashboard and workspace cards, one icon column, tooltips for long names, relative due dates and a recipient-and-gift name for screen readers. |
+| 0041 | Recipient-First Gift Plan Cards | Implemented | Gift Plans | Recipient as card title and gift name as a clear subtitle on dashboard and workspace cards, one icon column, tooltips for long names, relative due dates and a recipient-and-gift name for screen readers. Moved to `implemented/`. |
 
 
 ## Working With Ideas

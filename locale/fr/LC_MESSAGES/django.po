@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 23:01+0100\n"
+"POT-Creation-Date: 2026-12-19 18:34+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -196,16 +196,16 @@ msgstr "Ajouter des destinataires"
 msgid "Choose at least one person or group."
 msgstr "Choisissez au moins une personne ou un groupe."
 
-#: gift_manager/expected_recipients/forms.py:79
+#: gift_manager/expected_recipients/forms.py:81
 msgid "Add a group's members"
 msgstr "Ajouter les membres d'un groupe"
 
-#: gift_manager/expected_recipients/forms.py:80
+#: gift_manager/expected_recipients/forms.py:82
 #: gift_manager/templates/gift_manager/person_group_explorer.html:252
 msgid "Choose a group"
 msgstr "Choisir un groupe"
 
-#: gift_manager/expected_recipients/forms.py:93
+#: gift_manager/expected_recipients/forms.py:95
 #: gift_manager/expected_recipients/models.py:45
 msgid "Show on the dashboard"
 msgstr "Afficher sur le tableau de bord"
@@ -244,6 +244,7 @@ msgstr "Lien"
 
 #: gift_manager/forms.py:64 gift_manager/models.py:1186
 #: gift_manager/models.py:1683
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:155
 #: gift_manager/templates/gift_manager/includes/link_price_display.html:7
 msgid "Estimated price"
 msgstr "Prix estimé"
@@ -459,7 +460,7 @@ msgstr "Commentaire"
 #: gift_manager/models.py:2249
 #: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:10
 #: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:11
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:181
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:225
 #: gift_manager/templates/gift_manager/person_group_detail.html:607
 #: gift_manager/templates/gift_manager/person_group_detail.html:746
 #: gift_manager/templates/gift_manager/relation_status_detail.html:108
@@ -479,7 +480,7 @@ msgid "Status"
 msgstr "Statut"
 
 #: gift_manager/forms.py:890
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:182
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:226
 #: gift_manager/templates/gift_manager/person_group_detail.html:622
 #: gift_manager/templates/gift_manager/person_group_detail.html:761
 #: gift_manager/templates/gift_manager/relation_status_detail.html:123
@@ -612,11 +613,11 @@ msgstr "Ajouter la note de réaction aux notes du profil du destinataire"
 msgid "Add gift's tags to recipient's interests"
 msgstr "Ajouter les étiquettes du cadeau aux centres d'intérêt du destinataire"
 
-#: gift_manager/forms.py:1319 gift_manager/views/relation.py:1221
+#: gift_manager/forms.py:1319 gift_manager/views/relation.py:1222
 msgid "Abandoned gift plan"
 msgstr "Projet de cadeau abandonné"
 
-#: gift_manager/forms.py:1321 gift_manager/views/relation.py:1223
+#: gift_manager/forms.py:1321 gift_manager/views/relation.py:1224
 msgid "Gift plan"
 msgstr "Projet de cadeau"
 
@@ -901,37 +902,103 @@ msgstr "Projet de cadeau marqué comme acheté."
 msgid "Gift plan abandoned."
 msgstr "Projet de cadeau abandonné."
 
+#: gift_manager/gift_plan_cards.py:51
+msgctxt "due date"
+msgid "Today"
+msgstr "Aujourd'hui"
+
+#: gift_manager/gift_plan_cards.py:53
+msgctxt "due date"
+msgid "Tomorrow"
+msgstr "Demain"
+
+#: gift_manager/gift_plan_cards.py:59
+#, python-format
+msgid "in %(count)s day"
+msgid_plural "in %(count)s days"
+msgstr[0] "dans %(count)s jour"
+msgstr[1] "dans %(count)s jours"
+
+#: gift_manager/gift_plan_cards.py:61
+#, python-format
+msgid "%(count)s day late"
+msgid_plural "%(count)s days late"
+msgstr[0] "%(count)s jour de retard"
+msgstr[1] "%(count)s jours de retard"
+
+#: gift_manager/gift_plan_cards.py:65
+#, python-format
+msgid "in %(count)s week"
+msgid_plural "in %(count)s weeks"
+msgstr[0] "dans %(count)s semaine"
+msgstr[1] "dans %(count)s semaines"
+
+#: gift_manager/gift_plan_cards.py:67
+#, python-format
+msgid "%(count)s week late"
+msgid_plural "%(count)s weeks late"
+msgstr[0] "%(count)s semaine de retard"
+msgstr[1] "%(count)s semaines de retard"
+
+#: gift_manager/gift_plan_cards.py:72
+#, python-format
+msgid "in %(count)s month"
+msgid_plural "in %(count)s months"
+msgstr[0] "dans %(count)s mois"
+msgstr[1] "dans %(count)s mois"
+
 #: gift_manager/gift_plan_cards.py:74
+#, python-format
+msgid "%(count)s month late"
+msgid_plural "%(count)s months late"
+msgstr[0] "%(count)s mois de retard"
+msgstr[1] "%(count)s mois de retard"
+
+#. Translators: PHP-style date format (Django "date" filter) for a day and a short month,
+#. such as "Dec. 24". Keep the format characters, only change their order.
+#: gift_manager/gift_plan_cards.py:83
+msgctxt "short date without year"
+msgid "N j"
+msgstr "j N"
+
+#. Translators: PHP-style date format (Django "date" filter) for a day, a short month and
+#. a year, such as "Feb. 14, 2027". Keep the format characters, only change their order.
+#: gift_manager/gift_plan_cards.py:87
+msgctxt "short date with year"
+msgid "N j, Y"
+msgstr "j N Y"
+
+#: gift_manager/gift_plan_cards.py:139
 #: gift_manager/templates/gift_manager/relation_list.html:274
-#: gift_manager/views/relation.py:606 gift_manager/views/relation.py:620
+#: gift_manager/views/relation.py:607 gift_manager/views/relation.py:621
 msgid "Missing event"
 msgstr "Événement manquant"
 
-#: gift_manager/gift_plan_cards.py:174
+#: gift_manager/gift_plan_cards.py:247
 #: gift_manager/templates/gift_manager/email/digest.html:8
 #: gift_manager/templates/gift_manager/email/digest.txt:5
 #: gift_manager/templates/gift_manager/home.html:57
-#: gift_manager/views/relation.py:478 gift_manager/views/relation.py:608
+#: gift_manager/views/relation.py:478 gift_manager/views/relation.py:609
 msgid "Overdue"
 msgstr "En retard"
 
-#: gift_manager/gift_plan_cards.py:180
+#: gift_manager/gift_plan_cards.py:253
 #: gift_manager/templates/gift_manager/home.html:64
-#: gift_manager/views/relation.py:485 gift_manager/views/relation.py:609
+#: gift_manager/views/relation.py:485 gift_manager/views/relation.py:610
 msgid "Due soon"
 msgstr "Échéance proche"
 
-#: gift_manager/gift_plan_cards.py:186
+#: gift_manager/gift_plan_cards.py:259
 #: gift_manager/templates/gift_manager/relation_list.html:60
 #: gift_manager/views/relation.py:499
 msgid "Needs details"
 msgstr "Informations à compléter"
 
-#: gift_manager/gift_plan_cards.py:192
+#: gift_manager/gift_plan_cards.py:265
 msgid "Stale"
 msgstr "Inactif"
 
-#: gift_manager/gift_plan_cards.py:198
+#: gift_manager/gift_plan_cards.py:271
 #: gift_manager/templates/gift_manager/includes/gift_history_partial.html:49
 msgid "Awaiting reaction"
 msgstr "En attente de réaction"
@@ -1085,10 +1152,10 @@ msgstr ""
 
 #: gift_manager/help_figures.py:34
 msgid ""
-"A gift plan card showing its status, due date, gift, recipient and occasion"
+"A gift plan card showing its status, due date, recipient, gift and occasion"
 msgstr ""
-"Une carte de projet de cadeau avec son statut, son échéance, le cadeau, le "
-"destinataire et l'occasion"
+"Une carte de projet de cadeau avec son statut, son échéance, le "
+"destinataire, le cadeau et l'occasion"
 
 #: gift_manager/help_figures.py:38
 msgid "A recipient card, as it appears in your recipients list."
@@ -2345,7 +2412,7 @@ msgstr "Réactiver le compte"
 #: gift_manager/templates/gift_manager/includes/forms/actions.html:25
 #: gift_manager/templates/gift_manager/includes/forms/actions.html:31
 #: gift_manager/templates/gift_manager/includes/forms/actions.html:33
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:184
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:228
 #: gift_manager/templates/gift_manager/includes/modal_base.html:20
 #: gift_manager/templates/gift_manager/includes/person_group_management_grid.html:90
 #: gift_manager/templates/gift_manager/includes/person_link_form_partial.html:70
@@ -3349,9 +3416,9 @@ msgstr "Lecture"
 #: gift_manager/templates/gift_manager/includes/detail_partial.html:47
 #: gift_manager/templates/gift_manager/includes/detail_partial.html:48
 #: gift_manager/templates/gift_manager/includes/detail_partial.html:55
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:230
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:231
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:239
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:274
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:275
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:283
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:23
 #: gift_manager/templates/gift_manager/includes/offcanvas_base.html:26
 #: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html:26
@@ -3361,7 +3428,7 @@ msgstr "Lecture"
 #: gift_manager/templates/gift_manager/person_group_explorer.html:228
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html:21
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html:198
-#: gift_manager/tests/e2e/test_dashboard_layout.py:583
+#: gift_manager/tests/e2e/test_dashboard_layout.py:580
 #: gift_manager/views/base.py:771 gift_manager/views/received_gift.py:383
 #: gift_manager/views/wishlist.py:161
 msgid "Edit"
@@ -3596,7 +3663,7 @@ msgstr "Éditer le tag"
 #: gift_manager/templates/gift_manager/includes/detail_partial.html:54
 #: gift_manager/views/event.py:170 gift_manager/views/gift.py:327
 #: gift_manager/views/person.py:423 gift_manager/views/person_group.py:565
-#: gift_manager/views/relation.py:965
+#: gift_manager/views/relation.py:966
 msgid "You do not have permission to edit this object"
 msgstr "Vous n'avez pas la permission d'éditer cet objet"
 
@@ -3789,9 +3856,8 @@ msgid ""
 "plan and who still needs one."
 msgstr ""
 "Pour chaque événement, listez les personnes et les groupes à qui vous offrez "
-"un cadeau : "
-"ses destinataires attendus. La page de l'événement montre alors, date par "
-"date, qui a déjà un projet de cadeau et qui en attend encore un."
+"un cadeau : ses destinataires attendus. La page de l'événement montre alors, "
+"date par date, qui a déjà un projet de cadeau et qui en attend encore un."
 
 #: gift_manager/templates/gift_manager/help/topics/event-recipients.html:8
 #: gift_manager/templates/gift_manager/help/topics/friends-and-sharing.html:8
@@ -3867,9 +3933,10 @@ msgid ""
 "has a plan for the next dates."
 msgstr ""
 "Ouvrez un événement et ajoutez des personnes ou des groupes, ou tous les "
-"membres d'un groupe d'un coup, dans Destinataires attendus. Dans le panneau latéral, ouvrez Gérer "
-"les destinataires attendus. Sur un événement récurrent, Toujours attendre "
-"garde une personne qui a déjà un projet pour les dates suivantes."
+"membres d'un groupe d'un coup, dans Destinataires attendus. Dans le panneau "
+"latéral, ouvrez Gérer les destinataires attendus. Sur un événement "
+"récurrent, Toujours attendre garde une personne qui a déjà un projet pour "
+"les dates suivantes."
 
 #: gift_manager/templates/gift_manager/help/topics/event-recipients.html:22
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:39
@@ -4488,14 +4555,14 @@ msgid "Give"
 msgstr "Offrir"
 
 #: gift_manager/templates/gift_manager/includes/action_buttons.html:34
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:212
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:213
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:256
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:257
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:20
 #: gift_manager/templates/gift_manager/includes/offcanvas_base.html:80
 #: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html:17
 #: gift_manager/templates/gift_manager/includes/received_gift_card.html:81
 #: gift_manager/templates/gift_manager/includes/received_gift_card.html:82
-#: gift_manager/tests/e2e/test_dashboard_layout.py:582
+#: gift_manager/tests/e2e/test_dashboard_layout.py:579
 msgid "Details"
 msgstr "Détails"
 
@@ -4713,7 +4780,7 @@ msgstr ""
 #: gift_manager/templates/gift_manager/includes/event_plan_item.html:8
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html:98
 #: gift_manager/templates/gift_manager/includes/gift_history_partial.html:22
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:6
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:8
 #: gift_manager/templates/gift_manager/includes/person_group_detail_partial.html:156
 #: gift_manager/templates/gift_manager/includes/relation_cards_partial.html:54
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:94
@@ -4749,14 +4816,14 @@ msgstr "Voir les détails du projet de cadeau"
 #: gift_manager/templates/gift_manager/includes/relation_cards_partial.html:142
 #: gift_manager/templates/gift_manager/includes/relation_status_detail_partial.html:83
 #: gift_manager/templates/gift_manager/includes/relation_status_detail_partial.html:84
-#: gift_manager/views/relation.py:963
+#: gift_manager/views/relation.py:964
 msgid "Edit gift plan"
 msgstr "Modifier le projet de cadeau"
 
 #: gift_manager/templates/gift_manager/includes/event_plan_item.html:50
 #: gift_manager/templates/gift_manager/includes/event_plan_item.html:51
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html:152
-#: gift_manager/views/relation.py:980
+#: gift_manager/views/relation.py:981
 msgid "Delete gift plan"
 msgstr "Supprimer le projet de cadeau"
 
@@ -4902,7 +4969,7 @@ msgstr "jours avant l'événement"
 
 #: gift_manager/templates/gift_manager/includes/expected_recipients_manage.html:81
 #: gift_manager/templates/gift_manager/includes/forms/actions.html:56
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:185
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:229
 #: gift_manager/templates/gift_manager/includes/person_link_form_partial.html:66
 #: gift_manager/templates/gift_manager/includes/relation_reaction_partial.html:67
 #: gift_manager/templates/gift_manager/includes/secret_santa_participants.html:73
@@ -4994,7 +5061,7 @@ msgstr "Plus de détails sur l'événement"
 #: gift_manager/views/gift.py:239 gift_manager/views/gift.py:240
 #: gift_manager/views/received_gift.py:564 gift_manager/views/relation.py:156
 #: gift_manager/views/relation.py:193 gift_manager/views/relation.py:232
-#: gift_manager/views/relation.py:795 gift_manager/views/relation.py:874
+#: gift_manager/views/relation.py:796 gift_manager/views/relation.py:875
 #: gift_manager/views/relation_guided.py:67
 msgid "Gift Plan"
 msgstr "Projet de cadeau"
@@ -5151,19 +5218,19 @@ msgid "Gift history"
 msgstr "Historique des cadeaux"
 
 #: gift_manager/templates/gift_manager/includes/gift_history_partial.html:12
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:30
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:33
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:123
 msgid "No date"
 msgstr "Sans date"
 
 #: gift_manager/templates/gift_manager/includes/gift_history_partial.html:25
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:17
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:19
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:9
 msgid "This gift plan has been revealed to the recipient"
 msgstr "Ce projet de cadeau a été révélé au destinataire"
 
 #: gift_manager/templates/gift_manager/includes/gift_history_partial.html:26
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:18
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:20
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:10
 msgid "Revealed"
 msgstr "Révélé"
@@ -5179,14 +5246,14 @@ msgid "Gift plan for this group member"
 msgstr "Projet de cadeau destiné à un membre de ce groupe"
 
 #: gift_manager/templates/gift_manager/includes/gift_history_partial.html:56
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:204
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:248
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:36
 #: gift_manager/views/relation.py:145
 msgid "Reveal to recipient"
 msgstr "Révéler au destinataire"
 
 #: gift_manager/templates/gift_manager/includes/gift_history_partial.html:57
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:205
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:249
 #: gift_manager/views/received_gift.py:563
 msgid "Reveal"
 msgstr "Révéler"
@@ -5203,32 +5270,27 @@ msgstr "Aucun historique de cadeaux pour l'instant."
 msgid "Loading…"
 msgstr "Chargement…"
 
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:10
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:12
 #, python-format
 msgid "Given on %(date)s"
 msgstr "Offert le %(date)s"
 
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:82
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:83
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:100
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:101
 msgid "Edit reaction"
 msgstr "Modifier la réaction"
 
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:126
-#: gift_manager/templates/gift_manager/includes/wish_item_partial.html:40
-msgid "No notes yet."
-msgstr "Aucune note pour l'instant."
-
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:183
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:227
 msgid "Choose event"
 msgstr "Choisir un événement"
 
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:220
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:221
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:264
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:265
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:22
 msgid "Duplicate"
 msgstr "Dupliquer"
 
-#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:240
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html:284
 #: gift_manager/templates/gift_manager/relation_list.html:272
 msgid "You do not have permission to edit this gift plan"
 msgstr "Vous n'avez pas la permission de modifier ce projet de cadeau"
@@ -6590,6 +6652,10 @@ msgstr "Ce champ a été modifié"
 msgid "Received on %(date)s"
 msgstr "Reçu le %(date)s"
 
+#: gift_manager/templates/gift_manager/includes/wish_item_partial.html:40
+msgid "No notes yet."
+msgstr "Aucune note pour l'instant."
+
 #: gift_manager/templates/gift_manager/includes/wish_item_partial.html:47
 #, python-format
 msgid "Last received on %(date)s"
@@ -7260,7 +7326,7 @@ msgid "Bulk status update completed"
 msgstr "Mise à jour groupée des statuts terminée"
 
 #: gift_manager/templates/gift_manager/relation_list.html:273
-#: gift_manager/views/relation.py:604 gift_manager/views/relation.py:618
+#: gift_manager/views/relation.py:605 gift_manager/views/relation.py:619
 msgid "Missing due date"
 msgstr "Échéance manquante"
 
@@ -8027,7 +8093,7 @@ msgstr ""
 
 #: gift_manager/views/bulk_operations.py:233
 #: gift_manager/views/bulk_operations.py:241
-#: gift_manager/views/relation.py:1253 gift_manager/views/relation.py:1294
+#: gift_manager/views/relation.py:1254 gift_manager/views/relation.py:1295
 msgid "Choose a valid status."
 msgstr "Choisissez un statut valide."
 
@@ -8419,7 +8485,7 @@ msgstr "Impossible de partager le retour de réaction."
 msgid "Gift plan created."
 msgstr "Projet de cadeau créé."
 
-#: gift_manager/views/relation.py:266 gift_manager/views/relation.py:915
+#: gift_manager/views/relation.py:266 gift_manager/views/relation.py:916
 msgid "gift plan"
 msgstr "projet de cadeau"
 
@@ -8455,59 +8521,59 @@ msgstr "Terminé"
 msgid "Already given or finished"
 msgstr "Déjà offert ou terminé"
 
-#: gift_manager/views/relation.py:785
+#: gift_manager/views/relation.py:786
 msgid "Advanced Gift Plans List"
 msgstr "Liste avancée des projets de cadeaux"
 
-#: gift_manager/views/relation.py:972
+#: gift_manager/views/relation.py:973
 msgid "Duplicate gift plan"
 msgstr "Dupliquer le projet de cadeau"
 
-#: gift_manager/views/relation.py:1011 gift_manager/views/relation.py:1061
-#: gift_manager/views/relation.py:1112 gift_manager/views/relation.py:1261
+#: gift_manager/views/relation.py:1012 gift_manager/views/relation.py:1062
+#: gift_manager/views/relation.py:1113 gift_manager/views/relation.py:1262
 msgid "You cannot edit this gift plan."
 msgstr "Vous ne pouvez pas modifier ce projet de cadeau."
 
-#: gift_manager/views/relation.py:1016
+#: gift_manager/views/relation.py:1017
 msgid "This quick action is not available for this gift plan."
 msgstr "Cette action rapide n'est pas disponible pour ce projet de cadeau."
 
-#: gift_manager/views/relation.py:1028
+#: gift_manager/views/relation.py:1029
 msgid "Required relation status is not configured."
 msgstr "Le statut de projet de cadeau requis n'est pas configuré."
 
-#: gift_manager/views/relation.py:1055 gift_manager/views/relation.py:1057
+#: gift_manager/views/relation.py:1056 gift_manager/views/relation.py:1058
 msgid "This change can no longer be undone."
 msgstr "Cette modification ne peut plus être annulée."
 
-#: gift_manager/views/relation.py:1068
+#: gift_manager/views/relation.py:1069
 msgid "This gift plan changed since, so the change was not undone."
 msgstr ""
 "Ce projet de cadeau a changé depuis, la modification n'a donc pas été "
 "annulée."
 
-#: gift_manager/views/relation.py:1078
+#: gift_manager/views/relation.py:1079
 msgid "Change undone."
 msgstr "Modification annulée."
 
-#: gift_manager/views/relation.py:1115
+#: gift_manager/views/relation.py:1116
 msgid "Only given or abandoned gift plans can be rated."
 msgstr "Seuls les projets de cadeaux offerts ou abandonnés peuvent être notés."
 
-#: gift_manager/views/relation.py:1158 gift_manager/views/relation.py:1164
-#: gift_manager/views/relation.py:1174
+#: gift_manager/views/relation.py:1159 gift_manager/views/relation.py:1165
+#: gift_manager/views/relation.py:1175
 msgid "Reaction saved."
 msgstr "Réaction enregistrée."
 
-#: gift_manager/views/relation.py:1193
+#: gift_manager/views/relation.py:1194
 msgid "This gift plan is already rated. Edit its reaction instead."
 msgstr "Ce projet de cadeau est déjà noté. Modifiez plutôt sa réaction."
 
-#: gift_manager/views/relation.py:1204
+#: gift_manager/views/relation.py:1205
 msgid "Choose a rating from 1 to 5."
 msgstr "Choisissez une note de 1 à 5."
 
-#: gift_manager/views/relation.py:1292
+#: gift_manager/views/relation.py:1293
 msgid "Gift Plan not found"
 msgstr "Projet de cadeau introuvable"
 
