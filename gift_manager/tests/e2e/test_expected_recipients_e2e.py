@@ -23,6 +23,17 @@ CONTENT_SPREAD = """el => {
     const tops = [...range.getClientRects()].filter(r => r.width > 0).map(r => r.top);
     return Math.max(...tops) - Math.min(...tops);
 }"""
+# Whether every word of an element's text sits on a single line (no break inside a word)
+WORDS_KEPT_WHOLE = """el => {
+    const text = el.firstChild;
+    const range = document.createRange();
+    return [...text.textContent.matchAll(/\\S+/g)].every((match) => {
+        range.setStart(text, match.index);
+        range.setEnd(text, match.index + match[0].length);
+        const tops = [...range.getClientRects()].filter(r => r.width > 0).map(r => r.top);
+        return Math.max(...tops) - Math.min(...tops) < 1;
+    });
+}"""
 
 
 @pytest.fixture
@@ -209,7 +220,7 @@ class TestExpectedRecipientsWorkflow:
         expect(detail).to_be_hidden()
 
     @pytest.mark.parametrize("width", [1280, 390])
-    def test_dashboard_wraps_a_long_name_beside_its_button(
+    def test_dashboard_frames_a_long_name_above_its_button(
         self, page: Page, live_server, seed_data_e2e, housewarming, width
     ):
         colleague = seed_data_e2e.persons["colleague"]
@@ -231,12 +242,40 @@ class TestExpectedRecipientsWorkflow:
             button.bounding_box(),
         )
 
-        # The name wraps; the button stays on the right, beside it, on one line
+        # The name has its own row and wraps between words inside the frame; the button sits
+        # below it, on the same left edge, with its whole label on one line
         assert name_box["height"] > button_box["height"]
-        assert button_box["x"] > name_box["x"] + name_box["width"] - 1
-        assert abs(button_box["x"] + button_box["width"] - (item_box["x"] + item_box["width"])) < 1
-        assert button_box["y"] < name_box["y"] + name_box["height"]
+        assert name.evaluate("el => el.scrollWidth <= el.clientWidth")
+        assert name.evaluate(WORDS_KEPT_WHOLE)
+        assert button_box["y"] >= name_box["y"] + name_box["height"]
+        assert abs(button_box["x"] - name_box["x"]) < 1
+        assert button_box["x"] + button_box["width"] <= item_box["x"] + item_box["width"]
         assert button.evaluate(CONTENT_SPREAD) < 5
+
+    @pytest.mark.parametrize("width", [1280, 390])
+    def test_dashboard_caps_a_very_long_name_at_two_lines(
+        self, page: Page, live_server, seed_data_e2e, housewarming, width
+    ):
+        colleague = seed_data_e2e.persons["colleague"]
+        colleague.first_name = "Maximiliana-Josephina Anna-Katharina Elisabeth"
+        colleague.family_name = "Van Der Berghe-Oudenaarde de la Tour du Pin-Montmorency"
+        colleague.save()
+        full_name = f"{colleague.first_name} {colleague.family_name}"
+        service.add_people(seed_data_e2e.alice, housewarming, [colleague])
+        page.set_viewport_size({"width": width, "height": 900})
+        login(page, live_server.url)
+        page.goto(f"{live_server.url}/", wait_until="networkidle")
+
+        name = page.locator(".dashboard-expected-events .expected-event-missing-name").first
+        lines = name.evaluate(
+            "el => ({height: el.clientHeight, scrollHeight: el.scrollHeight,"
+            " lineHeight: parseFloat(getComputedStyle(el).lineHeight)})"
+        )
+
+        # Two lines shown, the rest cut; the full name stays in the tooltip
+        assert abs(lines["height"] - 2 * lines["lineHeight"]) < 1, lines
+        assert lines["scrollHeight"] > lines["height"], lines
+        expect(name).to_have_attribute("title", full_name)
 
     @pytest.mark.parametrize("width", [1280, 390])
     def test_dashboard_button_matches_the_gift_plan_card_buttons(
@@ -373,6 +412,8 @@ SETTLE_FRAMES = """() => new Promise(resolve => {
     requestAnimationFrame(tick);
 })"""
 LONG_NAME = ("Maximiliana-Josephina", "Van Der Berghe-Oudenaarde de la Tour")
+# On one line in a wide frame, on two in a narrow one
+MEDIUM_NAME = ("Maximiliana-Josephina", "Van Der Berghe")
 
 
 def _geometry_of_each_page(card):
@@ -411,12 +452,16 @@ class TestDashboardEventCardPagerPlace:
 
     @pytest.fixture
     def open_card(self, page: Page, live_server, seed_data_e2e, housewarming):
-        def open_card(width: int, *, long_name_on_page_two: bool = False):
-            if long_name_on_page_two:
-                # Sorted by name: Best Friend, Colleague, Dad | Maximiliana-Josephina, Mom
-                sister = seed_data_e2e.persons["sister"]
-                sister.first_name, sister.family_name = LONG_NAME
-                sister.save()
+        def open_card(
+            width: int, *, long_name_on_page: int | None = None, long_name: tuple = LONG_NAME
+        ):
+            if long_name_on_page:
+                # Sorted by name, with the long name on page 1:
+                # Best Friend, Colleague, Maximiliana-Josephina | Mom, Sister
+                # or on page 2: Best Friend, Colleague, Dad | Maximiliana-Josephina, Mom
+                renamed = seed_data_e2e.persons["dad" if long_name_on_page == 1 else "sister"]
+                renamed.first_name, renamed.family_name = long_name
+                renamed.save()
             service.add_people(
                 seed_data_e2e.alice, housewarming, list(seed_data_e2e.persons.values())
             )
@@ -441,7 +486,7 @@ class TestDashboardEventCardPagerPlace:
 
     @pytest.mark.parametrize("width", [1280, 390])
     def test_pager_stays_in_place_when_a_long_name_wraps_on_page_two(self, open_card, width):
-        card = open_card(width, long_name_on_page_two=True)
+        card = open_card(width, long_name_on_page=2)
         long_name = " ".join(LONG_NAME)
 
         card.get_by_role("button", name="Next recipients").click()
@@ -456,18 +501,20 @@ class TestDashboardEventCardPagerPlace:
         _assert_pager_stays_in_place(_geometry_of_each_page(card))
 
     def test_pager_stays_in_place_after_the_width_changes(self, page: Page, open_card):
-        card = open_card(1280, long_name_on_page_two=True)
+        # Page 1 is the tallest: three frames, one of them with the long name
+        card = open_card(1280, long_name_on_page=1, long_name=MEDIUM_NAME)
         list_heights = {}
 
-        for width in (1280, 390, 1280):
+        for width in (1280, 600, 1280):
             page.set_viewport_size({"width": width, "height": 900})
             page.evaluate(SETTLE_FRAMES)
             geometries = _geometry_of_each_page(card)
             _assert_pager_stays_in_place(geometries)
             list_heights.setdefault(width, []).append(geometries[0]["listHeight"])
 
-        # The long name wraps differently at each width: the reserved height follows it
-        assert abs(list_heights[1280][0] - list_heights[390][0]) > 5
+        # The name wraps on 2 lines in the narrow cards of a wide screen, and fits on one line in
+        # the single, wider card of a tablet: the reserved height follows it
+        assert abs(list_heights[1280][0] - list_heights[600][0]) > 5
         assert abs(list_heights[1280][0] - list_heights[1280][1]) < 1
 
     def test_reserved_height_follows_the_plans_created_from_the_card(self, page: Page, open_card):

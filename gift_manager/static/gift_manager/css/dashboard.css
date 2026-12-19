@@ -640,7 +640,7 @@
         text-align: center;
     }
 
-    /* Upcoming events: the people still missing a gift plan, one line each, under the event's
+    /* Upcoming events: the people still missing a gift plan, one frame each, under the event's
        details; a few at a time, with the card's pager at its bottom. The script gives the list
        the height of its tallest page: a shorter page keeps its rows at the top */
     .expected-event-missing {
@@ -656,25 +656,43 @@
         margin-top: auto;
     }
 
-    /* A long name wraps on several lines; the button keeps its place on the right */
+    /* Each person gets a small frame: the name on its own row, with the whole width of the
+       card, and the button below it, so a long name or a long button label never squeezes the
+       other */
     .expected-event-missing li {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
+        display: grid;
+        justify-items: start;
         gap: var(--space-2);
-    }
-
-    .expected-event-missing-name {
-        flex: 1 1 auto;
         min-width: 0;
-        overflow-wrap: anywhere;
+        padding: var(--space-2);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        background: var(--surface-background);
     }
 
-    /* The small button of the gift plan cards, centred on the name */
+    /* A long name wraps between words, and inside a word only when it is wider than the frame.
+       It stops at two lines with an ellipsis, so one very long name does not stretch the card
+       (which keeps the height of its tallest page); the full name is in its tooltip */
+    .expected-event-missing-name {
+        display: -webkit-box;
+        max-width: 100%;
+        overflow: hidden;
+        font-weight: 600;
+        overflow-wrap: break-word;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    /* The small button of the gift plan cards */
     .expected-event-missing .gift-plan-card-actions {
-        flex: 0 0 auto;
+        max-width: 100%;
         margin-top: 0;
         padding-top: 0;
+    }
+
+    .expected-event-missing .gift-plan-card-actions .btn {
+        max-width: 100%;
+        white-space: normal;
     }
 
     .dashboard-empty-action {
