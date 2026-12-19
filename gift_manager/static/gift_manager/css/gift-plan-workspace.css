@@ -533,10 +533,11 @@
     min-width: 0;
 }
 
-/* Title and subtitle read as one "who and what" block, closer together than the other rows */
-.gift-plan-card-heading {
+/* Every row of the card, including the title, subtitle and meta rows, is spaced by the card gap */
+.gift-plan-card-heading,
+.gift-plan-card:not(.received-gift-item) .gift-plan-card-meta {
     display: grid;
-    gap: 0.125rem;
+    gap: var(--card-gap);
     min-width: 0;
 }
 
