@@ -3,6 +3,8 @@ from django.conf.urls.static import static
 from django.urls import path
 
 from . import views
+from .mcp.views import AgentTokensView
+from .mcp.views import RevokeAgentTokenView
 from .views.bulk_operations import BulkDeleteConfirmationView
 from .views.bulk_operations import BulkOperationProgressView
 from .views.bulk_operations import BulkOperationView
@@ -341,6 +343,12 @@ urlpatterns = [
         "profile/calendar-feed/disable/",
         views.DisableCalendarFeedView.as_view(),
         name="calendar_feed_disable",
+    ),
+    path("profile/agent-tokens/", AgentTokensView.as_view(), name="agent_tokens"),
+    path(
+        "profile/agent-tokens/<int:pk>/revoke/",
+        RevokeAgentTokenView.as_view(),
+        name="agent_token_revoke",
     ),
     path("calendar/<str:token>.ics", views.calendar_feed, name="calendar_feed"),
     path(

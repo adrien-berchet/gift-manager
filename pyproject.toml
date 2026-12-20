@@ -45,6 +45,8 @@ test = [
     "faker>=24",
     "hypothesis>=6.0",
     "icalendar>=6",
+    # Test-only: the official MCP SDK client drives the endpoint in conformance tests
+    "mcp>=2.4",
     "mock>=5",
     "pillow>=11",
     "pip-audit>=2.9",

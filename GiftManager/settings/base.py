@@ -263,6 +263,10 @@ SITE_BASE_URL = os.environ.get("SITE_BASE_URL", "").rstrip("/")
 CRON_SECRET = os.environ.get("CRON_SECRET", "")
 MIN_CRON_SECRET_LENGTH = 16
 
+# MCP endpoint (``/mcp/``) that lets AI agents read a user's data with a personal agent token.
+# Off by default: while it is off the endpoint answers 404 and users cannot create tokens.
+MCP_ENABLED = get_bool_env("MCP_ENABLED", default=False)
+
 # AI Gift Suggestions
 # Provider name: "" (disabled), "anthropic", or "openai"
 GIFT_SUGGESTIONS_AI_PROVIDER = os.environ.get("GIFT_SUGGESTIONS_AI_PROVIDER", "").strip().lower()

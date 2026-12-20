@@ -76,14 +76,16 @@ First slice (read-only, stateless Streamable HTTP):
   `Authorization: Bearer <token>` header only. Session cookies are not accepted on
   the MCP endpoint, and the endpoint is the only view exempted from CSRF.
 - Read-only tools shaped around tasks rather than mirroring models. Each tool is a
-  thin wrapper over existing querysets or services, for example:
-  - `upcoming_occasions`: upcoming events and birthdays, reusing the birthday and
-    occasion helpers;
-  - `people_without_ideas`: recipients with an upcoming occasion and no gift plan;
-  - `unclaimed_plans`: gift plans with status, recipient, event and claim state;
-  - `search_people`: list and search the people (recipients) the user can access;
-  - `gift_history`: a recipient's gift history, subject to the same metadata rules
-    the UI uses.
+  thin wrapper over existing querysets or services. The first slice has four:
+  - `search_people`: list and search the people (recipients) the user can access, with
+    birthday, visible groups and visible interests;
+  - `list_gift_plans`: gift plans with recipient, event, status and claim state, soonest
+    due first, filterable by status, recipient and `unclaimed_only`; finished plans only
+    on request;
+  - `upcoming_occasions`: upcoming birthdays (each telling whether a plan covers it, with
+    `only_unplanned` for "who has no gift idea yet") and events without a plan, reusing
+    `build_upcoming_birthdays` and `build_unplanned_events`;
+  - `gift_history`: a recipient's given gifts by year, reusing `build_gift_history`.
 - Tool results that are compact, paginated, and labelled as user data. Free-text
   fields (notes, comments, descriptions) are left out unless the tool call asks for
   them explicitly.

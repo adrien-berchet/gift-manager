@@ -72,6 +72,11 @@ class ProfileDetailView(LoginRequiredMixin, DetailView):
         context["bookmarklet_url"] = build_bookmarklet(
             self.request.build_absolute_uri(reverse("gift_manager:capture"))
         )
+        context["mcp_enabled"] = settings.MCP_ENABLED
+        if settings.MCP_ENABLED:
+            context["agent_token_count"] = self.request.user.agent_tokens.filter(
+                revoked_at__isnull=True
+            ).count()
         context["friend_link_rows"] = account_links.friend_link_rows(self.request.user)
         context["own_records"] = account_links.own_records(self.request.user)
         return context

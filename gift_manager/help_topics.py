@@ -83,6 +83,13 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         icon="fas fa-calendar-alt",
         template=_template("reminders"),
     ),
+    HelpTopic(
+        slug="ai-agents",
+        title=_("AI agents (MCP)"),
+        summary=_("Let an AI assistant read your gift planning data with a token you control."),
+        icon="fas fa-robot",
+        template=_template("ai-agents"),
+    ),
 )
 
 _TOPICS_BY_SLUG = {topic.slug: topic for topic in HELP_TOPICS}

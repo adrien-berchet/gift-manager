@@ -108,6 +108,14 @@
   sets, previous-exchange pairs, mutual draws); only participants whose recipient changed are
   emailed. A closed exchange keeps its pairings for the next exchange's "no repeat" rule; its
   personal pages show other pairings only when the organizer revealed them at closing.
+- MCP endpoint: `gift_manager/mcp/` is a stateless Django view (`views.mcp_endpoint`, mounted
+  at `/mcp/` outside `i18n_patterns`) speaking the handshake-era MCP protocol by hand
+  (`protocol.py`), behind `MCP_ENABLED` (off by default). Only an `Authorization: Bearer` agent
+  token authenticates it (`tokens.py`, `AgentToken` stores a hash only), never the session, so the
+  view is CSRF-exempt. Tools (`tools.py`) are read-only and must read through `accessible_by` and
+  the existing helpers (birthdays, reminders, gift history, `VisibleMetadata`); free text is opt-in
+  per call. Writes, OAuth and the `2026-07-28` protocol revision are out of scope; see
+  `docs/operations/mcp.md` and `docs/ideas/0029-mcp-server-for-ai-agents.md`.
 - Gift suggestions: `gift_manager/suggestions/` holds catalogue scoring and LLM ideation.
   Candidates, history, ratings and tags are strictly scoped to the viewing user via `accessible_by`
   and `metadata_visibility.VisibleMetadata`; hidden surprise plans are never read. AI payloads are

@@ -23,6 +23,7 @@ from django.shortcuts import redirect
 from django.urls import include
 from django.urls import path
 
+from gift_manager.mcp.views import mcp_endpoint
 from gift_manager.views.i18n import set_language
 from gift_manager.views.reminders import cron_send_gift_digest
 
@@ -41,6 +42,8 @@ def health_check(request):  # noqa: ARG001
 urlpatterns = [
     path("health/", health_check, name="health_check"),
     path("cron/send-gift-digest/", cron_send_gift_digest, name="cron_send_gift_digest"),
+    # Outside i18n_patterns: a language redirect would break the POST of an MCP client
+    path("mcp/", mcp_endpoint, name="mcp_endpoint"),
     path("admin/", admin.site.urls),
     path("admin_redirect/", admin_redirect, name="admin_redirect"),
     path("i18n/setlang/", set_language, name="set_language"),
