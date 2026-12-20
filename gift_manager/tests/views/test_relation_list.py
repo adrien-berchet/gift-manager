@@ -715,6 +715,50 @@ class TestRelationList:
         assert "gift-plan-urgency-section--completed" in content
         assert "gift-plan-card--completed" in content
 
+    def test_completed_workspace_group_lists_the_latest_first(self, relation_factory):
+        """Completed plans are listed from the most recently given or abandoned, undated last."""
+        status_class = self.relation.status.__class__
+        given = status_class.objects.create(status="Given")
+        abandoned = status_class.objects.get(status_en="Abandoned")
+        today = timezone.localdate()
+
+        def plan(status, *, changed_days_ago=None, due_days_ago=None):
+            relation = relation_factory(
+                person=self.relation.person,
+                status=status,
+                event=None,
+                due_date=None if due_days_ago is None else today - timedelta(days=due_days_ago),
+            )
+            changed_at = (
+                None
+                if changed_days_ago is None
+                else timezone.now() - timedelta(days=changed_days_ago)
+            )
+            relation.__class__.objects.filter(pk=relation.pk).update(status_changed_at=changed_at)
+            create_or_update_permission(
+                self.user, relation, permission_level=PermissionLevel.VIEWER
+            )
+            return relation
+
+        self.relation.delete()
+        undated = plan(given)
+        oldest = plan(given, due_days_ago=300)
+        latest = plan(given, changed_days_ago=2)
+        dropped = plan(abandoned, changed_days_ago=40)
+        middle = plan(given, changed_days_ago=10, due_days_ago=400)
+
+        response = self.client.get(reverse("gift_manager:relations"))
+
+        assert response.status_code == 200
+        (completed,) = response.context["workspace_groups"]
+        assert [card["relation"].pk for card in completed["cards"]] == [
+            latest.pk,
+            middle.pk,
+            dropped.pk,
+            oldest.pk,
+            undated.pk,
+        ]
+
     def test_abandoned_workspace_group_wins_over_missing_due_date(self):
         """Abandoned ideas should stay visible without requiring attention."""
         abandoned_status = self.relation.status.__class__.objects.get(status_en="Abandoned")

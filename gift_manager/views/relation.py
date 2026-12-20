@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from datetime import date
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -525,6 +526,11 @@ class RelationListView(PermissionContextMixin, BaseListView):
                 can_reveal=relation.pk in revealable_pks,
             )
             groups[card["urgency_key"]]["cards"].append(card)
+
+        # The other groups keep the due date order; finished plans are most useful latest first
+        groups["completed"]["cards"].sort(
+            key=lambda card: card["relation"].completed_on or date.min, reverse=True
+        )
 
         for group in groups.values():
             group["recipient_options"] = self.get_group_recipient_options(group["cards"])

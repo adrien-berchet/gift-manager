@@ -46,6 +46,7 @@ from .email_encoding import decode_email
 from .email_encoding import encode_email
 from .statuses import can_rate_status
 from .statuses import is_given_status
+from .statuses import is_terminal_status
 from .validators import validate_http_url
 
 _PERMISSION_LEVEL_DICT = {"none": 0, "viewer": 10, "editor": 20, "owner": 30}
@@ -1839,14 +1840,50 @@ class Relation(models.Model):
     def given_on(self) -> date_class | None:
         """Return the day a Given plan was given, or None when unknown or not given.
 
-        The day the status became Given, falling back to the due date for plans whose status
-        change was never recorded.
+        The day the status became Given. Plans whose status change was never recorded fall
+        back to their due date, then to the date of their event.
         """
         if not is_given_status(self.status):
             return None
         if self.status_changed_at:
             return timezone.localdate(self.status_changed_at)
+        return self.due_date or self._past_event_occasion()
+
+    @property
+    def completed_on(self) -> date_class | None:
+        """Return the day a finished (given or abandoned) plan was finished, or None if unknown.
+
+        A given plan uses ``given_on``; an abandoned one the day its status changed, falling
+        back to its due date.
+        """
+        if not is_terminal_status(self.status):
+            return None
+        if self.given_on:
+            return self.given_on
+        if self.status_changed_at:
+            return timezone.localdate(self.status_changed_at)
         return self.due_date
+
+    def _past_event_occasion(self) -> date_class | None:
+        """Return the occasion of the plan's event it was made for, or None when unknown.
+
+        A one-time event has a single date. A recurring event, or the Birthday event (on the
+        person's birthday), counts its first occurrence on or after the day the plan was
+        created. An occasion still to come is not returned: a given plan was given already.
+        """
+        event = self.event
+        if event is None or self.creation_date is None:
+            return None
+        created_on = timezone.localdate(self.creation_date)
+        if event.is_birthday:
+            occasion = self.person.next_birthday(created_on) if self.person else None
+        elif event.schedule_type == Event.ScheduleType.ONE_TIME:
+            occasion = event.date
+        else:
+            occasion = event.next_occurrence(created_on)
+        if occasion is None or occasion > timezone.localdate():
+            return None
+        return occasion
 
     @property
     def has_visible_reaction(self) -> bool:

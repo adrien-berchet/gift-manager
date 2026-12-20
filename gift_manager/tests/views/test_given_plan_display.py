@@ -13,9 +13,11 @@ from django.utils.formats import date_format
 from pytest_django.asserts import assertInHTML
 
 from gift_manager import plan_coordination
+from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
@@ -61,9 +63,70 @@ def test_given_on_falls_back_to_the_due_date_then_to_nothing(user):
     _set_status_date(relation, None)
     assert relation.given_on == date(2026, 3, 1)
 
-    undated = _plan(user, "Given")
+    undated = _plan(user, "Given", event=None)
     _set_status_date(undated, None)
     assert undated.given_on is None
+
+
+def _undated_given_plan(user, event, created_on, **kwargs):
+    """Return a Given plan without due date nor status change, created on ``created_on``."""
+    relation = _plan(user, "Given", event=event, **kwargs)
+    Relation.objects.filter(pk=relation.pk).update(
+        status_changed_at=None,
+        creation_date=datetime.combine(created_on, datetime.min.time(), tzinfo=UTC)
+        + timedelta(hours=12),
+    )
+    relation.refresh_from_db()
+    return relation
+
+
+@pytest.mark.django_db
+def test_given_on_falls_back_to_a_one_time_event_date(user):
+    event = EventFactory(schedule_type=Event.ScheduleType.ONE_TIME, date=date(2025, 6, 20))
+    relation = _undated_given_plan(user, event, date(2025, 3, 1))
+    assert relation.given_on == date(2025, 6, 20)
+
+
+@pytest.mark.django_db
+def test_given_on_falls_back_to_the_recurring_occurrence_the_plan_was_made_for(user):
+    christmas = EventFactory(date=date(2020, 12, 25), recurrence="yearly")
+    relation = _undated_given_plan(user, christmas, date(2024, 11, 2))
+    assert relation.given_on == date(2024, 12, 25)
+
+
+@pytest.mark.django_db
+def test_given_on_falls_back_to_the_birthday_the_plan_was_made_for(user):
+    birthday = Event.objects.get_birthday_event()
+    relation = _undated_given_plan(user, birthday, date(2025, 2, 10))
+    relation.person.birthday_day, relation.person.birthday_month = 14, 4
+    assert relation.given_on == date(2025, 4, 14)
+
+    relation.person.birthday_day = relation.person.birthday_month = None
+    assert relation.given_on is None
+
+
+@pytest.mark.django_db
+def test_given_on_skips_an_event_occasion_still_to_come(user):
+    today = timezone.localdate()
+    upcoming = EventFactory(
+        schedule_type=Event.ScheduleType.ONE_TIME, date=today + timedelta(days=10)
+    )
+    relation = _undated_given_plan(user, upcoming, today - timedelta(days=5))
+    assert relation.given_on is None
+
+
+@pytest.mark.django_db
+def test_given_on_prefers_the_due_date_over_the_event(user):
+    event = EventFactory(schedule_type=Event.ScheduleType.ONE_TIME, date=date(2025, 6, 20))
+    relation = _undated_given_plan(user, event, date(2025, 3, 1), due_date=date(2025, 6, 1))
+    assert relation.given_on == date(2025, 6, 1)
+
+
+@pytest.mark.django_db
+def test_given_on_is_empty_for_an_unscheduled_event(user):
+    someday = EventFactory(schedule_type=Event.ScheduleType.UNSCHEDULED, date=None, recurrence=None)
+    relation = _undated_given_plan(user, someday, date(2025, 3, 1))
+    assert relation.given_on is None
 
 
 @pytest.mark.django_db
