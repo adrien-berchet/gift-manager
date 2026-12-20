@@ -60,10 +60,14 @@ clients, scripts, the calendar feed).
 First slice (read-only, stateless Streamable HTTP):
 
 - A new `gift_manager/mcp/` package holding the endpoint view, the JSON-RPC
-  dispatch (`initialize`, `notifications/initialized`, `ping`, `tools/list`,
-  `tools/call`) and the tool registry, mounted under a path such as `/mcp/`.
-  The endpoint answers `POST` with a single JSON response, keeps no server-side
-  session, and returns 405 for `GET` (no server-sent event stream).
+  dispatch and the tool registry, mounted under a path such as `/mcp/`. The first
+  slice speaks the handshake-era protocol revisions (`2025-03-26` to `2025-11-25`):
+  `initialize`, `notifications/initialized`, `ping`, `tools/list` and `tools/call`.
+  It answers unknown methods, including the newer `server/discover`, with JSON-RPC
+  `-32601 Method not found`, so clients that auto-negotiate fall back to the
+  `initialize` handshake. The endpoint answers `POST` with a single JSON response,
+  keeps no server-side session, and returns 405 for `GET` (no server-sent event
+  stream).
 - Per-client API tokens: the user creates, names, lists and revokes them, and can
   give each one an optional expiry, from their account settings. Only a hash is
   stored; the raw token is shown once. The token page warns that a connected agent
@@ -85,8 +89,17 @@ First slice (read-only, stateless Streamable HTTP):
   them explicitly.
 - A settings flag to enable or disable the MCP endpoint per deployment, disabled by
   default.
+- Conformance tests that call the endpoint with the official `mcp` SDK client, added
+  as a test-only dependency, in its `legacy` and `auto` negotiation modes.
 
 Later slices (separate decisions):
+
+- Support for the stateless `2026-07-28` protocol revision (`server/discover`, the
+  per-request `params._meta` envelope with
+  `io.modelcontextprotocol/protocolVersion` and
+  `io.modelcontextprotocol/clientCapabilities`, and the `Mcp-Method` header that
+  must match the body's method), once clients that only speak that revision need to
+  connect.
 
 - Write tools (create a gift plan, change status, add a comment), each behind
   explicit confirmation on the client side and recorded in an audit log.
@@ -139,14 +152,49 @@ Transport and hosting:
 
 - Both deployments run Django as WSGI: `vercel.json` routes every path to
   `GiftManager/wsgi.py`, and `Dockerfile` and `docker-compose.prod.yml` start
-  `gunicorn` with `gthread` WSGI workers. The official `mcp` Python SDK serves an ASGI
-  (Starlette) app, which does not fit either deployment without changing how the app
-  is served. Prefer a small stateless JSON-RPC Django view that implements the
-  Streamable HTTP subset listed in Possible Scope. It works on Vercel functions and
-  gunicorn alike and adds no production dependency.
-- If a later slice needs streaming or server-initiated messages, revisit this:
-  `GiftManager/asgi.py` exists and `uvicorn` is already a dependency, but switching
-  the served application is a deployment change of its own.
+  `gunicorn` with `gthread` WSGI workers. The official `mcp` Python SDK (2.x) serves
+  its Streamable HTTP transport only as an ASGI (Starlette) app, and its
+  `StreamableHTTPSessionManager` refuses every request, stateless or not, until
+  `session_manager.run()` has started its task group, normally from the ASGI
+  lifespan.
+- Three ways to serve the endpoint were compared (findings checked against `mcp`
+  2.4.0 and `a2wsgi` 1.10.11 under gunicorn `gthread` workers, with the SDK client in
+  `auto`, `legacy` and `2026-07-28` modes):
+  1. Hand-rolled Django view (recommended for the first slice). A plain view
+     implements the handshake-era subset listed in Possible Scope. A prototype of
+     about 50 lines served SDK clients in `auto` mode (fallback to `2025-11-25`) and
+     `legacy` mode; clients pinned to `2026-07-28` fail until that revision is added.
+     It runs on Vercel and gunicorn unchanged, adds no production dependency, and
+     keeps Django middleware, `csrf_exempt`, the ORM's per-request connection
+     handling and the Django test client. The cost is owning protocol compliance and
+     writing tool input schemas by hand; the SDK-client conformance tests guard
+     against drift.
+  2. SDK through an ASGI-to-WSGI adapter (`a2wsgi.ASGIMiddleware`). This works: the
+     prototype answered all three client modes. But the adapter never sends lifespan
+     events, so `session_manager.run()` must be started by hand on the adapter's
+     per-process background event loop, which is not a documented SDK pattern. The
+     wrapped app is a WSGI app, not a Django view, so it is routed by path in
+     `GiftManager/wsgi.py` in front of Django: Django middleware does not run, the
+     bearer token is checked in the ASGI layer, and the user reaches tools through
+     the request scope or a context variable. Sync tools run in `anyio` worker
+     threads, so the ORM works there but each tool must call
+     `close_old_connections()`. It adds about ten production packages (Starlette,
+     anyio, pydantic, httpx2, jsonschema, sse-starlette, pyjwt, python-multipart,
+     opentelemetry-api, `mcp-types`), and its behaviour inside a Vercel function
+     (a background thread across freeze and thaw) is untested. In return it gives both
+     protocol eras, schemas from type hints, and the SDK's resource-server auth
+     helpers.
+  3. Serve the whole site as ASGI and mount the SDK app with a real lifespan
+     (`GiftManager/asgi.py` exists and `uvicorn` is already a dependency). This is
+     the cleanest way to use the SDK, but it changes how every page is served: all
+     views are sync, so Django would run each of them through a thread executor,
+     and every page would need re-checking on both hosts. Only worth it if the site
+     moves to ASGI for its own reasons, or a later slice needs streaming or
+     server-initiated messages.
+- Move from option 1 to option 2 or 3 when keeping up with the protocol by hand
+  costs more than the integration work: for example, when header-capable clients
+  stop falling back to the handshake, or when OAuth resource-server support is
+  needed.
 - Validate the `Origin` header when present, and return the protocol version the
   client asked for when supported, as the MCP specification requires for HTTP
   servers.
@@ -184,7 +232,10 @@ Other notes:
   tool, plus surprise-plan hiding (including counts), token auth failure, revoked and
   expired tokens, session-cookie-only requests, CSRF exemption scope and
   disabled-endpoint behaviour. Add protocol tests for `initialize`, `tools/list`,
-  unknown methods and malformed JSON-RPC. Use PostgreSQL for query-heavy tests
+  unknown methods (including `server/discover`) and malformed JSON-RPC, plus
+  conformance tests that drive the endpoint with the SDK client (`mcp.Client`) in
+  `legacy` and `auto` modes. Add `mcp` to the `test` extra only; keep it out of
+  production dependencies. Use PostgreSQL for query-heavy tests
   (AGENTS.md). Follow `docs/ai/testing.md` and run
   `tox run -e py312 -- -k mcp`.
 
@@ -204,7 +255,9 @@ Recommended starting context:
 
 - With the endpoint enabled and a valid token, an MCP client using the Streamable
   HTTP transport can initialize, list the tools, and call each read-only tool,
-  against both the gunicorn (Docker) and the Vercel deployment.
+  against both the gunicorn (Docker) and the Vercel deployment. This holds for
+  clients that use the `initialize` handshake and for clients that auto-negotiate
+  and fall back to it, as checked by the SDK-client conformance tests.
 - Each tool returns only records that `accessible_by(user)` returns for the token's
   owner. Hidden surprise plans never appear, including through counts or
   aggregates.
@@ -220,7 +273,8 @@ Recommended starting context:
 - With the endpoint disabled (default), the MCP path returns 404 and no tool
   logic runs.
 - Only the MCP view is exempted from CSRF; other views keep CSRF protection.
-- No production dependency is added for the first slice.
+- No production dependency is added for the first slice; the `mcp` SDK is only a
+  test dependency.
 - No new tool deletes records or changes permissions or sharing.
 - Existing web UI behaviour, permission tests and e2e tests are unchanged.
 - Each read tool has a test in the permission matrix (owner, editor, viewer, no
@@ -243,6 +297,8 @@ Recommended starting context:
   proposal.
 - Should each tool cap its page size server-side, and at what size, to keep results
   small for the client's context window?
+- When should the `2026-07-28` revision be supported? It depends on how long the
+  clients users actually connect keep falling back to the `initialize` handshake.
 - How soon is OAuth needed? It decides whether web-hosted connector clients can be
   supported in the first public release, or only header-capable clients.
 - Should a token record which client it was created for (a free-text label is
