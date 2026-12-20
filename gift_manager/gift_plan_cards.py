@@ -22,7 +22,6 @@ from gift_manager.models import Relation
 from gift_manager.plan_repeat import duplicate_plan_url
 from gift_manager.received_gifts import revealable_relation_pks
 from gift_manager.services import PermissionService
-from gift_manager.statuses import GIVEN_STATUS_SLUGS
 from gift_manager.statuses import can_rate_status
 from gift_manager.statuses import is_abandoned_status
 from gift_manager.statuses import is_given_status
@@ -189,15 +188,10 @@ def _build_dashboard_action_item(
 
 def _awaits_reaction(relation: Relation, *, today: date) -> bool:
     """Return whether a recently given, unrated gift plan is waiting for a reaction."""
-    is_given = relation_status_slug(relation.status) in GIVEN_STATUS_SLUGS
-    if not is_given or relation.reaction_rating is not None:
+    if relation.reaction_rating is not None:
         return False
 
-    given_on = (
-        timezone.localtime(relation.status_changed_at).date()
-        if relation.status_changed_at
-        else relation.due_date
-    )
+    given_on = relation.given_on
     return given_on is not None and given_on >= today - timedelta(
         days=DASHBOARD_REACTION_WINDOW_DAYS
     )

@@ -371,3 +371,26 @@ def test_deleting_linked_account_keeps_the_person(user_factory, person_factory):
     from gift_manager.models import Person
 
     assert Person.objects.filter(id=person_id).exists()
+
+
+@pytest.mark.django_db
+class TestGivenStatusFrenchLabelMigration:
+    """The Given status reads "Offert" in French, like the "Offert le …" badge."""
+
+    @staticmethod
+    def _run_migration():
+        migration = import_module("gift_manager.migrations.0055_given_status_french_label")
+        migration.use_offert_for_given_status(apps, None)
+
+    def test_renames_the_legacy_french_label(self):
+        given, _ = RelationStatus.objects.get_or_create(status_en="Given")
+        given.status_fr = "Donné"
+        given.save()
+        other = RelationStatus.objects.get(status_en="Abandoned")
+
+        self._run_migration()
+
+        given.refresh_from_db()
+        other.refresh_from_db()
+        assert given.status_fr == "Offert"
+        assert other.status_fr == "Abandonné"
