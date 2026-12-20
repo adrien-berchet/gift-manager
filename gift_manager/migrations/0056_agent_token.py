@@ -2,11 +2,11 @@
 
 import django.db.models.deletion
 from django.conf import settings
-from django.db import migrations, models
+from django.db import migrations
+from django.db import models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("gift_manager", "0055_given_status_french_label"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),

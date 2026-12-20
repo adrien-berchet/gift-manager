@@ -1,5 +1,6 @@
-"""The MCP endpoint, a stateless view speaking the Streamable HTTP transport over POST,
-and the page where users manage the agent tokens that open it.
+"""The MCP endpoint and the page where users manage the agent tokens that open it.
+
+The endpoint is a stateless view speaking the Streamable HTTP transport over POST.
 """
 
 from __future__ import annotations
@@ -69,6 +70,17 @@ def _unauthorized() -> HttpResponse:
     return response
 
 
+def _transport_error(request) -> HttpResponse | None:
+    """Return the response refusing a request this transport does not accept, if any."""
+    if request.method != "POST":
+        response = _no_store(HttpResponse(status=405))
+        response["Allow"] = "POST"
+        return response
+    if not _origin_allowed(request):
+        return _json({"error": "Origin not allowed."}, status=403)
+    return None
+
+
 @csrf_exempt  # Bearer tokens, never cookies, authenticate this endpoint: CSRF cannot apply
 def mcp_endpoint(request):
     """Answer one JSON-RPC message for the user who owns the bearer token.
@@ -77,12 +89,9 @@ def mcp_endpoint(request):
     """
     if not settings.MCP_ENABLED:
         raise Http404
-    if request.method != "POST":
-        response = _no_store(HttpResponse(status=405))
-        response["Allow"] = "POST"
-        return response
-    if not _origin_allowed(request):
-        return _json({"error": "Origin not allowed."}, status=403)
+    refusal = _transport_error(request)
+    if refusal is not None:
+        return refusal
 
     token = tokens.authenticate(_bearer_token(request))
     if token is None:

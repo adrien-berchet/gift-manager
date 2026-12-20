@@ -106,7 +106,11 @@ def test_token_can_be_created_without_expiry(logged_in, mcp_enabled):
 
 @pytest.mark.parametrize(
     "data",
-    [{"name": "", "expires_in": "30"}, {"name": "Agent", "expires_in": "7"}, {"name": "x" * 101, "expires_in": "30"}],
+    [
+        {"name": "", "expires_in": "30"},
+        {"name": "Agent", "expires_in": "7"},
+        {"name": "x" * 101, "expires_in": "30"},
+    ],
 )
 def test_invalid_form_creates_no_token(logged_in, mcp_enabled, data):
     response = logged_in.post(page_url(), data)

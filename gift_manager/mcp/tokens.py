@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from gift_manager.mcp.models import AgentToken
 
-TOKEN_SCHEME = "gmcp"
+TOKEN_SCHEME = "gmcp"  # noqa: S105 - the public token marker, not a secret
 PREFIX_BYTES = 6  # 8 URL-safe characters
 SECRET_BYTES = 32  # 256 bits: a fast hash is enough, no password-style key stretching needed
 

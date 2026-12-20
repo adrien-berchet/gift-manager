@@ -38,7 +38,7 @@ INVALID_PARAMS = -32602
 class JsonRpcError(Exception):
     """A JSON-RPC error to send back to the client."""
 
-    def __init__(self, code: int, message: str, data: Any = None):
+    def __init__(self, code: int, message: str, data: object = None):
         super().__init__(message)
         self.code = code
         self.message = message
@@ -55,7 +55,7 @@ class Message:
     params: Any = None
 
 
-def error_body(message_id, code: int, message: str, data: Any = None) -> dict:
+def error_body(message_id, code: int, message: str, data: object = None) -> dict:
     error = {"code": code, "message": message}
     if data is not None:
         error["data"] = data
@@ -91,7 +91,7 @@ def parse_message(body: bytes) -> Message:
     raise JsonRpcError(INVALID_REQUEST, "Invalid Request")
 
 
-def _json_default(value):
+def _json_default(value: object) -> str:
     if isinstance(value, (date, datetime)):
         return value.isoformat()
     if isinstance(value, Decimal):
@@ -100,7 +100,7 @@ def _json_default(value):
     raise TypeError(msg)
 
 
-def to_json_compatible(data: Any) -> Any:
+def to_json_compatible(data: object) -> object:
     """Return ``data`` with dates and decimals turned into JSON strings."""
     return json.loads(json.dumps(data, default=_json_default))
 
@@ -116,7 +116,7 @@ def _initialize(params) -> dict:
     }
 
 
-def _tool_result(data: Any, *, is_error: bool = False) -> dict:
+def _tool_result(data: object, *, is_error: bool = False) -> dict:
     data = to_json_compatible(data)
     result = {
         "content": [{"type": "text", "text": json.dumps(data, ensure_ascii=False)}],
@@ -147,19 +147,22 @@ def _call_tool(params, user) -> dict:
         return _tool_result({"error": "The tool failed. Try again later."}, is_error=True)
 
 
+# Handlers of the supported methods, called with the request params and the user
+METHODS = {
+    "initialize": lambda params, _user: _initialize(params),
+    "ping": lambda _params, _user: {},
+    "tools/list": lambda _params, _user: {"tools": [tool.describe() for tool in TOOLS.values()]},
+    "tools/call": _call_tool,
+}
+
+
 def handle_request(message: Message, user) -> dict:
     """Answer a JSON-RPC request for ``user`` and return the response body."""
+    handler = METHODS.get(message.method)
+    if handler is None:
+        return error_body(message.id, METHOD_NOT_FOUND, "Method not found", message.method)
     try:
-        if message.method == "initialize":
-            result = _initialize(message.params)
-        elif message.method == "ping":
-            result = {}
-        elif message.method == "tools/list":
-            result = {"tools": [tool.describe() for tool in TOOLS.values()]}
-        elif message.method == "tools/call":
-            result = _call_tool(message.params, user)
-        else:
-            raise JsonRpcError(METHOD_NOT_FOUND, "Method not found", message.method)
+        result = handler(message.params, user)
     except JsonRpcError as exc:
         return error_body(message.id, exc.code, exc.message, exc.data)
     return {"jsonrpc": "2.0", "id": message.id, "result": result}

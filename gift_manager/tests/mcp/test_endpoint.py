@@ -35,7 +35,9 @@ def test_endpoint_is_absent_while_disabled(client, agent_token, settings):
 
 
 def test_get_is_not_allowed(client, mcp_enabled, agent_token):
-    response = client.get(reverse("mcp_endpoint"), headers={"Authorization": f"Bearer {agent_token}"})
+    response = client.get(
+        reverse("mcp_endpoint"), headers={"Authorization": f"Bearer {agent_token}"}
+    )
 
     assert response.status_code == 405
     assert response["Allow"] == "POST"
