@@ -204,6 +204,39 @@ def alice_page(page, client, live_server, seed_data_e2e, settings):
     return page
 
 
+# Draw the grids later than the 100ms after which the initial sort used to click its header,
+# as happens on a slow device
+DELAY_FIRST_GRID_RENDER = """(() => {
+    let gridjs;
+    let patched = false;
+    Object.defineProperty(window, 'gridjs', {
+        configurable: true,
+        set(value) { gridjs = value; },
+        get() {
+            if (patched || !gridjs || !gridjs.Grid) return gridjs;
+            patched = true;
+            const render = gridjs.Grid.prototype.render;
+            gridjs.Grid.prototype.render = function (...args) {
+                setTimeout(() => render.apply(this, args), 300);
+                return this;
+            };
+            return gridjs;
+        },
+    });
+})()"""
+
+
+def test_initial_sort_applies_after_a_slow_first_render(alice_page, live_server):
+    """The initial sort must wait for the grid to be drawn, or the list stays unsorted."""
+    page = alice_page
+    page.add_init_script(DELAY_FIRST_GRID_RENDER)
+    page.goto(f"{live_server.url}/en/gifts/")
+    expect(page.locator(".gridjs-tbody .gridjs-tr").first).to_be_attached()
+    expect(page.locator('[aria-busy="true"]:has(.gridjs-tbody)')).to_have_count(0)
+
+    assert page.locator(".gridjs-th .gridjs-sort-asc, .gridjs-th .gridjs-sort-desc").count() == 1
+
+
 def test_grid_stays_busy_until_initial_sort_rendered(alice_page, live_server):
     """The initial sort re-renders every row: a click meanwhile lands on a removed row."""
     page = alice_page

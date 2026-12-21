@@ -2225,7 +2225,9 @@
             // The sort re-renders every row: a click on a row meanwhile would be lost
             var sortedContainer = document.getElementById(gridId);
             if (sortedContainer) setGridBusy(sortedContainer, 'initial-sort', true);
-            setTimeout(function () {
+            // Click the headers once the grid has been drawn: a slow device draws it well after
+            // the page loaded, and the sort was skipped when its headers did not exist yet
+            whenGridRendered(grid, function () {
                 features.initialSort.forEach(function (sortConfig, index) {
                     var header = document.querySelector('#' + gridId + ' ' + sortConfig.columnSelector);
                     if (header) {
@@ -2247,7 +2249,7 @@
                 whenGridRendered(grid, function () {
                     if (sortedContainer) setGridBusy(sortedContainer, 'initial-sort', false);
                 });
-            }, 100);
+            });
         }
 
         // Deferred empty state check: after all initialization (sort clicks, observers, etc.)
