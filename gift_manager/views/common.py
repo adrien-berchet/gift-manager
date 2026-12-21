@@ -174,7 +174,7 @@ def global_search(request):
     user = request.user
     max_per_category = 5
 
-    # Search Gift Plans (by gift, recipient or event name)
+    # Search Gift Plans (by gift, recipient or event name), the latest first
     gift_plans = (
         Relation.objects.accessible_by(user)
         .with_related_objects()
@@ -186,7 +186,7 @@ def global_search(request):
             | Q(event__name__icontains=query)
             | birthday_event_name_q(query, "event__")
         )
-        .order_by("-creation_date")[:max_per_category]
+        .order_by_plan_date()[:max_per_category]
     )
     results = [
         {

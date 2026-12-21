@@ -376,6 +376,10 @@
                 id: 'status',
                 name: '{{ column_names.status__status|escapejs }}',
                 attributes: { 'data-card-icon': 'status' },
+                // Cells hold the status id: statuses sort in the order they are listed in
+                sort: {
+                    compare: GridUtils.sortNumber()
+                },
                 formatter: function (cell, row) {
                     const statusPk = row.cells[5].data;
                     const statusLabel = row.cells[6].data;
@@ -527,10 +531,11 @@
                     classPrefix: 'gift-plan-grid-row--',
                     stateKeys: ['overdue', 'due_soon', 'needs_details', 'later', 'ideas', 'completed', 'unknown']
                 },
+                // The rows come sorted by status, recipient, newest first, then gift: the
+                // grid sorts by the first two and keeps that order for the ties
                 initialSort: [
                     { columnSelector: 'th:nth-child(6)' },  // Status
-                    { columnSelector: 'th:nth-child(3)', shift: true },  // Recipient
-                    { columnSelector: 'th:nth-child(2)', shift: true }  // Gift
+                    { columnSelector: 'th:nth-child(3)', shift: true }  // Recipient
                 ]
             },
             idFieldIndex: 9

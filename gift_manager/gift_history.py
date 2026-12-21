@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from django.db.models import Q
 from django.db.models import QuerySet
+from django.utils import timezone
 
 from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
@@ -16,6 +17,8 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
 from gift_manager.models import RelationPermission
+from gift_manager.plan_ordering import newest_first
+from gift_manager.plan_ordering import text_key
 from gift_manager.received_gifts import revealable_relation_pks
 from gift_manager.statuses import is_abandoned_status
 from gift_manager.statuses import is_given_status
@@ -45,15 +48,16 @@ class HistoryYear:
 
 
 def history_year(relation: Relation) -> int | None:
-    """Return the year a plan belongs to: its event, due date, last status change or creation."""
-    for value in (
-        relation.event.date if relation.event_id else None,
-        relation.due_date,
-        relation.status_changed_at,
-        relation.creation_date,
-    ):
-        if value is not None:
-            return value.year
+    """Return the year a plan belongs to: the year it was given, else the year it was created.
+
+    The day it was given is its ``plan_date``, the date the plans of a year are sorted by. The
+    date of its event is not used: a repeating event keeps the date of its first occurrence.
+    """
+    plan_date = relation.plan_date
+    if plan_date is not None:
+        return plan_date.year
+    if relation.creation_date is not None:
+        return timezone.localdate(relation.creation_date).year
     return None
 
 
@@ -87,6 +91,8 @@ def build_gift_history(
     user=None,
 ) -> list[HistoryYear]:
     """Group the plans that were given by year, newest year first; other plans are left out.
+
+    Within a year, the plans given last come first.
 
     ``person`` or ``group`` is the recipient whose history is shown: plans addressed to it
     directly carry no recipient name.
@@ -138,7 +144,13 @@ def build_gift_history(
 
     years = sorted(by_year, key=lambda year: (year is None, -(year or 0)))
     return [
-        HistoryYear(year, sorted(by_year[year], key=lambda e: e.relation.gift.name.lower()))
+        HistoryYear(
+            year,
+            sorted(
+                by_year[year],
+                key=lambda e: (newest_first(e.relation), text_key(e.relation.gift.name)),
+            ),
+        )
         for year in years
     ]
 
@@ -149,7 +161,7 @@ def find_repeat_gift_plans(
     """Return the viewer's plans giving ``gift`` to the same recipient again.
 
     Abandoned plans do not count: the gift was never given. ``exclude`` is the plan being
-    edited, which is not a repeat of itself.
+    edited, which is not a repeat of itself. The latest plans come first.
     """
     queryset = Relation.objects.accessible_by(user).filter(gift=gift)
     if person is not None:
@@ -160,8 +172,11 @@ def find_repeat_gift_plans(
         return []
     if exclude is not None and exclude.pk is not None:
         queryset = queryset.exclude(pk=exclude.pk)
-    queryset = queryset.select_related("status", "event").order_by("-creation_date")
-    return [relation for relation in queryset if not is_abandoned_status(relation.status)]
+    queryset = queryset.select_related("status", "event", "person")
+    return sorted(
+        (relation for relation in queryset if not is_abandoned_status(relation.status)),
+        key=newest_first,
+    )
 
 
 def find_regift_warnings(user, person: Person | None, gift_name: str):

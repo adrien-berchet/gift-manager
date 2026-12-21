@@ -23,6 +23,8 @@ from gift_manager.models import Event
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
+from gift_manager.plan_ordering import by_plan_date
+from gift_manager.plan_ordering import by_status_then_plan_date
 from gift_manager.services import PermissionService
 from gift_manager.statuses import is_abandoned_status
 
@@ -120,7 +122,7 @@ def resolve_occurrence(event: Event, requested: date | None, today: date) -> dat
 
 
 def event_plans(user, event: Event, *, with_actions: bool = True) -> list[Relation]:
-    """Return the event's plans the user can see.
+    """Return the event's plans the user can see, by status, then newest first.
 
     With ``with_actions``, each plan also carries its edit flag and delete mode, which only the
     plan actions of the event page need.
@@ -129,11 +131,13 @@ def event_plans(user, event: Event, *, with_actions: bool = True) -> list[Relati
         Relation.objects.accessible_by(user)
         .filter(event=event)
         .select_related("person", "group", "gift", "event", "status")
-        .order_by("due_date", "gift__name", "pk")
+        .order_by("pk")
     )
     if not with_actions:
-        return list(plans)
-    return PermissionService.with_delete_modes(user, plans.with_edit_flag(user), "relation_id")
+        return by_status_then_plan_date(plans)
+    return by_status_then_plan_date(
+        PermissionService.with_delete_modes(user, plans.with_edit_flag(user), "relation_id")
+    )
 
 
 def build_event_recipient_status(
@@ -156,6 +160,7 @@ def build_event_recipient_status(
         others = [plan for plan in plans if plan_occurrence(event, plan, today) is None]
     else:
         others = [plan for plan in plans if is_abandoned_status(plan.status)]
+    others = by_plan_date(others)
 
     can_manage = service.supports_expected_recipients(event)
     expected = service.expected_people(user, event) if can_manage else []

@@ -1,14 +1,17 @@
 """Tests for the recipient gift history and the repeat-gift hint."""
 
 from datetime import date
+from datetime import datetime
 
 import pytest
 from django.db import connection
 from django.test import Client
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 
 from gift_manager.models import PermissionLevel
+from gift_manager.models import Relation
 from gift_manager.models import RelationStatus
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.tests.factories import EventFactory
@@ -40,9 +43,17 @@ def _share(user, obj, level=PermissionLevel.VIEWER):
     create_or_update_permission(user, obj, permission_level=level)
 
 
-def _plan(user, person, status="Given", event_year=2023, **kwargs):
-    event = EventFactory(date=date(event_year, 12, 25)) if event_year else None
-    relation = RelationFactory(person=person, status=_status(status), event=event, **kwargs)
+def _plan(user, person, status="Given", event_year=2023, given_on=None, **kwargs):
+    if "event" not in kwargs:
+        kwargs["event"] = EventFactory(date=date(event_year, 12, 25)) if event_year else None
+    relation = RelationFactory(person=person, status=_status(status), **kwargs)
+    if given_on is not None:
+        # ``status_changed_at`` is not editable: it records the day the plan was given
+        changed_at = datetime(
+            given_on.year, given_on.month, given_on.day, 12, tzinfo=timezone.get_current_timezone()
+        )
+        Relation.objects.filter(pk=relation.pk).update(status_changed_at=changed_at)
+        relation.refresh_from_db()
     _share(user, relation)
     return relation
 
@@ -59,8 +70,8 @@ class TestPersonGiftHistory:
         _share(user, self.person)
 
     def test_groups_by_year_newest_first(self, client, user):
-        _plan(user, self.person, event_year=2021, gift=GiftFactory(name="Old gift"))
-        _plan(user, self.person, event_year=2024, gift=GiftFactory(name="New gift"))
+        _plan(user, self.person, given_on=date(2021, 3, 1), gift=GiftFactory(name="Old gift"))
+        _plan(user, self.person, given_on=date(2024, 3, 1), gift=GiftFactory(name="New gift"))
 
         response = client.get(_history_url(self.person))
 
@@ -69,6 +80,30 @@ class TestPersonGiftHistory:
         assert years == [2024, 2021]
         content = response.content.decode()
         assert content.index("New gift") < content.index("Old gift")
+
+    def test_year_is_the_year_the_gift_was_given(self, client, user):
+        """A repeating event keeps its first date: it does not set the year of the plans."""
+        recurring = EventFactory(date=date(2019, 12, 25), recurrence="yearly")
+        _plan(
+            user,
+            self.person,
+            event=recurring,
+            due_date=date(2025, 12, 25),
+            given_on=date(2026, 1, 3),
+            gift=GiftFactory(name="Late gift"),
+        )
+
+        response = client.get(_history_url(self.person))
+
+        assert [group.year for group in response.context["history"]] == [2026]
+
+    def test_year_falls_back_to_due_date_when_given_day_is_unknown(self, client, user):
+        relation = _plan(user, self.person, due_date=date(2022, 6, 1), gift=GiftFactory())
+        Relation.objects.filter(pk=relation.pk).update(status_changed_at=None)
+
+        response = client.get(_history_url(self.person))
+
+        assert [group.year for group in response.context["history"]] == [2022]
 
     @pytest.mark.parametrize("status", ["Idea", "Planned", "Purchased", "Abandoned"])
     def test_only_given_plans_are_history(self, client, user, status):
@@ -204,8 +239,9 @@ class TestPersonGiftHistory:
         _plan(user, self.person, gift=GiftFactory())
         baseline = count_queries()
         for year in range(2015, 2025):
-            _plan(user, self.person, event_year=year, gift=GiftFactory(), reaction_rating=3)
-            _plan(user, self.person, event_year=year, gift=GiftFactory())
+            given_on = date(year, 12, 25)
+            _plan(user, self.person, given_on=given_on, gift=GiftFactory(), reaction_rating=3)
+            _plan(user, self.person, given_on=given_on, gift=GiftFactory())
 
         assert count_queries() == baseline
 

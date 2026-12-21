@@ -476,8 +476,8 @@ class TestRelationList:
         assert "inline-edit:success" in content
         assert "event.detail?.fieldName === 'due_date'" in content
         assert "{ columnSelector: 'th:nth-child(6)' },  // Status" in content
-        assert "{ columnSelector: 'th:nth-child(3)', shift: true },  // Recipient" in content
-        assert "{ columnSelector: 'th:nth-child(2)', shift: true }  // Gift" in content
+        assert "{ columnSelector: 'th:nth-child(3)', shift: true }  // Recipient" in content
+        assert "compare: GridUtils.sortNumber()" in content
 
     def test_advanced_grid_marks_overdue_rows_as_needing_attention(self):
         """The advanced list exposes row metadata for overdue attention styling."""

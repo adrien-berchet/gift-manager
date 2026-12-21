@@ -587,6 +587,10 @@
       },
       {
           name: "{% trans 'Status' %}",
+          // Cells hold the status id: statuses sort in the order they are listed in
+          sort: {
+              compare: GridUtils.sortNumber()
+          },
           formatter: (cell, row) => {
               const statusPk = row.cells[4].data;
               const relationId = row.cells[6].data;
@@ -647,19 +651,12 @@
       sort: true
   });
 
-  // Trigger initial sort on status column to make Grid.js aware of the sort
+  // Trigger initial sort on status column to make Grid.js aware of the sort. The rows come
+  // sorted by status, newest first, then gift: the grid keeps that order for the ties.
   setTimeout(() => {
       const statusHeader = document.querySelector('#gifts-grid th:nth-child(3)');
-      const giftHeader = document.querySelector('#gifts-grid th:nth-child(1)');
-      if (statusHeader && giftHeader) {
+      if (statusHeader) {
           statusHeader.click();
-          const shiftClick = new MouseEvent('click', {
-              bubbles: true,
-              cancelable: true,
-              view: window,
-              shiftKey: true
-          });
-          giftHeader.dispatchEvent(shiftClick);
       }
   }, 100);
 
@@ -730,6 +727,10 @@
       },
       {
           name: "{% trans 'Status' %}",
+          // Cells hold the status id: statuses sort in the order they are listed in
+          sort: {
+              compare: GridUtils.sortNumber()
+          },
             formatter: (cell, row) => {
                 const statusPk = row.cells[6].data;
                 const relationId = row.cells[11].data;
@@ -790,28 +791,21 @@
       sort: true
   });
 
-    // Trigger initial sort on status column to make Grid.js aware of the sort
-    // Trigger initial sort: Status (5) then Family Name (2) then Gift (1)
+    // Trigger initial sort: Status then Recipient. The rows come sorted by status, recipient,
+    // newest first, then gift: the grid keeps that order for the ties.
     setTimeout(() => {
         const statusHeader = document.querySelector('#nested-gifts-grid th:nth-child(4)');
-        const familyNameHeader = document.querySelector('#nested-gifts-grid th:nth-child(2)');
-        const giftHeader = document.querySelector('#nested-gifts-grid th:nth-child(1)');
+        const recipientHeader = document.querySelector('#nested-gifts-grid th:nth-child(2)');
 
-        if (statusHeader && familyNameHeader && giftHeader) {
-            // Primary sort: Status
+        if (statusHeader && recipientHeader) {
             statusHeader.click();
-
-            // Secondary sort: Family Name (simulate Shift+Click)
             const shiftClick = new MouseEvent('click', {
                 bubbles: true,
                 cancelable: true,
                 view: window,
                 shiftKey: true
             });
-            familyNameHeader.dispatchEvent(shiftClick);
-
-            // Third sort: Gift (simulate Shift+Click)
-            giftHeader.dispatchEvent(shiftClick);
+            recipientHeader.dispatchEvent(shiftClick);
         }
     }, 100);
 

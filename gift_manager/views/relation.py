@@ -13,7 +13,6 @@ from django.db import transaction
 from django.db.models import Case
 from django.db.models import CharField
 from django.db.models import Count
-from django.db.models import F
 from django.db.models import Prefetch
 from django.db.models import TextField
 from django.db.models import Value
@@ -83,6 +82,9 @@ from gift_manager.person_profile import promote_tags_to_person_interests
 from gift_manager.person_profile import promotion_target
 from gift_manager.plan_coordination import can_be_surprise_for_owners
 from gift_manager.plan_coordination import default_surprise_for
+from gift_manager.plan_ordering import by_plan_date
+from gift_manager.plan_ordering import newest_first
+from gift_manager.plan_ordering import text_key
 from gift_manager.plan_repeat import DUPLICATE_OF_PARAM
 from gift_manager.plan_repeat import duplicate_initial
 from gift_manager.plan_repeat import duplicate_plan_url
@@ -344,12 +346,11 @@ class RelationStatusDetailView(BaseDetailView):
         # Use with_related_objects() to avoid N+1 queries when accessing
         # person, group, gift, event in the template
         user = self.request.user
-        relations = list(
+        relations = by_plan_date(
             Relation.objects.accessible_by(user)
             .with_related_objects()
             .filter(status=self.object)
             .with_edit_flag(user)
-            .order_by(F("due_date").asc(nulls_last=True), "gift__name")
         )
         context["relations"] = relations
         # Row actions follow the user's rights on each plan, like the other grids
@@ -426,7 +427,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
                     output_field=CharField(),
                 ),
             )
-            .order_by("status__pk", "person__first_name", "person__family_name", "gift__name")
+            .order_by("pk")
             .values(
                 "relation_id",
                 "gift__name",
@@ -628,7 +629,11 @@ class RelationListView(PermissionContextMixin, BaseListView):
         }
 
     def add_advanced_list_row_state(self, rows):
-        """Enrich advanced list rows with server-side urgency metadata."""
+        """Enrich advanced list rows with server-side urgency metadata and sort them.
+
+        Rows are sorted by status, then recipient, then newest first, then gift: the grid sorts
+        them by status and recipient on load and keeps this order for the ties.
+        """
         relation_ids = [row["relation_id"] for row in rows if row.get("relation_id")]
         if not relation_ids:
             return rows
@@ -660,7 +665,17 @@ class RelationListView(PermissionContextMixin, BaseListView):
                 continue
 
             row.update(self.get_advanced_list_row_state(relation, today))
-        return rows
+
+        def sort_key(row: dict) -> tuple:
+            relation = relations_by_id.get(str(row.get("relation_id")))
+            return (
+                row.get("status") or 0,
+                text_key(row.get("related_object")),
+                newest_first(relation) if relation is not None else (True, 0),
+                text_key(row.get("gift__name")),
+            )
+
+        return sorted(rows, key=sort_key)
 
     def get_grid_data(self, items, statuses=None) -> list:
         status_map = {stat.pk: stat.status for stat in (statuses or [])}

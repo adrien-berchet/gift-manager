@@ -816,8 +816,8 @@ class TestRelationStatusDetailView:
         assert 'aria-label="Edit gift plan"' in content
         assert read_only_edit_url not in content
 
-    def test_gift_plans_are_ordered_by_due_date_then_gift_name(self):
-        """Dated plans come first, soonest first, then undated plans; ties sort by gift name."""
+    def test_gift_plans_are_ordered_newest_first_then_gift_name(self):
+        """Dated plans come first, latest first, then undated plans; ties sort by gift name."""
         status = RelationStatus.objects.create(status="Ordered")
         today = timezone.localdate()
         specs = [
@@ -833,7 +833,7 @@ class TestRelationStatusDetailView:
         response = self.client.get(self.status_detail_url(status), HTTP_HX_REQUEST="true")
 
         names = [relation.gift.name for relation in response.context["relations"]]
-        assert names == ["Soon A", "Soon B", "Later", "Undated"]
+        assert names == ["Later", "Soon A", "Soon B", "Undated"]
 
     @override_settings(USE_I18N=False)
     def test_full_page_renders_status_page_with_gift_plans(self):

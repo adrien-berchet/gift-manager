@@ -508,6 +508,25 @@
     }
 
     /**
+     * Create a comparator function for sorting numbers, such as status ids
+     * (the order statuses are listed in). Empty values sort last.
+     */
+    function sortNumber() {
+        return function (a, b) {
+            const numA = (a === null || a === undefined || a === '') ? NaN : Number(a);
+            const numB = (b === null || b === undefined || b === '') ? NaN : Number(b);
+            const missingA = Number.isNaN(numA);
+            const missingB = Number.isNaN(numB);
+            if (missingA && missingB) return 0;
+            if (missingA) return 1;
+            if (missingB) return -1;
+            if (numA < numB) return -1;
+            if (numA > numB) return 1;
+            return 0;
+        };
+    }
+
+    /**
      * Create a comparator function for sorting date objects with iso/display properties
      * Expected format: { iso: "YYYY-MM-DD", display: "localized date" } or null
      */
@@ -2219,6 +2238,7 @@
         getGridTranslations: getGridTranslations,
         sortByProperty: sortByProperty,
         sortString: sortString,
+        sortNumber: sortNumber,
         sortDateObject: sortDateObject,
         dateObjectFormatter: dateObjectFormatter,
         addListUpdateListener: addListUpdateListener,
