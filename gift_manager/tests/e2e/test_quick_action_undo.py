@@ -26,9 +26,10 @@ class TestQuickActionUndo:
         undo_button = toast.get_by_role("button", name="Undo")
         expect(undo_button).to_be_visible()
         expect(toast).to_have_attribute("aria-live", "polite")
-        expect(page.locator("#editPanel")).to_be_visible()
+        # Once the reaction prompt has opened, the keyboard is on Undo
+        expect(page.locator("#editPanel.show:not(.showing)")).to_be_visible()
+        expect(undo_button).to_be_focused()
 
-        undo_button.focus()
         page.keyboard.press("Enter")
 
         expect(page.locator("#editPanel")).not_to_be_visible()
@@ -38,6 +39,30 @@ class TestQuickActionUndo:
         ).to_be_visible()
         relation.refresh_from_db()
         assert relation.status == seed_data_e2e.statuses["planned"]
+
+    def test_tab_moves_from_undo_into_the_reaction_prompt(
+        self, page: Page, live_server, seed_data_e2e
+    ):
+        make_plan(seed_data_e2e, gift_name="Tab Gift", status="planned", due_in_days=1)
+        open_page(page, live_server, "/")
+        page.locator(
+            ".dashboard-action-group--upcoming .gift-plan-card", has_text="Tab Gift"
+        ).locator("[data-action='quick-given']").click()
+        panel = page.locator("#editPanel")
+        expect(panel.locator("form")).to_be_visible()
+        expect(page.locator("#editPanel.show:not(.showing)")).to_be_visible()
+        undo_button = page.locator(".toast", has_text="marked as given").get_by_role(
+            "button", name="Undo"
+        )
+        expect(undo_button).to_be_focused()
+
+        page.keyboard.press("Tab")
+        assert panel.evaluate("el => el.contains(document.activeElement)")
+
+        # The panel keeps the keyboard: tabbing on stays in it
+        for _ in range(12):
+            page.keyboard.press("Tab")
+            assert panel.evaluate("el => el.contains(document.activeElement)")
 
     def test_undo_reports_a_plan_changed_meanwhile(self, page: Page, live_server, seed_data_e2e):
         relation = make_plan(seed_data_e2e, gift_name="Stale Gift", status="planned", due_in_days=1)

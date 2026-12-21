@@ -126,6 +126,10 @@
             });
         });
 
+        // The Undo button of the response being handled: the reaction prompt the same response
+        // opens gives it the keyboard (its events are dispatched one after the other, at once)
+        let undoOfferedNow = null;
+
         // Notification system
         document.addEventListener('showNotification', function(e) {
             const data = e.detail;
@@ -147,7 +151,11 @@
                     }
                 };
             }
-            showNotification(data.message, data.type || 'info', options);
+            const toastElement = showNotification(data.message, data.type || 'info', options);
+            if (data.undo && toastElement) {
+                undoOfferedNow = toastElement.querySelector('[data-toast-action]');
+                setTimeout(function() { undoOfferedNow = null; });
+            }
         });
 
         // Revert a low-risk action: the server re-checks permissions and the plan's state
@@ -250,12 +258,19 @@
                     toast.hide();
                     action.onClick();
                 });
+                // An open panel's focus trap (Bootstrap's, on document) would take the focus back
+                // from the action: keyboard users could not reach it. The toast's own listener
+                // still sees the focus, which pauses its autohide.
+                toastElement.addEventListener('focusin', function(event) {
+                    if (event.target === actionButton) event.stopPropagation();
+                });
             }
 
             // Remove toast element after it's hidden
             toastElement.addEventListener('hidden.bs.toast', function() {
                 toastElement.remove();
             });
+            return toastElement;
         };
 
         if (window.GMUtils && typeof window.GMUtils.flushNotifications === 'function') {
@@ -743,13 +758,44 @@
             });
         }
 
+        // The keyboard goes to the Undo of the action that opened the reaction prompt, so a
+        // mistaken action is one key away; Tab then moves into the prompt (the panel's focus trap
+        // takes the focus as soon as it leaves the Undo button).
+        function focusUndoOncePromptOpens(undoButton, prompt) {
+            const panel = document.getElementById('editPanel');
+            if (!panel) return;
+            const focusUndo = function() {
+                panel.removeEventListener('hidden.bs.offcanvas', forget);
+                // After the panel's own initial focus, which also runs when it has opened
+                setTimeout(function() {
+                    if (reactionPrompt === prompt && !prompt.cancelled && undoButton.isConnected &&
+                        !undoButton.disabled && panel.classList.contains('show')) {
+                        undoButton.focus({ preventScroll: true });
+                    }
+                });
+            };
+            const forget = function() {
+                panel.removeEventListener('shown.bs.offcanvas', focusUndo);
+            };
+            if (panel.classList.contains('show') && !panel.classList.contains('showing')) {
+                focusUndo();
+                return;
+            }
+            panel.addEventListener('shown.bs.offcanvas', focusUndo, { once: true });
+            panel.addEventListener('hidden.bs.offcanvas', forget, { once: true });
+        }
+
         // Ask for a reaction rating right after a gift plan is marked given or abandoned
         document.addEventListener('reaction:prompt', function(e) {
             const promptUrl = e.detail && e.detail.url;
             if (promptUrl) {
                 const prompt = { done: false, cancelled: false };
                 reactionPrompt = prompt;
-                Promise.resolve(loadFormInPanel(promptUrl, 'editPanel')).finally(function() {
+                const undoButton = undoOfferedNow;
+                const loading = loadFormInPanel(promptUrl, 'editPanel');
+                // Not when the unsaved-changes dialog holds the prompt back: the keyboard stays there
+                if (undoButton && loading) focusUndoOncePromptOpens(undoButton, prompt);
+                Promise.resolve(loading).finally(function() {
                     prompt.done = true;
                     // The plan was reverted meanwhile, so the server may answer with an error
                     // instead of the form: close the panel whatever it ended up showing
