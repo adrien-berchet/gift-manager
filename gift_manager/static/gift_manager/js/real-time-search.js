@@ -82,7 +82,7 @@
             const filtered = filterData(searchTerm);
 
             try {
-                grid.updateConfig({ data: filtered }).forceRender();
+                window.GridUtils.renderGridData(grid, filtered, "search");
 
                 // Handle empty state
                 updateEmptyState(gridId, filtered.length > 0, searchTerm);

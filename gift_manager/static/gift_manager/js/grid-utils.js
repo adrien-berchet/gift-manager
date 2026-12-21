@@ -1829,6 +1829,21 @@
     }
 
     /**
+     * Show new data in the grid, e.g. the rows a search or filter kept. The data is updated
+     * right away, so that a following update starts from it, and the grid is rendered again if
+     * a late Grid.js processing failed the render: it stays busy, and its error message
+     * hidden, until the new rows are rendered.
+     */
+    function renderGridData(grid, data, kind, callback) {
+        var endUpdate = beginGridUpdate(grid, kind);
+        grid.updateConfig({ data: data });
+        forceRenderWithRetry(grid, function () {
+            endUpdate();
+            if (callback) callback();
+        });
+    }
+
+    /**
      * Force a render and run callback once that render has finished.
      */
     function forceRenderAndWait(grid, callback) {
@@ -2262,6 +2277,7 @@
     window.GridUtils = {
         initGrid: initGrid,
         initStandardListGrid: initStandardListGrid,
+        renderGridData: renderGridData,
         actionButtonsFormatter: actionButtonsFormatter,
         linkFormatter: linkFormatter,
         multiLinkFormatter: multiLinkFormatter,

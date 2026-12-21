@@ -9,7 +9,10 @@ import pytest
 from playwright.sync_api import Page
 from playwright.sync_api import expect
 
+from gift_manager.models import PermissionLevel
+from gift_manager.permissions import create_or_update_permission
 from gift_manager.tests.e2e.base_test import BaseE2ETest
+from gift_manager.tests.factories import GiftFactory
 
 pytestmark = [pytest.mark.frontend, pytest.mark.django_db(transaction=True)]
 
@@ -98,9 +101,12 @@ class TestGridRecoversFromLateRenderFailure(BaseE2ETest):
     """A list update must not leave the grid on the Grid.js error message."""
 
     def open_persons_list(self, page: Page, live_server, test_user) -> int:
+        return self.open_list(page, live_server, test_user, "persons")
+
+    def open_list(self, page: Page, live_server, test_user, entity_type: str) -> int:
         page.add_init_script(INJECT_LATE_GRID_FAILURE)
         self.login_as_user(page, live_server, test_user)
-        self.navigate_to_entity_list(page, live_server, "persons")
+        self.navigate_to_entity_list(page, live_server, entity_type)
         expect(page.locator('[aria-busy="true"]:has(.gridjs-tbody)')).to_have_count(0)
         page.evaluate(WATCH_GRID_UPDATE)
         return self.get_list_item_count(page)
@@ -150,6 +156,37 @@ class TestGridRecoversFromLateRenderFailure(BaseE2ETest):
 
         self.assert_grid_recovered(page, initial_count - 1)
         expect(self.get_list_items(page).filter(has_text="Johnson")).to_have_count(0)
+
+    def test_saved_search_applied_by_the_advanced_tools(self, page: Page, live_server, test_user):
+        for name in ("Saved search target", "Other gift"):
+            gift = GiftFactory(name=name)
+            create_or_update_permission(test_user, gift, permission_level=PermissionLevel.OWNER)
+        # A search saved by a previous visit: the advanced tools apply it when they activate
+        page.add_init_script("""localStorage.setItem('filter-state-gift-grid', JSON.stringify({
+            search: 'saved search target', columnFilters: [], timestamp: Date.now(),
+        }))""")
+        assert self.open_list(page, live_server, test_user, "gifts") == 2
+
+        page.evaluate("window.__gridLateFailure.armed = window.__gridWatch.armed = true")
+        page.locator("details.advanced-list-tools").first.evaluate("el => { el.open = true; }")
+
+        self.assert_grid_recovered(page, 1)
+        expect(self.get_list_items(page).first).to_contain_text("Saved search target")
+
+    def test_search_typed_in_the_list(self, page: Page, live_server, test_user):
+        for name in ("Typed search target", "Other gift"):
+            gift = GiftFactory(name=name)
+            create_or_update_permission(test_user, gift, permission_level=PermissionLevel.OWNER)
+        assert self.open_list(page, live_server, test_user, "gifts") == 2
+
+        page.locator("details.advanced-list-tools").first.evaluate("el => { el.open = true; }")
+        search = page.locator("#gift-grid-search")
+        expect(search).to_be_visible()
+        page.evaluate("window.__gridLateFailure.armed = window.__gridWatch.armed = true")
+        search.fill("typed search")
+
+        self.assert_grid_recovered(page, 1)
+        expect(self.get_list_items(page).first).to_contain_text("Typed search target")
 
 
 @pytest.fixture
