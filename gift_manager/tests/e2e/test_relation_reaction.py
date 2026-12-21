@@ -200,3 +200,47 @@ class TestRelationReactionWorkflow:
         expect(item.locator(".rating-stars")).to_have_attribute("aria-label", "4 out of 5")
         relation.refresh_from_db()
         assert relation.reaction_rating == 4
+
+    def test_gift_history_inline_stars_do_not_scroll_the_page(
+        self, page: Page, live_server, seed_data_e2e
+    ):
+        """Clicking a star in a scrolled gift history leaves the page and the list in place.
+
+        The hidden legends and radios of the stars used to be positioned outside the
+        scrolling history list: left at their unscrolled spot, they stretched the page,
+        which jumped once focus moved into the list. The history reloaded after the save
+        then also reset the list to its top.
+        """
+        page.set_viewport_size({"width": 1280, "height": 800})
+        # Created first, so listed last: only reachable by scrolling the history list
+        make_plan(seed_data_e2e, gift_name="Zz Unrated History Gift", status="given")
+        for index in range(8):
+            rated = make_plan(seed_data_e2e, gift_name=f"Rated History {index}", status="given")
+            rated.reaction_rating = 3
+            rated.save()
+        open_page(page, live_server, f"/persons/{seed_data_e2e.persons['dad'].person_id}/")
+
+        history = page.locator("[data-gift-history]")
+        item = history.locator(".gift-history-item", has_text="Zz Unrated History Gift")
+        expect(item.locator("[data-rating-inline]")).to_have_count(1)
+        history.evaluate("el => { el.scrollTop = el.scrollHeight; }")
+        assert history.evaluate("el => el.scrollTop") > 0
+        star = item.locator("label[for$='-4']")
+        star.evaluate(
+            "el => window.scrollBy({top: el.getBoundingClientRect().top - innerHeight / 2,"
+            " behavior: 'instant'})"
+        )
+        page.wait_for_timeout(200)
+        page_scroll = page.evaluate("window.scrollY")
+        history_scroll = history.evaluate("el => el.scrollTop")
+
+        # A mouse click at the star's spot: Playwright's own click would scroll it into view
+        box = star.bounding_box()
+        page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+
+        assert page.evaluate("window.scrollY") == page_scroll
+        assert history.evaluate("el => el.scrollTop") == history_scroll
+        expect(item.locator(".rating-stars")).to_have_attribute("aria-label", "4 out of 5")
+        # The reloaded history keeps the list where it was
+        assert history.evaluate("el => el.scrollTop") == history_scroll
+        assert page.evaluate("window.scrollY") == page_scroll

@@ -376,8 +376,27 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
+    // A gift history reloads in place (after an inline rating, for one): keep its list
+    // scrolled where it was instead of jumping back to the newest gifts.
+    const historyScrollTops = new WeakMap();
+    document.addEventListener('htmx:beforeSwap', function(e) {
+        const target = e.detail.target;
+        const history = target && target.querySelector('[data-gift-history]');
+        if (history) {
+            historyScrollTops.set(target, history.scrollTop);
+        }
+    });
+
     // Re-initialize after HTMX content swaps
-    document.addEventListener('htmx:afterSwap', function() {
+    document.addEventListener('htmx:afterSwap', function(e) {
+        const target = e.detail.target;
+        if (target && historyScrollTops.has(target)) {
+            const history = target.querySelector('[data-gift-history]');
+            if (history) {
+                history.scrollTop = historyScrollTops.get(target);
+            }
+            historyScrollTops.delete(target);
+        }
         initializeDetailViews();
     });
 
