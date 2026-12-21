@@ -98,7 +98,7 @@ jobs:
         echo "DB_PORT=5432" >> $GITHUB_ENV
         echo "CI=true" >> $GITHUB_ENV
         echo "E2E_FULL_MATRIX=${{ (github.event_name == 'schedule' || github.event.inputs.comprehensive == 'true' || github.event.inputs.browser == 'all') && '1' || '0' }}" >> $GITHUB_ENV
-        echo "E2E_MARKER=${{ (github.event_name == 'schedule' || github.event.inputs.comprehensive == 'true' || github.event.inputs.browser == 'all') && 'frontend or not frontend' || 'not performance' }}" >> $GITHUB_ENV
+        echo "E2E_RUN_PERFORMANCE=${{ (github.event_name == 'schedule' || github.event.inputs.comprehensive == 'true' || github.event.inputs.browser == 'all') && '1' || '0' }}" >> $GITHUB_ENV
 
     - name: Run database migrations
       run: |
@@ -109,13 +109,33 @@ jobs:
         uv run --frozen python manage.py collectstatic --noinput
 
     - name: Run end-to-end tests
+      # One worker per CPU (4 on GitHub's runners), each with its own live server and test
+      # database. The performance benchmarks are left out: they time pages and run alone below.
       run: |
         uv run --frozen pytest gift_manager/tests/e2e/ \
           --browser ${{ matrix.browser }} \
-          -m "$E2E_MARKER" \
+          -m "not performance" \
+          -n auto \
+          --dist load \
           --html=reports/e2e-${{ matrix.browser }}.html \
           --self-contained-html \
           --junit-xml=reports/e2e-${{ matrix.browser }}.xml \
+          --maxfail=5 \
+          --tracing retain-on-failure \
+          --tb=short \
+          -v
+
+    - name: Run performance benchmarks
+      # Serial, so that other workers do not slow the pages they time. Runs even when the
+      # tests above failed, as it did when both were one step.
+      if: ${{ !cancelled() && env.E2E_RUN_PERFORMANCE == '1' }}
+      run: |
+        uv run --frozen pytest gift_manager/tests/e2e/ \
+          --browser ${{ matrix.browser }} \
+          -m "performance" \
+          --html=reports/e2e-performance-${{ matrix.browser }}.html \
+          --self-contained-html \
+          --junit-xml=reports/e2e-performance-${{ matrix.browser }}.xml \
           --maxfail=5 \
           --tracing retain-on-failure \
           --tb=short \
@@ -129,6 +149,8 @@ jobs:
         path: |
           reports/e2e-${{ matrix.browser }}.html
           reports/e2e-${{ matrix.browser }}.xml
+          reports/e2e-performance-${{ matrix.browser }}.html
+          reports/e2e-performance-${{ matrix.browser }}.xml
           test-results/
         retention-days: 30
 
@@ -145,7 +167,7 @@ jobs:
       if: always()
       with:
         name: E2E Tests (${{ matrix.browser }})
-        path: reports/e2e-${{ matrix.browser }}.xml
+        path: reports/e2e-*${{ matrix.browser }}.xml
         reporter: java-junit
         fail-on-error: true
 
@@ -221,6 +243,8 @@ jobs:
         uv run --frozen pytest gift_manager/tests/e2e/ \
           --browser webkit \
           -m "mobile" \
+          -n auto \
+          --dist load \
           --html=reports/e2e-mobile.html \
           --self-contained-html \
           --junit-xml=reports/e2e-mobile.xml \
