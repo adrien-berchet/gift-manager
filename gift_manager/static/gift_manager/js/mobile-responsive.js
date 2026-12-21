@@ -121,13 +121,17 @@
             };
 
             if (window.visualViewport) {
+                // The visual viewport shrinks when a soft keyboard opens: rely on that alone.
+                // Focus does not tell: a select opens a picker, a hardware keyboard covers
+                // nothing, and focus moved by the app itself (e.g. into an opening modal) opens no
+                // keyboard, yet guessing from it capped the modal shortly after it opened and moved
+                // its buttons under the user's tap.
                 window.visualViewport.addEventListener('resize', handleViewportChange);
-            } else {
-                // Fallback for older browsers
-                window.addEventListener('resize', handleViewportChange);
+                return;
             }
 
-            // Focus/blur detection for form elements
+            // Fallback for older browsers: guess from focus on form elements
+            window.addEventListener('resize', handleViewportChange);
             document.addEventListener('focusin', (e) => {
                 if (this.isMobile && this.isFormElement(e.target)) {
                     setTimeout(() => {
