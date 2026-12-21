@@ -72,7 +72,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
             switch (action) {
                 case 'edit':
-                    handleEditFromDetail(actionButton);
+                    // app-shell.js loads the form for every edit button: loading it here too
+                    // sent a second request whose late response replaced the form being filled
+                    hideDetailModal();
                     break;
                 case 'create':
                     // app-shell.js opens the form, which replaces the detail modal until it closes
@@ -115,42 +117,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 detailModal.hide();
             }
         }
-    }
-
-    /**
-     * Handle edit button clicks from within detail views
-     * @param {HTMLElement} button - The edit button that was clicked
-     */
-    function handleEditFromDetail(button) {
-        const editUrl = button.dataset.editUrl;
-        if (!editUrl) {
-            console.error('Edit button missing data-edit-url attribute');
-            return;
-        }
-
-        hideDetailModal();
-
-        // Show edit panel with loading state
-        showOffcanvasLoading('editPanel');
-        const editPanel = document.getElementById('editPanel');
-        if (editPanel) {
-            const editOffcanvas = new bootstrap.Offcanvas(editPanel);
-            editOffcanvas.show();
-        }
-
-        // Load edit form via HTMX
-        htmx.ajax('GET', editUrl, {
-            target: '#offcanvasContent',
-            swap: 'innerHTML',
-            headers: {
-                'HX-Request': 'true'
-            }
-        }).then(function() {
-            hideOffcanvasLoading('editPanel');
-        }).catch(function(error) {
-            console.error('Failed to load edit form:', error);
-            showOffcanvasError(i18n('loadEditFormFailed', 'Failed to load edit form. Please try again.'), 'editPanel');
-        });
     }
 
     /**

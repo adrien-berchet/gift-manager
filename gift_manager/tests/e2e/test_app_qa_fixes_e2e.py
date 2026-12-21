@@ -65,6 +65,43 @@ def test_person_page_refreshes_after_editing_a_plan_in_the_side_panel(
 
 @pytest.mark.frontend
 @pytest.mark.e2e
+def test_editing_a_plan_on_the_person_page_loads_its_form_once(
+    page: Page, live_server, seed_data_e2e
+):
+    """A second load of the form would replace it, and what the user typed, when it lands."""
+    alice = seed_data_e2e.alice
+    person = seed_data_e2e.persons["best_friend"]
+    gift = Gift.objects.create(name="Single Load Teapot")
+    plan = Relation.objects.create(
+        gift=gift, person=person, status=seed_data_e2e.statuses["planned"]
+    )
+    _own(alice, person, gift, plan)
+    edit_path = reverse("gift_manager:relation_edit", args=[plan.relation_id])
+
+    login_as(page, live_server.url, "alice")
+    open_page(
+        page, f"{live_server.url}{reverse('gift_manager:person_detail', args=[person.person_id])}"
+    )
+    form_loads = []
+    page.on(
+        "request",
+        lambda request: (
+            form_loads.append(request.url)
+            if request.method == "GET" and request.url.endswith(edit_path)
+            else None
+        ),
+    )
+    page.locator(".relations-list .relation-item", has_text="Single Load Teapot").locator(
+        'a[data-action="edit"]'
+    ).click()
+
+    expect(page.locator("#editPanel form.relation-form")).to_be_visible()
+    # Both loads would start on the click: the form showing means both were sent
+    assert form_loads == [f"{live_server.url}{edit_path}"]
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
 def test_inline_rating_on_the_person_page_updates_only_the_gift_history(
     page: Page, live_server, seed_data_e2e
 ):
