@@ -102,6 +102,10 @@
     overflow-y: auto;
     padding-right: 0.25rem;
     overscroll-behavior: contain;
+    /* Contain the hidden absolutely positioned bits (visually-hidden legends and labels,
+       star radios): placed against an outer ancestor they ignore this scroll, stretch the
+       page below the group and make it jump once focus moves into the group. */
+    position: relative;
 }
 
 .detail-scroll-group:focus-visible {
