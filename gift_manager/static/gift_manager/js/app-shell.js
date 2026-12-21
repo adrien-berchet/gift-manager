@@ -369,6 +369,13 @@
                 }, {});
         }
 
+        // When each request started: htmx dispatches the HX-Trigger events of its response before
+        // htmx:afterRequest, so the fallback below knows which of them already fired for it
+        const requestStartedAt = new WeakMap();
+        document.body.addEventListener('htmx:beforeRequest', function(e) {
+            if (e.detail.xhr) requestStartedAt.set(e.detail.xhr, Date.now());
+        });
+
         function dispatchManagedFormTriggerFallback(xhr) {
             const events = parseHxTriggerEvents(xhr.getResponseHeader('HX-Trigger'));
             const hasOffcanvasClose = Object.prototype.hasOwnProperty.call(events, 'offcanvas:close');
@@ -376,17 +383,18 @@
 
             if (!hasOffcanvasClose && !hasListUpdate) return;
 
+            // Compare with the start of this request rather than with the time the fallback runs:
+            // on a slow device it ran long after the events had fired, and dispatched them again.
+            // Closing the hidden panel a second time left it allowed to close without asking.
+            const startedAt = requestStartedAt.get(xhr) || 0;
             window.setTimeout(function() {
-                const nativeEventWindowMs = 250;
-                const now = Date.now();
-
-                if (hasOffcanvasClose && now - lastOffcanvasCloseAt > nativeEventWindowMs) {
+                if (hasOffcanvasClose && lastOffcanvasCloseAt < startedAt) {
                     document.dispatchEvent(new CustomEvent('offcanvas:close', {
                         detail: events['offcanvas:close'] || {}
                     }));
                 }
 
-                if (hasListUpdate && now - lastListUpdateAt > nativeEventWindowMs) {
+                if (hasListUpdate && lastListUpdateAt < startedAt) {
                     document.dispatchEvent(new CustomEvent('list:update', {
                         detail: events['list:update'] || {}
                     }));
