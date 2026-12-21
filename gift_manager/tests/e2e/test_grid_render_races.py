@@ -68,6 +68,32 @@ INJECT_LATE_GRID_FAILURE = """(() => {
 })()"""
 
 
+# Record, once armed (right before the update), whether the Grid.js error message showed and was
+# ever visible, and how many rows the grid had each time it stopped being busy
+WATCH_GRID_UPDATE = """() => {
+    const grid = document.querySelector('.list-container');
+    const watch = window.__gridWatch = {
+        armed: false, errors: 0, visibleErrors: 0, idleRowCounts: [],
+    };
+    let busy = grid.getAttribute('aria-busy') === 'true';
+    new MutationObserver(() => {
+        const nowBusy = grid.getAttribute('aria-busy') === 'true';
+        const ended = busy && !nowBusy;
+        busy = nowBusy;
+        if (!watch.armed) return;
+        grid.querySelectorAll('.gridjs-message.gridjs-error').forEach(message => {
+            watch.errors += 1;
+            if (getComputedStyle(message).visibility !== 'hidden') watch.visibleErrors += 1;
+        });
+        if (ended) {
+            watch.idleRowCounts.push(
+                grid.querySelectorAll('tbody tr.gridjs-tr:not(:has(.gridjs-message))').length
+            );
+        }
+    }).observe(grid, { subtree: true, childList: true, attributes: true });
+}"""
+
+
 class TestGridRecoversFromLateRenderFailure(BaseE2ETest):
     """A list update must not leave the grid on the Grid.js error message."""
 
@@ -76,6 +102,7 @@ class TestGridRecoversFromLateRenderFailure(BaseE2ETest):
         self.login_as_user(page, live_server, test_user)
         self.navigate_to_entity_list(page, live_server, "persons")
         expect(page.locator('[aria-busy="true"]:has(.gridjs-tbody)')).to_have_count(0)
+        page.evaluate(WATCH_GRID_UPDATE)
         return self.get_list_item_count(page)
 
     def assert_grid_recovered(self, page: Page, expected_count: int) -> None:
@@ -88,6 +115,14 @@ class TestGridRecoversFromLateRenderFailure(BaseE2ETest):
         )
         expect(page.locator(".list-container .gridjs-message")).to_have_count(0)
         self.wait_for_list_item_count(page, expected_count)
+        # The grid stays busy, and its error message hidden, until the render it retried
+        # succeeded: it never reports idle on the error message or on the previous rows
+        expect(page.locator('[aria-busy="true"]:has(.gridjs-tbody)')).to_have_count(0)
+        watch = page.evaluate("window.__gridWatch")
+        assert watch["errors"] > 0, "the late failure never showed the error message"
+        assert watch["visibleErrors"] == 0
+        assert watch["idleRowCounts"], "the grid was never busy during the update"
+        assert set(watch["idleRowCounts"]) == {expected_count}
 
     def test_list_refresh_after_create(self, page: Page, live_server, test_user, sample_persons):
         initial_count = self.open_persons_list(page, live_server, test_user)
@@ -97,7 +132,7 @@ class TestGridRecoversFromLateRenderFailure(BaseE2ETest):
         panel = page.locator("#editPanel")
         panel.locator("[name='first_name']").fill("Late")
         panel.locator("[name='family_name']").fill("Failure")
-        page.evaluate("window.__gridLateFailure.armed = true")
+        page.evaluate("window.__gridLateFailure.armed = window.__gridWatch.armed = true")
         self.submit_panel_form(page)
         self.wait_for_panel_close(page)
 
@@ -110,7 +145,7 @@ class TestGridRecoversFromLateRenderFailure(BaseE2ETest):
         row = self.get_list_items(page).filter(has_text="Johnson").first
         self.click_row_action(row, "delete")
         self.wait_for_modal(page)
-        page.evaluate("window.__gridLateFailure.armed = true")
+        page.evaluate("window.__gridLateFailure.armed = window.__gridWatch.armed = true")
         self.confirm_modal_action(page)
 
         self.assert_grid_recovered(page, initial_count - 1)

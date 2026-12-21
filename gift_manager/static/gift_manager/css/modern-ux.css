@@ -394,6 +394,12 @@
     text-align: center;
 }
 
+/* A busy grid renders again when a render fails (see setGridBusy in grid-utils.js): its error
+   message only shows, and is announced, if that does not recover it */
+[aria-busy="true"] .gridjs-td.gridjs-message.gridjs-error {
+    visibility: hidden;
+}
+
 /* Ensure action buttons don't wrap */
 .gridjs-td:last-child {
     white-space: nowrap;

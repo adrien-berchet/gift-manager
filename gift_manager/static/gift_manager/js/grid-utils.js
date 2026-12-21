@@ -832,6 +832,10 @@
      * @param {Function} postUpdateCallback - Optional callback to run after update
      */
     function refreshGridData(grid, entityType, idColumnIndex, postUpdateCallback = null) {
+        // Busy until the refreshed rows are rendered, including a render that failed and was
+        // retried (its error message stays hidden meanwhile)
+        const endUpdate = beginGridUpdate(grid, 'refresh');
+
         // Build URL with cache-busting parameter to ensure fresh data
         const url = new URL(window.location.href);
         url.searchParams.set('_t', Date.now());
@@ -912,8 +916,12 @@
                     const onRendered = function () {
                         // Wait for the DOM mutations of the render to stop
                         const gridContainer = document.getElementById(grid._containerId);
-                        if (!gridContainer) return;
+                        if (!gridContainer) {
+                            endUpdate();
+                            return;
+                        }
                         waitForGridRenderComplete(gridContainer, () => {
+                            endUpdate();
                             // Fix Grid.js bug: forceRender with empty data doesn't show noRecordsFound
                             // Use force=true because Grid.js leaves stale rows in DOM after forceRender
                             if (extractedData.length === 0) {
@@ -946,16 +954,19 @@
                     });
 
                 } catch (parseError) {
+                    endUpdate();
                     console.error(`[${entityType}List] Error parsing refreshed data:`, parseError);
                     // Fallback to page reload on parse error
                     setTimeout(() => window.location.reload(), 300);
                 }
             } else {
+                endUpdate();
                 console.warn(`[${entityType}List] Could not extract data from page, falling back to reload`);
                 setTimeout(() => window.location.reload(), 300);
             }
         })
         .catch(error => {
+            endUpdate();
             console.error(`[${entityType}List] Error fetching page data:`, error);
             // Fallback to page reload on fetch error
             setTimeout(() => window.location.reload(), 300);
@@ -1159,15 +1170,21 @@
             newData.splice(itemIndex, 1);
 
             // Update the grid data right away, so that a following delete starts from it, and
-            // render it again if a late Grid.js processing failed the render
+            // render it again if a late Grid.js processing failed the render. The grid is busy
+            // until then (its error message stays hidden meanwhile).
+            const endUpdate = beginGridUpdate(gridInstance, 'row-removal');
             gridInstance.updateConfig({
                 data: newData
             });
             forceRenderWithRetry(gridInstance, () => {
                 // Wait for the DOM mutations of the render to stop
                 const gridContainer = document.getElementById(gridInstance._containerId);
-                if (!gridContainer) return;
+                if (!gridContainer) {
+                    endUpdate();
+                    return;
+                }
                 waitForGridRenderComplete(gridContainer, () => {
+                    endUpdate();
                     // Fix Grid.js bug: forceRender with empty data doesn't show noRecordsFound
                     // Use force=true because Grid.js leaves stale rows in DOM after forceRender
                     if (newData.length === 0) {
@@ -1643,6 +1660,9 @@
     // Never block page size updates forever if a render does not report its end
     var GRID_RENDER_TIMEOUT_MS = 5000;
     var MAX_RENDER_RETRIES = 2;
+    // Never leave a grid busy, with its error message hidden, if an update fails before its end
+    var GRID_UPDATE_TIMEOUT_MS = 15000;
+    var gridUpdateCount = 0;
 
     function isGridRenderSettled(state) {
         return Boolean(state) &&
@@ -1731,6 +1751,29 @@
         } else {
             container.removeAttribute('aria-busy');
         }
+    }
+
+    /**
+     * Mark the grid busy for one update of its rows (see setGridBusy) and return the function
+     * ending it, which may be called more than once. Each update gets its own reason, so that
+     * overlapping updates of the same kind keep the grid busy until the last one ended.
+     */
+    function beginGridUpdate(grid, kind) {
+        var container = document.getElementById(grid._containerId);
+        if (!container) return function () {};
+        gridUpdateCount += 1;
+        var reason = kind + '-' + gridUpdateCount;
+        var ended = false;
+        var safetyTimer;
+        function end() {
+            if (ended) return;
+            ended = true;
+            clearTimeout(safetyTimer);
+            setGridBusy(container, reason, false);
+        }
+        setGridBusy(container, reason, true);
+        safetyTimer = setTimeout(end, GRID_UPDATE_TIMEOUT_MS);
+        return end;
     }
 
     /**
