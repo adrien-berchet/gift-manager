@@ -1,0 +1,96 @@
+{% extends "gift_manager/base.html" %}
+{% load i18n %}
+
+{% block title %}Gift Manager - {% trans "AI agents" %}{% endblock %}
+
+{% block content %}
+<div class="container mt-4" style="max-width: 720px;">
+    <nav aria-label="breadcrumb">
+        <a href="{% url 'gift_manager:profile_detail' %}" class="text-decoration-none">
+            <i class="fas fa-arrow-left me-1" aria-hidden="true"></i>{% trans "Back to profile" %}
+        </a>
+    </nav>
+
+    <div class="card p-4 mt-3">
+        <h1 class="h3 mb-3">
+            <i class="fas fa-robot me-2" aria-hidden="true"></i>{% trans "AI agents" %}
+        </h1>
+        <p class="text-muted">
+            {% trans "Let an AI assistant read your people, gift plans, occasions and gift history. It cannot change anything." %}
+            {% include "gift_manager/includes/help_learn_more.html" with topic="ai-agents" %}
+        </p>
+        <div class="alert alert-warning" id="agent-data-warning" role="note">
+            <i class="fas fa-triangle-exclamation me-2" aria-hidden="true"></i>{% trans "An agent you connect sends what it reads, names and dates included, to the AI provider it uses. Only connect agents you trust." %}
+        </div>
+        <label for="mcp-endpoint-url" class="form-label">{% trans "Server address (MCP)" %}</label>
+        <input type="text" class="form-control font-monospace" id="mcp-endpoint-url" value="{{ endpoint_url }}" readonly>
+    </div>
+
+    {% if new_token %}
+    <div class="card p-4 mt-4 border-success" id="new-agent-token-card">
+        <h2 class="h5 mb-2">
+            <i class="fas fa-key me-2 text-success" aria-hidden="true"></i>{% trans "Your new token" %}
+        </h2>
+        <p class="mb-2">{% trans "Copy it now and give it to your agent: it will not be shown again." %}</p>
+        {# A wrapping block shows the whole token on narrow screens; one tap selects all of it #}
+        <code class="d-block p-2 rounded border bg-body-tertiary text-break user-select-all" id="new-agent-token">{{ new_token }}</code>
+    </div>
+    {% endif %}
+
+    <div class="card p-4 mt-4">
+        <h2 class="h5 mb-3">{% trans "Create a token" %}</h2>
+        <form method="post" action="{% url 'gift_manager:agent_tokens' %}" novalidate>
+            {% csrf_token %}
+            {% include "gift_manager/includes/forms/errors.html" %}
+            {% include "gift_manager/includes/forms/field.html" with field=form.name %}
+            {% include "gift_manager/includes/forms/field.html" with field=form.expires_in %}
+            <div class="d-flex justify-content-end">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "Create token" %}
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card p-4 mt-4 mb-4">
+        <h2 class="h5 mb-3">{% trans "Your tokens" %}</h2>
+        {% if tokens %}
+        <ul class="list-group list-group-flush">
+            {% for item in tokens %}
+            <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 px-0">
+                <div>
+                    <div class="fw-semibold">
+                        {{ item.obj.name }}
+                        {% if item.expired %}<span class="badge bg-secondary ms-1">{% trans "Expired" %}</span>{% endif %}
+                    </div>
+                    <div class="small text-muted">
+                        {% blocktrans with created=item.obj.created_at|date:"SHORT_DATE_FORMAT" %}Created {{ created }}{% endblocktrans %}
+                        &middot;
+                        {% if item.obj.last_used_at %}
+                            {% blocktrans with used=item.obj.last_used_at|date:"SHORT_DATE_FORMAT" %}Last used {{ used }}{% endblocktrans %}
+                        {% else %}
+                            {% trans "Never used" %}
+                        {% endif %}
+                        &middot;
+                        {% if item.obj.expires_at %}
+                            {% blocktrans with expires=item.obj.expires_at|date:"SHORT_DATE_FORMAT" %}Expires {{ expires }}{% endblocktrans %}
+                        {% else %}
+                            {% trans "Never expires" %}
+                        {% endif %}
+                    </div>
+                </div>
+                <form method="post" action="{% url 'gift_manager:agent_token_revoke' item.obj.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                        <i class="fas fa-ban me-1" aria-hidden="true"></i>{% trans "Revoke" %}
+                    </button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted mb-0">{% trans "You have no agent token yet." %}</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% load i18n %}
+<section>
+  <h2>{% trans "What it's for" %}</h2>
+  <p>{% trans "An AI assistant that supports MCP (Model Context Protocol), such as Claude Code or Claude Desktop, can read your Gift Manager data and answer questions about it: who has a birthday soon without a gift plan, which plans nobody has claimed yet, or what you gave someone last year." %}</p>
+  <p>{% trans "Agents can only read. They cannot create, change or delete anything, and they never change who you share your data with." %}</p>
+</section>
+
+<section>
+  <h2>{% trans "What an agent can see" %}</h2>
+  <ul>
+    <li>{% trans "Exactly what you see in Gift Manager: the people, gift plans and events shared with you. Surprise plans meant for you stay hidden." %}</li>
+    <li>{% trans "Free-text notes and comments only when the agent asks for them." %}</li>
+    <li>{% trans "Who claimed a gift plan only when it is you." %}</li>
+  </ul>
+  <p>{% trans "The agent sends what it reads to the AI provider it uses. Only connect agents you trust." %}</p>
+</section>
+
+<section>
+  <h2>{% trans "How to start" %}</h2>
+  <p>{% trans "When AI agents are turned on for this site, your profile has an AI agents section." %}</p>
+  <ol>
+    <li>{% trans "Open your profile, then Manage agent tokens." %}</li>
+    <li>{% trans "Create a token for each agent, with a name you will recognize, and copy it: it is shown only once." %}</li>
+    <li>{% trans "In your agent, add an HTTP MCP server with the server address shown on that page, and send the token in an Authorization header: the word Bearer, a space, then the token." %}</li>
+  </ol>
+  <p>{% trans "For example, with Claude Code:" %}</p>
+  <pre class="bg-body-tertiary p-2 rounded"><code>claude mcp add --transport http gift-manager https://your-site.example/mcp/ --header "Authorization: Bearer YOUR_TOKEN"</code></pre>
+  <p>{% trans "Revoke a token as soon as you stop using the agent or think someone else has it. Tokens can also expire on their own." %}</p>
+  <p><a href="{% url 'gift_manager:profile_detail' %}">{% trans "Open my profile" %}</a></p>
+</section>
