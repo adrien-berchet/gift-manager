@@ -127,7 +127,9 @@ jobs:
 
     - name: Run performance benchmarks
       # Serial, so that other workers do not slow the pages they time. Runs even when the
-      # tests above failed, as it did when both were one step.
+      # tests above failed, as it did when both were one step. Its traces get their own folder:
+      # pytest-playwright empties the output folder when it starts, which would delete the
+      # traces of the tests above.
       if: ${{ !cancelled() && env.E2E_RUN_PERFORMANCE == '1' }}
       run: |
         uv run --frozen pytest gift_manager/tests/e2e/ \
@@ -138,6 +140,7 @@ jobs:
           --junit-xml=reports/e2e-performance-${{ matrix.browser }}.xml \
           --maxfail=5 \
           --tracing retain-on-failure \
+          --output test-results/performance \
           --tb=short \
           -v
 
