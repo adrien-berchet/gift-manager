@@ -29,6 +29,4 @@ def by_plan_date(relations) -> list[Relation]:
 
 def by_status_then_plan_date(relations) -> list[Relation]:
     """Return the plans by status, then newest first, then by gift name."""
-    return sorted(
-        relations, key=lambda r: (r.status_id, newest_first(r), text_key(r.gift.name))
-    )
+    return sorted(relations, key=lambda r: (r.status_id, newest_first(r), text_key(r.gift.name)))

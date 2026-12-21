@@ -36,7 +36,9 @@ def _status(name: str) -> RelationStatus:
 def _changed_on(relation: Relation, day: date | None) -> Relation:
     """Set the day the plan's status last changed (``status_changed_at`` is not editable)."""
     changed_at = (
-        timezone.make_aware(datetime(day.year, day.month, day.day, 12)) if day else None
+        datetime(day.year, day.month, day.day, 12, tzinfo=timezone.get_current_timezone())
+        if day
+        else None
     )
     Relation.objects.filter(pk=relation.pk).update(status_changed_at=changed_at)
     relation.refresh_from_db()
@@ -164,10 +166,16 @@ class TestPersonDetail:
         _plan(user, name="Old", person=person, due=date(2026, 1, 1))
         _plan(user, name="New", person=person, due=date(2027, 1, 1))
         _plan(user, name="Undated", person=person)
-        _plan(user, name="Dropped early", status="Abandoned", person=person, changed=date(2025, 1, 1))
-        _plan(user, name="Dropped late", status="Abandoned", person=person, changed=date(2026, 1, 1))
+        _plan(
+            user, name="Dropped early", status="Abandoned", person=person, changed=date(2025, 1, 1)
+        )
+        _plan(
+            user, name="Dropped late", status="Abandoned", person=person, changed=date(2026, 1, 1)
+        )
 
-        response = client.get(reverse("gift_manager:person_detail", kwargs={"pk": person.person_id}))
+        response = client.get(
+            reverse("gift_manager:person_detail", kwargs={"pk": person.person_id})
+        )
 
         assert _names(response.context["relations"]) == ["New", "Old", "Undated"]
         assert _names(response.context["abandoned_relations"]) == [
@@ -222,7 +230,11 @@ class TestGiftDetail:
             create_or_update_permission(user, relation, permission_level=PermissionLevel.OWNER)
             olds.append(relation)
         newest = RelationFactory(
-            gift=gift, person=other, status=_status("Planned"), due_date=date(2027, 1, 1), event=None
+            gift=gift,
+            person=other,
+            status=_status("Planned"),
+            due_date=date(2027, 1, 1),
+            event=None,
         )
         create_or_update_permission(user, newest, permission_level=PermissionLevel.OWNER)
 
@@ -239,10 +251,26 @@ class TestGiftDetail:
 class TestStatusDetail:
     def test_given_plans_newest_given_first(self, client, user, person):
         given = _status("Given")
-        _plan(user, name="Early", status="Given", person=person, due=date(2027, 1, 1), changed=date(2025, 1, 1))
-        _plan(user, name="Late", status="Given", person=person, due=date(2024, 1, 1), changed=date(2026, 1, 1))
+        _plan(
+            user,
+            name="Early",
+            status="Given",
+            person=person,
+            due=date(2027, 1, 1),
+            changed=date(2025, 1, 1),
+        )
+        _plan(
+            user,
+            name="Late",
+            status="Given",
+            person=person,
+            due=date(2024, 1, 1),
+            changed=date(2026, 1, 1),
+        )
 
-        response = client.get(reverse("gift_manager:relation_status_detail", kwargs={"pk": given.pk}))
+        response = client.get(
+            reverse("gift_manager:relation_status_detail", kwargs={"pk": given.pk})
+        )
 
         assert _names(response.context["relations"]) == ["Late", "Early"]
 

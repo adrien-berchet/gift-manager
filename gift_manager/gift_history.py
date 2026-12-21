@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from django.db.models import Q
 from django.db.models import QuerySet
+from django.utils import timezone
 
 from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
@@ -47,15 +48,16 @@ class HistoryYear:
 
 
 def history_year(relation: Relation) -> int | None:
-    """Return the year a plan belongs to: its event, due date, last status change or creation."""
-    for value in (
-        relation.event.date if relation.event_id else None,
-        relation.due_date,
-        relation.status_changed_at,
-        relation.creation_date,
-    ):
-        if value is not None:
-            return value.year
+    """Return the year a plan belongs to: the year it was given, else the year it was created.
+
+    The day it was given is its ``plan_date``, the date the plans of a year are sorted by. The
+    date of its event is not used: a repeating event keeps the date of its first occurrence.
+    """
+    plan_date = relation.plan_date
+    if plan_date is not None:
+        return plan_date.year
+    if relation.creation_date is not None:
+        return timezone.localdate(relation.creation_date).year
     return None
 
 
