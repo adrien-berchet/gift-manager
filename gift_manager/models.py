@@ -1864,6 +1864,17 @@ class Relation(models.Model):
             return timezone.localdate(self.status_changed_at)
         return self.due_date
 
+    @property
+    def plan_date(self) -> date_class | None:
+        """Return the date lists of gift plans are sorted by (newest first), or None if unknown.
+
+        The due date while the plan is in progress, the day it was given once given and the
+        day it was abandoned once abandoned (``completed_on``).
+        """
+        if is_terminal_status(self.status):
+            return self.completed_on
+        return self.due_date
+
     def _past_event_occasion(self) -> date_class | None:
         """Return the occasion of the plan's event it was made for, or None when unknown.
 

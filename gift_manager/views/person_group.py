@@ -36,6 +36,9 @@ from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
 from gift_manager.models import RelationStatus
+from gift_manager.plan_ordering import by_status_then_plan_date
+from gift_manager.plan_ordering import newest_first
+from gift_manager.plan_ordering import text_key
 from gift_manager.services import PermissionLevel
 from gift_manager.services import PermissionService
 from gift_manager.statuses import is_abandoned_status
@@ -506,33 +509,38 @@ class PersonGroupDetailView(BaseDetailView):
         )
 
         # Relations/gifts for this group
-        context["relations"] = (
+        context["relations"] = by_status_then_plan_date(
             Relation.objects.accessible_by(self.request.user)
             .filter(group=self.object, gift__isnull=False)
             .select_related("gift", "event", "status")
             .with_edit_flag(self.request.user)
             .prefetch_related("gift__tags")
-            .order_by("status__pk", "gift__name")
         )
 
         # All gifts (including direct members and nested members)
         # We perform the query on Relation to catch:
         # 1. Gifts to the group itself (self.object)
         # 2. Gifts to any person in the nested members list (nested_member_qs)
-        context["nested_gifts"] = (
+        # By status, then recipient, then newest first: the order the grid sorts by on load
+        context["nested_gifts"] = sorted(
             Relation.objects.accessible_by(self.request.user)
             .filter(
                 Q(group__in=accessible_nested_groups) | Q(person__in=nested_member_qs),
                 gift__isnull=False,
             )
             .select_related("person", "group", "gift", "event", "status")
-            .prefetch_related("gift__tags")
-            .order_by("status__pk", "gift__name")
+            .prefetch_related("gift__tags"),
+            key=lambda r: (
+                r.status_id,
+                text_key(r.recipient_name),
+                newest_first(r),
+                text_key(r.gift.name),
+            ),
         )
 
         # The side panel shows plans still in progress, abandoned ones and (lazy-loaded) the
         # given ones once each; the full-page tabs keep using the complete `relations`.
-        group_relations = list(context["relations"])
+        group_relations = context["relations"]
         context["in_progress_relations"] = [
             r for r in group_relations if not is_terminal_status(r.status)
         ]
@@ -549,8 +557,8 @@ class PersonGroupDetailView(BaseDetailView):
         # Member counts
         context["direct_member_count"] = context["members"].count()
         context["nested_member_count"] = context["nested_members"].count()
-        context["gift_count"] = context["relations"].count()
-        context["nested_gift_count"] = context["nested_gifts"].count()
+        context["gift_count"] = len(context["relations"])
+        context["nested_gift_count"] = len(context["nested_gifts"])
 
         # Add action buttons
         is_editor = context["is_editor"]

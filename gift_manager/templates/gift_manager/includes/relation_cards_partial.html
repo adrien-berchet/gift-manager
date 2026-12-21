@@ -39,8 +39,8 @@
         {% for relation in relations %}
         <div class="relation-item border rounded p-3 mb-2 border-start border-3 {{ relation.status|status_border_class }}"
              data-gift-name="{{ relation.gift.name|lower|default:'' }}"
-             data-status-order="{{ relation.status.pk|default:0 }}"
-             data-due-date="{{ relation.due_date|date:'Y-m-d'|default:'' }}"
+             data-default-order="{{ forloop.counter0 }}"
+             data-plan-date="{{ relation.plan_date|date:'Y-m-d'|default:'' }}"
              data-search-text="{{ relation.gift.name }} {{ relation.event.name|default:'' }} {{ relation.comment|default:'' }}">
 
             <div class="d-flex align-items-start justify-content-between">
@@ -188,16 +188,33 @@
             });
         }
 
+        // The server sends the cards by status, newest first, then gift: "Sort: Status"
+        // restores that order, which also breaks the ties of the other sorts.
+        function defaultOrder(a, b) {
+            return Number(a.dataset.defaultOrder) - Number(b.dataset.defaultOrder);
+        }
+
+        function newestFirst(a, b) {
+            const av = a.dataset.planDate || '';
+            const bv = b.dataset.planDate || '';
+            if (av === bv) return 0;
+            if (!av) return 1;
+            if (!bv) return -1;
+            return av < bv ? 1 : -1;
+        }
+
+        function byGiftName(a, b) {
+            return (a.dataset.giftName || '').localeCompare(b.dataset.giftName || '');
+        }
+
         function applySort() {
             if (!sortSelect) return;
             const by = sortSelect.value;
-            const key = by === 'gift' ? 'giftName'
-                      : by === 'due_date' ? 'dueDate'
-                      : 'statusOrder';
+            const compare = by === 'gift' ? byGiftName
+                          : by === 'due_date' ? newestFirst
+                          : function () { return 0; };
             const sorted = cards().sort(function (a, b) {
-                const av = a.dataset[key] || '';
-                const bv = b.dataset[key] || '';
-                return av.localeCompare(bv, undefined, { numeric: true });
+                return compare(a, b) || defaultOrder(a, b);
             });
             sorted.forEach(function (c) { list.appendChild(c); });
         }

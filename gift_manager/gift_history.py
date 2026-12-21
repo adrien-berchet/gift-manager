@@ -16,6 +16,8 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
 from gift_manager.models import RelationPermission
+from gift_manager.plan_ordering import newest_first
+from gift_manager.plan_ordering import text_key
 from gift_manager.received_gifts import revealable_relation_pks
 from gift_manager.statuses import is_abandoned_status
 from gift_manager.statuses import is_given_status
@@ -88,6 +90,8 @@ def build_gift_history(
 ) -> list[HistoryYear]:
     """Group the plans that were given by year, newest year first; other plans are left out.
 
+    Within a year, the plans given last come first.
+
     ``person`` or ``group`` is the recipient whose history is shown: plans addressed to it
     directly carry no recipient name.
     """
@@ -138,7 +142,13 @@ def build_gift_history(
 
     years = sorted(by_year, key=lambda year: (year is None, -(year or 0)))
     return [
-        HistoryYear(year, sorted(by_year[year], key=lambda e: e.relation.gift.name.lower()))
+        HistoryYear(
+            year,
+            sorted(
+                by_year[year],
+                key=lambda e: (newest_first(e.relation), text_key(e.relation.gift.name)),
+            ),
+        )
         for year in years
     ]
 
@@ -149,7 +159,7 @@ def find_repeat_gift_plans(
     """Return the viewer's plans giving ``gift`` to the same recipient again.
 
     Abandoned plans do not count: the gift was never given. ``exclude`` is the plan being
-    edited, which is not a repeat of itself.
+    edited, which is not a repeat of itself. The latest plans come first.
     """
     queryset = Relation.objects.accessible_by(user).filter(gift=gift)
     if person is not None:
@@ -160,8 +170,11 @@ def find_repeat_gift_plans(
         return []
     if exclude is not None and exclude.pk is not None:
         queryset = queryset.exclude(pk=exclude.pk)
-    queryset = queryset.select_related("status", "event").order_by("-creation_date")
-    return [relation for relation in queryset if not is_abandoned_status(relation.status)]
+    queryset = queryset.select_related("status", "event", "person")
+    return sorted(
+        (relation for relation in queryset if not is_abandoned_status(relation.status)),
+        key=newest_first,
+    )
 
 
 def find_regift_warnings(user, person: Person | None, gift_name: str):

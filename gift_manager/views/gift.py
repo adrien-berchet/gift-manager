@@ -25,6 +25,8 @@ from gift_manager.models import GiftTag
 from gift_manager.models import Relation
 from gift_manager.models import RelationStatus
 from gift_manager.permissions import PERMISSION_LEVELS
+from gift_manager.plan_ordering import newest_first
+from gift_manager.plan_ordering import text_key
 from gift_manager.services import PermissionService
 from gift_manager.templatetags.custom_filters import format_price
 from gift_manager.templatetags.custom_filters import safe_http_url
@@ -297,18 +299,17 @@ class GiftDetailView(SingleObjectPermissionMixin, BaseDetailView):
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)
-        relations = (
+        relations = sorted(
             Relation.objects.accessible_by(self.request.user)
             .filter(gift=self.object)
             .select_related("status", "person", "group", "event")
-            .with_edit_flag(self.request.user)
-            .order_by(
-                "status__pk",
-                "person__first_name",
-                "person__family_name",
-                "group__name",
-                "event__name",
-            )
+            .with_edit_flag(self.request.user),
+            key=lambda r: (
+                r.status_id,
+                newest_first(r),
+                text_key(r.recipient_name),
+                text_key(r.event.name if r.event_id else ""),
+            ),
         )
         # Each plan carries what deleting it does for the user: delete, or only leave it
         context["relations"] = PermissionService.with_delete_modes(

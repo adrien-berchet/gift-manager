@@ -40,6 +40,7 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import Profile
 from gift_manager.models import Relation
 from gift_manager.models import RelationStatus
+from gift_manager.plan_ordering import by_status_then_plan_date
 from gift_manager.services import BudgetService
 from gift_manager.services import PermissionService
 from gift_manager.statuses import is_abandoned_status
@@ -380,13 +381,12 @@ class PersonDetailView(QueryOptimizationMixin, SingleObjectPermissionMixin, Base
         ]
 
         # Plans for the person directly and for the groups shown above
-        relations = list(
+        relations = by_status_then_plan_date(
             Relation.objects.accessible_by(self.request.user)
             .filter(Q(person=self.object) | Q(group__in=visible_groups + ancestor_groups))
             .select_related("status", "gift", "event", "person", "group", "claimed_by")
             .with_edit_flag(self.request.user)
             .prefetch_related("gift__tags")
-            .order_by("status__pk", "gift__name")
         )
         # Given plans live in the gift history and abandoned ones in their own section:
         # each plan is shown once.
