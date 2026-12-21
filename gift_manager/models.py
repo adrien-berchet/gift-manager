@@ -19,6 +19,7 @@ from django.db import IntegrityError
 from django.db import connection
 from django.db import models
 from django.db import transaction
+from django.db.models import Case
 from django.db.models import Exists
 from django.db.models import F
 from django.db.models import Func
@@ -26,10 +27,13 @@ from django.db.models import OuterRef
 from django.db.models import Q
 from django.db.models import TextField
 from django.db.models import Value
+from django.db.models import When
 from django.db.models.expressions import RawSQL
 from django.db.models.functions import Coalesce
 from django.db.models.functions import Concat
+from django.db.models.functions import Lower
 from django.db.models.functions import NullIf
+from django.db.models.functions import TruncDate
 from django.db.models.query_utils import DeferredAttribute
 from django.db.models.signals import post_delete
 from django.db.models.signals import post_save
@@ -404,6 +408,28 @@ class RelationQuerySet(UserPermissionQuerySet):
                 output_field=TextField(),
             )
         )
+
+    def order_by_plan_date(self):
+        """Return the plans newest first, then by gift name, sorting in the database.
+
+        The SQL counterpart of ``Relation.plan_date``, for queries that keep only the first
+        rows (``plan_ordering.by_plan_date`` sorts plans already loaded): the due date of a plan
+        in progress, the day the status of a given or abandoned plan changed, else its due date.
+        Given plans whose status change was never recorded and that have no due date are
+        undated here, while ``plan_date`` falls back to their event's occasion.
+        """
+        terminal_status_ids = [
+            status.pk for status in RelationStatus.objects.all() if is_terminal_status(status)
+        ]
+        plan_date = Case(
+            When(
+                status_id__in=terminal_status_ids,
+                then=Coalesce(TruncDate("status_changed_at"), F("due_date")),
+            ),
+            default=F("due_date"),
+            output_field=models.DateField(),
+        )
+        return self.order_by(plan_date.desc(nulls_last=True), Lower("gift__name"), "pk")
 
     def for_list_display(self, user):
         """Return queryset optimized for list display with all annotations."""
@@ -1869,7 +1895,8 @@ class Relation(models.Model):
         """Return the date lists of gift plans are sorted by (newest first), or None if unknown.
 
         The due date while the plan is in progress, the day it was given once given and the
-        day it was abandoned once abandoned (``completed_on``).
+        day it was abandoned once abandoned (``completed_on``). ``RelationQuerySet``'s
+        ``order_by_plan_date`` sorts by the same date in the database.
         """
         if is_terminal_status(self.status):
             return self.completed_on

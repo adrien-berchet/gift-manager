@@ -27,7 +27,6 @@ from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
 from gift_manager.models import Wish
 from gift_manager.models import birthday_event_name_q
-from gift_manager.plan_ordering import by_plan_date
 from gift_manager.secret_santa import dashboard as secret_santa_dashboard
 from gift_manager.statuses import is_terminal_status
 
@@ -176,7 +175,7 @@ def global_search(request):
     max_per_category = 5
 
     # Search Gift Plans (by gift, recipient or event name), the latest first
-    gift_plans = by_plan_date(
+    gift_plans = (
         Relation.objects.accessible_by(user)
         .with_related_objects()
         .filter(
@@ -187,7 +186,8 @@ def global_search(request):
             | Q(event__name__icontains=query)
             | birthday_event_name_q(query, "event__")
         )
-    )[:max_per_category]
+        .order_by_plan_date()[:max_per_category]
+    )
     results = [
         {
             "type": "gift_plan",

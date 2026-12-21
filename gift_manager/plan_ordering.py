@@ -4,6 +4,9 @@ Lists of gift plans show the newest plans first, by ``Relation.plan_date``: the 
 plan in progress, the day a given plan was given and the day an abandoned plan was abandoned.
 A list may sort by other keys first (status, recipient...) and use the date to order the plans
 those keys leave tied. Plans without a date come after the dated ones.
+
+These keys sort plans already loaded. A query that keeps only its first plans sorts in the
+database instead, with ``Relation.objects.order_by_plan_date()``.
 """
 
 from gift_manager.models import Relation

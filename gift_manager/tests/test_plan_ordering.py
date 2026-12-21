@@ -138,6 +138,42 @@ class TestSortKeys:
 
 
 @pytest.mark.django_db
+class TestOrderByPlanDateInDatabase:
+    def test_matches_the_python_order(self, user):
+        event = EventFactory(date=date(2020, 12, 25))
+        for index, (status, due, changed) in enumerate(
+            [
+                ("Idea", None, date(2026, 1, 1)),
+                ("Planned", date(2027, 1, 1), date(2020, 1, 1)),
+                ("Purchased", date(2026, 3, 1), date(2026, 9, 1)),
+                ("Given", date(2025, 1, 1), date(2026, 6, 1)),
+                ("Given", date(2024, 1, 1), None),
+                ("Abandoned", date(2028, 1, 1), date(2025, 1, 1)),
+                ("Abandoned", date(2026, 3, 1), None),
+                ("Planned", date(2026, 3, 1), None),
+                ("Planned", None, None),
+            ]
+        ):
+            _plan(user, name=f"Gift {index}", status=status, due=due, changed=changed, event=event)
+        plans = Relation.objects.accessible_by(user).with_related_objects()
+
+        assert list(plans.order_by_plan_date()) == by_plan_date(plans)
+
+    def test_given_plan_with_no_date_is_undated(self, user):
+        """Without a status change or a due date, only the Python order uses the event."""
+        event = EventFactory(
+            schedule_type=Event.ScheduleType.ONE_TIME, date=date(2025, 12, 25), recurrence=""
+        )
+        legacy = _plan(user, name="Legacy", status="Given", event=event)
+        _plan(user, name="Dated", due=date(2024, 1, 1))
+        plans = Relation.objects.accessible_by(user).with_related_objects()
+
+        assert legacy.plan_date == date(2025, 12, 25)
+        assert _names(by_plan_date(plans)) == ["Legacy", "Dated"]
+        assert _names(plans.order_by_plan_date()) == ["Dated", "Legacy"]
+
+
+@pytest.mark.django_db
 class TestGiftHistory:
     def test_plans_of_a_year_are_listed_by_given_date_newest_first(self, client, user, person):
         event = EventFactory(date=date(2025, 12, 25))
