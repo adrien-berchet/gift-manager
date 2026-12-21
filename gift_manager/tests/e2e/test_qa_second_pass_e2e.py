@@ -162,3 +162,25 @@ def test_viewer_removes_their_access_from_the_detail_panel(page: Page, live_serv
     expect(modal).not_to_be_visible()
 
     assert PermissionService.get_permission(mom, bob) == PermissionLevel.NONE
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_confirm_modal_closes_when_the_action_finishes_while_it_opens(
+    page: Page, live_server, seed_data_e2e
+):
+    """A fast server can answer before the modal has finished opening (slow devices, load)."""
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse('gift_manager:home')}")
+
+    # Resolves once the modal has finished opening: before that it is not displayed yet
+    page.evaluate(
+        """() => new Promise(resolve => {
+            const element = document.getElementById('confirmModal');
+            element.addEventListener('shown.bs.modal', () => setTimeout(resolve), { once: true });
+            bootstrap.Modal.getOrCreateInstance(element).show();
+            document.dispatchEvent(new CustomEvent('modal:close'));
+        })"""
+    )
+
+    expect(page.locator("#confirmModal")).not_to_be_visible()
