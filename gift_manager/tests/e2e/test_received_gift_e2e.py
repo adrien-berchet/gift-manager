@@ -243,9 +243,13 @@ def test_received_gift_card_toggle_does_not_dim_results(page: Page, live_server,
 
     card = page.locator(".received-gift-item")
     toggle = card.locator("form.gift-plan-quick-action-form button")
-    # Measure while hovered: the card lifts on hover, which is not a layout shift
-    toggle.hover()
-    page.wait_for_timeout(300)
+    # Hover lifts are transforms, not layout shifts, and the toggle loses its own when it is
+    # disabled while saving, whenever the browser next updates the hover state: without them,
+    # the boxes below only move when the layout does
+    page.add_style_tag(
+        content=".received-gift-item, .received-gift-item * "
+        "{ transform: none !important; transition: none !important; }"
+    )
     toggle_box = rounded_box(toggle)
     held_toggles = []
 

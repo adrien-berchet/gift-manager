@@ -23,11 +23,13 @@ CONTENT_SPREAD = """el => {
     const tops = [...range.getClientRects()].filter(r => r.width > 0).map(r => r.top);
     return Math.max(...tops) - Math.min(...tops);
 }"""
-# Whether every word of an element's text sits on a single line (no break inside a word)
+# Whether every word of an element's text sits on a single line (no break inside a word). The
+# parts of a hyphenated word count as words: browsers may break after its hyphen, as Firefox and
+# WebKit do where their overlay scrollbars leave the text more room than Chromium's.
 WORDS_KEPT_WHOLE = """el => {
     const text = el.firstChild;
     const range = document.createRange();
-    return [...text.textContent.matchAll(/\\S+/g)].every((match) => {
+    return [...text.textContent.matchAll(/[^\\s-]+/g)].every((match) => {
         range.setStart(text, match.index);
         range.setEnd(text, match.index + match[0].length);
         const tops = [...range.getClientRects()].filter(r => r.width > 0).map(r => r.top);
