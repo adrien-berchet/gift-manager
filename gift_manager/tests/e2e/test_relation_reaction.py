@@ -224,7 +224,10 @@ class TestRelationReactionWorkflow:
         item = history.locator(".gift-history-item", has_text="Zz Unrated History Gift")
         expect(item.locator("[data-rating-inline]")).to_have_count(1)
         history.evaluate("el => { el.scrollTop = el.scrollHeight; }")
-        assert history.evaluate("el => el.scrollTop") > 0
+        # Read in one step: a locator finds the list first, and may then read the one that the
+        # reload after the save has just replaced, which is always at its top
+        history_scroll_top = "document.querySelector('[data-gift-history]').scrollTop"
+        assert page.evaluate(history_scroll_top) > 0
         star = item.locator("label[for$='-4']")
         star.evaluate(
             "el => window.scrollBy({top: el.getBoundingClientRect().top - innerHeight / 2,"
@@ -232,15 +235,15 @@ class TestRelationReactionWorkflow:
         )
         page.wait_for_timeout(200)
         page_scroll = page.evaluate("window.scrollY")
-        history_scroll = history.evaluate("el => el.scrollTop")
+        history_scroll = page.evaluate(history_scroll_top)
 
         # A mouse click at the star's spot: Playwright's own click would scroll it into view
         box = star.bounding_box()
         page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
 
         assert page.evaluate("window.scrollY") == page_scroll
-        assert history.evaluate("el => el.scrollTop") == history_scroll
+        assert page.evaluate(history_scroll_top) == history_scroll
         expect(item.locator(".rating-stars")).to_have_attribute("aria-label", "4 out of 5")
         # The reloaded history keeps the list where it was
-        assert history.evaluate("el => el.scrollTop") == history_scroll
+        assert page.evaluate(history_scroll_top) == history_scroll
         assert page.evaluate("window.scrollY") == page_scroll
