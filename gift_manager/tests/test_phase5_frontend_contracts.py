@@ -641,6 +641,7 @@ const context = {
       return null;
     },
     dispatchEvent: (ev) => { events.push(ev); },
+    addEventListener: () => {},
   },
   CustomEvent: function(type, opts) { this.type = type; this.detail = opts ? opts.detail : {}; },
   console,
