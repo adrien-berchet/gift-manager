@@ -10,8 +10,8 @@ feature ships or a pass finds a gap.
   person page; edit it to Given. Check the lists and counters update without a reload, the
   dropdowns are styled, and the "Reveal to recipient" toast stays until closed when the
   recipient is a friend with an account.
-- **Quick actions** (any user): mark a card Given; the reaction prompt offers "Save & reveal".
-  Undo the action.
+- **Quick actions** (any user): mark a card Given; the reaction prompt offers "Save & reveal"
+  and Undo. Undo the action from the prompt, then again from the toast shown after skipping it.
 - **New gift from the plan form** (any user): create a plan with "Or a new gift" filled and
   no gift chosen; the gift appears on the Gifts page, owned by the user. Choosing a gift and
   naming one is refused; sharing the new plan with a friend shares the new gift.

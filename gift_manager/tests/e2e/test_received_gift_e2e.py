@@ -811,7 +811,7 @@ def test_undo_quick_action_closes_chained_reveal_panel(page: Page, live_server, 
             f"/relations/{relation.relation_id}/quick-action/undo/" in r.url and r.status == 200
         )
     ):
-        page.locator("#toastContainer [data-toast-action]", has_text="Undo").click()
+        panel.get_by_role("button", name="Undo").click()
 
     expect(panel).not_to_be_visible()
     relation.refresh_from_db()

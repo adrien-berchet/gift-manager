@@ -95,22 +95,25 @@
             });
         });
 
-        // The Undo button of the response being handled: the reaction prompt the same response
-        // opens gives it the keyboard (its events are dispatched one after the other, at once)
-        let undoOfferedNow = null;
+        // The undoable change of the response being handled: the reaction prompt that the same
+        // response opens offers its Undo, or else a toast does (the events of a response are
+        // dispatched one after the other, at once)
+        let pendingUndo = null;
 
         // Notification system
         document.addEventListener('showNotification', function(e) {
             const data = e.detail;
             const options = {};
             if (data.undo) {
-                options.action = {
-                    label: data.undo.label || i18n.undo,
-                    onClick: function() {
-                        submitUndo(data.undo);
-                    }
-                };
-            } else if (data.link && data.link.url) {
+                pendingUndo = data;
+                setTimeout(function() {
+                    if (pendingUndo !== data) return;
+                    pendingUndo = null;
+                    showUndoToast(data);
+                });
+                return;
+            }
+            if (data.link && data.link.url) {
                 // A follow-up step (e.g. "Reveal to recipient") stays until the user closes it
                 options.persistent = true;
                 options.action = {
@@ -120,16 +123,24 @@
                     }
                 };
             }
-            const toastElement = showNotification(data.message, data.type || 'info', options);
-            if (data.undo && toastElement) {
-                undoOfferedNow = toastElement.querySelector('[data-toast-action]');
-                setTimeout(function() { undoOfferedNow = null; });
-            }
+            showNotification(data.message, data.type || 'info', options);
         });
 
-        // Revert a low-risk action: the server re-checks permissions and the plan's state
+        function showUndoToast(data) {
+            showNotification(data.message, data.type || 'info', {
+                action: {
+                    label: data.undo.label || i18n.undo,
+                    onClick: function() {
+                        submitUndo(data.undo);
+                    }
+                }
+            });
+        }
+
+        // Revert a low-risk action: the server re-checks permissions and the plan's state.
+        // Resolves to whether the server answered, even to refuse: trying again is then useless.
         function submitUndo(undo) {
-            fetch(undo.url, {
+            return fetch(undo.url, {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: {
@@ -143,18 +154,79 @@
                     if (!response.ok) {
                         return response.json().catch(function() { return {}; }).then(function(body) {
                             showNotification(body.error || i18n.genericError, 'error');
+                            return true;
                         });
                     }
                     const events = parseHxTriggerEvents(response.headers.get('HX-Trigger'));
                     Object.keys(events).forEach(function(eventName) {
                         document.dispatchEvent(new CustomEvent(eventName, { detail: events[eventName] || {} }));
                     });
+                    return true;
                 })
                 .catch(function(error) {
                     console.error('Could not undo the change:', error);
                     showNotification(i18n.genericError, 'error');
+                    return false;
                 });
         }
+
+        // The Undo offered at the top of the edit panel while it asks for a reaction. The panel
+        // keeps the keyboard and screen readers inside it, so a toast's Undo is out of reach there.
+        let panelUndo = null;
+
+        function showPanelUndo(data) {
+            const notice = document.getElementById('editPanelUndo');
+            const button = notice.querySelector('[data-panel-undo]');
+            panelUndo = { data: data, submitted: false, saved: false };
+            notice.querySelector('[data-panel-undo-message]').textContent = data.message;
+            button.textContent = data.undo.label || i18n.undo;
+            button.disabled = false;
+            notice.hidden = false;
+        }
+
+        function clearPanelUndo() {
+            const offer = panelUndo;
+            panelUndo = null;
+            const notice = document.getElementById('editPanelUndo');
+            if (notice) notice.hidden = true;
+            return offer;
+        }
+
+        // The panel no longer asks for the reaction: a toast offers the Undo a little longer,
+        // unless it was used or the user confirmed the change by saving the reaction
+        function movePanelUndoToToast() {
+            const offer = clearPanelUndo();
+            if (offer && !offer.submitted && !offer.saved) showUndoToast(offer.data);
+        }
+
+        document.addEventListener('click', function(e) {
+            const button = e.target.closest('[data-panel-undo]');
+            const offer = panelUndo;
+            if (!button || !offer) return;
+            button.disabled = true;
+            offer.submitted = true;
+            submitUndo(offer.data.undo).then(function(answered) {
+                if (panelUndo !== offer) return;
+                if (answered) {
+                    clearPanelUndo();
+                } else {
+                    offer.submitted = false;
+                    button.disabled = false;
+                }
+            });
+        });
+
+        // Before the events of the response, which may close the panel
+        document.addEventListener('htmx:beforeOnLoad', function(e) {
+            const xhr = e.detail && e.detail.xhr;
+            if (panelUndo && xhr && xhr.status < 300 && e.target.id === 'relation-reaction-form') {
+                panelUndo.saved = true;
+            }
+        });
+
+        document.addEventListener('hidden.bs.offcanvas', function(e) {
+            if (e.target.id === 'editPanel') movePanelUndoToToast();
+        });
 
         // Undoing a "given"/"abandoned" action closes the reaction prompt it opened, even when
         // the form is still loading: it is closed as soon as it arrives
@@ -227,19 +299,12 @@
                     toast.hide();
                     action.onClick();
                 });
-                // An open panel's focus trap (Bootstrap's, on document) would take the focus back
-                // from the action: keyboard users could not reach it. The toast's own listener
-                // still sees the focus, which pauses its autohide.
-                toastElement.addEventListener('focusin', function(event) {
-                    if (event.target === actionButton) event.stopPropagation();
-                });
             }
 
             // Remove toast element after it's hidden
             toastElement.addEventListener('hidden.bs.toast', function() {
                 toastElement.remove();
             });
-            return toastElement;
         };
 
         if (window.GMUtils && typeof window.GMUtils.flushNotifications === 'function') {
@@ -705,6 +770,7 @@
                 if (!canLoad) return;
             }
 
+            if (target === 'editPanel') movePanelUndoToToast();
             showOffcanvasLoading(target);
 
             const panel = document.getElementById(target);
@@ -738,43 +804,18 @@
             });
         }
 
-        // The keyboard goes to the Undo of the action that opened the reaction prompt, so a
-        // mistaken action is one key away; Tab then moves into the prompt (the panel's focus trap
-        // takes the focus as soon as it leaves the Undo button).
-        function focusUndoOncePromptOpens(undoButton, prompt) {
-            const panel = document.getElementById('editPanel');
-            if (!panel) return;
-            const focusUndo = function() {
-                panel.removeEventListener('hidden.bs.offcanvas', forget);
-                // After the panel's own initial focus, which also runs when it has opened
-                setTimeout(function() {
-                    if (reactionPrompt === prompt && !prompt.cancelled && undoButton.isConnected &&
-                        !undoButton.disabled && panel.classList.contains('show')) {
-                        undoButton.focus({ preventScroll: true });
-                    }
-                });
-            };
-            const forget = function() {
-                panel.removeEventListener('shown.bs.offcanvas', focusUndo);
-            };
-            if (panel.classList.contains('show') && !panel.classList.contains('showing')) {
-                focusUndo();
-                return;
-            }
-            panel.addEventListener('shown.bs.offcanvas', focusUndo, { once: true });
-            panel.addEventListener('hidden.bs.offcanvas', forget, { once: true });
-        }
-
         // Ask for a reaction rating right after a gift plan is marked given or abandoned
         document.addEventListener('reaction:prompt', function(e) {
             const promptUrl = e.detail && e.detail.url;
             if (promptUrl) {
                 const prompt = { done: false, cancelled: false };
                 reactionPrompt = prompt;
-                const undoButton = undoOfferedNow;
                 const loading = loadFormInPanel(promptUrl, 'editPanel');
-                // Not when the unsaved-changes dialog holds the prompt back: the keyboard stays there
-                if (undoButton && loading) focusUndoOncePromptOpens(undoButton, prompt);
+                // The unsaved-changes dialog may hold the prompt back: a toast then offers the Undo
+                if (pendingUndo && loading) {
+                    showPanelUndo(pendingUndo);
+                    pendingUndo = null;
+                }
                 Promise.resolve(loading).finally(function() {
                     prompt.done = true;
                     // The plan was reverted meanwhile, so the server may answer with an error

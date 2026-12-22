@@ -222,6 +222,22 @@
     z-index: 100;
 }
 
+/* Undo of the change that opened the reaction prompt, between the panel header and its form */
+.panel-undo:not([hidden]) {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--border-color, #dee2e6);
+}
+
+.panel-undo-message {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 /* The panel body itself never scrolls: the fields do, and the action bar stays below them. */
 #editPanel .offcanvas-body,
 #editPanel #offcanvasContent,
