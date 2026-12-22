@@ -61,6 +61,20 @@ def test_e2e_workflow_uses_frozen_uv_environment():
     assert "pip install -e .[test]" not in workflow
 
 
+def test_e2e_workflow_runs_in_the_image_of_the_locked_playwright():
+    """The browsers come with the image: no download that a slow mirror can time out."""
+    workflow = (PROJECT_ROOT / ".github/workflows/e2e-tests.yml").read_text()
+    image = (
+        "image: mcr.microsoft.com/playwright/python:"
+        "v${{ needs.playwright-version.outputs.version }}-resolute"
+    )
+
+    assert workflow.count(image) == 2
+    assert "uv.lock" in workflow
+    assert "apt-get" not in workflow
+    assert "playwright install" not in workflow
+
+
 def test_dockerignore_excludes_local_secrets_reports_and_backups():
     """Docker build context should not include local secret or tool artifacts."""
     patterns = {

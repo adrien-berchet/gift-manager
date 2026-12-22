@@ -26,7 +26,28 @@ on:
         type: boolean
 
 jobs:
+  playwright-version:
+    # The browsers of the Playwright image must match the Playwright package that uv.lock pins
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+      with:
+        sparse-checkout: uv.lock
+        sparse-checkout-cone-mode: false
+
+    - name: Read the Playwright version
+      id: read
+      run: |
+        version=$(grep -A1 '^name = "playwright"$' uv.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+        test -n "$version"
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
   e2e-tests:
+    needs: playwright-version
     runs-on: ubuntu-latest
     # The full three-browser matrix takes ~27 min per browser; keep headroom over that.
     timeout-minutes: 45
@@ -36,6 +57,13 @@ jobs:
       matrix:
         python-version: ['3.12']
         browser: ${{ (github.event_name == 'schedule' || github.event.inputs.comprehensive == 'true' || github.event.inputs.browser == 'all') && fromJson('["chromium", "firefox", "webkit"]') || fromJson(format('["{0}"]', github.event.inputs.browser || 'chromium')) }}
+
+    # Comes with the browsers and the system libraries they need, which take minutes to download
+    # when the Ubuntu mirror is slow
+    container:
+      image: mcr.microsoft.com/playwright/python:v${{ needs.playwright-version.outputs.version }}-resolute
+      # Chromium runs out of shared memory with Docker's default
+      options: --ipc=host
 
     services:
       postgres:
@@ -49,8 +77,6 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-        ports:
-          - 5432:5432
 
     steps:
     - name: Checkout code
@@ -62,30 +88,11 @@ jobs:
         python-version: ${{ matrix.python-version }}
         cache: 'pip'
 
-    - name: Install system dependencies
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y \
-          libpq-dev \
-          gettext \
-          libjpeg-dev \
-          libpng-dev \
-          libwebp-dev \
-          zlib1g-dev
-
     - name: Install Python dependencies
       run: |
         python -m pip install --upgrade pip
         pip install uv==0.13.12
         uv sync --frozen --extra test
-
-    - name: Install Playwright browsers
-      # install-deps downloads system packages from the Ubuntu mirror; fail fast when it is slow
-      # instead of eating the test time budget.
-      timeout-minutes: 10
-      run: |
-        uv run --frozen python -m playwright install ${{ matrix.browser }}
-        uv run --frozen python -m playwright install-deps ${{ matrix.browser }}
 
     - name: Set up environment variables
       run: |
@@ -94,9 +101,11 @@ jobs:
         echo "DB_NAME=gift_manager_test" >> $GITHUB_ENV
         echo "DB_USER=postgres" >> $GITHUB_ENV
         echo "DB_PASSWORD=postgres" >> $GITHUB_ENV
-        echo "DB_HOST=localhost" >> $GITHUB_ENV
+        echo "DB_HOST=postgres" >> $GITHUB_ENV
         echo "DB_PORT=5432" >> $GITHUB_ENV
         echo "CI=true" >> $GITHUB_ENV
+        # Firefox refuses a home folder that its user (root in the container) does not own
+        echo "HOME=/root" >> $GITHUB_ENV
         echo "E2E_FULL_MATRIX=${{ (github.event_name == 'schedule' || github.event.inputs.comprehensive == 'true' || github.event.inputs.browser == 'all') && '1' || '0' }}" >> $GITHUB_ENV
         echo "E2E_RUN_PERFORMANCE=${{ (github.event_name == 'schedule' || github.event.inputs.comprehensive == 'true' || github.event.inputs.browser == 'all') && '1' || '0' }}" >> $GITHUB_ENV
 
@@ -165,6 +174,11 @@ jobs:
         path: test-results/
         retention-days: 30
 
+    - name: Let git read the checkout, which another user owns
+      # The reporter lists the repository's files with git
+      if: always()
+      run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
     - name: Publish test results
       uses: dorny/test-reporter@v3
       if: always()
@@ -177,8 +191,15 @@ jobs:
   e2e-mobile:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: e2e-tests
+    needs: [playwright-version, e2e-tests]
     if: github.event_name == 'schedule' || github.event.inputs.comprehensive == 'true' || github.event.inputs.browser == 'all' || github.event.inputs.browser == 'webkit'
+
+    # Comes with the browsers and the system libraries they need, which take minutes to download
+    # when the Ubuntu mirror is slow
+    container:
+      image: mcr.microsoft.com/playwright/python:v${{ needs.playwright-version.outputs.version }}-resolute
+      # Chromium runs out of shared memory with Docker's default
+      options: --ipc=host
 
     services:
       postgres:
@@ -192,8 +213,6 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-        ports:
-          - 5432:5432
 
     steps:
     - name: Checkout code
@@ -202,24 +221,14 @@ jobs:
     - name: Set up Python 3.12
       uses: actions/setup-python@v7
       with:
-        python-version: '3.15'
+        python-version: '3.12'
         cache: 'pip'
 
     - name: Install dependencies
       run: |
-        sudo apt-get update
-        sudo apt-get install -y libpq-dev gettext
         python -m pip install --upgrade pip
         pip install uv==0.13.12
         uv sync --frozen --extra test
-
-    - name: Install Playwright browsers
-      # install-deps downloads system packages from the Ubuntu mirror; fail fast when it is slow
-      # instead of eating the test time budget.
-      timeout-minutes: 10
-      run: |
-        uv run --frozen python -m playwright install webkit
-        uv run --frozen python -m playwright install-deps webkit
 
     - name: Set up environment variables
       run: |
@@ -228,9 +237,11 @@ jobs:
         echo "DB_NAME=gift_manager_test" >> $GITHUB_ENV
         echo "DB_USER=postgres" >> $GITHUB_ENV
         echo "DB_PASSWORD=postgres" >> $GITHUB_ENV
-        echo "DB_HOST=localhost" >> $GITHUB_ENV
+        echo "DB_HOST=postgres" >> $GITHUB_ENV
         echo "DB_PORT=5432" >> $GITHUB_ENV
         echo "CI=true" >> $GITHUB_ENV
+        # Firefox refuses a home folder that its user (root in the container) does not own
+        echo "HOME=/root" >> $GITHUB_ENV
         echo "E2E_FULL_MATRIX=1" >> $GITHUB_ENV
 
     - name: Run database migrations
