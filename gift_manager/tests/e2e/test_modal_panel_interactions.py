@@ -505,13 +505,14 @@ LAYOUT_ANCHORS_SCRIPT = """() => {
 class TestClosingAModalThatStillOpens(BaseE2ETest):
     """Bootstrap ignores hide() while a modal opens: the close must wait, not get lost."""
 
-    SLOW_OPENING = ".modal .modal-dialog { transition-duration: 1.5s !important; }"
+    # The modal slides in until finish_opening(), however slow the machine is
+    ENDLESS_OPENING = ".modal .modal-dialog { transition-duration: 60s !important; }"
 
-    def open_slowly(self, page: Page, live_server, test_user, action: str, modal_id: str):
+    def start_opening(self, page: Page, live_server, test_user, action: str, modal_id: str):
         """Open a modal from the first person's row; return it while it still slides in."""
         self.login_as_user(page, live_server, test_user)
         self.navigate_to_entity_list(page, live_server, "persons")
-        page.add_style_tag(content=self.SLOW_OPENING)
+        page.add_style_tag(content=self.ENDLESS_OPENING)
         page.evaluate("""() => {
             window.__shown = 0;
             document.addEventListener('shown.bs.modal', () => { window.__shown += 1; });
@@ -522,9 +523,14 @@ class TestClosingAModalThatStillOpens(BaseE2ETest):
         assert page.evaluate("window.__shown") == 0
         return modal
 
+    def finish_opening(self, modal) -> None:
+        modal.locator(".modal-dialog").evaluate(
+            "el => el.dispatchEvent(new Event('transitionend', { bubbles: true }))"
+        )
+
     @pytest.mark.parametrize("how", ["close button", "escape", "script"])
     def test_detail_modal(self, page: Page, live_server, test_user, sample_persons, how):
-        modal = self.open_slowly(page, live_server, test_user, "detail", "detailPanel")
+        modal = self.start_opening(page, live_server, test_user, "detail", "detailPanel")
         # Playwright waits for a moving button to settle, a person does not: act right away
         if how == "close button":
             modal.locator(".btn-close").dispatch_event("click")
@@ -532,19 +538,22 @@ class TestClosingAModalThatStillOpens(BaseE2ETest):
             page.keyboard.press("Escape")
         else:
             modal.evaluate("el => bootstrap.Modal.getInstance(el).hide()")
-        expect(modal).to_be_hidden(timeout=10000)
+        self.finish_opening(modal)
+        expect(modal).to_be_hidden()
 
     def test_cancel_button(self, page: Page, live_server, test_user, sample_persons):
-        modal = self.open_slowly(page, live_server, test_user, "delete", "confirmModal")
+        modal = self.start_opening(page, live_server, test_user, "delete", "confirmModal")
         modal.locator(".modal-footer [data-bs-dismiss='modal']").first.dispatch_event("click")
-        expect(modal).to_be_hidden(timeout=10000)
+        self.finish_opening(modal)
+        expect(modal).to_be_hidden()
 
     def test_second_click_of_a_double_click_keeps_it_open(
         self, page: Page, live_server, test_user, sample_persons
     ):
         """The second click lands on the backdrop, which has just covered the button."""
-        modal = self.open_slowly(page, live_server, test_user, "detail", "detailPanel")
+        modal = self.start_opening(page, live_server, test_user, "detail", "detailPanel")
         page.mouse.click(3, 3)
+        self.finish_opening(modal)
         page.wait_for_function("window.__shown === 1")
         page.wait_for_timeout(500)  # past the closing animation, had it closed
         expect(modal).to_be_visible()

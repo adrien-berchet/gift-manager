@@ -170,30 +170,26 @@ class TestExpectedRecipientsWorkflow:
         """Bootstrap focuses a modal once it has opened: the button in use must get it back."""
         login(page, live_server.url)
         page.goto(f"{live_server.url}/events/", wait_until="networkidle")
+        # The overlay slides in until finishOpening(), however slow the machine is
         page.add_style_tag(
             content=HIDE_DEBUG_TOOLBAR
-            + " #detailPanel .modal-dialog { transition-duration: 1.5s !important; }"
+            + " #detailPanel .modal-dialog { transition-duration: 60s !important; }"
         )
         page.wait_for_function("typeof window.htmx?.process === 'function'")
         page.evaluate("""() => {
+            const { open, send } = XMLHttpRequest.prototype;
+            window.finishOpening = () => document.querySelector('#detailPanel .modal-dialog')
+                .dispatchEvent(new Event('transitionend', { bubbles: true }));
             document.addEventListener('shown.bs.modal', () => { window.__opened = true; });
+            XMLHttpRequest.prototype.open = function(method, ...rest) {
+                this.isSave = method.toUpperCase() === 'POST';
+                return open.call(this, method, ...rest);
+            };
+            XMLHttpRequest.prototype.send = function(body) {
+                if (!this.isSave) return send.call(this, body);
+                window.sendSave = () => send.call(this, body);
+            };
         }""")
-        if opened == "during the save":
-            # Send the save once the overlay has opened
-            page.evaluate("""() => {
-                const { open, send } = XMLHttpRequest.prototype;
-                XMLHttpRequest.prototype.open = function(method, ...rest) {
-                    this.isSave = method.toUpperCase() === 'POST';
-                    return open.call(this, method, ...rest);
-                };
-                XMLHttpRequest.prototype.send = function(body) {
-                    if (!this.isSave) return send.call(this, body);
-                    window.__openedBeforeSave = Boolean(window.__opened);
-                    document.addEventListener('shown.bs.modal', () => {
-                        setTimeout(() => send.call(this, body), 100);
-                    }, { once: true });
-                };
-            }""")
         page.locator(
             f'[data-action="detail"][data-detail-url*="{housewarming.event_id}"]'
         ).first.click()
@@ -205,14 +201,22 @@ class TestExpectedRecipientsWorkflow:
         section.locator("input[name=days]").fill("12")
         save = section.locator(f"#expected-window-{housewarming.event_id}")
         save.focus()
-        with page.expect_response(lambda response: "/window/" in response.url):
-            page.keyboard.press("Enter")
+        page.keyboard.press("Enter")
+        page.wait_for_function("typeof window.sendSave === 'function'")
+        expect(save).to_be_disabled()
+        assert not page.evaluate("window.__opened")
 
-        expect(section.locator("details[open]")).to_have_count(1)
-        page.wait_for_function("window.__opened")
+        if opened == "during the save":
+            page.evaluate("finishOpening()")
+            page.wait_for_function("window.__opened")
+        with page.expect_response(lambda response: "/window/" in response.url):
+            page.evaluate("sendSave()")
         expect(save).to_be_enabled()
+        if opened == "after the save":
+            expect(save).to_be_focused()
+            page.evaluate("finishOpening()")
+            page.wait_for_function("window.__opened")
         expect(save).to_be_focused()
-        assert not page.evaluate("window.__openedBeforeSave")
 
     def test_event_overlay_reopens_after_the_plan_form_closes(
         self, page: Page, live_server, seed_data_e2e, housewarming
