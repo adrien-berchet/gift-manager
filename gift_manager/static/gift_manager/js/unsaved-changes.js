@@ -430,7 +430,12 @@
             return;
         }
 
-        bootstrap.Modal.getOrCreateInstance(modal).hide();
+        // Even when it is still opening: a quick Discard must not leave it over the page
+        if (window.GMUtils?.hideModal) {
+            window.GMUtils.hideModal(modal);
+        } else {
+            bootstrap.Modal.getOrCreateInstance(modal).hide();
+        }
     }
 
     function submitForm(form) {
