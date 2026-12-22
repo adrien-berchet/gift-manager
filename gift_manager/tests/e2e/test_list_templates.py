@@ -121,6 +121,29 @@ def _filter_js_errors(errors: list[str]) -> list[str]:
     return [e for e in errors if "favicon" not in e.lower()]
 
 
+# Grid.js may process an updated list twice, and the late processing then fails with this error.
+# The page renders the list again (see test_grid_render_races.py). Each browser words it its own way:
+# Chromium, Firefox, then WebKit
+RETRIED_GRID_ERROR = re.compile(
+    r"^\[Grid\.js\] \[ERROR\]: TypeError: (?:"
+    r"Cannot read properties of undefined \(reading 'length'\)"
+    r"|can't access property \"length\", \w+ is undefined"
+    r"|undefined is not an object \(evaluating '\w+\.length'\)"
+    r")$"
+)
+
+
+def _js_errors_after_grid_update(page: Page, grid_id: str, errors: list[str]) -> list[str]:
+    """Return the console errors, without the one the grid recovers from after an update.
+
+    The grid stays busy until the render it retried succeeded, so the error is only left out once
+    the grid is idle and shows its rows instead of the Grid.js error message.
+    """
+    expect(page.locator('[aria-busy="true"]:has(.gridjs-tbody)')).to_have_count(0)
+    expect(page.locator(f"#{grid_id} .gridjs-message.gridjs-error")).to_have_count(0)
+    return [e for e in _filter_js_errors(errors) if not RETRIED_GRID_ERROR.search(e)]
+
+
 def _matrix(full_items, smoke_items):
     """Use representative matrix cases unless full e2e coverage is requested."""
     return full_items if os.environ.get("E2E_FULL_MATRIX") == "1" else smoke_items
@@ -392,7 +415,9 @@ class TestRecipientListLiveUpdates:
             "Livelist", timeout=10_000
         )
         expect(people_badge).to_have_text(str(initial_people_count + 1))
-        assert _filter_js_errors(console_errors) == [], f"Console errors: {console_errors}"
+        js_errors = _js_errors_after_grid_update(page, "person-grid", console_errors)
+        assert js_errors == [], f"Console errors: {console_errors}"
+        expect(page.locator("#person-grid .gridjs-tbody")).to_contain_text("Livelist")
 
 
 @pytest.mark.frontend
