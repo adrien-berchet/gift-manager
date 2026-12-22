@@ -82,17 +82,11 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v7
 
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v7
-      with:
-        python-version: ${{ matrix.python-version }}
-        cache: 'pip'
-
-    - name: Install Python dependencies
+    - name: Install Python and dependencies
+      # uv installs Python too: the pip of actions/setup-python does not start in a container
       run: |
-        python -m pip install --upgrade pip
-        pip install uv==0.13.12
-        uv sync --frozen --extra test
+        pip install --break-system-packages uv==0.13.12
+        uv sync --frozen --extra test --python ${{ matrix.python-version }}
 
     - name: Set up environment variables
       run: |
@@ -218,17 +212,11 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v7
 
-    - name: Set up Python 3.12
-      uses: actions/setup-python@v7
-      with:
-        python-version: '3.12'
-        cache: 'pip'
-
-    - name: Install dependencies
+    - name: Install Python and dependencies
+      # uv installs Python too: the pip of actions/setup-python does not start in a container
       run: |
-        python -m pip install --upgrade pip
-        pip install uv==0.13.12
-        uv sync --frozen --extra test
+        pip install --break-system-packages uv==0.13.12
+        uv sync --frozen --extra test --python 3.12
 
     - name: Set up environment variables
       run: |
