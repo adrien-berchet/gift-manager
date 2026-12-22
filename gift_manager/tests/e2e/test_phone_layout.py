@@ -253,6 +253,36 @@ def test_phone_shrunk_screen_marks_the_soft_keyboard(phone_page, live_server):
     assert not page.evaluate(is_marked)
 
 
+# The page is loaded in one orientation, then the phone is turned to the other one. A large phone
+# is not even as narrow as a phone layout in landscape.
+@pytest.mark.parametrize("portrait", [(375, 667), (390, 844)])
+@pytest.mark.parametrize("loaded_in", ["portrait", "landscape"])
+def test_phone_rotation_is_not_a_soft_keyboard(phone_page, live_server, portrait, loaded_in):
+    """The height without a keyboard changes with the orientation: it must be measured again."""
+    page = phone_page
+    width, height = portrait
+    sizes = [{"width": width, "height": height}, {"width": height, "height": width}]
+    if loaded_in == "landscape":
+        sizes.reverse()
+    is_marked = "document.body.classList.contains('keyboard-visible')"
+    page.set_viewport_size(sizes[0])
+    page.goto(f"{live_server.url}/en/gifts/")
+    wait_for_list_idle(page)
+
+    page.set_viewport_size(sizes[1])
+    # Past the 100ms after which mobile-responsive.js handles a resize
+    page.wait_for_timeout(300)
+    assert not page.evaluate(is_marked)
+
+    # A real keyboard is still detected in portrait, and its end too
+    page.set_viewport_size({"width": width, "height": height})
+    page.wait_for_timeout(300)
+    page.set_viewport_size({"width": width, "height": height - 300})
+    page.wait_for_function(is_marked)
+    page.set_viewport_size({"width": width, "height": height})
+    page.wait_for_function(f"!{is_marked}")
+
+
 @pytest.mark.parametrize("width", [375, 1280])
 @pytest.mark.parametrize("action", ["create", "edit"])
 def test_edit_panel_opens_without_automatic_field_scroll(phone_page, live_server, width, action):

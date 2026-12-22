@@ -101,19 +101,25 @@
         },
 
         setupKeyboardDetection: function() {
-            if (!this.isMobile) return;
-
-            let initialViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+            // The height without a keyboard, for the current width: rotating the screen changes both
+            let fullHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+            let layoutWidth = window.innerWidth;
 
             const handleViewportChange = () => {
                 if (!window.visualViewport) return;
 
                 const currentHeight = window.visualViewport.height;
-                const heightDifference = initialViewportHeight - currentHeight;
+                const currentWidth = window.innerWidth;
+                if (currentWidth !== layoutWidth) {
+                    layoutWidth = currentWidth;
+                    fullHeight = currentHeight;
+                }
+                // Also corrects a height first measured with the keyboard open
+                fullHeight = Math.max(fullHeight, currentHeight);
 
                 // Keyboard is likely visible if viewport height decreased significantly
                 const wasKeyboardVisible = this.isKeyboardVisible;
-                this.isKeyboardVisible = heightDifference > 150;
+                this.isKeyboardVisible = this.isMobile && fullHeight - currentHeight > 150;
 
                 if (wasKeyboardVisible !== this.isKeyboardVisible) {
                     this.handleKeyboardToggle();
