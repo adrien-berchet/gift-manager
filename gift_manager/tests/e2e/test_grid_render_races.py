@@ -16,8 +16,10 @@ from gift_manager.tests.factories import GiftFactory
 
 pytestmark = [pytest.mark.frontend, pytest.mark.django_db(transaction=True)]
 
-# After the next data update (updateConfig({data}) then forceRender) has rendered, make one
-# more pipeline processing fail, as the late Grid.js processing does on slow devices.
+# After the next data update (updateConfig({data}) then forceRender) has rendered, make the
+# pipeline processing fail, as the late Grid.js processing does on slow devices. It fails until
+# the next forced render: another processing by Grid.js itself, right after a single failure,
+# would replace the error before it is drawn, and hide a page that does not render again.
 INJECT_LATE_GRID_FAILURE = """(() => {
     const RENDERED = 3;
     const state = window.__gridLateFailure = { armed: false, injected: 0 };
@@ -34,6 +36,7 @@ INJECT_LATE_GRID_FAILURE = """(() => {
                 const grid = this;
                 let dataUpdated = false;
                 let failAfterRender = false;
+                let stopFailing = () => {};
                 const updateConfig = grid.updateConfig;
                 grid.updateConfig = function (config) {
                     if (state.armed && config && 'data' in config) dataUpdated = true;
@@ -41,6 +44,7 @@ INJECT_LATE_GRID_FAILURE = """(() => {
                 };
                 const forceRender = grid.forceRender;
                 grid.forceRender = function () {
+                    stopFailing();
                     if (dataUpdated) {
                         dataUpdated = false;
                         state.armed = false;
@@ -56,8 +60,8 @@ INJECT_LATE_GRID_FAILURE = """(() => {
                     state.grid = grid;
                     const pipeline = grid.config.pipeline;
                     const process = pipeline.process;
+                    stopFailing = () => { pipeline.process = process; };
                     pipeline.process = function () {
-                        pipeline.process = process;
                         state.injected += 1;
                         return Promise.reject(new Error('Injected late Grid.js failure'));
                     };
@@ -114,7 +118,7 @@ class TestGridRecoversFromLateRenderFailure(BaseE2ETest):
     def assert_grid_recovered(self, page: Page, expected_count: int) -> None:
         # The rows are right until the late failure lands: once it happened, the grid has been
         # loading again and only gets back to rendered if it recovered from the error
-        page.wait_for_function("window.__gridLateFailure.injected === 1")
+        page.wait_for_function("window.__gridLateFailure.injected > 0")
         page.wait_for_function(
             "window.__gridLateFailure.grid.config.store.getState().status === 3",
             timeout=self.ajax_timeout,
