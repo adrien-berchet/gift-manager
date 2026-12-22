@@ -128,6 +128,46 @@
         }
     }
 
+    // Bootstrap ignores hide() while a modal is still opening, which a quick click or a fast
+    // answer on a slow device can hit: hideModal() then closes it once it has opened. Each
+    // opening starts afresh, so a close left pending by an opening that never completed cannot
+    // close a later one.
+    const openingModals = new WeakSet();
+    const modalsToCloseWhenOpened = new WeakSet();
+    document.addEventListener('show.bs.modal', function(e) {
+        const modal = e.target;
+        modalsToCloseWhenOpened.delete(modal);
+        openingModals.add(modal);
+        // Listeners added later may cancel the opening: Bootstrap reads that once they all ran
+        queueMicrotask(function() {
+            if (e.defaultPrevented) openingModals.delete(modal);
+        });
+    });
+    document.addEventListener('shown.bs.modal', function(e) {
+        openingModals.delete(e.target);
+        if (modalsToCloseWhenOpened.delete(e.target)) {
+            window.bootstrap?.Modal.getInstance(e.target)?.hide();
+        }
+    });
+    document.addEventListener('hidden.bs.modal', function(e) {
+        openingModals.delete(e.target);
+        modalsToCloseWhenOpened.delete(e.target);
+    });
+
+    /**
+     * Close a Bootstrap modal, now or, if it is still opening, as soon as it has opened.
+     * @param {HTMLElement|null} element - The modal element
+     */
+    function hideModal(element) {
+        const modal = element && window.bootstrap?.Modal.getInstance(element);
+        if (!modal) return;
+        if (openingModals.has(element)) {
+            modalsToCloseWhenOpened.add(element);
+            return;
+        }
+        modal.hide();
+    }
+
     const GMUtils = {
         escapeHtml,
         escapeAttribute,
@@ -136,7 +176,8 @@
         getCookie,
         getCsrfToken,
         showNotification,
-        flushNotifications
+        flushNotifications,
+        hideModal
     };
 
     // Primary namespace

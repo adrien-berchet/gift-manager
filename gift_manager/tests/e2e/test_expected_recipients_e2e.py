@@ -221,6 +221,32 @@ class TestExpectedRecipientsWorkflow:
         page.wait_for_timeout(500)  # past the moment the overlay would come back
         expect(detail).to_be_hidden()
 
+    def test_event_overlay_hides_for_a_form_opened_while_it_still_slides_in(
+        self, page: Page, live_server, seed_data_e2e, housewarming
+    ):
+        # A slow device: the overlay's opening animation outlasts its content's load
+        colleague = seed_data_e2e.persons["colleague"]
+        service.add_people(seed_data_e2e.alice, housewarming, [colleague])
+        login(page, live_server.url)
+        page.goto(f"{live_server.url}/events/", wait_until="networkidle")
+        page.add_style_tag(
+            content=HIDE_DEBUG_TOOLBAR
+            + " #detailPanel .modal-dialog { transition-duration: 3s !important; }"
+        )
+        page.wait_for_function("typeof window.htmx?.process === 'function'")
+        page.locator(
+            f'[data-action="detail"][data-detail-url*="{housewarming.event_id}"]'
+        ).first.click()
+        detail = page.locator("#detailPanel")
+        link = detail.get_by_role("link", name="Create a gift plan for Colleague Work")
+        # Playwright waits for a moving link to settle, a person does not: click it right away
+        link.wait_for()
+        link.dispatch_event("click")
+
+        panel = page.locator("#editPanel")
+        expect(panel.locator("#id_new_gift_name")).to_be_visible()
+        expect(detail).to_be_hidden(timeout=10000)
+
     @pytest.mark.parametrize("width", [1280, 390])
     def test_dashboard_frames_a_long_name_above_its_button(
         self, page: Page, live_server, seed_data_e2e, housewarming, width

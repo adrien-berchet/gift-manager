@@ -36,39 +36,9 @@
             modal.show();
         });
 
-        // Bootstrap ignores hide() while a modal is still opening, which a fast answer on a slow
-        // device can hit: a close asked meanwhile waits until the modal has opened.
-        // Each opening starts afresh, so a close left pending by an opening that never completed
-        // cannot close a later one.
-        let confirmModalOpening = false;
-        let confirmModalCloseWhenOpened = false;
-        document.addEventListener('show.bs.modal', function(e) {
-            if (e.target.id !== 'confirmModal') return;
-            confirmModalOpening = !e.defaultPrevented;
-            confirmModalCloseWhenOpened = false;
-        });
-        document.addEventListener('shown.bs.modal', function(e) {
-            if (e.target.id !== 'confirmModal') return;
-            confirmModalOpening = false;
-            if (confirmModalCloseWhenOpened) {
-                confirmModalCloseWhenOpened = false;
-                bootstrap.Modal.getInstance(e.target)?.hide();
-            }
-        });
-        document.addEventListener('hidden.bs.modal', function(e) {
-            if (e.target.id !== 'confirmModal') return;
-            confirmModalOpening = false;
-            confirmModalCloseWhenOpened = false;
-        });
-
-        document.addEventListener('modal:close', function(e) {
-            const modal = bootstrap.Modal.getInstance(document.getElementById('confirmModal'));
-            if (!modal) return;
-            if (confirmModalOpening) {
-                confirmModalCloseWhenOpened = true;
-                return;
-            }
-            modal.hide();
+        document.addEventListener('modal:close', function() {
+            // Closes once opened when a fast answer on a slow device comes while it opens
+            window.GMUtils.hideModal(document.getElementById('confirmModal'));
         });
 
         // Offcanvas event handlers
@@ -558,8 +528,7 @@
             function hideDetailPanel(trigger) {
                 const detailPanel = document.getElementById('detailPanel');
                 if (detailPanel && trigger && detailPanel.contains(trigger)) {
-                    const detailModal = bootstrap.Modal.getInstance(detailPanel);
-                    if (detailModal) detailModal.hide();
+                    window.GMUtils.hideModal(detailPanel);
                 }
             }
 
