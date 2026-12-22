@@ -163,6 +163,57 @@ class TestExpectedRecipientsWorkflow:
         expect(save).to_be_focused()
         assert service.dashboard_window_days(seed_data_e2e.alice, housewarming) == 12
 
+    @pytest.mark.parametrize("opened", ["during the save", "after the save"])
+    def test_panel_keeps_the_keyboard_focus_after_a_change_made_while_it_slides_in(
+        self, page: Page, live_server, seed_data_e2e, housewarming, opened
+    ):
+        """Bootstrap focuses a modal once it has opened: the button in use must get it back."""
+        login(page, live_server.url)
+        page.goto(f"{live_server.url}/events/", wait_until="networkidle")
+        page.add_style_tag(
+            content=HIDE_DEBUG_TOOLBAR
+            + " #detailPanel .modal-dialog { transition-duration: 1.5s !important; }"
+        )
+        page.wait_for_function("typeof window.htmx?.process === 'function'")
+        page.evaluate("""() => {
+            document.addEventListener('shown.bs.modal', () => { window.__opened = true; });
+        }""")
+        if opened == "during the save":
+            # Send the save once the overlay has opened
+            page.evaluate("""() => {
+                const { open, send } = XMLHttpRequest.prototype;
+                XMLHttpRequest.prototype.open = function(method, ...rest) {
+                    this.isSave = method.toUpperCase() === 'POST';
+                    return open.call(this, method, ...rest);
+                };
+                XMLHttpRequest.prototype.send = function(body) {
+                    if (!this.isSave) return send.call(this, body);
+                    window.__openedBeforeSave = Boolean(window.__opened);
+                    document.addEventListener('shown.bs.modal', () => {
+                        setTimeout(() => send.call(this, body), 100);
+                    }, { once: true });
+                };
+            }""")
+        page.locator(
+            f'[data-action="detail"][data-detail-url*="{housewarming.event_id}"]'
+        ).first.click()
+        section = page.locator(f"#detailPanel #event-recipients-{housewarming.event_id}")
+        # Playwright waits for a moving element to settle, a person does not
+        summary = section.locator("details summary")
+        summary.wait_for()
+        summary.dispatch_event("click")
+        section.locator("input[name=days]").fill("12")
+        save = section.locator(f"#expected-window-{housewarming.event_id}")
+        save.focus()
+        with page.expect_response(lambda response: "/window/" in response.url):
+            page.keyboard.press("Enter")
+
+        expect(section.locator("details[open]")).to_have_count(1)
+        page.wait_for_function("window.__opened")
+        expect(save).to_be_enabled()
+        expect(save).to_be_focused()
+        assert not page.evaluate("window.__openedBeforeSave")
+
     def test_event_overlay_reopens_after_the_plan_form_closes(
         self, page: Page, live_server, seed_data_e2e, housewarming
     ):

@@ -13,7 +13,8 @@ class AccessibilityManager {
     constructor() {
         this.focusHistory = [];
         this.currentTrapContainer = null;
-        // The form field of each side panel the user reached while it was opening
+        // The edit and detail panels still opening, and the form field reached in each meanwhile
+        this.openingPanels = new WeakSet();
         this.fieldsReachedWhileOpening = new WeakMap();
         this.init();
     }
@@ -35,12 +36,13 @@ class AccessibilityManager {
         document.addEventListener('show.bs.modal', (e) => {
             this.storeFocus();
             this.setupFocusTrap(e.target);
+            this.trackOpening(e.target);
         });
 
         document.addEventListener('show.bs.offcanvas', (e) => {
             this.storeFocus();
             this.setupFocusTrap(e.target);
-            this.fieldsReachedWhileOpening.delete(e.target);
+            this.trackOpening(e.target);
         });
 
         // Bootstrap focuses a panel once it has opened: a field the user reached while it slid
@@ -48,7 +50,7 @@ class AccessibilityManager {
         // back from setInitialFocus, or what they type next is lost
         document.addEventListener('focusin', (e) => {
             const panel = e.target.closest && e.target.closest('#editPanel, #detailPanel');
-            if (panel && panel.classList.contains('showing') && e.target.closest('form')) {
+            if (panel && this.openingPanels.has(panel) && e.target.closest('form')) {
                 this.fieldsReachedWhileOpening.set(panel, e.target);
             }
         });
@@ -215,9 +217,19 @@ class AccessibilityManager {
     }
 
     /**
+     * Note that a modal/offcanvas starts opening, forgetting any earlier opening
+     */
+    trackOpening(container) {
+        this.openingPanels.add(container);
+        this.fieldsReachedWhileOpening.delete(container);
+    }
+
+    /**
      * Set initial focus when modal/offcanvas is shown
      */
     setInitialFocus(container) {
+        this.openingPanels.delete(container);
+
         // Open the side panels without scrolling their content or summoning a keyboard.
         // A detail panel is read-only: its first input (the comment box) must not take focus.
         if (container.id === 'editPanel' || container.id === 'detailPanel') {
@@ -227,7 +239,9 @@ class AccessibilityManager {
             if (active && active !== container && container.contains(active) && active.closest('form')) {
                 return;
             }
-            if (active === container && reached && reached.isConnected && container.contains(reached)) {
+            if (active === container && reached) {
+                // Does nothing while a save disables or replaces it: app-shell.js then gives the
+                // focus back once saved, as long as nothing else in the panel has taken it
                 reached.focus({ preventScroll: true });
                 return;
             }

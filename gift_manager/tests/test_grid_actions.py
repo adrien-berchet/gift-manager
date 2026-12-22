@@ -19,7 +19,7 @@ const vm = require("vm");
 
 const context = {
   window: { gridTranslations: TRANSLATIONS },
-  document: { cookie: "", getElementById: () => null, addEventListener: () => {} },
+  document: { cookie: "", getElementById: () => null },
   gridjs: { html: (value) => value },
   console: { log: console.log, warn: () => {} },
 };

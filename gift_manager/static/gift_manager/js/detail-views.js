@@ -110,8 +110,8 @@ document.addEventListener('DOMContentLoaded', function() {
      * Close the detail modal, if open, before a form replaces it
      */
     function hideDetailModal() {
-        // Even when it is still opening: a quick click must not leave it over the form
-        window.GMUtils.hideModal(document.getElementById('detailPanel'));
+        const detailPanel = document.getElementById('detailPanel');
+        if (detailPanel) bootstrap.Modal.getInstance(detailPanel)?.hide();
     }
 
     /**

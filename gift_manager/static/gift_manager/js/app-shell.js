@@ -37,8 +37,7 @@
         });
 
         document.addEventListener('modal:close', function() {
-            // Closes once opened when a fast answer on a slow device comes while it opens
-            window.GMUtils.hideModal(document.getElementById('confirmModal'));
+            bootstrap.Modal.getInstance(document.getElementById('confirmModal'))?.hide();
         });
 
         // Offcanvas event handlers
@@ -437,7 +436,11 @@
             const focusTarget = (pendingFocusId && document.getElementById(pendingFocusId)) ||
                 fragment.querySelector('[data-focus-fallback]');
             pendingFocusId = null;
-            if (focusTarget && (document.activeElement === document.body || !document.activeElement)) {
+            // A modal or panel that finished opening during the save has taken the focus itself
+            const active = document.activeElement;
+            const focusIsFree = !active || active === document.body ||
+                (active.matches('.modal, .offcanvas') && active.contains(focusTarget));
+            if (focusTarget && focusIsFree) {
                 focusTarget.focus();
             }
         });
@@ -528,7 +531,7 @@
             function hideDetailPanel(trigger) {
                 const detailPanel = document.getElementById('detailPanel');
                 if (detailPanel && trigger && detailPanel.contains(trigger)) {
-                    window.GMUtils.hideModal(detailPanel);
+                    bootstrap.Modal.getInstance(detailPanel)?.hide();
                 }
             }
 
