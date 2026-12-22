@@ -913,35 +913,29 @@
                         window.data = extractedData;
                     }
 
+                    // The grid has been quiet since its last render: its rows are the final ones
                     const onRendered = function () {
-                        // Wait for the DOM mutations of the render to stop
-                        const gridContainer = document.getElementById(grid._containerId);
-                        if (!gridContainer) {
-                            endUpdate();
-                            return;
+                        endUpdate();
+                        if (!document.getElementById(grid._containerId)) return;
+                        // Fix Grid.js bug: forceRender with empty data doesn't show noRecordsFound
+                        // Use force=true because Grid.js leaves stale rows in DOM after forceRender
+                        if (extractedData.length === 0) {
+                            injectEmptyStateIfNeeded(grid._containerId, null, true);
                         }
-                        waitForGridRenderComplete(gridContainer, () => {
-                            endUpdate();
-                            // Fix Grid.js bug: forceRender with empty data doesn't show noRecordsFound
-                            // Use force=true because Grid.js leaves stale rows in DOM after forceRender
-                            if (extractedData.length === 0) {
-                                injectEmptyStateIfNeeded(grid._containerId, null, true);
-                            }
-                            document.dispatchEvent(new CustomEvent('grid:refreshed', {
-                                detail: { containerId: grid._containerId, entityType: entityType }
-                            }));
-                            // Update pagination footer after DOM is fully rendered
-                            updatePaginationVisibility(grid, extractedData.length);
+                        document.dispatchEvent(new CustomEvent('grid:refreshed', {
+                            detail: { containerId: grid._containerId, entityType: entityType }
+                        }));
+                        // Update pagination footer after DOM is fully rendered
+                        updatePaginationVisibility(grid, extractedData.length);
 
-                            // Enable or disable the buttons of the new rows from the permissions
-                            const containerId = grid._containerId;
-                            if (containerId && window.PermissionUtils && window.userPermissions) {
-                                window.PermissionUtils.updateUIForPermissions(containerId, window.userPermissions);
-                            }
-                            if (postUpdateCallback && typeof postUpdateCallback === 'function') {
-                                postUpdateCallback();
-                            }
-                        });
+                        // Enable or disable the buttons of the new rows from the permissions
+                        const containerId = grid._containerId;
+                        if (containerId && window.PermissionUtils && window.userPermissions) {
+                            window.PermissionUtils.updateUIForPermissions(containerId, window.userPermissions);
+                        }
+                        if (postUpdateCallback && typeof postUpdateCallback === 'function') {
+                            postUpdateCallback();
+                        }
                     };
 
                     // Grid.js fails and shows its error message when a forced render overlaps
@@ -1177,29 +1171,23 @@
                 data: newData
             });
             forceRenderWithRetry(gridInstance, () => {
-                // Wait for the DOM mutations of the render to stop
-                const gridContainer = document.getElementById(gridInstance._containerId);
-                if (!gridContainer) {
-                    endUpdate();
-                    return;
+                // The grid has been quiet since its last render: its rows are the final ones
+                endUpdate();
+                if (!document.getElementById(gridInstance._containerId)) return;
+                // Fix Grid.js bug: forceRender with empty data doesn't show noRecordsFound
+                // Use force=true because Grid.js leaves stale rows in DOM after forceRender
+                if (newData.length === 0) {
+                    injectEmptyStateIfNeeded(gridInstance._containerId, null, true);
                 }
-                waitForGridRenderComplete(gridContainer, () => {
-                    endUpdate();
-                    // Fix Grid.js bug: forceRender with empty data doesn't show noRecordsFound
-                    // Use force=true because Grid.js leaves stale rows in DOM after forceRender
-                    if (newData.length === 0) {
-                        injectEmptyStateIfNeeded(gridInstance._containerId, null, true);
-                    }
-                    document.dispatchEvent(new CustomEvent('grid:refreshed', {
-                        detail: { containerId: gridInstance._containerId, entityType: entityType }
-                    }));
-                    // Update pagination footer after DOM is fully rendered
-                    updatePaginationVisibility(gridInstance, newData.length);
-                    // The callback works on the rows: run it on those of the final render
-                    if (postUpdateCallback && typeof postUpdateCallback === 'function') {
-                        postUpdateCallback();
-                    }
-                });
+                document.dispatchEvent(new CustomEvent('grid:refreshed', {
+                    detail: { containerId: gridInstance._containerId, entityType: entityType }
+                }));
+                // Update pagination footer after DOM is fully rendered
+                updatePaginationVisibility(gridInstance, newData.length);
+                // The callback works on the rows: run it on those of the final render
+                if (postUpdateCallback && typeof postUpdateCallback === 'function') {
+                    postUpdateCallback();
+                }
             });
 
             // Update global data variable

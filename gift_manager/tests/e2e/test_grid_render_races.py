@@ -267,3 +267,30 @@ def test_grid_stays_busy_until_initial_sort_rendered(alice_page, live_server):
     page.wait_for_timeout(800)
 
     assert page.evaluate("window.__removedRows") == 0
+
+
+@pytest.mark.parametrize("update", ["refresh", "delete"])
+def test_grid_is_idle_soon_after_its_rows_are_final(alice_page, live_server, update):
+    """A list stayed busy, with its new rows not set up yet, until a 2s safety timeout."""
+    page = alice_page
+    timeouts = []
+    page.on("console", lambda m: timeouts.append(m.text) if "safety timeout" in m.text else None)
+    page.goto(f"{live_server.url}/en/persons/")
+    expect(page.locator(".gridjs-tbody .gridjs-tr").first).to_be_attached()
+    expect(page.locator('[aria-busy="true"]:has(.gridjs-tbody)')).to_have_count(0)
+    page.evaluate("""() => {
+        window.__refreshed = new Promise(resolve => document.addEventListener(
+            'grid:refreshed',
+            () => resolve(document.querySelectorAll('[aria-busy="true"] .gridjs-tbody').length)
+        ));
+    }""")
+
+    if update == "refresh":
+        page.evaluate("document.dispatchEvent(new CustomEvent('list:update', { detail: {} }))")
+    else:
+        # The button may be in the closed overflow menu of its row
+        page.locator('.gridjs-tbody [data-action="delete"]').first.dispatch_event("click")
+        page.locator("#confirmModal.show .modal-footer .btn-danger").click()
+
+    assert page.evaluate("window.__refreshed") == 0
+    assert timeouts == []
