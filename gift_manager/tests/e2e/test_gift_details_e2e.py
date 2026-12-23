@@ -5,12 +5,14 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import Page
 from playwright.sync_api import expect
 
 from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
+from gift_manager.models import Relation
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
@@ -97,6 +99,38 @@ class TestGiftDetailsWorkflow:
         page.keyboard.type("19.90")
         expect(price).to_have_value("19.90")
         expect(page.locator("input[name='name']")).to_have_value("")
+
+    @pytest.mark.parametrize("surface", ["page", "panel"])
+    def test_new_plan_button_adds_a_plan_to_the_gift(
+        self, page: Page, live_server, seed_data_e2e, surface
+    ):
+        gift = GiftFactory(name="Unplanned Gift")
+        create_or_update_permission(
+            seed_data_e2e.alice, gift, permission_level=PermissionLevel.OWNER
+        )
+        sister = seed_data_e2e.persons["sister"]
+        login(page, live_server.url)
+        if surface == "page":
+            url = reverse("gift_manager:gift_detail", kwargs={"pk": gift.gift_id})
+            page.goto(f"{live_server.url}{url}", wait_until="domcontentloaded")
+            details = page.locator(".detail-page-shell")
+        else:
+            url = reverse("gift_manager:gifts")
+            page.goto(f"{live_server.url}{url}", wait_until="domcontentloaded")
+            row = page.locator(".gridjs-tr", has_text="Unplanned Gift")
+            row.locator('[data-action="detail"]').first.click()
+            details = page.locator("#detailContent")
+        expect(details.get_by_text("No gift plans yet.")).to_be_visible()
+
+        details.get_by_role("link", name="New Gift Plan").click()
+        form = page.locator("#editPanel form.relation-form")
+        form.locator('[name="recipient"]').select_option(f"person:{sister.person_id}")
+        form.get_by_role("button", name="Save").click()
+
+        # The details show the new plan without a reload
+        expect(details.locator(".relation-item")).to_contain_text(str(sister))
+        expect(details.get_by_text("No gift plans yet.")).to_have_count(0)
+        assert Relation.objects.get(gift=gift).person == sister
 
 
 CONTRAST_JS = """
