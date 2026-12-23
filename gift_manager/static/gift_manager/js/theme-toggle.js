@@ -4,21 +4,42 @@
  */
 // Theme toggle (initialization happens in <head> to prevent flicker)
 (function() {
-    const themeToggle = document.getElementById('theme-toggle');
-    if (!themeToggle) return;
+    // The page can hold two: the button of the phone menu and the entry of the account menu
+    const themeToggles = document.querySelectorAll('[data-theme-toggle]');
+    if (!themeToggles.length) return;
 
     const html = document.documentElement;
+
+    // Name each toggle after the theme it switches to
+    function updateLabels() {
+        const isDark = html.getAttribute('data-theme') === 'dark';
+        themeToggles.forEach((themeToggle) => {
+            const label = isDark ? themeToggle.dataset.labelLight : themeToggle.dataset.labelDark;
+            const text = themeToggle.querySelector('[data-theme-toggle-text]');
+            if (text) {
+                text.textContent = label;
+            } else {
+                themeToggle.setAttribute('aria-label', label);
+                themeToggle.setAttribute('title', label);
+            }
+        });
+    }
 
     // Apply theme
     function setTheme(theme) {
         html.setAttribute('data-theme', theme);
         localStorage.setItem('theme', theme);
+        updateLabels();
     }
 
+    updateLabels();
+
     // Toggle theme on button click
-    themeToggle.addEventListener('click', () => {
-        const current = html.getAttribute('data-theme') || 'light';
-        setTheme(current === 'dark' ? 'light' : 'dark');
+    themeToggles.forEach((themeToggle) => {
+        themeToggle.addEventListener('click', () => {
+            const current = html.getAttribute('data-theme') || 'light';
+            setTheme(current === 'dark' ? 'light' : 'dark');
+        });
     });
 
     // Listen for system theme changes (only if no manual preference set)

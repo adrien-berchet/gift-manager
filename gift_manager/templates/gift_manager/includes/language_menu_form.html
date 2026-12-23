@@ -1,0 +1,23 @@
+{% load i18n %}
+{# One row that unfolds, so the menu stays short however many languages there are. #}
+{# Buttons rather than a select: Bootstrap takes over the arrow keys inside an open dropdown menu. #}
+{% get_current_language as LANGUAGE_CODE %}
+{% get_language_info for LANGUAGE_CODE as current_language %}
+{% get_available_languages as LANGUAGES %}
+<button type="button" class="dropdown-item account-menu-language-toggle" data-bs-toggle="collapse" data-bs-target="#account-menu-languages" aria-expanded="false" aria-controls="account-menu-languages">
+    <i class="fas fa-language fa-width-fixed me-2" aria-hidden="true"></i>{% trans "Language" %}
+    <span class="account-menu-language-current">{{ current_language.name_local|capfirst }}</span>
+    <i class="fas fa-chevron-down" aria-hidden="true"></i>
+</button>
+<div class="collapse account-menu-languages" id="account-menu-languages">
+    <form action="{% url 'set_language' %}" method="post" role="group" aria-label="{% trans 'Select Language' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ language_next|default:request.get_full_path }}">
+        {% for code, name in LANGUAGES %}
+        {% get_language_info for code as language %}
+        <button type="submit" name="language" value="{{ code }}" lang="{{ code }}" class="dropdown-item"{% if code == LANGUAGE_CODE %} aria-current="true"{% endif %}>
+            <i class="fas fa-check fa-width-fixed me-2{% if code != LANGUAGE_CODE %} invisible{% endif %}" aria-hidden="true"></i>{{ language.name_local|capfirst }}
+        </button>
+        {% endfor %}
+    </form>
+</div>

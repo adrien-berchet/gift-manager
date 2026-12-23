@@ -655,8 +655,9 @@ class TestDarkModeToggle:
         # Navigate to home page
         page.goto(f"{live_server.url}/", wait_until="networkidle")
 
-        # Find the theme toggle button
-        theme_toggle = page.locator("#theme-toggle")
+        # The theme toggle is in the account menu
+        page.locator("#navbarAccountDropdown").click()
+        theme_toggle = page.locator(".dropdown-menu [data-theme-toggle]")
 
         if theme_toggle.count() > 0:
             # Get initial theme
@@ -686,8 +687,9 @@ class TestDarkModeToggle:
         # Navigate to home page
         page.goto(f"{live_server.url}/", wait_until="networkidle")
 
-        # Find the theme toggle button
-        theme_toggle = page.locator("#theme-toggle")
+        # The theme toggle is in the account menu
+        page.locator("#navbarAccountDropdown").click()
+        theme_toggle = page.locator(".dropdown-menu [data-theme-toggle]")
 
         if theme_toggle.count() > 0:
             # Click to dark mode (assuming we start in light mode)

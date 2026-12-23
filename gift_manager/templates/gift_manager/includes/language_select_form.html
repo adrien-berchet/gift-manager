@@ -7,8 +7,9 @@
         {% get_current_language as LANGUAGE_CODE %}
         {% get_available_languages as LANGUAGES %}
         {% for lang in LANGUAGES %}
-        <option value="{{ lang.0 }}" {% if lang.0 == LANGUAGE_CODE %}selected{% endif %}>
-            {{ lang.1 }}
+        {% get_language_info for lang.0 as language %}
+        <option value="{{ lang.0 }}" lang="{{ lang.0 }}" {% if lang.0 == LANGUAGE_CODE %}selected{% endif %}>
+            {{ language.name_local|capfirst }}
         </option>
         {% endfor %}
     </select>

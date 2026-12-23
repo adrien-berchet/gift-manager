@@ -503,7 +503,7 @@ class TestColorContrastAndVisibility(BaseE2ETest):
         self.navigate_to_entity_list(page, live_server, "persons")
 
         # Test focus indicators on buttons
-        action_buttons = page.locator("[data-action], .btn")
+        action_buttons = page.locator("[data-action]:visible, .btn:visible")
         if action_buttons.count() > 0:
             first_button = action_buttons.first
             first_button.focus()

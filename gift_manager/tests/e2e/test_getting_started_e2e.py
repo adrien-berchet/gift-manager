@@ -46,11 +46,14 @@ def new_user(seed_data_e2e):
     return user
 
 
-def _open_menu_if_collapsed(page):
+def _open_navbar_menu(page):
+    """Open the hamburger menu on phones, or the account menu on wider screens."""
     toggler = page.locator(".navbar-toggler")
     if toggler.is_visible():
         toggler.click()
         expect(page.locator(".navbar-collapse.show")).to_be_visible()
+    else:
+        page.locator("#navbarAccountDropdown").click()
 
 
 def _assert_no_horizontal_scroll(page):
@@ -91,8 +94,8 @@ class TestGettingStartedJourney:
         expect(page.locator("#getting-started")).to_have_count(0)
 
         # 4. Help from the navbar offers to show the checklist again
-        _open_menu_if_collapsed(page)
-        page.locator('.navbar-utilities a[href="/en/help/"]').click()
+        _open_navbar_menu(page)
+        page.locator('.navbar-utilities a[href="/en/help/"]:visible').click()
         expect(page).to_have_url(f"{live_server.url}/en/help/")
         _assert_no_horizontal_scroll(page)
         page.get_by_role(

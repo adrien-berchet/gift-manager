@@ -100,7 +100,7 @@ def test_phone_navigation_fits_short_viewport(phone_page, live_server):
     menu = page.locator(".navbar-collapse.show")
     expect(menu).to_be_visible()
     assert menu.evaluate("element => element.getBoundingClientRect().bottom <= innerHeight")
-    logout = menu.locator('a[href$="/logout/"]')
+    logout = menu.locator('a[href$="/logout/"]:visible')
     logout.scroll_into_view_if_needed()
     expect(logout).to_be_in_viewport()
     page.locator("#navbarMoreDropdown").click()

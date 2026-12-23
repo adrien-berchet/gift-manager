@@ -6616,8 +6616,13 @@ msgid "Personal link"
 msgstr "Lien personnel"
 
 #: gift_manager/templates/gift_manager/includes/theme_toggle_button.html:2
-msgid "Toggle dark mode"
-msgstr "Basculer le mode sombre"
+msgid "Dark mode"
+msgstr "Mode sombre"
+
+#: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/includes/theme_toggle_button.html:2
+msgid "Light mode"
+msgstr "Mode clair"
 
 #: gift_manager/templates/gift_manager/includes/unsaved_changes_translations.html:2
 msgid "You have unsaved changes. Are you sure you want to leave this page?"

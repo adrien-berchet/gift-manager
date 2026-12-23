@@ -1,5 +1,7 @@
 """Tests for language switcher in navigation bar and internationalization settings."""
 
+import re
+
 import pytest
 from django.conf import settings
 from django.test import Client
@@ -30,6 +32,25 @@ def test_navbar_form_rendered_with_next_and_accessibility():
 
     # Safe submit execution
     assert "this.form.requestSubmit()" in content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("page_language", ["en", "fr"])
+def test_languages_are_listed_under_their_own_names(page_language):
+    """People find their language even on a page they cannot read."""
+    client = Client()
+    client.force_login(UserFactory())
+
+    content = client.get(f"/{page_language}/profile/").content.decode()
+    navbar = content[content.index('id="navigation"') : content.index('id="searchModal"')]
+
+    for code, name in (("en", "English"), ("fr", "Français")):
+        entries = re.findall(
+            rf'<(option|button)[^>]* lang="{code}"[^>]*>(.*?)</\1>', navbar, re.DOTALL
+        )
+        # One in the phone menu, one in the account menu
+        assert [tag for tag, _ in entries] == ["button", "option"]
+        assert all(name in label for _, label in entries)
 
 
 @pytest.mark.django_db
