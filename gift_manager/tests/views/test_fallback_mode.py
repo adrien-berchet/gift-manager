@@ -1,5 +1,8 @@
+import re
+
 import pytest
 from django.urls import reverse
+from django.utils.translation import override
 
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
@@ -123,3 +126,33 @@ def test_fallback_actions_for_unrouted_models_are_empty():
 
     assert view.get_fallback_actions(user) == []
     assert view.get_fallback_actions({"id": user.pk}) == []
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("is_superuser", [False, True])
+@pytest.mark.parametrize(
+    ("list_name", "create_name", "label", "french_label"),
+    [
+        ("gifts", "gift_create", "New gift", "Nouveau cadeau"),
+        ("persons", "person_create", "New person", "Nouvelle personne"),
+        ("events", "event_create", "New event", "Nouvel événement"),
+    ],
+)
+def test_no_js_list_names_its_create_button_like_the_standard_list(
+    client, django_user_model, is_superuser, list_name, create_name, label, french_label
+):
+    user = django_user_model.objects.create_user(
+        username="nojs", password="password", is_superuser=is_superuser
+    )
+    client.force_login(user)
+
+    for language, expected in (("en", label), ("fr", french_label)):
+        with override(language):
+            response = client.get(reverse(f"gift_manager:{list_name}"), {"no_js": "1"})
+            create_url = reverse(f"gift_manager:{create_name}") + "?no_js=1"
+        content = response.content.decode()
+        assert response.status_code == 200
+        assert "gift_manager/fallback/list_fallback.html" in [t.name for t in response.templates]
+        button = re.search(rf'<a href="{re.escape(create_url)}".*?</a>', content, re.DOTALL)
+        assert button is not None
+        assert expected in button.group()

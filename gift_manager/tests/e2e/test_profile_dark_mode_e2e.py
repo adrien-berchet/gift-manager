@@ -1,4 +1,4 @@
-"""Browser tests for the readability of the profile friends list in light and dark mode."""
+"""Browser tests for the readability of the profile page in light and dark mode."""
 
 import pytest
 from django.urls import reverse
@@ -48,14 +48,15 @@ FRIENDS_CONTRAST_JS = """
 """
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.frontend
-@pytest.mark.e2e
-@pytest.mark.parametrize("theme", ["light", "dark"])
-def test_friends_list_is_readable(page: Page, live_server, seed_data_e2e, theme):
-    friend = UserFactory(username="bob-friend")
-    seed_data_e2e.alice.profile.friends.add(friend.profile)
+pytestmark = [
+    pytest.mark.django_db(transaction=True),
+    pytest.mark.frontend,
+    pytest.mark.e2e,
+    pytest.mark.parametrize("theme", ["light", "dark"]),
+]
 
+
+def _open_profile(page: Page, live_server, theme: str) -> None:
     page.goto(f"{live_server.url}/accounts/login/", wait_until="domcontentloaded")
     page.fill('input[name="login"]', "alice")
     page.fill('input[name="password"]', "alice_password")
@@ -67,6 +68,12 @@ def test_friends_list_is_readable(page: Page, live_server, seed_data_e2e, theme)
     # Buttons animate their colours; measure the settled state, not a mid-transition frame.
     page.add_style_tag(content="*, *::before, *::after { transition: none !important; }")
     page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
+
+
+def test_friends_list_is_readable(page: Page, live_server, seed_data_e2e, theme):
+    friend = UserFactory(username="bob-friend")
+    seed_data_e2e.alice.profile.friends.add(friend.profile)
+    _open_profile(page, live_server, theme)
     expect(page.locator(".friends-list", has_text="bob-friend")).to_be_visible()
 
     cells = page.evaluate(FRIENDS_CONTRAST_JS)
@@ -74,3 +81,19 @@ def test_friends_list_is_readable(page: Page, live_server, seed_data_e2e, theme)
     assert cells, "the friends list has no text"
     unreadable = [cell for cell in cells if cell["contrast"] < 4.5]
     assert unreadable == [], unreadable
+
+
+@pytest.mark.parametrize("name", ["View wishlist", "View received gifts", "Invite friend"])
+def test_icons_of_heading_buttons_have_the_colour_of_their_label(
+    page: Page, live_server, seed_data_e2e, theme, name
+):
+    """The purple of the heading icons would hide them on a purple button."""
+    _open_profile(page, live_server, theme)
+    heading = page.locator(".profile-section h2", has=page.get_by_role("link", name=name))
+    button = heading.get_by_role("link", name=name)
+    heading_icon = heading.locator("> i")
+    colour = "el => getComputedStyle(el).color"
+
+    label_colour = button.evaluate(colour)
+    assert button.locator("i").evaluate(colour) == label_colour
+    assert heading_icon.evaluate(colour) != label_colour

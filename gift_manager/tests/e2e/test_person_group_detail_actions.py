@@ -358,7 +358,7 @@ class TestPersonGroupDetailActions(BaseE2ETest):
                 == "none"
             )
 
-        person_create = page.get_by_role("link", name="Create new person")
+        person_create = page.get_by_role("link", name="New person")
         expect(person_create).to_be_visible()
         detail_url = page.url
         person_create.click()
@@ -374,7 +374,7 @@ class TestPersonGroupDetailActions(BaseE2ETest):
         page.locator("#gifts-tab").click()
         expect(page.locator("#gifts-list")).to_have_class(re.compile(r"\bactive\b"))
         gift_tab_url = page.url
-        gift_plan_create = page.get_by_role("link", name="New Gift Plan for this group")
+        gift_plan_create = page.get_by_role("link", name="New gift plan")
         expect(gift_plan_create).to_be_visible()
         gift_plan_create.click()
         self.wait_for_panel(page)

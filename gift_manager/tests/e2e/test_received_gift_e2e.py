@@ -541,7 +541,7 @@ def test_received_gift_delete_from_detail_modal(page: Page, live_server, seed_da
             f"/profile/received-gifts/{gift.received_gift_id}/delete/" in r.url and r.status == 200
         )
     ):
-        confirm_modal.get_by_role("button", name="Confirm and proceed with action").click()
+        confirm_modal.get_by_role("button", name="Delete", exact=True).click()
 
     expect(confirm_modal).not_to_be_visible()
     expect(page.locator(".received-gift-item", has_text="Ceramic Bowl")).to_have_count(0)
@@ -608,7 +608,7 @@ def test_relation_reveal_via_offcanvas_and_subsequent_delete_modal(
     with page.expect_response(
         lambda r: f"/relations/{relation.relation_id}/delete/" in r.url and r.status == 200
     ):
-        confirm_modal.get_by_role("button", name="Confirm and proceed with action").click()
+        confirm_modal.get_by_role("button", name="Delete", exact=True).click()
 
     expect(confirm_modal).not_to_be_visible()
     assert not Relation.objects.filter(pk=relation.pk).exists()

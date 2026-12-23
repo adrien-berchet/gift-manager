@@ -238,7 +238,7 @@ def test_recipient_list_includes_own_person_record(client):
     assert f"person:{friend_person.person_id}" in recipients
     own = recipients[f"person:{own_person.person_id}"]
     assert own["link_label"] == "This is you"
-    # Gift plans are hidden for one's own record, so the row offers no "New Gift Plan"
+    # Gift plans are hidden for one's own record, so the row offers no "New gift plan"
     assert own["gift_plan_url"] is None
     assert recipients[f"person:{friend_person.person_id}"]["link_label"] == ""
     assert response_all.context["person_count"] == 2

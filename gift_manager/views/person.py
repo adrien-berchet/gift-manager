@@ -181,6 +181,8 @@ class PersonListView(
     fallback_template_name = "gift_manager/fallback/list_fallback.html"
     no_js_template_name = "gift_manager/fallback/list_fallback.html"
     object_type = "Persons"
+    fallback_create_name = "person_create"
+    fallback_create_label = _("New person")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

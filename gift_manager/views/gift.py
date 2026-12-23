@@ -51,6 +51,8 @@ class GiftListView(
     fallback_template_name = "gift_manager/fallback/list_fallback.html"
     no_js_template_name = "gift_manager/fallback/list_fallback.html"
     object_type = "Gifts"
+    fallback_create_name = "gift_create"
+    fallback_create_label = _("New gift")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

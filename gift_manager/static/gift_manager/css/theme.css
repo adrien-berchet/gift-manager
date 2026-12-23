@@ -999,7 +999,8 @@ html .navbar-nav .nav-link.active {
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
-    border: none;
+    /* As thick as the border of the outlined buttons, so both kinds have the same height */
+    border: 2px solid transparent;
     cursor: pointer;
 }
 
@@ -1318,6 +1319,13 @@ html .navbar-nav .nav-link.active {
         border-color: #8b5cf6;
         color: #c4b5fd;
     }
+}
+
+/* The border of solid buttons only gives them the height of the outlined ones: keep it
+   invisible in every state and theme */
+:root .btn:is(.btn-primary, .btn-secondary, .btn-success, .btn-danger, .btn-warning, .btn-info,
+    .btn-light, .btn-dark, .btn-link) {
+    border-color: transparent;
 }
 
 .btn-sm {

@@ -637,12 +637,14 @@ def test_received_gift_detail_page_htmx_surface_and_linkable_givers(client):
     assert offcanvas_resp.status_code == 200
     assert 'data-action="edit"' in offcanvas_resp.content.decode()
 
-    # HTMX refresh with ?surface=page suppresses duplicate panel-actions bar
+    # HTMX refresh with ?surface=page has no panel-actions bar: it updates the page's own buttons
     resp = client.get(f"{detail_url}?surface=page", HTTP_HX_REQUEST="true")
     assert resp.status_code == 200
     html = resp.content.decode()
     assert "Shared Novel" in html
-    assert 'data-action="edit"' not in html
+    assert "detail-actions" not in html
+    assert html.count('data-action="edit"') == 1
+    assert "hx-swap-oob" in html
     assert alice_url in html
     assert "Book Club" in html
     assert group_url not in html

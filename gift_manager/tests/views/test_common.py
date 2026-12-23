@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from unittest.mock import Mock
 from unittest.mock import patch
@@ -518,7 +519,10 @@ class TestHomeDashboard:
         assert "status_counts" not in response.context
         content = response.content.decode()
         assert "No gift plans need attention." in content
-        assert "Create a gift plan" in content
+        # In the page header and in the empty state
+        assert (
+            len(re.findall(r'class="btn btn-primary"[^>]*>[^>]*></i>New gift plan', content)) == 2
+        )
         assert "status-list" not in content
         assert "status-pill" not in content
         assert content.index("Needs attention") < content.index("Library")
@@ -933,12 +937,17 @@ class TestDashboardEmptyState:
         self.user = user
         client.force_login(user)
 
+    @staticmethod
+    def _new_plan_button_count(content):
+        return len(re.findall(r'class="btn btn-primary"[^>]*>[^>]*></i>New gift plan', content))
+
     def test_empty_state_without_upcoming_item_guides_to_create(self):
         response = self.client.get(reverse("gift_manager:home"))
 
         assert response.context["dashboard_action_groups"] == []
         assert response.context["next_upcoming_item"] is None
-        assert "Create a gift plan" in response.content.decode()
+        # In the page header and in the empty state
+        assert self._new_plan_button_count(response.content.decode()) == 2
 
     def test_empty_state_shows_next_gift_plan(self):
         today = timezone.localdate()
@@ -1020,8 +1029,7 @@ class TestDashboardEmptyState:
         content = self.client.get(reverse("gift_manager:home")).content.decode()
 
         assert "Coming up next:" in content
-        assert reverse("gift_manager:relation_create") in content
-        assert "Create a gift plan" in content
+        assert self._new_plan_button_count(content) == 2
 
     @pytest.mark.parametrize(
         ("offset_days", "label"), [(0, "Today"), (1, "Tomorrow"), (3, "In 3 days")]

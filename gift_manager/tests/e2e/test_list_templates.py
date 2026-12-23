@@ -370,7 +370,7 @@ class TestRecipientListLiveUpdates:
         initial_people_count = int(people_badge.inner_text())
 
         _submit_recipient_create_form(
-            page, "New Person", {"first_name": "Zelda", "family_name": "Livelist"}
+            page, "New person", {"first_name": "Zelda", "family_name": "Livelist"}
         )
 
         new_row = page.locator("#recipient-list .recipient-row", has_text="Zelda")
@@ -390,7 +390,7 @@ class TestRecipientListLiveUpdates:
         page.goto(f"{live_server.url}/recipients/")
         page.wait_for_load_state("networkidle")
 
-        _submit_recipient_create_form(page, "New Group", {"name": "Livelist Group"})
+        _submit_recipient_create_form(page, "New group", {"name": "Livelist Group"})
 
         expect(
             page.locator("#recipient-list .recipient-row", has_text="Livelist Group")
@@ -408,7 +408,7 @@ class TestRecipientListLiveUpdates:
         initial_people_count = int(people_badge.inner_text())
 
         _submit_recipient_create_form(
-            page, "New Person", {"first_name": "Zelda", "family_name": "Livelist"}
+            page, "New person", {"first_name": "Zelda", "family_name": "Livelist"}
         )
 
         expect(page.locator("#person-grid .gridjs-tbody")).to_contain_text(

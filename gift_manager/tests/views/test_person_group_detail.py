@@ -141,9 +141,9 @@ class TestPersonGroupDetail:
         )
 
         assert f'href="{person_create_url}?group={self.group.group_id}"' in content
-        assert "Create new person" in content
+        assert "New person" in content
         assert f'href="{relation_create_url}"' in content
-        assert "New Gift Plan for this group" in content
+        assert "New gift plan" in content
 
         person_link_start = content.index(f'href="{person_create_url}?group={self.group.group_id}"')
         person_link_end = content.index("</a>", person_link_start)

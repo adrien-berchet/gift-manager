@@ -188,6 +188,11 @@
     overflow: visible;
 }
 
+/* The transparent border above would hide the outline of these variants */
+.quick-action-btn:is(.btn-outline-primary, .btn-outline-secondary, .btn-outline-danger) {
+    border-color: var(--bs-btn-border-color);
+}
+
 /* Hover effects for each button type */
 .quick-action-btn.btn-primary {
     background-color: #4f46e5;

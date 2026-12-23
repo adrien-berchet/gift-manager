@@ -227,6 +227,10 @@ class AccessibleErrorMixin:
 class FallbackListMixin:
     """Mixin to provide fallback list functionality."""
 
+    # Name of the creation view and label of the button that opens it
+    fallback_create_name: str
+    fallback_create_label: str
+
     def get_context_data(self, **kwargs: object) -> dict[str, object]:
         """Add fallback list context."""
         context = super().get_context_data(**kwargs)
@@ -237,6 +241,10 @@ class FallbackListMixin:
 
             # Add fallback table data
             context["fallback_table_data"] = self.get_fallback_table_data()
+            context["fallback_create_url"] = (
+                reverse(f"gift_manager:{self.fallback_create_name}") + "?no_js=1"
+            )
+            context["fallback_create_label"] = self.fallback_create_label
 
         return context
 

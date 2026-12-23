@@ -235,7 +235,7 @@ class TestAccessibility:
 
         content = client.get(detail_url(christmas)).content.decode()
 
-        assert 'aria-label="Create a gift plan for Anna Martin"' in content
+        assert 'aria-label="New gift plan for Anna Martin"' in content
 
 
 class TestBackLink:
@@ -423,7 +423,7 @@ class TestManageUi:
             "event_expected_recipients_remove_group", christmas, group_id=family.group_id
         )
         assert remove_url in content
-        assert 'aria-label="Create a gift plan for Family"' in content
+        assert 'aria-label="New gift plan for Family"' in content
 
     def test_always_expect_a_group(self, client, owner, christmas):
         family = PersonGroupFactory(shared_with=[owner])

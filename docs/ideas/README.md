@@ -95,6 +95,7 @@ status and notes to reflect the move.
 | 0041 | Recipient-First Gift Plan Cards | Implemented | Gift Plans | Recipient as card title and gift name as a clear subtitle on dashboard and workspace cards, one icon column, tooltips for long names, relative due dates and a recipient-and-gift name for screen readers. Moved to `implemented/`. |
 | 0042 | Type-To-Filter Selectors | Implemented | Frontend | Type part of a name to narrow the recipient, gift and event selectors of the gift plan forms; one shared accessible component over the native `<select>`. The other selectors are later slices. Moved to `implemented/`. |
 | 0043 | Complete The Actions Of Detail Pages | Proposed | Interaction | Missing buttons on detail pages and panels (share, plan quick actions, thank-you toggle, new gift from a tag), plus list-row sharing without a selection and group buttons shown to viewers. |
+| 0044 | Align The Group And Tag Detail Pages | Proposed | Interaction | Give both pages the header, back link and in-place refresh of the other detail pages. |
 
 
 ## Working With Ideas

@@ -171,7 +171,7 @@ class PermissionUIAdaptationPropertyTest(HypothesisTestCase):
 
                 # Create button should be available
                 assert_text_in_rendered('data-action="create"', content)
-                assert_text_in_rendered("Create new person", content)
+                assert_text_in_rendered("New person", content)
 
                 # Create button should not be disabled by default
                 create_button_disabled = 'data-action="create"' in content and "disabled" in content

@@ -132,12 +132,11 @@ class AccessibilityManager {
             if (elementToFocus && typeof elementToFocus.focus === 'function') {
                 // Use setTimeout to ensure the modal/offcanvas is fully hidden
                 setTimeout(() => {
-                    try {
-                        elementToFocus.focus();
-                    } catch (e) {
-                        // Element might no longer be in DOM, focus body instead
-                        document.body.focus();
-                    }
+                    // A refresh of the page may have replaced the element meanwhile
+                    const target = elementToFocus.isConnected
+                        ? elementToFocus
+                        : elementToFocus.id && document.getElementById(elementToFocus.id);
+                    if (target) target.focus();
                 }, 100);
             }
         }
@@ -473,6 +472,7 @@ class AccessibilityManager {
     getAriaLabelFromIcon(className) {
         const iconMap = {
             'fa-edit': 'Edit',
+            'fa-pen': 'Edit',
             'fa-pencil': 'Edit',
             'fa-trash': 'Delete',
             'fa-times': 'Close',

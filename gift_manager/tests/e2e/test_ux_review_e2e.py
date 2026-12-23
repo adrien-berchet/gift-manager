@@ -110,7 +110,7 @@ def test_new_gift_plan_creates_the_gift_it_names(page: Page, live_server, seed_d
 
     login_as(page, live_server.url, "alice")
     open_page(page, f"{live_server.url}{reverse('gift_manager:relations')}")
-    page.get_by_role("link", name="Create new gift plan").click()
+    page.get_by_role("link", name="New gift plan").click()
 
     panel = page.locator(".offcanvas.show")
     expect(panel.locator('[name="new_gift_name"]')).to_be_visible()

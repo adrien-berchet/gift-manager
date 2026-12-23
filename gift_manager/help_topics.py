@@ -52,7 +52,7 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         summary=_(
             "Invite friends and plan gifts together by sharing recipients, gifts and gift plans."
         ),
-        icon="fas fa-share-alt",
+        icon="fas fa-share-nodes",
         template=_template("friends-and-sharing"),
     ),
     HelpTopic(

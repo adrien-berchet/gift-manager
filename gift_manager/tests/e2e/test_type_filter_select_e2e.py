@@ -313,6 +313,9 @@ def test_clearing_an_optional_choice(desk, live_server, seed_data_e2e):
     page.get_by_role("button", name="Save").click()
 
     page.wait_for_url(lambda url: "/edit/" not in url)
+    # The person's page then loads its gift history and suggestions: if they were still running
+    # when the test ends, their queries could deadlock with the reset of the database
+    page.wait_for_load_state("networkidle")
     plan.refresh_from_db()
     assert plan.event is None
 

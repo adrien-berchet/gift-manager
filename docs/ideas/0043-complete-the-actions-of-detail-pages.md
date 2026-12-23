@@ -44,8 +44,8 @@ Each item can ship on its own, in this suggested order:
 3. **Quick status actions** on the gift plan details, with the same rules, Undo toast and
    reaction prompt as on the cards.
 4. **Thank-you toggle** on the received gift details.
-5. **Group page buttons** ("Add persons", "Add child groups", "New Gift Plan for this group")
-   shown to editors only, like "Create new person" next to them.
+5. **Group page buttons** ("Add persons", "Add child groups", "New gift plan")
+   shown to editors only, like "New person" next to them.
 6. **"New gift with this tag"** on the tag details, opening the gift form with the tag selected.
 
 ## Out Of Scope
@@ -55,7 +55,7 @@ Each item can ship on its own, in this suggested order:
   edit form already covers them.
 - New buttons on the dashboard, recipients list, wishlist and gift plan workspace, which already
   offer their main actions.
-- A "New Gift Plan" button on the shared Birthday event: its date depends on the recipient.
+- A "New gift plan" button on the shared Birthday event: its date depends on the recipient.
 
 ## Implementation Notes For AI Agent
 

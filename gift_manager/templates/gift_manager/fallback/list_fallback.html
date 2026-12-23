@@ -11,14 +11,11 @@ Provides simple table-based listing with basic pagination
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2>{{ translated_type|default:type }}</h2>
 
-        {% if perms.gift_manager.add %}
-            <div class="fallback-actions">
-                <a href="{% url 'gift_manager:'|add:object_type|lower|add:'_create' %}?no_js=1"
-                   class="btn btn-primary">
-                    <i class="fas fa-plus me-2"></i>{% trans "Add" %} {{ translated_type|default:type }}
-                </a>
-            </div>
-        {% endif %}
+        <div class="fallback-actions">
+            <a href="{{ fallback_create_url }}" class="btn btn-primary">
+                <i class="fas fa-plus me-2" aria-hidden="true"></i>{{ fallback_create_label }}
+            </a>
+        </div>
     </div>
 
     {% if fallback_table_data %}
@@ -145,11 +142,11 @@ Provides simple table-based listing with basic pagination
                                 {% endif %}
                             </div>
                             <div class="fallback-actions">
-                                <a href="{{ object.get_absolute_url }}" class="btn btn-sm btn-outline-primary">
-                                    {% trans "View" %}
+                                <a href="{{ object.get_absolute_url }}" class="btn btn-sm btn-outline-secondary">
+                                    {% trans "Details" %}
                                 </a>
                                 {% if perms.gift_manager.change %}
-                                    <a href="{{ object.get_absolute_url }}edit/?no_js=1" class="btn btn-sm btn-outline-warning">
+                                    <a href="{{ object.get_absolute_url }}edit/?no_js=1" class="btn btn-sm btn-primary">
                                         {% trans "Edit" %}
                                     </a>
                                 {% endif %}
@@ -188,12 +185,9 @@ Provides simple table-based listing with basic pagination
                 <div class="text-center text-muted py-4">
                     <i class="fas fa-inbox fa-3x mb-3"></i>
                     <p>{% trans "No items found." %}</p>
-                    {% if perms.gift_manager.add %}
-                        <a href="{% url 'gift_manager:'|add:object_type|lower|add:'_create' %}?no_js=1"
-                           class="btn btn-primary">
-                            <i class="fas fa-plus me-2"></i>{% trans "Add the first" %} {{ translated_type|default:type }}
-                        </a>
-                    {% endif %}
+                    <a href="{{ fallback_create_url }}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2" aria-hidden="true"></i>{{ fallback_create_label }}
+                    </a>
                 </div>
             {% endif %}
         </div>

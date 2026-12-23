@@ -666,7 +666,7 @@ class TestDashboardBirthdayCards:
         (card,) = self._cards(client_user.get(reverse("gift_manager:home")).content.decode())
 
         assert "Gift plan in progress" in card
-        assert "Create a gift plan" not in card
+        assert "New gift plan" not in card
 
     def test_dashboard_does_not_use_the_form_row_class(self, client_user, user):
         """`birthday-row` belongs to the person form: its dashboard styling must not leak into it."""

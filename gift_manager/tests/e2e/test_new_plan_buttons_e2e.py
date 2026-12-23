@@ -36,7 +36,7 @@ def test_group_panel_creates_a_plan_for_the_group(
     details = page.locator("#detailContent")
     expect(details.get_by_text("No gift plans in progress for this group.")).to_be_visible()
 
-    details.get_by_role("link", name="New Gift Plan").click()
+    details.get_by_role("link", name="New gift plan").click()
     form = page.locator("#editPanel form.relation-form")
     form.locator('[name="new_gift_name"]').fill("Reading lamp")
     form.get_by_role("button", name="Save").click()

@@ -77,18 +77,11 @@ class TestGetAbsoluteUrlMethods:
         # URL may have language prefix
         assert "profile" in url
 
-    @pytest.mark.xfail(
-        reason=(
-            "BUG: get_absolute_url uses self.pk instead of self.group_id - URL pattern expects UUID"
-        )
-    )
     def test_person_group_get_absolute_url(self, group):
         """Test PersonGroup.get_absolute_url returns correct URL."""
         url = group.get_absolute_url()
         # URL uses group_id (UUID), not pk
-        assert "person_groups" in url
-        assert str(group.group_id) in url
-        assert "edit" in url
+        assert url.endswith(f"/person_groups/{group.group_id}/")
 
     @pytest.mark.xfail(
         reason=(

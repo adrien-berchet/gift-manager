@@ -13,9 +13,9 @@
     <h1>{{ translated_type }}</h1>
     <div class="page-header-actions">
         <a href="{% url 'gift_manager:person_group_create' %}" class="btn btn-primary" data-action="create">
-            <i class="fas fa-plus me-2"></i>{% trans "Create new group" %}
+            <i class="fas fa-plus me-2"></i>{% trans "New group" %}
         </a>
-        <a href="{% url 'gift_manager:person_group_explorer' %}" class="btn btn-secondary">
+        <a href="{% url 'gift_manager:person_group_explorer' %}" class="btn btn-outline-secondary">
             <i class="fas fa-folder-tree me-2"></i>{% trans "Explorer View" %}
         </a>
     </div>

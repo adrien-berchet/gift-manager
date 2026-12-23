@@ -60,8 +60,7 @@ LEGACY_USER_FACING_TERMS = (
 
 EXPECTED_GIFT_PLAN_TERMS = (
     "Gift Plans",
-    "New Gift Plan",
-    "Create new gift plan",
+    "New gift plan",
     "Gift Plan details",
     "Edit gift plan",
     "gift plan",
