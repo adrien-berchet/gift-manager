@@ -68,6 +68,17 @@ def _configure_hypothesis_profiles():
 
 _configure_hypothesis_profiles()
 
+# Past about 8 workers, each with its own browser and live server, the e2e suite gets no faster
+# and the extra load makes timing-sensitive tests flaky (measured on 20 CPUs: 8 workers 3m15s,
+# 20 workers 3m24s).
+MAX_AUTO_XDIST_WORKERS = 8
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_xdist_auto_num_workers():
+    """Cap ``-n auto`` (one worker per CPU) at ``MAX_AUTO_XDIST_WORKERS``."""
+    return min(os.cpu_count() or 1, MAX_AUTO_XDIST_WORKERS)
+
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(items):

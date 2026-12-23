@@ -128,6 +128,52 @@
         }
     }
 
+    /**
+     * Make Bootstrap close a modal asked to close while it is still opening.
+     *
+     * Bootstrap ignores hide() during the opening animation, which a quick click or a fast answer
+     * on a slow device can hit: the modal then stays over the page. Every way to close a modal
+     * ends in hide() (data-bs-dismiss, Escape, scripts), so patching it here covers them all:
+     * the close waits until the modal has opened. Each opening starts afresh, so a close left
+     * pending by an opening that never completed cannot close a later one.
+     */
+    function closeModalsAskedToCloseWhileOpening(Modal) {
+        const { hide, toggle } = Modal.prototype;
+        const opening = new WeakSet();
+        const closeWhenOpened = new WeakSet();
+
+        document.addEventListener('show.bs.modal', function(e) {
+            const modal = e.target;
+            closeWhenOpened.delete(modal);
+            opening.add(modal);
+            // Listeners added later may cancel the opening: Bootstrap reads that once they all ran
+            queueMicrotask(function() {
+                if (e.defaultPrevented) opening.delete(modal);
+            });
+        });
+        document.addEventListener('shown.bs.modal', function(e) {
+            opening.delete(e.target);
+            if (closeWhenOpened.delete(e.target)) Modal.getInstance(e.target)?.hide();
+        });
+
+        Modal.prototype.hide = function() {
+            if (!opening.has(this._element)) return hide.call(this);
+            // The second click of a double-click lands on the backdrop that has just covered the
+            // button: it does not ask to close
+            const event = window.event;
+            const onBackdrop = event?.type === 'click' && event.target === this._element;
+            if (!onBackdrop) closeWhenOpened.add(this._element);
+        };
+        // Nor does a second press of the button that opens it
+        Modal.prototype.toggle = function(relatedTarget) {
+            if (!opening.has(this._element)) toggle.call(this, relatedTarget);
+        };
+    }
+
+    if (window.bootstrap?.Modal) {
+        closeModalsAskedToCloseWhileOpening(window.bootstrap.Modal);
+    }
+
     const GMUtils = {
         escapeHtml,
         escapeAttribute,

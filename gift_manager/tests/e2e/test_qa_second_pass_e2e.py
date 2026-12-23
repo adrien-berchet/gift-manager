@@ -162,3 +162,60 @@ def test_viewer_removes_their_access_from_the_detail_panel(page: Page, live_serv
     expect(modal).not_to_be_visible()
 
     assert PermissionService.get_permission(mom, bob) == PermissionLevel.NONE
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_confirm_modal_closes_when_the_action_finishes_while_it_opens(
+    page: Page, live_server, seed_data_e2e
+):
+    """A fast server can answer before the modal has finished opening (slow devices, load)."""
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse('gift_manager:home')}")
+
+    # Resolves once the modal has finished opening: before that it is not displayed yet
+    page.evaluate(
+        """() => new Promise(resolve => {
+            const element = document.getElementById('confirmModal');
+            element.addEventListener('shown.bs.modal', () => setTimeout(resolve), { once: true });
+            bootstrap.Modal.getOrCreateInstance(element).show();
+            document.dispatchEvent(new CustomEvent('modal:close'));
+        })"""
+    )
+
+    expect(page.locator("#confirmModal")).not_to_be_visible()
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_a_field_reached_while_the_panel_opens_keeps_the_keyboard(
+    page: Page, live_server, seed_data_e2e
+):
+    """Bootstrap focuses the side panel once it has opened: what the user typed meanwhile in one
+    of its fields (the form can load before the end of the slide on slow devices) must stay.
+    """
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse('gift_manager:home')}")
+
+    # Focus a field of the panel while it opens, then resolve once it has opened
+    focused_while_opening = page.evaluate(
+        """() => new Promise(resolve => {
+            const panel = document.getElementById('editPanel');
+            document.getElementById('offcanvasContent').innerHTML =
+                '<form data-form-type="probe"><input id="probe-field" name="probe"></form>';
+            let opened = false;
+            panel.addEventListener('shown.bs.offcanvas', () => {
+                opened = true;
+                setTimeout(() => resolve(focusedEarly));
+            }, { once: true });
+            bootstrap.Offcanvas.getOrCreateInstance(panel).show();
+            document.getElementById('probe-field').focus();
+            const focusedEarly = !opened && document.activeElement.id === 'probe-field';
+        })"""
+    )
+    assert focused_while_opening
+
+    field = page.locator("#probe-field")
+    expect(field).to_be_focused()
+    page.keyboard.type("Scarf")
+    expect(field).to_have_value("Scarf")

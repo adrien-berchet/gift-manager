@@ -11,7 +11,9 @@ with an Undo button for 5 seconds. `showNotification` in `app-shell.js` accepts
 age, bound to the user and plan) holding the previous and resulting values, and
 `relation_quick_action_undo` restores them (including `status_changed_at`) only if
 the plan still matches the resulting state (409 otherwise) and the user can still
-edit it. Undoing also closes the reaction prompt opened by Given/Abandon. The "Plan"
+edit it. Given and Abandon open the reaction prompt, which offers the Undo itself (a toast
+is out of the keyboard's reach while the panel is open); closing the prompt without saving
+moves the Undo to a toast. Undoing also closes the prompt. The "Plan"
 action is not undoable because of its sharing cascade, and tag removal was left out.
 
 ## Summary

@@ -188,6 +188,10 @@ class BaseE2ETest:
         # Ensure the list container is visible and stable
         list_container = page.locator(list_selector)
         expect(list_container).to_be_visible(timeout=self.ajax_timeout)
+        # A grid is busy until the update rendered its final rows (it may render them twice)
+        expect(page.locator('[aria-busy="true"]:has(.gridjs-tbody)')).to_have_count(
+            0, timeout=self.ajax_timeout
+        )
 
     def get_list_item_count(self, page: Page, list_selector: str = ".list-container") -> int:
         """Get the number of items in a list."""

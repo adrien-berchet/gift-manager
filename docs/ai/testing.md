@@ -19,6 +19,24 @@ tox run -e e2e-mobile
 tox run -e py312-playwright
 ```
 
+The browser environments (`e2e`, `e2e-mobile`, `py3xx-playwright`) run tests in parallel with
+`pytest-xdist`, by default one worker per CPU up to 8 (`MAX_AUTO_XDIST_WORKERS` in
+`gift_manager/tests/conftest.py`: more is no faster and makes timing races likelier). Each
+worker has its own live server and test database (`test_<DB_NAME>_gw<N>`), so tests must not
+depend on the order they run in or share files. Set the number of workers with `E2E_WORKERS`,
+or run serially (easier to follow while debugging) with `E2E_WORKERS=0`. `e2e-debug` always
+runs serially. CI runs the timing-based `performance` benchmarks in a separate serial step, so
+other workers do not slow the pages they time.
+
+```bash
+E2E_WORKERS=4 tox run -e e2e
+E2E_WORKERS=0 tox run -e e2e -- gift_manager/tests/e2e/test_crud_workflows.py
+```
+
+A test that only fails in parallel is usually a race that more load exposes: repeat it on
+several workers (for example `--count 48 -n 8` with `pytest-repeat`, installed by hand in the
+tox environment) and record a trace with `--tracing retain-on-failure`.
+
 The browser tox environments download the browsers but do not install the operating-system
 libraries they need (that step uses `sudo`). On a new machine, install them once:
 

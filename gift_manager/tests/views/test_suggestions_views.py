@@ -638,6 +638,70 @@ def test_dismiss_ai_suggestion(client, user, monkeypatch):
     assert sugg.state == GiftSuggestion.State.DISMISSED
 
 
+def _person_with_two_ai_ideas(client, user, monkeypatch):
+    from gift_manager.models import GiftSuggestion
+
+    person = PersonFactory()
+    _share(user, person)
+    canned = {
+        "ideas": [
+            {"name": "Flying Kite", "description": "Outdoor toy", "reason": "Fun", "tags": []},
+            {"name": "Star Atlas", "description": "A sky map", "reason": "Stars", "tags": []},
+        ]
+    }
+    fake = FakeAIClient(canned_responses=[canned])
+    monkeypatch.setattr("gift_manager.suggestions.service.get_ai_client", lambda: fake)
+    client.post(reverse("gift_manager:person_suggestion_ideas", kwargs={"pk": person.person_id}))
+    kite = GiftSuggestion.objects.get(user=user, name="Flying Kite")
+    return person, kite
+
+
+def _assert_ai_ideas_rendered_inline(content: str) -> None:
+    # The ideas come with the section: loading them afterwards made the section below jump
+    assert "data-gift-suggestions-ai" in content
+    assert "Star Atlas" in content
+    assert 'hx-trigger="load"' not in content
+    assert "Loading…" not in content
+
+
+def test_dismiss_renders_the_ai_ideas_with_the_section(client, user, monkeypatch):
+    person, kite = _person_with_two_ai_ideas(client, user, monkeypatch)
+    dismiss_url = reverse("gift_manager:person_suggestion_dismiss", kwargs={"pk": person.person_id})
+
+    res = client.post(dismiss_url, {"suggestion": str(kite.suggestion_id)}, HTTP_HX_REQUEST="true")
+
+    assert res.status_code == 200
+    content = res.content.decode()
+    _assert_ai_ideas_rendered_inline(content)
+    assert "Flying Kite" not in content
+
+
+def test_accept_renders_the_ai_ideas_with_the_section(client, user, monkeypatch):
+    person, kite = _person_with_two_ai_ideas(client, user, monkeypatch)
+    accept_url = reverse("gift_manager:person_suggestion_accept", kwargs={"pk": person.person_id})
+
+    res = client.post(accept_url, {"suggestion": str(kite.suggestion_id)}, HTTP_HX_REQUEST="true")
+
+    assert res.status_code == 200
+    _assert_ai_ideas_rendered_inline(res.content.decode())
+
+
+def test_section_refresh_renders_the_ai_ideas_with_the_section(client, user, monkeypatch):
+    person, _kite = _person_with_two_ai_ideas(client, user, monkeypatch)
+    url = reverse("gift_manager:person_suggestions", kwargs={"pk": person.person_id})
+
+    # The first load keeps loading the ideas on their own; the section refreshes itself
+    # (after a restore or a purge in the dismissed panel) with them
+    first = client.get(url, HTTP_HX_REQUEST="true").content.decode()
+    assert 'hx-trigger="load"' in first
+    assert f'hx-get="{url}?refresh=1"' in first
+
+    res = client.get(f"{url}?refresh=1", HTTP_HX_REQUEST="true")
+
+    assert res.status_code == 200
+    _assert_ai_ideas_rendered_inline(res.content.decode())
+
+
 def test_dismiss_with_reason_and_comment(client, user, monkeypatch):
     from gift_manager.models import GiftSuggestion
 

@@ -412,9 +412,7 @@
 
         // Update grid with filtered data
         try {
-            grid.updateConfig({
-                data: filteredData,
-            }).forceRender();
+            window.GridUtils.renderGridData(grid, filteredData, "filters");
 
             // Update empty state
             updateEmptyState(grid, filteredData.length > 0, filterState);

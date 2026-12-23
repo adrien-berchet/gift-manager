@@ -60,6 +60,34 @@ class TestPersonCRUDWorkflow(BaseCRUDTest):
         delete_btn = detail_panel.locator("[data-action='delete']").first
         expect(delete_btn).to_be_visible()
 
+    def test_edit_from_the_detail_modal_loads_the_form_once(
+        self, page: Page, live_server, test_user, sample_persons
+    ):
+        """A second load of the form would replace it, and what the user typed, when it lands."""
+        self.login_as_user(page, live_server, test_user)
+        self.navigate_to_entity_list(page, live_server, "persons")
+        self.click_quick_action(page, 0, "detail")
+        self.wait_for_panel(page, "detailPanel")
+
+        edit_btn = page.locator("#detailPanel [data-action='edit']").first
+        edit_url = edit_btn.get_attribute("data-edit-url") or edit_btn.get_attribute("href")
+        form_loads = []
+        page.on(
+            "request",
+            lambda request: (
+                form_loads.append(request.url)
+                if request.method == "GET" and request.url.endswith(edit_url)
+                else None
+            ),
+        )
+        edit_btn.click()
+
+        self.wait_for_panel(page, "editPanel")
+        expect(page.locator("#editPanel form")).to_be_visible()
+        expect(page.locator("#detailPanel")).not_to_be_visible()
+        # Both loads would start on the click: the form showing means both were sent
+        assert form_loads == [f"{live_server.url}{edit_url}"]
+
 
 class TestGiftCRUDWorkflow(BaseCRUDTest):
     """Test complete CRUD workflows for Gift entities."""

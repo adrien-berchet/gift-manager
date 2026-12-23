@@ -832,6 +832,10 @@
      * @param {Function} postUpdateCallback - Optional callback to run after update
      */
     function refreshGridData(grid, entityType, idColumnIndex, postUpdateCallback = null) {
+        // Busy until the refreshed rows are rendered, including a render that failed and was
+        // retried (its error message stays hidden meanwhile)
+        const endUpdate = beginGridUpdate(grid, 'refresh');
+
         // Build URL with cache-busting parameter to ensure fresh data
         const url = new URL(window.location.href);
         url.searchParams.set('_t', Date.now());
@@ -909,31 +913,29 @@
                         window.data = extractedData;
                     }
 
+                    // The grid has been quiet since its last render: its rows are the final ones
                     const onRendered = function () {
-                        // Wait for the DOM mutations of the render to stop
-                        const gridContainer = document.getElementById(grid._containerId);
-                        if (!gridContainer) return;
-                        waitForGridRenderComplete(gridContainer, () => {
-                            // Fix Grid.js bug: forceRender with empty data doesn't show noRecordsFound
-                            // Use force=true because Grid.js leaves stale rows in DOM after forceRender
-                            if (extractedData.length === 0) {
-                                injectEmptyStateIfNeeded(grid._containerId, null, true);
-                            }
-                            document.dispatchEvent(new CustomEvent('grid:refreshed', {
-                                detail: { containerId: grid._containerId, entityType: entityType }
-                            }));
-                            // Update pagination footer after DOM is fully rendered
-                            updatePaginationVisibility(grid, extractedData.length);
+                        endUpdate();
+                        if (!document.getElementById(grid._containerId)) return;
+                        // Fix Grid.js bug: forceRender with empty data doesn't show noRecordsFound
+                        // Use force=true because Grid.js leaves stale rows in DOM after forceRender
+                        if (extractedData.length === 0) {
+                            injectEmptyStateIfNeeded(grid._containerId, null, true);
+                        }
+                        document.dispatchEvent(new CustomEvent('grid:refreshed', {
+                            detail: { containerId: grid._containerId, entityType: entityType }
+                        }));
+                        // Update pagination footer after DOM is fully rendered
+                        updatePaginationVisibility(grid, extractedData.length);
 
-                            // Enable or disable the buttons of the new rows from the permissions
-                            const containerId = grid._containerId;
-                            if (containerId && window.PermissionUtils && window.userPermissions) {
-                                window.PermissionUtils.updateUIForPermissions(containerId, window.userPermissions);
-                            }
-                            if (postUpdateCallback && typeof postUpdateCallback === 'function') {
-                                postUpdateCallback();
-                            }
-                        });
+                        // Enable or disable the buttons of the new rows from the permissions
+                        const containerId = grid._containerId;
+                        if (containerId && window.PermissionUtils && window.userPermissions) {
+                            window.PermissionUtils.updateUIForPermissions(containerId, window.userPermissions);
+                        }
+                        if (postUpdateCallback && typeof postUpdateCallback === 'function') {
+                            postUpdateCallback();
+                        }
                     };
 
                     // Grid.js fails and shows its error message when a forced render overlaps
@@ -946,16 +948,19 @@
                     });
 
                 } catch (parseError) {
+                    endUpdate();
                     console.error(`[${entityType}List] Error parsing refreshed data:`, parseError);
                     // Fallback to page reload on parse error
                     setTimeout(() => window.location.reload(), 300);
                 }
             } else {
+                endUpdate();
                 console.warn(`[${entityType}List] Could not extract data from page, falling back to reload`);
                 setTimeout(() => window.location.reload(), 300);
             }
         })
         .catch(error => {
+            endUpdate();
             console.error(`[${entityType}List] Error fetching page data:`, error);
             // Fallback to page reload on fetch error
             setTimeout(() => window.location.reload(), 300);
@@ -1159,30 +1164,30 @@
             newData.splice(itemIndex, 1);
 
             // Update the grid data right away, so that a following delete starts from it, and
-            // render it again if a late Grid.js processing failed the render
+            // render it again if a late Grid.js processing failed the render. The grid is busy
+            // until then (its error message stays hidden meanwhile).
+            const endUpdate = beginGridUpdate(gridInstance, 'row-removal');
             gridInstance.updateConfig({
                 data: newData
             });
             forceRenderWithRetry(gridInstance, () => {
-                // Wait for the DOM mutations of the render to stop
-                const gridContainer = document.getElementById(gridInstance._containerId);
-                if (!gridContainer) return;
-                waitForGridRenderComplete(gridContainer, () => {
-                    // Fix Grid.js bug: forceRender with empty data doesn't show noRecordsFound
-                    // Use force=true because Grid.js leaves stale rows in DOM after forceRender
-                    if (newData.length === 0) {
-                        injectEmptyStateIfNeeded(gridInstance._containerId, null, true);
-                    }
-                    document.dispatchEvent(new CustomEvent('grid:refreshed', {
-                        detail: { containerId: gridInstance._containerId, entityType: entityType }
-                    }));
-                    // Update pagination footer after DOM is fully rendered
-                    updatePaginationVisibility(gridInstance, newData.length);
-                    // The callback works on the rows: run it on those of the final render
-                    if (postUpdateCallback && typeof postUpdateCallback === 'function') {
-                        postUpdateCallback();
-                    }
-                });
+                // The grid has been quiet since its last render: its rows are the final ones
+                endUpdate();
+                if (!document.getElementById(gridInstance._containerId)) return;
+                // Fix Grid.js bug: forceRender with empty data doesn't show noRecordsFound
+                // Use force=true because Grid.js leaves stale rows in DOM after forceRender
+                if (newData.length === 0) {
+                    injectEmptyStateIfNeeded(gridInstance._containerId, null, true);
+                }
+                document.dispatchEvent(new CustomEvent('grid:refreshed', {
+                    detail: { containerId: gridInstance._containerId, entityType: entityType }
+                }));
+                // Update pagination footer after DOM is fully rendered
+                updatePaginationVisibility(gridInstance, newData.length);
+                // The callback works on the rows: run it on those of the final render
+                if (postUpdateCallback && typeof postUpdateCallback === 'function') {
+                    postUpdateCallback();
+                }
             });
 
             // Update global data variable
@@ -1643,6 +1648,9 @@
     // Never block page size updates forever if a render does not report its end
     var GRID_RENDER_TIMEOUT_MS = 5000;
     var MAX_RENDER_RETRIES = 2;
+    // Never leave a grid busy, with its error message hidden, if an update fails before its end
+    var GRID_UPDATE_TIMEOUT_MS = 15000;
+    var gridUpdateCount = 0;
 
     function isGridRenderSettled(state) {
         return Boolean(state) &&
@@ -1734,6 +1742,29 @@
     }
 
     /**
+     * Mark the grid busy for one update of its rows (see setGridBusy) and return the function
+     * ending it, which may be called more than once. Each update gets its own reason, so that
+     * overlapping updates of the same kind keep the grid busy until the last one ended.
+     */
+    function beginGridUpdate(grid, kind) {
+        var container = document.getElementById(grid._containerId);
+        if (!container) return function () {};
+        gridUpdateCount += 1;
+        var reason = kind + '-' + gridUpdateCount;
+        var ended = false;
+        var safetyTimer;
+        function end() {
+            if (ended) return;
+            ended = true;
+            clearTimeout(safetyTimer);
+            setGridBusy(container, reason, false);
+        }
+        setGridBusy(container, reason, true);
+        safetyTimer = setTimeout(end, GRID_UPDATE_TIMEOUT_MS);
+        return end;
+    }
+
+    /**
      * Run callback once the grid is not processing data. Calling forceRender() while
      * Grid.js still processes a render makes it fail and show its error message. That includes
      * a pipeline update (sort, search...) whose throttled processing has not started yet, so
@@ -1783,6 +1814,21 @@
         if (pipeline && typeof pipeline.on === 'function') pipeline.on('updated', restartQuietPeriod);
         safetyTimer = setTimeout(finish, GRID_RENDER_TIMEOUT_MS);
         restartQuietPeriod();
+    }
+
+    /**
+     * Show new data in the grid, e.g. the rows a search or filter kept. The data is updated
+     * right away, so that a following update starts from it, and the grid is rendered again if
+     * a late Grid.js processing failed the render: it stays busy, and its error message
+     * hidden, until the new rows are rendered.
+     */
+    function renderGridData(grid, data, kind, callback) {
+        var endUpdate = beginGridUpdate(grid, kind);
+        grid.updateConfig({ data: data });
+        forceRenderWithRetry(grid, function () {
+            endUpdate();
+            if (callback) callback();
+        });
     }
 
     /**
@@ -2167,7 +2213,9 @@
             // The sort re-renders every row: a click on a row meanwhile would be lost
             var sortedContainer = document.getElementById(gridId);
             if (sortedContainer) setGridBusy(sortedContainer, 'initial-sort', true);
-            setTimeout(function () {
+            // Click the headers once the grid has been drawn: a slow device draws it well after
+            // the page loaded, and the sort was skipped when its headers did not exist yet
+            whenGridRendered(grid, function () {
                 features.initialSort.forEach(function (sortConfig, index) {
                     var header = document.querySelector('#' + gridId + ' ' + sortConfig.columnSelector);
                     if (header) {
@@ -2189,7 +2237,7 @@
                 whenGridRendered(grid, function () {
                     if (sortedContainer) setGridBusy(sortedContainer, 'initial-sort', false);
                 });
-            }, 100);
+            });
         }
 
         // Deferred empty state check: after all initialization (sort clicks, observers, etc.)
@@ -2219,6 +2267,7 @@
     window.GridUtils = {
         initGrid: initGrid,
         initStandardListGrid: initStandardListGrid,
+        renderGridData: renderGridData,
         actionButtonsFormatter: actionButtonsFormatter,
         linkFormatter: linkFormatter,
         multiLinkFormatter: multiLinkFormatter,

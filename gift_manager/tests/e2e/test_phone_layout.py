@@ -193,6 +193,96 @@ def test_phone_edit_save_cancel_and_delete_confirmation(phone_page, live_server,
     expect(panel).not_to_be_visible()
 
 
+def test_phone_confirm_modal_keeps_its_size_without_a_keyboard(
+    phone_page, live_server, seed_data_e2e
+):
+    """Focus alone must not count as a soft keyboard: the modal moved its buttons under the tap.
+
+    The hand-over confirmation focuses its new-owner select once it opens. A select opens a
+    picker, not a keyboard, and nothing shrank the screen, yet the modal was capped to half the
+    screen height shortly after it opened.
+    """
+    page = phone_page
+    seed_data_e2e.alice.profile.friends.add(seed_data_e2e.bob.profile)
+    page.set_viewport_size({"width": 375, "height": 667})
+    page.goto(f"{live_server.url}/en/gifts/")
+    wait_for_list_idle(page)
+    page.locator('[data-action="edit"]:visible').first.click()
+    panel = page.locator("#editPanel")
+    expect(panel.locator('[name="name"]')).to_be_visible()
+    page.evaluate("""() => {
+        window.__confirmShown = new Promise(resolve => document.addEventListener(
+            'shown.bs.modal', e => { if (e.target.id === 'confirmModal') resolve(); }));
+    }""")
+    panel.locator('.panel-form-actions [data-action="delete"]').click()
+    confirmation = page.locator("#confirmModal")
+    expect(confirmation).to_be_visible()
+    expect(confirmation.locator("select")).to_be_focused()
+    # The dialog may still slide by a fraction of a pixel when Bootstrap reports it shown
+    page.evaluate("window.__confirmShown")
+    cancel = confirmation.locator('.modal-footer [data-bs-dismiss="modal"]')
+    box = cancel.bounding_box()
+    # Past the 100ms focus and 300ms keyboard delays of mobile-responsive.js
+    page.evaluate("() => new Promise(resolve => setTimeout(resolve, 600))")
+
+    expect(confirmation.locator(".modal-dialog")).not_to_have_class(
+        re.compile(r"\bkeyboard-visible\b")
+    )
+    assert not page.evaluate("document.body.classList.contains('keyboard-visible')")
+    assert cancel.bounding_box() == pytest.approx(box, abs=2)
+
+
+def test_phone_shrunk_screen_marks_the_soft_keyboard(phone_page, live_server):
+    """A soft keyboard shrinks the visual viewport: that is what marks it as visible."""
+    page = phone_page
+    page.set_viewport_size({"width": 375, "height": 667})
+    page.goto(f"{live_server.url}/en/gifts/")
+    wait_for_list_idle(page)
+    is_marked = "document.body.classList.contains('keyboard-visible')"
+
+    page.evaluate("""() => {
+        Object.defineProperty(visualViewport, 'height', {configurable: true, value: 360});
+        visualViewport.dispatchEvent(new Event('resize'));
+    }""")
+    assert page.evaluate(is_marked)
+
+    page.evaluate("""() => {
+        delete visualViewport.height;
+        visualViewport.dispatchEvent(new Event('resize'));
+    }""")
+    assert not page.evaluate(is_marked)
+
+
+# The page is loaded in one orientation, then the phone is turned to the other one. A large phone
+# is not even as narrow as a phone layout in landscape.
+@pytest.mark.parametrize("portrait", [(375, 667), (390, 844)])
+@pytest.mark.parametrize("loaded_in", ["portrait", "landscape"])
+def test_phone_rotation_is_not_a_soft_keyboard(phone_page, live_server, portrait, loaded_in):
+    """The height without a keyboard changes with the orientation: it must be measured again."""
+    page = phone_page
+    width, height = portrait
+    sizes = [{"width": width, "height": height}, {"width": height, "height": width}]
+    if loaded_in == "landscape":
+        sizes.reverse()
+    is_marked = "document.body.classList.contains('keyboard-visible')"
+    page.set_viewport_size(sizes[0])
+    page.goto(f"{live_server.url}/en/gifts/")
+    wait_for_list_idle(page)
+
+    page.set_viewport_size(sizes[1])
+    # Past the 100ms after which mobile-responsive.js handles a resize
+    page.wait_for_timeout(300)
+    assert not page.evaluate(is_marked)
+
+    # A real keyboard is still detected in portrait, and its end too
+    page.set_viewport_size({"width": width, "height": height})
+    page.wait_for_timeout(300)
+    page.set_viewport_size({"width": width, "height": height - 300})
+    page.wait_for_function(is_marked)
+    page.set_viewport_size({"width": width, "height": height})
+    page.wait_for_function(f"!{is_marked}")
+
+
 @pytest.mark.parametrize("width", [375, 1280])
 @pytest.mark.parametrize("action", ["create", "edit"])
 def test_edit_panel_opens_without_automatic_field_scroll(phone_page, live_server, width, action):

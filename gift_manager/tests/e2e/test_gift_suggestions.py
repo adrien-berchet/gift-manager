@@ -13,6 +13,7 @@ import pytest
 from playwright.sync_api import Page
 from playwright.sync_api import expect
 
+from gift_manager.models import GiftSuggestion
 from gift_manager.models import PermissionLevel
 from gift_manager.models import RelationStatus
 from gift_manager.permissions import create_or_update_permission
@@ -21,6 +22,7 @@ from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
+from gift_manager.tests.suggestions.conftest import FakeAIClient
 
 
 def _status(name: str) -> RelationStatus:
@@ -553,6 +555,55 @@ class TestGiftSuggestions(BaseE2ETest):
         expect(offcanvas_panel).not_to_be_visible(timeout=self.ajax_timeout)
         # Detail modal is still open and visible!
         expect(detail_modal).to_be_visible()
+
+    def test_dismissing_keeps_the_ai_ideas_in_place(
+        self, page: Page, live_server, test_user, monkeypatch
+    ):
+        """The section comes back with its AI ideas: loading them afterwards made it jump."""
+        # Ideas already generated: showing them never asks the AI client anything
+        monkeypatch.setattr("gift_manager.suggestions.service.get_ai_client", FakeAIClient)
+        tag = GiftTagFactory(name="Astronomy")
+        person = PersonFactory(first_name="Stella", family_name="Gazer")
+        past_gift = GiftFactory(name="Past Planisphere", tags=[tag])
+        given_plan = RelationFactory(
+            person=person,
+            gift=past_gift,
+            status=_status("Given"),
+            reaction_rating=5,
+        )
+        telescope = GiftFactory(name="Pocket Telescope", tags=[tag])
+        _share(test_user, tag, person, past_gift, given_plan, telescope)
+        GiftSuggestion.objects.create(
+            user=test_user,
+            person=person,
+            name="Star Atlas",
+            normalized_name="star atlas",
+            source=GiftSuggestion.Source.AI,
+            state=GiftSuggestion.State.PENDING,
+        )
+
+        self.login_as_user(page, live_server, test_user)
+        page.goto(f"{live_server.url}/en/persons/{person.person_id}/")
+        suggestions = page.locator("[data-gift-suggestions]")
+        ai_ideas = suggestions.locator("[data-gift-suggestions-ai]")
+        expect(ai_ideas).to_contain_text("Star Atlas", timeout=self.ajax_timeout * 2)
+
+        # From now on, any request for the ideas is held: the section would stay on its
+        # loading message, then grow under the pointer once they arrived
+        ideas_requests = []
+
+        def hold(route):
+            ideas_requests.append(route)
+
+        page.route("**/suggestions/ideas/**", hold)
+        item = suggestions.locator("[data-gift-suggestion]").filter(has_text="Pocket Telescope")
+        item.locator("[data-suggestion-dismiss]").click()
+        expect(item).not_to_be_attached(timeout=self.ajax_timeout)
+
+        expect(ai_ideas).to_contain_text("Star Atlas")
+        expect(suggestions).not_to_contain_text("Loading…")
+        page.wait_for_load_state("networkidle")
+        assert ideas_requests == []
 
     def test_dismiss_with_dropdown_reason_and_custom_note(self, page: Page, live_server, test_user):
         """Dismissing via dropdown with a custom note preserves the reason and note in dismissed panel."""

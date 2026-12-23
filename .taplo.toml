@@ -1,0 +1,7 @@
+# TOML formatting checked by the taplo-format pre-commit hook.
+# Matches the existing style: 4-space indents, the 100-column line length used by ruff,
+# and multi-line arrays kept multi-line.
+[formatting]
+indent_string = "    "
+column_width = 100
+array_auto_collapse = false

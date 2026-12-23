@@ -1,7 +1,7 @@
 {% load i18n %}
 <div data-gift-suggestions
      class="gift-suggestions-root"
-     hx-get="{{ suggestions_url }}{% if surface %}?surface={{ surface }}{% endif %}"
+     hx-get="{{ suggestions_url }}?refresh=1{% if surface %}&surface={{ surface }}{% endif %}"
      hx-trigger="suggestions:refresh from:body"
      hx-swap="outerHTML">
     <div class="gift-suggestions-catalogue-block mb-4">
@@ -15,7 +15,9 @@
             {% include "gift_manager/includes/gift_suggestions_catalogue_items.html" %}
         </div>
     </div>
-    {% if ai_enabled %}
+    {% if ai_enabled and ai_ideas_inline %}
+        {% include "gift_manager/includes/gift_suggestions_ai_block.html" %}
+    {% elif ai_enabled %}
         <div data-gift-suggestions-ai
              hx-get="{{ ideas_url }}{% if surface %}?surface={{ surface }}{% endif %}"
              hx-trigger="load"

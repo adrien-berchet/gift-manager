@@ -95,6 +95,9 @@ pytest gift_manager/tests/e2e/ --browser firefox -v
 
 # Run with multiple browsers
 pytest gift_manager/tests/e2e/ --browser chromium --browser firefox --browser webkit -v
+
+# Run in parallel, one worker per CPU up to 8 (what tox and CI do), each with its own test database
+pytest gift_manager/tests/e2e/ -n auto --dist load
 ```
 
 ### Advanced Options

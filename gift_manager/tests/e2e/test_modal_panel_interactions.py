@@ -364,6 +364,77 @@ class TestUnsavedChangesProtection(BaseE2ETest):
         expect(page).to_have_url(f"{live_server.url}{home_url}")
         expect(page.locator("#unsaved-changes-modal")).not_to_be_visible()
 
+    def test_warns_again_after_saving_on_a_slow_device(
+        self, page: Page, live_server, test_user, sample_persons
+    ):
+        """A save that closed the panel must not let the next close skip the warning.
+
+        On a slow device the save response's events fired long before the fallback that
+        dispatches them when htmx did not: it closed the hidden panel a second time, which left
+        it allowed to close without asking.
+        """
+        self.login_as_user(page, live_server, test_user)
+        self.navigate_to_entity_list(page, live_server, "persons")
+        self.click_quick_action(page, 0, "edit")
+        self.wait_for_panel(page)
+        panel = page.locator("#editPanel")
+        edit_url = panel.locator("form").get_attribute("action")
+        page.evaluate("""() => {
+            window.__listRefreshes = 0;
+            document.addEventListener('list:update', () => { window.__listRefreshes += 1; });
+            // Keep the page busy for a moment after the save response, as a slow device is
+            document.body.addEventListener('htmx:afterRequest', () => {
+                setTimeout(() => {
+                    const until = performance.now() + 400;
+                    while (performance.now() < until) { /* busy */ }
+                }, 10);
+            }, { once: true });
+        }""")
+        panel.locator("[name='first_name']").fill("Saved Name")
+        panel.locator("button[type='submit'].btn-primary").click()
+        expect(panel).not_to_be_visible()
+        self.wait_for_list_update(page)
+        page.wait_for_timeout(600)  # past the fallback's delay and the busy moment
+        assert page.evaluate("window.__listRefreshes") == 1
+
+        page.locator(f'[data-action="edit"][href="{edit_url}"]').first.click()
+        self.wait_for_panel(page)
+        expect(panel.locator("[name='first_name']")).to_have_value("Saved Name")
+        panel.locator("[name='first_name']").fill("Unsaved Name")
+        panel.locator(".btn-close").click()
+
+        unsaved_modal = page.locator("#unsaved-changes-modal")
+        expect(unsaved_modal).to_be_visible()
+        unsaved_modal.locator("#discard-changes-btn").click()
+        expect(panel).not_to_be_visible()
+
+    def test_discard_clicked_while_the_warning_still_opens(
+        self, page: Page, live_server, test_user, sample_persons
+    ):
+        """Discarding closes the warning too, even before it has finished opening.
+
+        Bootstrap ignores a close while a modal opens: the panel closed but the warning stayed,
+        over the page, catching every later click (seen on a slow CI run).
+        """
+        self.login_as_user(page, live_server, test_user)
+        self.navigate_to_entity_list(page, live_server, "persons")
+        page.add_style_tag(
+            content="#unsaved-changes-modal .modal-dialog { transition-duration: 3s !important; }"
+        )
+        self.click_quick_action(page, 0, "edit")
+        self.wait_for_panel(page)
+        panel = page.locator("#editPanel")
+        panel.locator("[name='first_name']").fill("Unsaved Name")
+        panel.locator(".btn-close").click()
+
+        unsaved_modal = page.locator("#unsaved-changes-modal")
+        discard = unsaved_modal.locator("#discard-changes-btn")
+        # Playwright waits for a moving button to settle, a person does not: click it right away
+        discard.wait_for()
+        discard.dispatch_event("click")
+        expect(panel).not_to_be_visible()
+        expect(unsaved_modal).not_to_be_visible(timeout=10000)
+
     def test_unsaved_changes_warning(self, page: Page, live_server, test_user, sample_persons):
         """Test that unsaved changes trigger the custom warning when closing panel."""
         self.login_as_user(page, live_server, test_user)
@@ -429,6 +500,64 @@ LAYOUT_ANCHORS_SCRIPT = """() => {
         content: right(".page-header-actions"),
     };
 }"""
+
+
+class TestClosingAModalThatStillOpens(BaseE2ETest):
+    """Bootstrap ignores hide() while a modal opens: the close must wait, not get lost."""
+
+    # The modal slides in until finish_opening(), however slow the machine is
+    ENDLESS_OPENING = ".modal .modal-dialog { transition-duration: 60s !important; }"
+
+    def start_opening(self, page: Page, live_server, test_user, action: str, modal_id: str):
+        """Open a modal from the first person's row; return it while it still slides in."""
+        self.login_as_user(page, live_server, test_user)
+        self.navigate_to_entity_list(page, live_server, "persons")
+        page.add_style_tag(content=self.ENDLESS_OPENING)
+        page.evaluate("""() => {
+            window.__shown = 0;
+            document.addEventListener('shown.bs.modal', () => { window.__shown += 1; });
+        }""")
+        self.click_quick_action(page, 0, action)
+        modal = page.locator(f"#{modal_id}")
+        expect(modal).to_have_class(re.compile(r"\bshow\b"))
+        assert page.evaluate("window.__shown") == 0
+        return modal
+
+    def finish_opening(self, modal) -> None:
+        modal.locator(".modal-dialog").evaluate(
+            "el => el.dispatchEvent(new Event('transitionend', { bubbles: true }))"
+        )
+
+    @pytest.mark.parametrize("how", ["close button", "escape", "script"])
+    def test_detail_modal(self, page: Page, live_server, test_user, sample_persons, how):
+        modal = self.start_opening(page, live_server, test_user, "detail", "detailPanel")
+        # Playwright waits for a moving button to settle, a person does not: act right away
+        if how == "close button":
+            modal.locator(".btn-close").dispatch_event("click")
+        elif how == "escape":
+            page.keyboard.press("Escape")
+        else:
+            modal.evaluate("el => bootstrap.Modal.getInstance(el).hide()")
+        self.finish_opening(modal)
+        expect(modal).to_be_hidden()
+
+    def test_cancel_button(self, page: Page, live_server, test_user, sample_persons):
+        modal = self.start_opening(page, live_server, test_user, "delete", "confirmModal")
+        modal.locator(".modal-footer [data-bs-dismiss='modal']").first.dispatch_event("click")
+        self.finish_opening(modal)
+        expect(modal).to_be_hidden()
+
+    def test_second_click_of_a_double_click_keeps_it_open(
+        self, page: Page, live_server, test_user, sample_persons
+    ):
+        """The second click lands on the backdrop, which has just covered the button."""
+        modal = self.start_opening(page, live_server, test_user, "detail", "detailPanel")
+        page.mouse.click(3, 3)
+        self.finish_opening(modal)
+        page.wait_for_function("window.__shown === 1")
+        page.wait_for_timeout(500)  # past the closing animation, had it closed
+        expect(modal).to_be_visible()
+        expect(modal).to_have_class(re.compile(r"\bshow\b"))
 
 
 class TestPanelLayoutStability(BaseE2ETest):

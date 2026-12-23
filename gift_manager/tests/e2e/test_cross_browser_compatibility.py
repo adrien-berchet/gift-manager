@@ -314,6 +314,8 @@ class TestCrossBrowserCompatibility(BaseE2ETest):
         expect(modal).not_to_be_visible()
 
     @pytest.mark.slow
+    # Times the page: runs alone, with the benchmarks, not beside other test workers
+    @pytest.mark.performance
     def test_performance_cross_browser(self, page: Page, live_server, test_user, sample_persons):
         """Test that performance is acceptable across browsers."""
         self.login_as_user(page, live_server, test_user)

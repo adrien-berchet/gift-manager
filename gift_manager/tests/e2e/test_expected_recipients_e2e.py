@@ -23,11 +23,13 @@ CONTENT_SPREAD = """el => {
     const tops = [...range.getClientRects()].filter(r => r.width > 0).map(r => r.top);
     return Math.max(...tops) - Math.min(...tops);
 }"""
-# Whether every word of an element's text sits on a single line (no break inside a word)
+# Whether every word of an element's text sits on a single line (no break inside a word). The
+# parts of a hyphenated word count as words: browsers may break after its hyphen, as Firefox and
+# WebKit do where their overlay scrollbars leave the text more room than Chromium's.
 WORDS_KEPT_WHOLE = """el => {
     const text = el.firstChild;
     const range = document.createRange();
-    return [...text.textContent.matchAll(/\\S+/g)].every((match) => {
+    return [...text.textContent.matchAll(/[^\\s-]+/g)].every((match) => {
         range.setStart(text, match.index);
         range.setEnd(text, match.index + match[0].length);
         const tops = [...range.getClientRects()].filter(r => r.width > 0).map(r => r.top);
@@ -161,6 +163,61 @@ class TestExpectedRecipientsWorkflow:
         expect(save).to_be_focused()
         assert service.dashboard_window_days(seed_data_e2e.alice, housewarming) == 12
 
+    @pytest.mark.parametrize("opened", ["during the save", "after the save"])
+    def test_panel_keeps_the_keyboard_focus_after_a_change_made_while_it_slides_in(
+        self, page: Page, live_server, seed_data_e2e, housewarming, opened
+    ):
+        """Bootstrap focuses a modal once it has opened: the button in use must get it back."""
+        login(page, live_server.url)
+        page.goto(f"{live_server.url}/events/", wait_until="networkidle")
+        # The overlay slides in until finishOpening(), however slow the machine is
+        page.add_style_tag(
+            content=HIDE_DEBUG_TOOLBAR
+            + " #detailPanel .modal-dialog { transition-duration: 60s !important; }"
+        )
+        page.wait_for_function("typeof window.htmx?.process === 'function'")
+        page.evaluate("""() => {
+            const { open, send } = XMLHttpRequest.prototype;
+            window.finishOpening = () => document.querySelector('#detailPanel .modal-dialog')
+                .dispatchEvent(new Event('transitionend', { bubbles: true }));
+            document.addEventListener('shown.bs.modal', () => { window.__opened = true; });
+            XMLHttpRequest.prototype.open = function(method, ...rest) {
+                this.isSave = method.toUpperCase() === 'POST';
+                return open.call(this, method, ...rest);
+            };
+            XMLHttpRequest.prototype.send = function(body) {
+                if (!this.isSave) return send.call(this, body);
+                window.sendSave = () => send.call(this, body);
+            };
+        }""")
+        page.locator(
+            f'[data-action="detail"][data-detail-url*="{housewarming.event_id}"]'
+        ).first.click()
+        section = page.locator(f"#detailPanel #event-recipients-{housewarming.event_id}")
+        # Playwright waits for a moving element to settle, a person does not
+        summary = section.locator("details summary")
+        summary.wait_for()
+        summary.dispatch_event("click")
+        section.locator("input[name=days]").fill("12")
+        save = section.locator(f"#expected-window-{housewarming.event_id}")
+        save.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_function("typeof window.sendSave === 'function'")
+        expect(save).to_be_disabled()
+        assert not page.evaluate("window.__opened")
+
+        if opened == "during the save":
+            page.evaluate("finishOpening()")
+            page.wait_for_function("window.__opened")
+        with page.expect_response(lambda response: "/window/" in response.url):
+            page.evaluate("sendSave()")
+        expect(save).to_be_enabled()
+        if opened == "after the save":
+            expect(save).to_be_focused()
+            page.evaluate("finishOpening()")
+            page.wait_for_function("window.__opened")
+        expect(save).to_be_focused()
+
     def test_event_overlay_reopens_after_the_plan_form_closes(
         self, page: Page, live_server, seed_data_e2e, housewarming
     ):
@@ -218,6 +275,32 @@ class TestExpectedRecipientsWorkflow:
         expect(panel).to_be_hidden()
         page.wait_for_timeout(500)  # past the moment the overlay would come back
         expect(detail).to_be_hidden()
+
+    def test_event_overlay_hides_for_a_form_opened_while_it_still_slides_in(
+        self, page: Page, live_server, seed_data_e2e, housewarming
+    ):
+        # A slow device: the overlay's opening animation outlasts its content's load
+        colleague = seed_data_e2e.persons["colleague"]
+        service.add_people(seed_data_e2e.alice, housewarming, [colleague])
+        login(page, live_server.url)
+        page.goto(f"{live_server.url}/events/", wait_until="networkidle")
+        page.add_style_tag(
+            content=HIDE_DEBUG_TOOLBAR
+            + " #detailPanel .modal-dialog { transition-duration: 3s !important; }"
+        )
+        page.wait_for_function("typeof window.htmx?.process === 'function'")
+        page.locator(
+            f'[data-action="detail"][data-detail-url*="{housewarming.event_id}"]'
+        ).first.click()
+        detail = page.locator("#detailPanel")
+        link = detail.get_by_role("link", name="Create a gift plan for Colleague Work")
+        # Playwright waits for a moving link to settle, a person does not: click it right away
+        link.wait_for()
+        link.dispatch_event("click")
+
+        panel = page.locator("#editPanel")
+        expect(panel.locator("#id_new_gift_name")).to_be_visible()
+        expect(detail).to_be_hidden(timeout=10000)
 
     @pytest.mark.parametrize("width", [1280, 390])
     def test_dashboard_frames_a_long_name_above_its_button(

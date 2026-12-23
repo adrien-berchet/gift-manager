@@ -101,19 +101,25 @@
         },
 
         setupKeyboardDetection: function() {
-            if (!this.isMobile) return;
-
-            let initialViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+            // The height without a keyboard, for the current width: rotating the screen changes both
+            let fullHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+            let layoutWidth = window.innerWidth;
 
             const handleViewportChange = () => {
                 if (!window.visualViewport) return;
 
                 const currentHeight = window.visualViewport.height;
-                const heightDifference = initialViewportHeight - currentHeight;
+                const currentWidth = window.innerWidth;
+                if (currentWidth !== layoutWidth) {
+                    layoutWidth = currentWidth;
+                    fullHeight = currentHeight;
+                }
+                // Also corrects a height first measured with the keyboard open
+                fullHeight = Math.max(fullHeight, currentHeight);
 
                 // Keyboard is likely visible if viewport height decreased significantly
                 const wasKeyboardVisible = this.isKeyboardVisible;
-                this.isKeyboardVisible = heightDifference > 150;
+                this.isKeyboardVisible = this.isMobile && fullHeight - currentHeight > 150;
 
                 if (wasKeyboardVisible !== this.isKeyboardVisible) {
                     this.handleKeyboardToggle();
@@ -121,13 +127,17 @@
             };
 
             if (window.visualViewport) {
+                // The visual viewport shrinks when a soft keyboard opens: rely on that alone.
+                // Focus does not tell: a select opens a picker, a hardware keyboard covers
+                // nothing, and focus moved by the app itself (e.g. into an opening modal) opens no
+                // keyboard, yet guessing from it capped the modal shortly after it opened and moved
+                // its buttons under the user's tap.
                 window.visualViewport.addEventListener('resize', handleViewportChange);
-            } else {
-                // Fallback for older browsers
-                window.addEventListener('resize', handleViewportChange);
+                return;
             }
 
-            // Focus/blur detection for form elements
+            // Fallback for older browsers: guess from focus on form elements
+            window.addEventListener('resize', handleViewportChange);
             document.addEventListener('focusin', (e) => {
                 if (this.isMobile && this.isFormElement(e.target)) {
                     setTimeout(() => {

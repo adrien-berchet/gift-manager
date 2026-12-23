@@ -76,13 +76,26 @@ def purge_url_for(recipient: Person | PersonGroup) -> str:
     return reverse("gift_manager:person_group_suggestion_purge", kwargs={"pk": recipient.group_id})
 
 
+def _is_section_refresh(request) -> bool:
+    """Whether the section asks for itself again (see ``_render_suggestions``)."""
+    return request.GET.get("refresh") == "1"
+
+
 def _get_recipient_or_404(user, pk: uuid.UUID, *, is_person: bool) -> Person | PersonGroup:
     if is_person:
         return get_object_or_404(Person.objects.accessible_by(user), person_id=pk)
     return get_object_or_404(PersonGroup.objects.accessible_by(user), group_id=pk)
 
 
-def _render_suggestions(request, recipient: Person | PersonGroup) -> HttpResponse:
+def _render_suggestions(
+    request, recipient: Person | PersonGroup, *, with_ai_ideas: bool = False
+) -> HttpResponse:
+    """Render the suggestions section, or the next catalogue items for a positive offset.
+
+    The first load of the section loads its AI ideas afterwards. A section rendered again after
+    an action comes ``with_ai_ideas``: loading them afterwards would shrink the ideas to their
+    loading message for a moment, and move everything below them under the user's pointer.
+    """
     raw_offset = request.GET.get("offset", 0)
     try:
         offset = int(raw_offset)
@@ -115,19 +128,23 @@ def _render_suggestions(request, recipient: Person | PersonGroup) -> HttpRespons
 
     if offset > 0:
         return render(request, CATALOGUE_ITEMS_TEMPLATE, context)
+    if with_ai_ideas and service.ai_enabled:
+        context.update(_ai_block_context(request, recipient, service.ai_block(), surface=surface))
+        context["ai_ideas_inline"] = True
     return render(request, SUGGESTIONS_SECTION_TEMPLATE, context)
 
 
-def _render_ai_block(
+def _ai_block_context(
     request,
     recipient: Person | PersonGroup,
     block,
+    *,
+    surface: str,
     occasion: str = "",
     budget: str = "",
     hint: str = "",
     upcoming_occasions=None,
-) -> HttpResponse:
-    surface = request.GET.get("surface") or request.POST.get("surface", "")
+) -> dict:
     if upcoming_occasions is None:
         upcoming_occasions = get_upcoming_occasions(request.user, recipient)
 
@@ -137,7 +154,7 @@ def _render_ai_block(
     currency_code = getattr(getattr(request.user, "profile", None), "currency", "EUR") or "EUR"
     currency_symbol = {"EUR": "€", "USD": "$", "GBP": "£"}.get(currency_code, currency_code)
 
-    context = {
+    return {
         "recipient": recipient,
         "is_person": isinstance(recipient, Person),
         "block": block,
@@ -150,6 +167,28 @@ def _render_ai_block(
         "currency_symbol": currency_symbol,
         "can_promote_to_profile": promotion_target(request.user, recipient) is not None,
     }
+
+
+def _render_ai_block(
+    request,
+    recipient: Person | PersonGroup,
+    block,
+    occasion: str = "",
+    budget: str = "",
+    hint: str = "",
+    upcoming_occasions=None,
+) -> HttpResponse:
+    surface = request.GET.get("surface") or request.POST.get("surface", "")
+    context = _ai_block_context(
+        request,
+        recipient,
+        block,
+        surface=surface,
+        occasion=occasion,
+        budget=budget,
+        hint=hint,
+        upcoming_occasions=upcoming_occasions,
+    )
     return render(request, AI_BLOCK_TEMPLATE, context)
 
 
@@ -222,7 +261,7 @@ def _handle_accept(request, recipient: Person | PersonGroup) -> HttpResponse:
         response["HX-Refresh"] = "true"
         return response
 
-    response = _render_suggestions(request, recipient)
+    response = _render_suggestions(request, recipient, with_ai_ideas=True)
     response["HX-Trigger"] = HTMXResponseMixin.build_hx_trigger_header(["list:update"])
     return response
 
@@ -305,7 +344,7 @@ def _handle_dismiss(request, recipient: Person | PersonGroup) -> HttpResponse:
             return redirect("gift_manager:person_detail", pk=recipient.person_id)
         return redirect("gift_manager:person_group_detail", pk=recipient.group_id)
 
-    response = _render_suggestions(request, recipient)
+    response = _render_suggestions(request, recipient, with_ai_ideas=True)
     if promoted:
         response["HX-Trigger"] = HTMXResponseMixin.build_hx_trigger_header(
             [
@@ -404,7 +443,7 @@ def _handle_purge(request, recipient: Person | PersonGroup) -> HttpResponse:
 def person_suggestions(request, pk: uuid.UUID) -> HttpResponse:
     """Return catalogue and AI suggestions for a person."""
     recipient = _get_recipient_or_404(request.user, pk, is_person=True)
-    return _render_suggestions(request, recipient)
+    return _render_suggestions(request, recipient, with_ai_ideas=_is_section_refresh(request))
 
 
 @login_required
@@ -459,7 +498,7 @@ def person_suggestion_purge(request, pk: uuid.UUID) -> HttpResponse:
 def person_group_suggestions(request, pk: uuid.UUID) -> HttpResponse:
     """Return catalogue and AI suggestions for a group."""
     recipient = _get_recipient_or_404(request.user, pk, is_person=False)
-    return _render_suggestions(request, recipient)
+    return _render_suggestions(request, recipient, with_ai_ideas=_is_section_refresh(request))
 
 
 @login_required
