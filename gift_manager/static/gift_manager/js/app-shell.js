@@ -849,20 +849,38 @@
         // Pages that cannot refresh their content in place reload once their own edit form,
         // opened from [data-reload-after-edit], is saved. A cancelled form must not reload the
         // page on a later update: list:update comes before the panel finishes hiding.
-        let reloadAfterEdit = false;
+        const FOCUS_AFTER_RELOAD_KEY = 'focusAfterReload';
+        let reloadAfterEdit = null;
         document.addEventListener('click', function(e) {
-            if (e.target.closest('[data-reload-after-edit] [data-action="edit"]')) {
-                reloadAfterEdit = true;
+            const editButton = e.target.closest('[data-reload-after-edit] [data-action="edit"]');
+            if (editButton) {
+                reloadAfterEdit = editButton;
             }
         });
         document.getElementById('editPanel')?.addEventListener('hidden.bs.offcanvas', function() {
-            reloadAfterEdit = false;
+            reloadAfterEdit = null;
         });
         document.addEventListener('list:update', function() {
             if (!reloadAfterEdit) return;
             window.UnsavedChanges?.clearUnsavedChanges?.();
+            try {
+                sessionStorage.setItem(FOCUS_AFTER_RELOAD_KEY, reloadAfterEdit.id);
+            } catch (error) {
+                console.warn('The focus will not be restored after the reload:', error);
+            }
             window.location.reload();
         });
+
+        // The keyboard goes back to the edit button, as when the panel closes without a reload
+        try {
+            const focusId = sessionStorage.getItem(FOCUS_AFTER_RELOAD_KEY);
+            if (focusId) {
+                sessionStorage.removeItem(FOCUS_AFTER_RELOAD_KEY);
+                document.getElementById(focusId)?.focus({ preventScroll: true });
+            }
+        } catch (error) {
+            console.warn('The focus could not be restored after the reload:', error);
+        }
 
         // Handle create buttons
         document.addEventListener('click', function(e) {

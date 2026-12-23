@@ -162,18 +162,6 @@ td.gridjs-td.bulk-select-cell {
     background-color: rgba(59, 130, 246, 0.15);
 }
 
-[data-theme="dark"] .btn-danger.bulk-action-btn:disabled {
-    background-color: #450a0a;
-    border-color: #7f1d1d;
-    color: #6b7280;
-}
-
-[data-theme="dark"] .btn-success.bulk-action-btn:disabled {
-    background-color: #052e16;
-    border-color: #14532d;
-    color: #6b7280;
-}
-
 [data-theme="dark"] .btn-primary.bulk-action-btn:disabled {
     background-color: #172554;
     border-color: #1d4ed8;

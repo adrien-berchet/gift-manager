@@ -59,7 +59,7 @@ feature ships or a pass finds a gap.
 - "Unassigned gifts" opens the Gifts page in "Not in a plan yet"; planning one of them removes
   it from that view.
 - Group member counts match on the recipients page and the group explorer.
-- The Recipients page lists the user's own person with "This is you" and no "New Gift Plan";
+- The Recipients page lists the user's own person with "This is you" and no "New gift plan";
   its count matches the dashboard's Recipients tile.
 - The Statuses page gives the number of the user's plans per status; a status badge on a
   card or a detail page opens that status's plans.

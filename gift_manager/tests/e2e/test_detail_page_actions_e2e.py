@@ -1,6 +1,7 @@
 """Browser checks: Edit and Delete on the detail pages use the panel and the dialog."""
 
 import re
+import time
 
 import pytest
 from django.urls import reverse
@@ -126,3 +127,41 @@ def test_bulk_toolbar_is_in_the_language_of_the_page(page: Page, live_server, gi
     expect(toolbar.locator('[data-action="bulk-share"]')).to_have_text("Partager la sélection")
     toggle.click()
     expect(toggle).to_have_text("Sélectionner")
+
+
+@pytest.mark.parametrize(
+    ("kind", "refresh_delay"),
+    # The pages of a group and of a tag reload instead of refreshing in place
+    [("gift", 0), ("gift", 1), ("group", 0), ("tag", 0)],
+)
+def test_saving_from_a_detail_page_gives_the_focus_back_to_edit(
+    page: Page, live_server, seed_data_e2e, kind, refresh_delay
+):
+    """The refresh replaces the buttons, before or after the panel has given the focus back."""
+    factory, name = {
+        "gift": (GiftFactory, "gift_detail"),
+        "group": (PersonGroupFactory, "person_group_detail"),
+        "tag": (GiftTagFactory, "gift_tag_detail"),
+    }[kind]
+    obj = _own(seed_data_e2e.alice, factory(name="Before"))
+    _open(page, live_server, name, getattr(obj, f"{name.split('_')[-2]}_id"))
+
+    def refresh_later(route):
+        time.sleep(refresh_delay)
+        route.continue_()
+
+    page.route(re.compile("surface=page"), refresh_later)
+    edit = page.locator("#detail-page-actions").get_by_role("link", name=re.compile("^Edit"))
+    edit.focus()
+    page.evaluate("document.querySelector('#detail-page-actions').dataset.old = '1'")
+    page.keyboard.press("Enter")
+    form = page.locator("#editPanel form")
+    form.locator('[name="name"]').fill("After")
+    form.locator('button[type="submit"].btn-primary').click()
+
+    # The buttons are the new ones, and the panel has finished closing
+    expect(page.locator("#detail-page-actions[data-old]")).to_have_count(0)
+    expect(page.locator("#editPanel")).to_be_hidden()
+    expect(edit).to_be_focused()
+    page.wait_for_timeout(300)
+    expect(edit).to_be_focused()

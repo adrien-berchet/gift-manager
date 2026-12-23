@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 19:52+0100\n"
+"POT-Creation-Date: 2026-12-23 20:45+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -238,7 +238,7 @@ msgstr "Destinataires attendus"
 #: gift_manager/templates/gift_manager/friend_link_person.html:44
 #: gift_manager/templates/gift_manager/includes/friend_link_form_partial.html:33
 #: gift_manager/templates/gift_manager/includes/person_link_suggestion_banner.html:22
-#: gift_manager/views/gift.py:60
+#: gift_manager/views/gift.py:62
 msgid "Link"
 msgstr "Lien"
 
@@ -449,8 +449,8 @@ msgstr "Cadeau"
 #: gift_manager/templates/gift_manager/person_group_detail.html:583
 #: gift_manager/templates/gift_manager/person_group_detail.html:723
 #: gift_manager/templates/gift_manager/relation_status_detail.html:102
-#: gift_manager/views/event.py:60 gift_manager/views/event.py:96
-#: gift_manager/views/gift.py:59 gift_manager/views/gift.py:177
+#: gift_manager/views/event.py:62 gift_manager/views/event.py:98
+#: gift_manager/views/gift.py:61 gift_manager/views/gift.py:179
 #: gift_manager/views/relation.py:398
 msgid "Comment"
 msgstr "Commentaire"
@@ -523,7 +523,7 @@ msgstr "Le groupe demandé n'existe pas."
 #: gift_manager/templates/gift_manager/base.html:384
 #: gift_manager/templates/gift_manager/fallback/base_fallback.html:145
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html:58
-#: gift_manager/views/gift.py:62
+#: gift_manager/views/gift.py:64
 msgid "Tags"
 msgstr "Tags"
 
@@ -560,14 +560,14 @@ msgstr "Le cadeau demandé n'existe pas."
 #: gift_manager/forms.py:1153
 #: gift_manager/templates/gift_manager/includes/event_detail_info.html:39
 #: gift_manager/templates/gift_manager/includes/event_detail_info.html:45
-#: gift_manager/views/event.py:61
+#: gift_manager/views/event.py:63
 msgid "Schedule"
 msgstr "Planification"
 
 #: gift_manager/forms.py:1154
 #: gift_manager/templates/gift_manager/includes/event_detail_info.html:58
 #: gift_manager/templates/gift_manager/secret_santa/participant_page.html:165
-#: gift_manager/views/event.py:98
+#: gift_manager/views/event.py:100
 msgid "Date"
 msgstr "Date"
 
@@ -697,6 +697,7 @@ msgstr "Qu'avez-vous reçu ?"
 #: gift_manager/templates/gift_manager/gift_list.html:53
 #: gift_manager/templates/gift_manager/gift_tag_explorer.html:219
 #: gift_manager/templates/gift_manager/home.html:237
+#: gift_manager/views/gift.py:55
 msgid "New gift"
 msgstr "Nouveau cadeau"
 
@@ -1115,6 +1116,7 @@ msgstr "Destinataire existant"
 #: gift_manager/templates/gift_manager/person_list.html:17
 #: gift_manager/templates/gift_manager/profile_detail.html:488
 #: gift_manager/templates/gift_manager/recipient_list.html:88
+#: gift_manager/views/person.py:185
 msgid "New person"
 msgstr "Nouvelle personne"
 
@@ -1135,6 +1137,7 @@ msgstr "Événement existant"
 #: gift_manager/templates/gift_manager/base.html:329
 #: gift_manager/templates/gift_manager/event_list.html:23
 #: gift_manager/templates/gift_manager/home.html:243
+#: gift_manager/views/event.py:56
 msgid "New event"
 msgstr "Nouvel événement"
 
@@ -1142,8 +1145,8 @@ msgstr "Nouvel événement"
 msgid "No event"
 msgstr "Aucun événement"
 
-#: gift_manager/guided_plan.py:311 gift_manager/views/event.py:59
-#: gift_manager/views/event.py:95
+#: gift_manager/guided_plan.py:311 gift_manager/views/event.py:61
+#: gift_manager/views/event.py:97
 msgid "Event name"
 msgstr "Nom de l'événement"
 
@@ -2090,7 +2093,7 @@ msgstr "Cette règle ne peut changer qu'avant le tirage au sort."
 #: gift_manager/secret_santa/forms.py:91 gift_manager/secret_santa/forms.py:222
 #: gift_manager/templates/gift_manager/includes/secret_santa_participants.html:71
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html:124
-#: gift_manager/views/person.py:220
+#: gift_manager/views/person.py:222
 msgid "Email"
 msgstr "Email"
 
@@ -2109,7 +2112,7 @@ msgid "Choose a group or some persons."
 msgstr "Choisissez un groupe ou des personnes."
 
 #: gift_manager/secret_santa/forms.py:173
-#: gift_manager/secret_santa/models.py:213 gift_manager/views/gift.py:61
+#: gift_manager/secret_santa/models.py:213 gift_manager/views/gift.py:63
 msgid "Price"
 msgstr "Prix"
 
@@ -2595,8 +2598,8 @@ msgstr "Partager"
 #: gift_manager/templates/gift_manager/base.html:151
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_search.html:4
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_search.html:22
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:27
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:39
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:24
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:36
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:5
 #: gift_manager/templates/gift_manager/includes/list_search_control.html:6
 msgid "Search"
@@ -2705,7 +2708,7 @@ msgstr "Navigation principale"
 #: gift_manager/templates/gift_manager/base.html:309
 #: gift_manager/templates/gift_manager/base.html:321
 #: gift_manager/templates/gift_manager/secret_santa/exchange_form.html:47
-#: gift_manager/views/base.py:434 gift_manager/views/gift.py:244
+#: gift_manager/views/base.py:434 gift_manager/views/gift.py:246
 msgid "Create"
 msgstr "Création"
 
@@ -2993,9 +2996,9 @@ msgstr "Êtes-vous sûr de vouloir supprimer cet élément ?"
 
 #: gift_manager/templates/gift_manager/confirm_delete.html:21
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_actions.html:22
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:158
-#: gift_manager/templates/gift_manager/includes/action_buttons.html:74
-#: gift_manager/templates/gift_manager/includes/action_buttons.html:82
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:155
+#: gift_manager/templates/gift_manager/includes/action_buttons.html:76
+#: gift_manager/templates/gift_manager/includes/action_buttons.html:84
 #: gift_manager/templates/gift_manager/includes/delete_confirmation_modal.html:25
 #: gift_manager/templates/gift_manager/includes/detail_partial.html:67
 #: gift_manager/templates/gift_manager/includes/detail_partial.html:68
@@ -3264,7 +3267,7 @@ msgid "Event details"
 msgstr "Détails de l'événement"
 
 #: gift_manager/templates/gift_manager/event_list.html:95
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:58
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:55
 #: gift_manager/templates/gift_manager/gift_list.html:155
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:16
 #: gift_manager/templates/gift_manager/includes/person_group_management_grid_script.html:56
@@ -3282,7 +3285,7 @@ msgstr "Actions"
 
 #: gift_manager/templates/gift_manager/event_plan_again.html:4
 #: gift_manager/templates/gift_manager/event_plan_again.html:8
-#: gift_manager/views/event.py:189
+#: gift_manager/views/event.py:191
 msgid "Plan again"
 msgstr "Planifier à nouveau"
 
@@ -3412,9 +3415,9 @@ msgid "Enable JavaScript for enhanced functionality."
 msgstr "Activez JavaScript pour une expérience optimisée."
 
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_actions.html:7
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:149
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:146
 #: gift_manager/templates/gift_manager/gift_tag_explorer.html:194
-#: gift_manager/templates/gift_manager/includes/action_buttons.html:45
+#: gift_manager/templates/gift_manager/includes/action_buttons.html:47
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html:256
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html:257
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:20
@@ -3429,9 +3432,9 @@ msgid "Details"
 msgstr "Détails"
 
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_actions.html:14
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:153
-#: gift_manager/templates/gift_manager/includes/action_buttons.html:54
-#: gift_manager/templates/gift_manager/includes/action_buttons.html:62
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:150
+#: gift_manager/templates/gift_manager/includes/action_buttons.html:56
+#: gift_manager/templates/gift_manager/includes/action_buttons.html:64
 #: gift_manager/templates/gift_manager/includes/detail_partial.html:50
 #: gift_manager/templates/gift_manager/includes/detail_partial.html:51
 #: gift_manager/templates/gift_manager/includes/detail_partial.html:58
@@ -3454,33 +3457,33 @@ msgid "Edit"
 msgstr "Modifier"
 
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_pagination.html:4
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:96
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:93
 msgid "Page navigation"
 msgstr "Navigation de page"
 
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_pagination.html:9
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_pagination.html:20
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:101
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:98
 msgid "First"
 msgstr "Première"
 
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_pagination.html:14
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_pagination.html:25
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:106
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:176
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:103
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:173
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:10
 msgid "Previous"
 msgstr "Précédent"
 
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_pagination.html:32
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:113
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:110
 msgid "Page"
 msgstr "Page"
 
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_pagination.html:32
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_pagination.html:65
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:113
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:171
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:110
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:168
 #: gift_manager/templates/gift_manager/includes/bulk_delete_confirmation_modal.html:102
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:7
 msgid "of"
@@ -3492,8 +3495,8 @@ msgstr "actuelle"
 
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_pagination.html:40
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_pagination.html:51
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:120
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:181
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:117
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:178
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:11
 #: gift_manager/templates/gift_manager/includes/relation_guided_partial.html:66
 msgid "Next"
@@ -3501,19 +3504,19 @@ msgstr "Suivant"
 
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_pagination.html:45
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_pagination.html:56
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:125
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:122
 msgid "Last"
 msgstr "Dernière"
 
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_pagination.html:64
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:170
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:167
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:6
 #: gift_manager/templates/gift_manager/relation_list.html:73
 msgid "Showing"
 msgstr "Affichage de"
 
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_pagination.html:65
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:171
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:168
 msgid "items"
 msgstr "éléments"
 
@@ -3526,7 +3529,7 @@ msgid "Enter keywords to search for items"
 msgstr "Entrez des mots-clés pour rechercher des éléments"
 
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_search.html:26
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:43
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:40
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:32
 #: gift_manager/templates/gift_manager/includes/list_search_control.html:12
 msgid "Clear"
@@ -3537,38 +3540,25 @@ msgstr "Effacer"
 msgid "Searching for: \"%(query)s\""
 msgstr "Recherche : \"%(query)s\""
 
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:18
-#: gift_manager/templates/gift_manager/includes/expected_recipients_manage.html:56
-#: gift_manager/templates/gift_manager/includes/expected_recipients_manage.html:67
-#: gift_manager/templates/gift_manager/includes/relation_group_gift_partial.html:312
-#: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html:160
-#: gift_manager/views/wishlist.py:93
-msgid "Add"
-msgstr "Ajouter"
-
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:34
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:31
 #: gift_manager/templates/gift_manager/includes/list_search_control.html:11
 msgid "Search..."
 msgstr "Rechercher..."
 
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:83
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:80
 msgid "No results found for your search."
 msgstr "Aucun résultat trouvé pour votre recherche."
 
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:85
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:190
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:82
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:187
 msgid "No items found."
 msgstr "Aucun élément trouvé."
 
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:136
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:133
 msgid "Items"
 msgstr "Élements"
 
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:194
-msgid "Add the first"
-msgstr "Ajoutez le premier"
-
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:214
+#: gift_manager/templates/gift_manager/fallback/list_fallback.html:208
 msgid "Click to sort"
 msgstr "Cliquez pour trier"
 
@@ -4511,16 +4501,16 @@ msgstr ""
 msgid "Abandoned ideas"
 msgstr "Idées abandonnées"
 
-#: gift_manager/templates/gift_manager/includes/action_buttons.html:37
+#: gift_manager/templates/gift_manager/includes/action_buttons.html:39
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:19
 #: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html:8
 msgid "Give"
 msgstr "Offrir"
 
-#: gift_manager/templates/gift_manager/includes/action_buttons.html:60
+#: gift_manager/templates/gift_manager/includes/action_buttons.html:62
 #: gift_manager/templates/gift_manager/includes/detail_partial.html:57
-#: gift_manager/views/event.py:171 gift_manager/views/gift.py:329
-#: gift_manager/views/gift_tag.py:307 gift_manager/views/person.py:425
+#: gift_manager/views/event.py:173 gift_manager/views/gift.py:331
+#: gift_manager/views/gift_tag.py:307 gift_manager/views/person.py:427
 #: gift_manager/views/person_group.py:574 gift_manager/views/relation.py:989
 msgid "You do not have permission to edit this object"
 msgstr "Vous n'avez pas la permission de modifier cet objet"
@@ -4741,7 +4731,7 @@ msgstr "Informations de base"
 #: gift_manager/templates/gift_manager/includes/person_detail_partial.html:70
 #: gift_manager/templates/gift_manager/includes/person_group_detail_partial.html:24
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:184
-#: gift_manager/views/person.py:221
+#: gift_manager/views/person.py:223
 msgid "Created"
 msgstr "Créé"
 
@@ -4937,6 +4927,14 @@ msgstr ""
 "Un groupe attend un seul projet de cadeau pour tout le groupe. Maintenez "
 "Ctrl (ou Cmd) pour en choisir plusieurs."
 
+#: gift_manager/templates/gift_manager/includes/expected_recipients_manage.html:56
+#: gift_manager/templates/gift_manager/includes/expected_recipients_manage.html:67
+#: gift_manager/templates/gift_manager/includes/relation_group_gift_partial.html:312
+#: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html:160
+#: gift_manager/views/wishlist.py:93
+msgid "Add"
+msgstr "Ajouter"
+
 #: gift_manager/templates/gift_manager/includes/expected_recipients_manage.html:80
 msgid "days before the event"
 msgstr "jours avant l'événement"
@@ -5033,7 +5031,7 @@ msgid "More event details"
 msgstr "Plus de détails sur l'événement"
 
 #: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:16
-#: gift_manager/views/gift.py:242 gift_manager/views/gift.py:243
+#: gift_manager/views/gift.py:244 gift_manager/views/gift.py:245
 #: gift_manager/views/received_gift.py:573 gift_manager/views/relation.py:160
 #: gift_manager/views/relation.py:197 gift_manager/views/relation.py:236
 #: gift_manager/views/relation.py:818 gift_manager/views/relation.py:897
@@ -5680,12 +5678,12 @@ msgid "Not Shared"
 msgstr "Non Partagé"
 
 #: gift_manager/templates/gift_manager/includes/person_detail_partial.html:32
-#: gift_manager/views/person.py:218
+#: gift_manager/views/person.py:220
 msgid "First Name"
 msgstr "Prénom"
 
 #: gift_manager/templates/gift_manager/includes/person_detail_partial.html:38
-#: gift_manager/views/person.py:219
+#: gift_manager/views/person.py:221
 msgid "Family Name"
 msgstr "Nom de famille"
 
@@ -5838,7 +5836,7 @@ msgstr ""
 #: gift_manager/templates/gift_manager/includes/person_link_form_partial.html:4
 #: gift_manager/templates/gift_manager/person_link_account.html:4
 #: gift_manager/templates/gift_manager/person_link_account.html:9
-#: gift_manager/views/person.py:438
+#: gift_manager/views/person.py:440
 msgid "Link account"
 msgstr "Associer un compte"
 
@@ -7965,7 +7963,7 @@ msgid "Link removed."
 msgstr "Lien supprimé."
 
 #: gift_manager/views/account_links.py:143
-#: gift_manager/views/account_links.py:244 gift_manager/views/person.py:315
+#: gift_manager/views/account_links.py:244 gift_manager/views/person.py:317
 #, python-format
 msgid "Linked to %(username)s."
 msgstr "Associé à %(username)s."
@@ -8196,35 +8194,35 @@ msgstr "Certains contacts n'ont pas pu être importés. Rien n'a été importé.
 msgid "Contacts imported: %(imported)d. Not imported: %(not_imported)d."
 msgstr "Contacts importés : %(imported)d. Non importés : %(not_imported)d."
 
-#: gift_manager/views/event.py:97
+#: gift_manager/views/event.py:99
 msgid "Schedule type"
 msgstr "Type de planification"
 
-#: gift_manager/views/event.py:169
+#: gift_manager/views/event.py:171
 msgid "Edit event"
 msgstr "Modifier l'événement"
 
-#: gift_manager/views/event.py:178
+#: gift_manager/views/event.py:180
 msgid "Delete event"
 msgstr "Supprimer l'événement"
 
-#: gift_manager/views/event.py:223
+#: gift_manager/views/event.py:225
 msgid "No gift plan was created."
 msgstr "Aucun projet de cadeau n'a été créé."
 
-#: gift_manager/views/gift.py:58 gift_manager/views/gift.py:176
+#: gift_manager/views/gift.py:60 gift_manager/views/gift.py:178
 msgid "Gift name"
 msgstr "Nom du cadeau"
 
-#: gift_manager/views/gift.py:211
+#: gift_manager/views/gift.py:213
 msgid "Save and create gift plan"
 msgstr "Sauvegarder et créer un projet de cadeau"
 
-#: gift_manager/views/gift.py:327
+#: gift_manager/views/gift.py:329
 msgid "Edit gift"
 msgstr "Modifier le cadeau"
 
-#: gift_manager/views/gift.py:336
+#: gift_manager/views/gift.py:338
 msgid "Delete gift"
 msgstr "Supprimer le cadeau"
 
@@ -8248,23 +8246,23 @@ msgstr "Modifier le tag"
 msgid "Delete tag"
 msgstr "Supprimer le tag"
 
-#: gift_manager/views/person.py:423
+#: gift_manager/views/person.py:425
 msgid "Edit person"
 msgstr "Modifier la personne"
 
-#: gift_manager/views/person.py:438
+#: gift_manager/views/person.py:440
 msgid "Change link"
 msgstr "Modifier le lien"
 
-#: gift_manager/views/person.py:457
+#: gift_manager/views/person.py:459
 msgid "Invite to Gift Manager"
 msgstr "Inviter sur Gift Manager"
 
-#: gift_manager/views/person.py:467
+#: gift_manager/views/person.py:469
 msgid "Record a gift from this person"
 msgstr "Enregistrer un cadeau de cette personne"
 
-#: gift_manager/views/person.py:477
+#: gift_manager/views/person.py:479
 msgid "Delete person"
 msgstr "Supprimer la personne"
 
@@ -8902,6 +8900,9 @@ msgstr "Réservé par un ami"
 #: gift_manager/wishlist.py:470
 msgid "Only the wisher can delete this wish."
 msgstr "Seul l'auteur du souhait peut le supprimer."
+
+#~ msgid "Add the first"
+#~ msgstr "Ajoutez le premier"
 
 #~ msgid "Cancel action"
 #~ msgstr "Annuler l'action"

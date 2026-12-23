@@ -52,6 +52,8 @@ class EventListView(
     fallback_template_name = "gift_manager/fallback/list_fallback.html"
     no_js_template_name = "gift_manager/fallback/list_fallback.html"
     object_type = "Events"
+    fallback_create_name = "event_create"
+    fallback_create_label = _("New event")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

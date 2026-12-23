@@ -21,6 +21,8 @@
     - reload_after_edit: reload the page once its own edit form is saved, for the pages that
       cannot refresh their content in place
     - oob: swap the buttons out of band, for the refresh of a .detail-page-shell
+
+  Each button has an id, so that the focus finds it again after its replacement by a refresh.
 {% endcomment %}
 
 {% if buttons %}
@@ -30,7 +32,7 @@
      hx-swap-oob="true"{% endif %}>
   {% for button in buttons %}
     {% if button.type == 'give' %}
-      <a href="{{ button.url }}"
+      <a href="{{ button.url }}" id="detail-page-action-{{ forloop.counter }}"
          class="btn btn-outline-primary {% if button.css_class %}{{ button.css_class }}{% endif %}"
          {% if button.enabled is False %}disabled style="opacity: 0.5;" data-toggle="tooltip" title="{{ button.tooltip|default:'' }}"{% endif %}>
         <i class="fas fa-hand-holding-heart"></i>
@@ -38,7 +40,7 @@
       </a>
 
     {% elif button.type == 'details' %}
-      <a href="{{ button.url }}"
+      <a href="{{ button.url }}" id="detail-page-action-{{ forloop.counter }}"
          class="btn btn-outline-secondary {% if button.css_class %}{{ button.css_class }}{% endif %}"
          {% if button.enabled is False %}disabled style="opacity: 0.5;" data-toggle="tooltip" title="{{ button.tooltip|default:'' }}"{% endif %}>
         <i class="fas fa-eye"></i>
@@ -47,14 +49,14 @@
 
     {% elif button.type == 'edit' %}
       {% if button.enabled is not False %}
-        <a href="{{ button.url }}"
+        <a href="{{ button.url }}" id="detail-page-action-{{ forloop.counter }}"
            class="btn btn-primary {% if button.css_class %}{{ button.css_class }}{% endif %}"
            data-action="edit">
           <i class="fas fa-pen" aria-hidden="true"></i>
           {% if button.label %}{{ button.label }}{% else %}{% trans "Edit" %}{% endif %}
         </a>
       {% else %}
-        <button type="button"
+        <button type="button" id="detail-page-action-{{ forloop.counter }}"
                 class="btn btn-outline-secondary {% if button.css_class %}{{ button.css_class }}{% endif %}"
                 disabled
                 title="{% if button.tooltip %}{{ button.tooltip }}{% else %}{% trans 'You do not have permission to edit this object' %}{% endif %}">
@@ -65,7 +67,7 @@
 
     {% elif button.type == 'delete' %}
       {% if button.enabled is not False %}
-        <a href="{{ button.url }}"
+        <a href="{{ button.url }}" id="detail-page-action-{{ forloop.counter }}"
            class="btn btn-outline-danger {% if button.css_class %}{{ button.css_class }}{% endif %}"
            data-action="delete"
            data-page-delete
@@ -74,7 +76,7 @@
           {% if button.label %}{{ button.label }}{% else %}{% trans "Delete" %}{% endif %}
         </a>
       {% else %}
-        <button type="button"
+        <button type="button" id="detail-page-action-{{ forloop.counter }}"
                 class="btn btn-outline-danger {% if button.css_class %}{{ button.css_class }}{% endif %}"
                 disabled
                 title="{{ button.tooltip|default:'' }}">
@@ -85,7 +87,7 @@
 
     {% elif button.type == 'leave' %}
       {# A user who can only view the object removes their own access: it stays shared #}
-      <a href="{{ button.url }}"
+      <a href="{{ button.url }}" id="detail-page-action-{{ forloop.counter }}"
          class="btn btn-outline-danger {% if button.css_class %}{{ button.css_class }}{% endif %}"
          data-action="delete"
          data-page-delete
@@ -95,7 +97,7 @@
       </a>
 
     {% elif button.type == 'custom' %}
-      <a href="{{ button.url }}"
+      <a href="{{ button.url }}" id="detail-page-action-{{ forloop.counter }}"
          class="btn {{ button.btn_class|default:'btn-outline-secondary' }} {% if button.css_class %}{{ button.css_class }}{% endif %}"
          {% if button.data_action %}data-action="{{ button.data_action }}"{% endif %}
          {% if button.enabled is False %}disabled style="opacity: 0.5;" data-toggle="tooltip" title="{{ button.tooltip|default:'' }}"{% endif %}>
