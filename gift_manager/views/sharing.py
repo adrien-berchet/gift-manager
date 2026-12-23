@@ -27,6 +27,7 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
+from gift_manager.name_ordering import by_name
 from gift_manager.permissions import PERMISSION_LEVELS
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.plan_coordination import surprise_sharing_warning
@@ -69,25 +70,29 @@ class ShareObjectsView(LoginRequiredMixin, View):
                 ),
             )
             .prefetch_related("groups")
-            .order_by("complete_name")
+            .order_by(by_name("complete_name"))
         )
         person_groups = (
             PersonGroup.objects.accessible_by(request.user)
             .prefetch_related("person_set")
-            .order_by("name")
+            .order_by(by_name("name"))
         )
-        gifts = Gift.objects.accessible_by(request.user).order_by("name")
+        gifts = Gift.objects.accessible_by(request.user).order_by(by_name("name"))
         # Global events (Birthday) are visible to everyone and cannot be shared one by one
-        events = Event.objects.accessible_by(request.user).exclude(is_global=True).order_by("name")
+        events = (
+            Event.objects.accessible_by(request.user)
+            .exclude(is_global=True)
+            .order_by(by_name("name"))
+        )
         relations = (
             Relation.objects.accessible_by(request.user)
             .select_related("person", "group", "gift", "event")
             .order_by(
-                "person__family_name",
-                "person__first_name",
-                "group__name",
-                "gift__name",
-                "event__name",
+                by_name("person__family_name"),
+                by_name("person__first_name"),
+                by_name("group__name"),
+                by_name("gift__name"),
+                by_name("event__name"),
                 "status__status",
             )
         )
@@ -322,7 +327,7 @@ class ShareObjectsView(LoginRequiredMixin, View):
         friends = list(
             User.objects.filter(id__in=friend_ids, profile__in=allowed_friend_profiles)
             .select_related("profile")
-            .order_by("username")
+            .order_by(by_name("username"))
         )
         found_friend_ids = {friend.id for friend in friends}
         if found_friend_ids != friend_ids:

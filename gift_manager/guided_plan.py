@@ -20,12 +20,14 @@ from gift_manager.forms import PersonForm
 from gift_manager.forms import RelationForm
 from gift_manager.forms import build_recipient_choices
 from gift_manager.forms import resolve_recipient_choice
+from gift_manager.forms import type_filter_select
 from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import RelationStatus
+from gift_manager.name_ordering import by_name
 from gift_manager.services import PermissionService
 
 GUIDED_STEPS = ("recipient", "gift", "occasion")
@@ -219,7 +221,7 @@ class GuidedRecipientForm(_NewObjectStepForm):
     recipient = forms.ChoiceField(
         label=gettext_lazy("Recipient"),
         required=False,
-        widget=forms.Select(attrs={"class": "form-select"}),
+        widget=type_filter_select(),
     )
 
     def __init__(self, data=None, *, user, **kwargs):
@@ -258,18 +260,20 @@ class GuidedGiftForm(_NewObjectStepForm):
         label=gettext_lazy("Gift"),
         queryset=Gift.objects.none(),
         required=False,
-        widget=forms.Select(attrs={"class": "form-select"}),
+        widget=type_filter_select(),
     )
 
     def __init__(self, data=None, *, user, **kwargs):
         super().__init__(data, user=user, **kwargs)
-        self.fields["gift"].queryset = Gift.objects.accessible_by(user).order_by("name")
+        self.fields["gift"].queryset = Gift.objects.accessible_by(user).order_by(by_name("name"))
 
     def _has_existing(self) -> bool:
         return Gift.objects.accessible_by(self.user).exists()
 
     def _configure_new_form(self, form: forms.ModelForm) -> None:
-        form.fields["tags"].queryset = GiftTag.objects.accessible_by(self.user).order_by("name")
+        form.fields["tags"].queryset = GiftTag.objects.accessible_by(self.user).order_by(
+            by_name("name")
+        )
 
 
 class GuidedOccasionForm(_NewObjectStepForm):
@@ -292,7 +296,7 @@ class GuidedOccasionForm(_NewObjectStepForm):
         label=gettext_lazy("Event"),
         queryset=Event.objects.none(),
         required=False,
-        widget=forms.Select(attrs={"class": "form-select"}),
+        widget=type_filter_select(),
     )
 
     def _has_existing(self) -> bool:
@@ -310,7 +314,7 @@ class GuidedOccasionForm(_NewObjectStepForm):
 
     def __init__(self, data=None, *, user, recipient_value: str = "", **kwargs):
         super().__init__(data, user=user, **kwargs)
-        self.fields["event"].queryset = Event.objects.accessible_by(user).order_by("name")
+        self.fields["event"].queryset = Event.objects.accessible_by(user).order_by(by_name("name"))
         plan_form = RelationForm(initial={"recipient": recipient_value}, user=user)
         for name in PLAN_FIELD_NAMES:
             self.fields[name] = plan_form.fields[name]

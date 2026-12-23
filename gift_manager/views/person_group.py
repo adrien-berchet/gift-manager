@@ -36,9 +36,10 @@ from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
 from gift_manager.models import RelationStatus
+from gift_manager.name_ordering import by_name
+from gift_manager.name_ordering import name_sort_key
 from gift_manager.plan_ordering import by_status_then_plan_date
 from gift_manager.plan_ordering import newest_first
-from gift_manager.plan_ordering import text_key
 from gift_manager.services import PermissionLevel
 from gift_manager.services import PermissionService
 from gift_manager.statuses import is_abandoned_status
@@ -128,7 +129,7 @@ def get_person_group_grid_queryset(user, member_queryset=None):
             "child_groups",
             _accessible_members_prefetch(user, member_queryset),
         )
-        .order_by("name")
+        .order_by(by_name("name"))
     )
 
 
@@ -485,10 +486,10 @@ class PersonGroupDetailView(BaseDetailView):
 
         # Hierarchy information
         context["parent_groups"] = accessible_groups.filter(child_groups=self.object).order_by(
-            "name"
+            by_name("name")
         )
         context["child_groups"] = accessible_groups.filter(parent_groups=self.object).order_by(
-            "name"
+            by_name("name")
         )
         context["ancestors_path"] = self.object.get_primary_ancestors_path(within=accessible_groups)
 
@@ -497,7 +498,7 @@ class PersonGroupDetailView(BaseDetailView):
             accessible_people.filter(groups=self.object)
             .select_related("account")
             .prefetch_related("groups")
-            .order_by("family_name", "first_name")
+            .order_by(by_name("family_name"), by_name("first_name"))
         )
 
         # All members (including from nested groups)
@@ -505,7 +506,7 @@ class PersonGroupDetailView(BaseDetailView):
         context["nested_members"] = (
             nested_member_qs.select_related("account")
             .prefetch_related("groups")
-            .order_by("family_name", "first_name")
+            .order_by(by_name("family_name"), by_name("first_name"))
         )
 
         # Relations/gifts for this group
@@ -532,9 +533,9 @@ class PersonGroupDetailView(BaseDetailView):
             .prefetch_related("gift__tags"),
             key=lambda r: (
                 r.status_id,
-                text_key(r.recipient_name),
+                name_sort_key(r.recipient_name),
                 newest_first(r),
-                text_key(r.gift.name),
+                name_sort_key(r.gift.name),
             ),
         )
 
@@ -656,13 +657,13 @@ class PersonGroupExplorerView(LoginRequiredMixin, View):
                 context["parent_groups"] = (
                     accessible_groups.filter(child_groups=selected_group)
                     .prefetch_related(_accessible_members_prefetch(request.user))
-                    .order_by("name")
+                    .order_by(by_name("name"))
                 )
 
                 context["child_groups"] = (
                     accessible_groups.filter(parent_groups=selected_group)
                     .prefetch_related(_accessible_members_prefetch(request.user))
-                    .order_by("name")
+                    .order_by(by_name("name"))
                 )
 
                 # Get members in this group (direct members)
@@ -670,7 +671,7 @@ class PersonGroupExplorerView(LoginRequiredMixin, View):
                     Person.objects.accessible_by(request.user)
                     .filter(groups=selected_group)
                     .with_edit_flag(request.user)
-                    .order_by("family_name", "first_name")
+                    .order_by(by_name("family_name"), by_name("first_name"))
                 )
 
             except (PersonGroup.DoesNotExist, ValidationError, ValueError):
@@ -684,7 +685,7 @@ class PersonGroupExplorerView(LoginRequiredMixin, View):
             all_accessible_groups = list(
                 accessible_groups.prefetch_related(
                     "parent_groups", _accessible_members_prefetch(request.user)
-                ).order_by("name")
+                ).order_by(by_name("name"))
             )
             accessible_group_ids = {group.pk for group in all_accessible_groups}
             context["root_groups"] = [

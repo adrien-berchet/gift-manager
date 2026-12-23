@@ -13,6 +13,7 @@ from dataclasses import field
 from typing import TYPE_CHECKING
 
 from gift_manager import wishlist
+from gift_manager.name_ordering import by_name
 from gift_manager.secret_santa.models import ExchangeParticipant
 
 if TYPE_CHECKING:
@@ -71,7 +72,9 @@ def recipient_view(santa: ExchangeParticipant) -> RecipientView | None:
     if recipient.wishlist_confirmed and account is not None and account.is_active:
         selection = recipient.shared_wishes.values("pk")
         view.shared_wishes = list(
-            wishlist.guest_wishes(account).filter(pk__in=selection).order_by("-priority", "title")
+            wishlist.guest_wishes(account)
+            .filter(pk__in=selection)
+            .order_by("-priority", by_name("title"))
         )
         view.shared_currency = account.profile.currency
     return view

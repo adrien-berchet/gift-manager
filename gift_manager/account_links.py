@@ -24,6 +24,8 @@ from gift_manager.models import PersonPermission
 from gift_manager.models import Profile
 from gift_manager.models import Relation
 from gift_manager.models import RelationContribution
+from gift_manager.name_ordering import by_name
+from gift_manager.name_ordering import name_sort_key
 from gift_manager.services import PermissionService
 
 if TYPE_CHECKING:
@@ -385,7 +387,7 @@ def link_choices(person: Person, actor: User) -> list[LinkChoice]:
     if person.account_id and person.account_id != actor.pk and person.account:
         friends_dict.setdefault(person.account_id, person.account)
 
-    friends = sorted(friends_dict.values(), key=lambda u: u.username.lower())
+    friends = sorted(friends_dict.values(), key=lambda u: name_sort_key(u.username))
 
     candidate_accounts: list[User] = []
     if is_owner or person.account_id == actor.pk:
@@ -439,7 +441,7 @@ def _suggest_friend(
 ) -> User | None:
     candidates = _friend_candidates(viewer, owner_ids)
     matching_friends = accounts_owning_email(candidates, clean_email)
-    matching_friends.sort(key=lambda u: (u.username.lower(), u.pk))
+    matching_friends.sort(key=lambda u: (name_sort_key(u.username), u.pk))
     for friend in matching_friends:
         if person.link_suggestion_dismissed_account_id != friend.pk and not duplicate_conflicts(
             person, friend, owner_ids=owner_ids
@@ -499,7 +501,9 @@ def friend_link_rows(viewer: User) -> list[FriendLinkRow]:
     Ordered by friend's username. Computes linked records and matching unlinked
     records in O(1) database queries across all friends.
     """
-    friends = list(viewer.profile.friends.select_related("user").order_by("user__username"))
+    friends = list(
+        viewer.profile.friends.select_related("user").order_by(by_name("user__username"))
+    )
     if not friends:
         return []
 

@@ -6,6 +6,7 @@ from gift_manager.models import Gift
 from gift_manager.models import GiftTag
 from gift_manager.models import Person
 from gift_manager.models import Relation
+from gift_manager.name_ordering import by_name
 
 SUGGESTION_LIMIT = 8
 
@@ -30,5 +31,5 @@ def gifts_matching_interests(user, person: Person, limit: int = SUGGESTION_LIMIT
             pk__in=Relation.objects.accessible_by(user).filter(person=person).values("gift_id")
         )
         .annotate(matching_tags=Count("tags", distinct=True))
-        .order_by("-matching_tags", "name")[:limit]
+        .order_by("-matching_tags", by_name("name"))[:limit]
     )

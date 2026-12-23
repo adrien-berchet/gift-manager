@@ -21,7 +21,6 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count
 from django.db.models import Prefetch
-from django.db.models.functions import Lower
 from django.http import Http404
 from django.http import HttpResponse
 from django.http import HttpResponseBadRequest
@@ -41,6 +40,7 @@ from django.views.decorators.http import require_http_methods
 from django.views.decorators.http import require_POST
 from django.views.decorators.http import require_safe
 
+from gift_manager.name_ordering import by_name
 from gift_manager.secret_santa import access
 from gift_manager.secret_santa import emails
 from gift_manager.secret_santa import participation
@@ -166,7 +166,7 @@ def _render_page(
             if exchange.pairings_revealed:
                 context["revealed_pairings"] = list(
                     service.taking_part(exchange)
-                    .order_by(Lower("name"), "pk")
+                    .order_by(by_name("name"), "pk")
                     .values_list("name", "gives_to__name")
                 )
             response = render(
@@ -177,7 +177,7 @@ def _render_page(
             {
                 "names": list(
                     service.taking_part(exchange)
-                    .order_by(Lower("name"), "pk")
+                    .order_by(by_name("name"), "pk")
                     .values_list("name", flat=True)
                 ),
                 "recipient": access.recipient_view(participant),
@@ -482,11 +482,11 @@ def _detail_context(request, exchange: Exchange, **extra) -> dict:
             and (exchange.is_drawn or participant.invited_at is not None)
             and emails.can_send_again(participant, now)
         )
-    exclusion_sets = exchange.exclusion_sets.prefetch_related(
+    exclusion_sets = exchange.exclusion_sets.order_by(by_name("name"), "pk").prefetch_related(
         Prefetch(
             "participants",
             queryset=ExchangeParticipant.objects.defer("gives_to", "note_for_santa").order_by(
-                Lower("name")
+                by_name("name")
             ),
         )
     )
@@ -981,7 +981,7 @@ def secret_santa_pairings(request, exchange_id):
         return _to_detail(exchange)
     pairings = list(
         service.taking_part(exchange)
-        .order_by(Lower("name"), "pk")
+        .order_by(by_name("name"), "pk")
         .values_list("name", "gives_to__name")
     )
     return _reveal_response(

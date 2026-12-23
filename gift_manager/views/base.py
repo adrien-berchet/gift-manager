@@ -26,6 +26,7 @@ from django.views.generic import UpdateView
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Profile
 from gift_manager.models import Relation
+from gift_manager.name_ordering import by_name
 from gift_manager.permissions import PERMISSION_LEVELS
 from gift_manager.plan_coordination import hidden_recipient_ids
 from gift_manager.plan_coordination import surprise_sharing_warning
@@ -302,7 +303,9 @@ class SharedUsersMixin:
             hidden_recipient_ids(self.object) if isinstance(self.object, Relation) else set()
         )
         shared_users = []
-        for user in self.object.shared_with.exclude(id=self.request.user.id).order_by("username"):
+        for user in self.object.shared_with.exclude(id=self.request.user.id).order_by(
+            by_name("username")
+        ):
             permission = permissions.get(user.id, PermissionLevel.NONE)
             permission_label = PermissionLevel.get_label(permission)
             shared_users.append(
@@ -478,7 +481,9 @@ class EditPermissionMixin:
         # Get the current user profile and its friends
         current_user_profile = Profile.objects.get(user=self.request.user)
         friend_profiles = current_user_profile.friends.all()
-        friend_users = User.objects.filter(profile__in=friend_profiles).order_by("username")
+        friend_users = User.objects.filter(profile__in=friend_profiles).order_by(
+            by_name("username")
+        )
 
         # Prepare the lists for the shared users and unshared friends
         friends_list = []

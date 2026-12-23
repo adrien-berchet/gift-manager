@@ -26,6 +26,7 @@ from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.mixins.permissions import PermissionUpdateMixin
 from gift_manager.models import Event
 from gift_manager.models import RelationStatus
+from gift_manager.name_ordering import by_name
 from gift_manager.plan_repeat import find_repeat_candidates
 from gift_manager.plan_repeat import repeat_plans
 from gift_manager.plan_repeat import supports_plan_again
@@ -62,7 +63,7 @@ class EventListView(
 
     def get_queryset(self):
         """Return Events for the current user or shared with the user."""
-        return Event.objects.for_list_display(self.request.user).order_by("name")
+        return Event.objects.for_list_display(self.request.user).order_by(by_name("name"))
 
     def get_grid_data(self, items) -> list:
         rows = []

@@ -23,6 +23,7 @@ from gift_manager.models import Event
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
+from gift_manager.name_ordering import name_sort_key
 from gift_manager.plan_ordering import by_plan_date
 from gift_manager.plan_ordering import by_status_then_plan_date
 from gift_manager.services import PermissionService
@@ -240,7 +241,7 @@ def _build_rows(user, event, occurrence, covering, expected, *, can_manage) -> l
     for pk, row in person_rows.items():
         row.is_expected = pk in expected_ids
         row.counted = row.is_expected or bool(row.plans) or pk in counted_through_groups
-        row.covering_groups.sort(key=str.casefold)
+        row.covering_groups.sort(key=name_sort_key)
         row.can_always_expect = (
             can_manage
             and event.is_recurring
@@ -249,14 +250,14 @@ def _build_rows(user, event, occurrence, covering, expected, *, can_manage) -> l
             and row.person is not None
         )
 
-    def by_name(row: RecipientRow) -> tuple:
-        return (row.name.casefold(), row.name)
+    def row_key(row: RecipientRow) -> tuple:
+        return name_sort_key(row.name)
 
     rows = [*person_rows.values(), *group_rows.values()]
     return [
-        *sorted((row for row in rows if row.state == EXPECTED), key=by_name),
-        *sorted((row for row in person_rows.values() if row.state == COVERED), key=by_name),
-        *sorted((row for row in group_rows.values() if row.state != EXPECTED), key=by_name),
+        *sorted((row for row in rows if row.state == EXPECTED), key=row_key),
+        *sorted((row for row in person_rows.values() if row.state == COVERED), key=row_key),
+        *sorted((row for row in group_rows.values() if row.state != EXPECTED), key=row_key),
     ]
 
 
@@ -279,7 +280,7 @@ def _cover_group_members(user, group_rows, person_row) -> set[int]:
                 person_row(pk, str(member), member).covering_groups.append(row.name)
                 if not row.is_expected:
                     counted_through_groups.add(pk)
-        row.member_names = sorted(names, key=str.casefold)
+        row.member_names = sorted(names, key=name_sort_key)
     return counted_through_groups
 
 

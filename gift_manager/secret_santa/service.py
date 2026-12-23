@@ -18,6 +18,7 @@ from django.utils.translation import gettext
 
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
+from gift_manager.name_ordering import by_name
 from gift_manager.secret_santa import draw as draw_engine
 from gift_manager.secret_santa.models import MAX_PARTICIPANTS
 from gift_manager.secret_santa.models import Exchange
@@ -353,7 +354,7 @@ def import_group(exchange: Exchange, organizer: User, group: PersonGroup) -> tup
     members = (
         Person.objects.filter(groups__in=groups)
         .distinct()
-        .order_by("first_name", "family_name", "pk")
+        .order_by(by_name("first_name"), by_name("family_name"), "pk")
     )
     return import_persons(exchange, organizer, members)
 
@@ -536,7 +537,7 @@ def participants_without_pairings(exchange: Exchange) -> QuerySet[ExchangePartic
 
     Their note for their Santa is not loaded either: it is meant for the Santa only.
     """
-    return exchange.participants.defer("gives_to", "note_for_santa").order_by(Lower("name"), "pk")
+    return exchange.participants.defer("gives_to", "note_for_santa").order_by(by_name("name"), "pk")
 
 
 # ---------------------------------------------------------------------------

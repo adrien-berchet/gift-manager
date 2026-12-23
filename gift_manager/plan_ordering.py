@@ -10,6 +10,7 @@ database instead, with ``Relation.objects.order_by_plan_date()``.
 """
 
 from gift_manager.models import Relation
+from gift_manager.name_ordering import name_sort_key
 
 
 def newest_first(relation: Relation) -> tuple[bool, int]:
@@ -20,16 +21,13 @@ def newest_first(relation: Relation) -> tuple[bool, int]:
     return (False, -plan_date.toordinal())
 
 
-def text_key(value) -> str:
-    """Return a case-insensitive sort key for a name."""
-    return str(value or "").casefold()
-
-
 def by_plan_date(relations) -> list[Relation]:
     """Return the plans newest first, then by gift name."""
-    return sorted(relations, key=lambda r: (newest_first(r), text_key(r.gift.name)))
+    return sorted(relations, key=lambda r: (newest_first(r), name_sort_key(r.gift.name)))
 
 
 def by_status_then_plan_date(relations) -> list[Relation]:
     """Return the plans by status, then newest first, then by gift name."""
-    return sorted(relations, key=lambda r: (r.status_id, newest_first(r), text_key(r.gift.name)))
+    return sorted(
+        relations, key=lambda r: (r.status_id, newest_first(r), name_sort_key(r.gift.name))
+    )

@@ -71,7 +71,8 @@
             if (form.dataset.validationInit) return;
             form.dataset.validationInit = 'true';
 
-            const inputs = form.querySelectorAll('input, select, textarea');
+            // The search text of a type-to-filter selector is not a value to validate
+            const inputs = form.querySelectorAll('input:not(.type-filter-input), select, textarea');
 
             inputs.forEach(input => {
                 // Add validation on blur, but only once the user edited the field: an

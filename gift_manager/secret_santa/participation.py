@@ -14,6 +14,7 @@ from django.db import transaction
 from django.utils.translation import gettext
 
 from gift_manager import wishlist
+from gift_manager.name_ordering import by_name
 from gift_manager.secret_santa import service
 from gift_manager.secret_santa.models import MAX_EXCHANGE_WISHES
 from gift_manager.secret_santa.models import MAX_NOTE_LENGTH
@@ -173,7 +174,7 @@ def shareable_wishes(participant: ExchangeParticipant) -> list[tuple[Wish, bool]
     account = participant.linked_account
     if account is None:
         return []
-    wishes = list(wishlist.guest_wishes(account).order_by("-priority", "title"))
+    wishes = list(wishlist.guest_wishes(account).order_by("-priority", by_name("title")))
     if participant.wishlist_confirmed:
         selected = set(participant.shared_wishes.values_list("pk", flat=True))
         return [(wish, wish.pk in selected) for wish in wishes]

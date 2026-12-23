@@ -36,6 +36,8 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
 from gift_manager.models import Wish
+from gift_manager.name_ordering import by_name
+from gift_manager.name_ordering import name_sort_key
 from gift_manager.received_gifts import ShareReactionResult
 from gift_manager.received_gifts import annotate_snapshot_givers
 from gift_manager.received_gifts import can_reveal_plan
@@ -81,9 +83,13 @@ def _giver_filter_choices(user, gifts, filter_giver: str) -> tuple[list, str]:
     persons = (
         Person.objects.accessible_by(user)
         .filter(Q(pk__in=giver_person_pks) | Q(pk__in=[person.pk for person in snapshot_contacts]))
-        .order_by("family_name", "first_name")
+        .order_by(by_name("family_name"), by_name("first_name"))
     )
-    groups = PersonGroup.objects.accessible_by(user).filter(pk__in=giver_group_pks).order_by("name")
+    groups = (
+        PersonGroup.objects.accessible_by(user)
+        .filter(pk__in=giver_group_pks)
+        .order_by(by_name("name"))
+    )
     choices = person_group_choices(persons, groups)
     if snapshot_friends:
         choices.append(
@@ -99,7 +105,10 @@ def _giver_filter_choices(user, gifts, filter_giver: str) -> tuple[list, str]:
         choices.append(
             (
                 _("Other givers"),
-                [(f"label:{label}", label) for _key, label in sorted(giver_labels.items())],
+                [
+                    (f"label:{label}", label)
+                    for label in sorted(giver_labels.values(), key=name_sort_key)
+                ],
             )
         )
     if filter_giver.startswith("label:"):

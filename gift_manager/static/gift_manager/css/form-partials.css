@@ -720,3 +720,174 @@ select[multiple] option:checked {
 [data-theme="dark"] .future-date-warning {
     color: var(--color-warning);
 }
+
+/* Type-to-filter selectors (type-filter-select.js): a text field over the invisible native select,
+   with the search icon, the clear button and an arrow drawn over the field */
+.type-filter {
+    position: relative;
+}
+
+/* Kept in the layout, under the field: it stays the submitted control and the anchor of the page's
+   own scripts. */
+.type-filter > .type-filter-native {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* .form-control: outranks the phone padding of the panel's controls (mobile-responsive.css) */
+.type-filter > .form-control.type-filter-input {
+    padding-left: 2.5rem;
+    padding-right: 4.25rem;
+    text-overflow: ellipsis;
+}
+
+.type-filter > .field-unsaved ~ .type-filter-input {
+    border-color: rgba(245, 158, 11, 0.72);
+}
+
+/* Above the focused field (z-index 10 in accessibility.css) */
+.type-filter > .type-filter-icon,
+.type-filter > .type-filter-clear {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 11;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+}
+
+/* A tap on an icon is a tap on the field */
+.type-filter > .type-filter-icon {
+    width: 2.5rem;
+    pointer-events: none;
+}
+
+.type-filter > .type-filter-icon--search {
+    left: 0;
+}
+
+.type-filter > .type-filter-icon--toggle {
+    right: 0;
+    font-size: 0.75rem;
+}
+
+.type-filter > .type-filter-clear {
+    right: 2.125rem;
+    width: 2.125rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+}
+
+.type-filter > .type-filter-clear:hover {
+    color: var(--text-primary);
+}
+
+.type-filter > .type-filter-clear[hidden] {
+    display: none;
+}
+
+.type-filter-popup {
+    position: fixed;
+    z-index: 1080;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--surface-card);
+    box-shadow: var(--shadow-xl);
+    color: var(--text-primary);
+}
+
+/* The rest of the page while the list is open on a touch screen */
+.type-filter-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1079;
+    background: rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    touch-action: none;
+}
+
+.type-filter-list {
+    flex: 0 1 auto;
+    min-height: 0;
+    padding: 0.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.type-filter-list[hidden],
+.type-filter-empty[hidden] {
+    display: none;
+}
+
+.type-filter-heading {
+    padding: 0.5rem 0.5rem 0.25rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.type-filter-option {
+    padding: 0.4rem 0.5rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.type-filter-popup--touch .type-filter-option {
+    display: flow-root;
+    min-height: 44px;
+    padding-block: 0.625rem;
+}
+
+.type-filter-option:hover {
+    background: var(--surface-hover, rgba(99, 102, 241, 0.08));
+}
+
+.type-filter-option[aria-current="true"] {
+    font-weight: 600;
+}
+
+.type-filter-option--active,
+.type-filter-option--active:hover {
+    background: var(--color-primary-light);
+    color: var(--color-primary-dark);
+}
+
+.type-filter-match {
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--color-primary);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+}
+
+.type-filter-empty {
+    padding: 0.75rem;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+@media (forced-colors: active) {
+    .type-filter-option--active {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+}

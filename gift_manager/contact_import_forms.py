@@ -14,6 +14,7 @@ from gift_manager.contact_import import ParseResult
 from gift_manager.contact_import import parse_contacts
 from gift_manager.group_hierarchy_service import GroupHierarchyService
 from gift_manager.models import PersonGroup
+from gift_manager.name_ordering import by_name
 
 logger = logging.getLogger(__name__)
 
@@ -97,4 +98,4 @@ class ContactImportConfirmForm(forms.Form):
     def __init__(self, *args, user, contact_count: int, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["selected"].count = contact_count
-        self.fields["group"].queryset = editable_groups(user).order_by("name")
+        self.fields["group"].queryset = editable_groups(user).order_by(by_name("name"))

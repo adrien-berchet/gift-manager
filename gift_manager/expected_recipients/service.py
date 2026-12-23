@@ -24,6 +24,7 @@ from gift_manager.expected_recipients.models import ExpectedRecipientList
 from gift_manager.models import Event
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
+from gift_manager.name_ordering import name_sort_key
 
 # Query parameters of the gift plan form shortcut (see RelationCreateView)
 EXPECTED_FOR_PARAM = "expected_for"
@@ -65,12 +66,12 @@ def expected_groups(user, event: Event) -> list[PersonGroup]:
 
 def group_sort_key(group: PersonGroup) -> tuple:
     """Return the sort key of a group by name."""
-    return (group.name.casefold(), group.pk)
+    return (name_sort_key(group.name), group.pk)
 
 
 def person_sort_key(person: Person) -> tuple:
     """Return the sort key of a person by displayed name."""
-    return (str(person).casefold(), person.pk)
+    return (name_sort_key(person), person.pk)
 
 
 def dashboard_window_days(user, event: Event) -> int:

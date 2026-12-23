@@ -308,8 +308,11 @@ def test_edit_panel_opens_without_automatic_field_scroll(phone_page, live_server
     expect(panel.locator(".btn-close")).to_be_focused()
 
     page.keyboard.press("Tab")
+    # Not the native select under a type-to-filter field, which the keyboard skips
     first_field = (
-        panel.locator(".form-fields").locator('input:not([type="hidden"]), select, textarea').first
+        panel.locator(".form-fields")
+        .locator('input:not([type="hidden"]), select:not([tabindex="-1"]), textarea')
+        .first
     )
     expect(first_field).to_be_focused()
 

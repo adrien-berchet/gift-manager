@@ -353,6 +353,17 @@
     });
 
     /**
+     * Type-to-filter initializer
+     * Turns single-choice selects marked data-type-filter into a filterable text field
+     * (type-filter-select.js)
+     */
+    FormInitializer.register("typeFilter", function (form) {
+        form.querySelectorAll("select[data-type-filter]").forEach((select) => {
+            window.TypeFilterSelect?.enhance(select);
+        });
+    });
+
+    /**
      * Auto-focus initializer
      * Auto-focuses the first form field
      */

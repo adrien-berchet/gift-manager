@@ -11,6 +11,7 @@ from gift_manager.models import GiftTag
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import Relation
+from gift_manager.name_ordering import by_name
 from gift_manager.services import PermissionService
 from gift_manager.suggestions.history import tag_ancestor_map
 
@@ -92,7 +93,7 @@ def promote_tags_to_person_interests(
         return []
 
     accessible_tags = list(
-        GiftTag.objects.accessible_by(user).filter(pk__in=raw_tag_pks).order_by("name")
+        GiftTag.objects.accessible_by(user).filter(pk__in=raw_tag_pks).order_by(by_name("name"))
     )
     if not accessible_tags:
         return []

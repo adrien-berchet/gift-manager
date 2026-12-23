@@ -19,6 +19,8 @@ from gift_manager.expected_recipients.status import build_event_recipient_status
 from gift_manager.models import Event
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
+from gift_manager.name_ordering import by_name
+from gift_manager.name_ordering import name_sort_key
 
 if TYPE_CHECKING:
     from datetime import date
@@ -98,7 +100,7 @@ def build_upcoming_expected_events(user, today: date) -> list[UpcomingExpectedEv
                     total_count=status.total_count,
                 )
             )
-    return sorted(entries, key=lambda entry: (entry.occurrence, entry.event.name.casefold()))
+    return sorted(entries, key=lambda entry: (entry.occurrence, name_sort_key(entry.event.name)))
 
 
 def expected_events_for(user, person: Person) -> list[Event]:
@@ -110,5 +112,5 @@ def expected_events_for(user, person: Person) -> list[Event]:
             expected_recipient_lists__entries__person=person,
         )
         .distinct()
-        .order_by("name")
+        .order_by(by_name("name"))
     )

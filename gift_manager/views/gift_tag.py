@@ -15,6 +15,7 @@ from gift_manager.forms import GiftTagForm
 from gift_manager.mixins.permissions import PermissionUpdateMixin
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
+from gift_manager.name_ordering import by_name
 from gift_manager.views.base import BaseCreateView
 from gift_manager.views.base import BaseDeleteView
 from gift_manager.views.base import BaseDetailView
@@ -120,13 +121,13 @@ class GiftTagExplorerView(LoginRequiredMixin, View):
                 context["parent_tags"] = (
                     GiftTag.objects.accessible_by(request.user)
                     .filter(child_tags=selected_tag)
-                    .order_by("name")
+                    .order_by(by_name("name"))
                 )
 
                 context["child_tags"] = (
                     GiftTag.objects.accessible_by(request.user)
                     .filter(parent_tags=selected_tag)
-                    .order_by("name")
+                    .order_by(by_name("name"))
                 )
 
                 # The gifts of the selected tag and of its accessible descendants
@@ -135,11 +136,13 @@ class GiftTagExplorerView(LoginRequiredMixin, View):
                     .prefetch_related(
                         Prefetch(
                             "tags",
-                            queryset=GiftTag.objects.accessible_by(request.user).order_by("name"),
+                            queryset=GiftTag.objects.accessible_by(request.user).order_by(
+                                by_name("name")
+                            ),
                         )
                     )
                     .distinct()
-                    .order_by("name")
+                    .order_by(by_name("name"))
                 )
 
             except (DjangoValidationError, GiftTag.DoesNotExist, ValueError):
@@ -158,14 +161,14 @@ class GiftTagExplorerView(LoginRequiredMixin, View):
                 GiftTag.objects.accessible_by(request.user)
                 .filter(Q(parent_tags__isnull=True))
                 .distinct()
-                .order_by("name")
+                .order_by(by_name("name"))
             )
 
             # Show all untagged gifts accessible to the user
             context["gifts"] = (
                 Gift.objects.accessible_by(request.user)
                 .filter(Q(tags__isnull=True))
-                .order_by("name")
+                .order_by(by_name("name"))
             )
 
         return render(request, self.template_name, context)
@@ -204,7 +207,7 @@ class GiftTagCreateView(BaseCreateView):
         form = super().get_form(form_class)
         form.fields["parent_tags"].queryset = GiftTag.objects.accessible_by(
             self.request.user
-        ).order_by("name")
+        ).order_by(by_name("name"))
         return form
 
 
@@ -234,7 +237,7 @@ class GiftTagUpdateView(PermissionUpdateMixin, BaseUpdateView):
         form.fields["parent_tags"].queryset = (
             GiftTag.objects.accessible_by(self.request.user)
             .exclude(pk__in=excluded_ids)
-            .order_by("name")
+            .order_by(by_name("name"))
         )
         return form
 
@@ -262,17 +265,19 @@ class GiftTagDetailView(BaseDetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["gifts"] = (
-            Gift.objects.accessible_by(self.request.user).filter(tags=self.object).order_by("name")
+            Gift.objects.accessible_by(self.request.user)
+            .filter(tags=self.object)
+            .order_by(by_name("name"))
         )
         context["parent_tags"] = (
             GiftTag.objects.accessible_by(self.request.user)
             .filter(child_tags=self.object)
-            .order_by("name")
+            .order_by(by_name("name"))
         )
         context["child_tags"] = (
             GiftTag.objects.accessible_by(self.request.user)
             .filter(parent_tags=self.object)
-            .order_by("name")
+            .order_by(by_name("name"))
         )
         context["ancestors_path"] = self.object.get_primary_ancestors_path(
             within=GiftTag.objects.accessible_by(self.request.user)

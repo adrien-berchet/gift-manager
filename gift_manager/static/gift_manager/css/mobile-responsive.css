@@ -305,7 +305,8 @@
         padding: var(--space-3, 12px);
     }
 
-    #editPanel [name="recipient"] + .form-text {
+    #editPanel [name="recipient"] + .form-text,
+    #editPanel .type-filter:has([name="recipient"]) + .form-text {
         display: none;
     }
 
