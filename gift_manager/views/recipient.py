@@ -12,6 +12,8 @@ from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
+from gift_manager.name_ordering import by_name
+from gift_manager.name_ordering import name_sort_key
 from gift_manager.views.person import get_person_grid_column_names
 from gift_manager.views.person import get_person_grid_data
 from gift_manager.views.person import get_person_grid_queryset
@@ -42,12 +44,14 @@ class RecipientListView(LoginRequiredMixin, PermissionContextMixin, TemplateView
         user = self.request.user
         recipient_view = self.get_recipient_view()
 
-        accessible_groups = PersonGroup.objects.accessible_by(user).order_by("name").distinct()
+        accessible_groups = (
+            PersonGroup.objects.accessible_by(user).order_by(by_name("name")).distinct()
+        )
         # The user's own person is listed like any other recipient (marked "This is you")
         accessible_persons = (
             Person.objects.accessible_by(user)
             .select_related("account")
-            .order_by("family_name", "first_name")
+            .order_by(by_name("family_name"), by_name("first_name"))
             .distinct()
         )
         member_persons = Person.objects.accessible_by(user).distinct()
@@ -182,7 +186,7 @@ class RecipientListView(LoginRequiredMixin, PermissionContextMixin, TemplateView
             ]
         )
 
-        all_recipients = sorted(recipients, key=lambda item: item["name"].lower())
+        all_recipients = sorted(recipients, key=lambda item: name_sort_key(item["name"]))
 
         context["recipients"] = all_recipients
         context["person_count"] = len(persons)

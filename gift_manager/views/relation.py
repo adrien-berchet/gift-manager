@@ -77,6 +77,8 @@ from gift_manager.models import Person
 from gift_manager.models import Relation
 from gift_manager.models import RelationPermission
 from gift_manager.models import RelationStatus
+from gift_manager.name_ordering import by_name
+from gift_manager.name_ordering import name_sort_key
 from gift_manager.person_profile import append_person_provenance_note
 from gift_manager.person_profile import promote_tags_to_person_interests
 from gift_manager.person_profile import promotion_target
@@ -84,7 +86,6 @@ from gift_manager.plan_coordination import can_be_surprise_for_owners
 from gift_manager.plan_coordination import default_surprise_for
 from gift_manager.plan_ordering import by_plan_date
 from gift_manager.plan_ordering import newest_first
-from gift_manager.plan_ordering import text_key
 from gift_manager.plan_repeat import DUPLICATE_OF_PARAM
 from gift_manager.plan_repeat import duplicate_initial
 from gift_manager.plan_repeat import duplicate_plan_url
@@ -181,10 +182,10 @@ class PersonRelationCreateView(RevealOfferMixin, BaseCreateView):
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         form.fields["gift"].queryset = Gift.objects.accessible_by(self.request.user).order_by(
-            "name"
+            by_name("name")
         )
         form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            "name"
+            by_name("name")
         )
         return form
 
@@ -220,10 +221,10 @@ class PersonGroupRelationCreateView(RevealOfferMixin, BaseCreateView):
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         form.fields["gift"].queryset = Gift.objects.accessible_by(self.request.user).order_by(
-            "name"
+            by_name("name")
         )
         form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            "name"
+            by_name("name")
         )
         return form
 
@@ -257,7 +258,7 @@ class GiftRelationCreateView(RevealOfferMixin, BaseCreateView):
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            "name"
+            by_name("name")
         )
         return form
 
@@ -461,7 +462,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
                     to_attr="current_user_permissions",
                 ),
             )
-            .order_by("due_date", "status__pk", "gift__name")
+            .order_by("due_date", "status__pk", by_name("gift__name"))
         )
 
     def get_workspace_groups(self, relations):
@@ -472,7 +473,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
         event_options = list(
             Event.objects.accessible_by(self.request.user)
             .only("id", "event_id", "name", "is_birthday")
-            .order_by("name")
+            .order_by(by_name("name"))
         )
         groups = {
             "overdue": {
@@ -550,7 +551,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
         return [
             {"key": recipient_key, "name": name}
             for recipient_key, name in sorted(
-                options_by_key.items(), key=lambda item: item[1].lower()
+                options_by_key.items(), key=lambda item: name_sort_key(item[1])
             )
         ]
 
@@ -670,9 +671,9 @@ class RelationListView(PermissionContextMixin, BaseListView):
             relation = relations_by_id.get(str(row.get("relation_id")))
             return (
                 row.get("status") or 0,
-                text_key(row.get("related_object")),
+                name_sort_key(row.get("related_object")),
                 newest_first(relation) if relation is not None else (True, 0),
-                text_key(row.get("gift__name")),
+                name_sort_key(row.get("gift__name")),
             )
 
         return sorted(rows, key=sort_key)
@@ -875,10 +876,10 @@ class RelationCreateView(RevealOfferMixin, BaseCreateView):
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         form.fields["gift"].queryset = Gift.objects.accessible_by(self.request.user).order_by(
-            "name"
+            by_name("name")
         )
         form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            "name"
+            by_name("name")
         )
         return form
 
@@ -912,10 +913,10 @@ class RelationUpdateView(RevealOfferMixin, PermissionUpdateMixin, BaseUpdateView
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         form.fields["gift"].queryset = Gift.objects.accessible_by(self.request.user).order_by(
-            "name"
+            by_name("name")
         )
         form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            "name"
+            by_name("name")
         )
         return form
 

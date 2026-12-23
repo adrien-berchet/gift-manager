@@ -24,9 +24,10 @@ from gift_manager.models import Gift
 from gift_manager.models import GiftTag
 from gift_manager.models import Relation
 from gift_manager.models import RelationStatus
+from gift_manager.name_ordering import by_name
+from gift_manager.name_ordering import name_sort_key
 from gift_manager.permissions import PERMISSION_LEVELS
 from gift_manager.plan_ordering import newest_first
-from gift_manager.plan_ordering import text_key
 from gift_manager.services import PermissionService
 from gift_manager.templatetags.custom_filters import format_price
 from gift_manager.templatetags.custom_filters import safe_http_url
@@ -106,7 +107,7 @@ class GiftListView(
             GiftTag.objects.accessible_by(self.request.user)
             .values("name")
             .distinct()
-            .order_by("name")
+            .order_by(by_name("name"))
         )
         context["show_unassigned"] = self.show_unassigned
         # Whether the user can see any gift at all, whatever the filter: with none, the page
@@ -127,7 +128,7 @@ class GiftListView(
             Gift.objects.filter(gift_id__in=gift_ids)
             .filter(tags__pk__in=accessible_tag_ids)
             .values("gift_id", "tags__tag_id", "tags__name")
-            .order_by("tags__name")
+            .order_by(by_name("tags__name"))
         ):
             tag_id = row["tags__tag_id"]
             tag_name = row["tags__name"]
@@ -142,7 +143,7 @@ class GiftListView(
         """Return Gifts for the current user or shared with the user."""
         from django.db import connection
 
-        base_queryset = Gift.objects.accessible_by(self.request.user).order_by("name")
+        base_queryset = Gift.objects.accessible_by(self.request.user).order_by(by_name("name"))
         if self.show_unassigned:
             base_queryset = base_queryset.not_in_visible_plans(self.request.user)
 
@@ -197,7 +198,7 @@ class GiftCreateView(
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         form.fields["tags"].queryset = GiftTag.objects.accessible_by(self.request.user).order_by(
-            "name"
+            by_name("name")
         )
         return form
 
@@ -231,7 +232,7 @@ class GiftCreateView(
     def render_gift_plan_form_after_create(self):
         form = GiftRelationForm(gift_id=self.object.gift_id, user=self.request.user)
         form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            "name"
+            by_name("name")
         )
         self.get_initial()
 
@@ -278,7 +279,7 @@ class GiftUpdateView(
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         form.fields["tags"].queryset = GiftTag.objects.accessible_by(self.request.user).order_by(
-            "name"
+            by_name("name")
         )
         return form
 
@@ -307,8 +308,8 @@ class GiftDetailView(SingleObjectPermissionMixin, BaseDetailView):
             key=lambda r: (
                 r.status_id,
                 newest_first(r),
-                text_key(r.recipient_name),
-                text_key(r.event.name if r.event_id else ""),
+                name_sort_key(r.recipient_name),
+                name_sort_key(r.event.name if r.event_id else ""),
             ),
         )
         # Each plan carries what deleting it does for the user: delete, or only leave it

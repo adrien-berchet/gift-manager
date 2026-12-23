@@ -22,6 +22,7 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
 from gift_manager.models import RelationComment
 from gift_manager.models import RelationContribution
+from gift_manager.name_ordering import name_sort_key
 from gift_manager.services import PermissionService
 from gift_manager.statuses import is_terminal_status
 
@@ -249,7 +250,7 @@ def surprise_sharing_warning(obj: object, users: Iterable[User]) -> str:
     if not isinstance(obj, Relation):
         return ""
     hidden = hidden_recipient_ids(obj)
-    names = sorted(user.username for user in users if user.pk in hidden)
+    names = sorted((user.username for user in users if user.pk in hidden), key=name_sort_key)
     if not names:
         return ""
     return ngettext(

@@ -29,9 +29,7 @@ from .models import Profile
 from .models import ReceivedGift
 from .models import Relation
 from .models import Wish
-from .name_ordering import NameOrderedModelChoiceField
-from .name_ordering import name_sort_key
-from .name_ordering import person_sort_key
+from .name_ordering import by_name
 from .person_profile import append_person_provenance_note
 from .person_profile import promote_tags_to_person_interests
 from .person_profile import promotion_target
@@ -120,13 +118,15 @@ def build_recipient_choices(
     if not user or not user.is_authenticated:
         return choices
 
-    persons = Person.objects.accessible_by(user) if include_persons else []
-    groups = PersonGroup.objects.accessible_by(user) if include_groups else []
-    sections = person_group_choices(
-        sorted(persons, key=person_sort_key),
-        sorted(groups, key=lambda group: name_sort_key(group.name)),
+    persons = (
+        Person.objects.accessible_by(user).order_by(by_name("family_name"), by_name("first_name"))
+        if include_persons
+        else []
     )
-    return [*choices, *sections]
+    groups = (
+        PersonGroup.objects.accessible_by(user).order_by(by_name("name")) if include_groups else []
+    )
+    return [*choices, *person_group_choices(persons, groups)]
 
 
 def person_group_choices(persons, groups) -> list:
@@ -319,8 +319,10 @@ class PersonForm(BaseFormMixin, forms.ModelForm):
         self.user = user
         self.fields["groups"].queryset = _editable_by(
             PersonGroup.objects.accessible_by(user), user
-        ).order_by("name")
-        self.fields["interests"].queryset = GiftTag.objects.accessible_by(user).order_by("name")
+        ).order_by(by_name("name"))
+        self.fields["interests"].queryset = GiftTag.objects.accessible_by(user).order_by(
+            by_name("name")
+        )
         if (
             self.instance
             and self.instance.pk
@@ -491,7 +493,7 @@ class PersonGroupForm(BaseFormMixin, forms.ModelForm):
                 descendant_ids = [self.instance.pk] + [d.pk for d in descendants]
                 available_groups = available_groups.exclude(pk__in=descendant_ids)
 
-            self.fields["parent_groups"].queryset = available_groups.order_by("name")
+            self.fields["parent_groups"].queryset = available_groups.order_by(by_name("name"))
 
             # Logic for child_groups
             # Exclude ancestors (and self) to prevent cycles
@@ -500,7 +502,7 @@ class PersonGroupForm(BaseFormMixin, forms.ModelForm):
                 ancestor_ids = [self.instance.pk] + [a.pk for a in ancestors]
                 available_child_groups = available_child_groups.exclude(pk__in=ancestor_ids)
 
-            self.fields["child_groups"].queryset = available_child_groups.order_by("name")
+            self.fields["child_groups"].queryset = available_child_groups.order_by(by_name("name"))
 
             # Set initial value if editing
             if self.instance and self.instance.pk:
@@ -510,7 +512,7 @@ class PersonGroupForm(BaseFormMixin, forms.ModelForm):
             # Show only persons accessible by the user
             self.fields["persons"].queryset = _editable_by(
                 Person.objects.accessible_by(user), user
-            ).order_by("family_name", "first_name")
+            ).order_by(by_name("family_name"), by_name("first_name"))
 
             # Set initial value if editing
             if self.instance and self.instance.pk:
@@ -707,7 +709,7 @@ class PersonGroupAddMultiplePersonsForm(forms.Form):
                 query &= ~Q(groups=group)
             self.fields["persons"].queryset = _editable_by(
                 Person.objects.filter(query), user
-            ).order_by("family_name", "first_name")
+            ).order_by(by_name("family_name"), by_name("first_name"))
 
     def save(self, group: PersonGroup):
         """Add all selected persons to the group."""
@@ -747,7 +749,7 @@ class PersonGroupAddMultipleChildGroupsForm(forms.Form):
 
             available_groups = available_groups.exclude(pk__in=exclude_ids)
 
-            self.fields["child_groups"].queryset = available_groups.order_by("name")
+            self.fields["child_groups"].queryset = available_groups.order_by(by_name("name"))
 
     def clean(self):
         cleaned_data = super().clean()
@@ -884,10 +886,6 @@ class BaseRelationScopedForm(
     class Meta:
         model = Relation
         fields = ["gift", "comment", "url", "price", "event", "status", "due_date", "is_surprise"]
-        field_classes = {
-            "gift": NameOrderedModelChoiceField,
-            "event": NameOrderedModelChoiceField,
-        }
         widgets = {
             "gift": type_filter_select(),
             "event": type_filter_select(),
@@ -1410,7 +1408,7 @@ class ProfilePreferencesForm(forms.ModelForm):
     """Self-declared profile preferences and AI consent."""
 
     public_interests = forms.ModelMultipleChoiceField(
-        queryset=GiftTag.objects.filter(is_public=True).order_by("name"),
+        queryset=GiftTag.objects.filter(is_public=True).order_by(by_name("name")),
         required=False,
         widget=forms.SelectMultiple(attrs={"class": "form-select", "size": "6"}),
         label=gettext_lazy("Public interests"),
@@ -1539,7 +1537,7 @@ def get_eligible_collaborators(relation: Relation) -> QuerySet[User]:
         ]
     else:
         eligible_user_ids = list(perm_user_ids)
-    return User.objects.filter(pk__in=eligible_user_ids).order_by("username")
+    return User.objects.filter(pk__in=eligible_user_ids).order_by(by_name("username"))
 
 
 class GroupGiftContributorForm(forms.Form):
@@ -1742,13 +1740,13 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
                 events = Event.objects.filter(
                     Q(pk__in=events.values("pk")) | Q(pk=self.instance.event_id)
                 )
-            self.fields["event"].queryset = events.order_by("name")
+            self.fields["event"].queryset = events.order_by(by_name("name"))
             wish_qs = Wish.objects.for_wisher(user).filter(is_archived=False)
             if self.instance.pk and self.instance.wish_id:
                 wish_qs = Wish.objects.filter(
                     Q(pk__in=wish_qs.values("pk")) | Q(pk=self.instance.wish_id)
                 )
-            self.fields["wish"].queryset = wish_qs.order_by("title")
+            self.fields["wish"].queryset = wish_qs.order_by(by_name("title"))
         else:
             self.fields["event"].queryset = Event.objects.none()
             self.fields["wish"].queryset = Wish.objects.none()
@@ -1776,12 +1774,16 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
     def _init_givers(self, *, authenticated: bool) -> None:
         """Offer accessible people and groups, plus the gift's current givers."""
         persons = (
-            list(Person.objects.accessible_by(self.user).order_by("family_name", "first_name"))
+            list(
+                Person.objects.accessible_by(self.user).order_by(
+                    by_name("family_name"), by_name("first_name")
+                )
+            )
             if authenticated
             else []
         )
         groups = (
-            list(PersonGroup.objects.accessible_by(self.user).order_by("name"))
+            list(PersonGroup.objects.accessible_by(self.user).order_by(by_name("name")))
             if authenticated
             else []
         )

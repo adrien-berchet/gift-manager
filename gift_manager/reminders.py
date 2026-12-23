@@ -22,6 +22,8 @@ from gift_manager.event_coverage import plan_covers
 from gift_manager.gift_plan_cards import build_gift_plan_action_groups
 from gift_manager.models import Event
 from gift_manager.models import Relation
+from gift_manager.name_ordering import by_name
+from gift_manager.name_ordering import name_sort_key
 
 UNSUBSCRIBE_SALT = "gift_manager.digest_unsubscribe"
 # Daily, weekly and monthly events would show up in every digest: only the ones that really
@@ -113,7 +115,7 @@ def build_unplanned_events(user, today: date, lookahead_days: int) -> list[dict]
             plan_covers(event, plan, occurrence, today) for plan in plans_by_event.get(event.pk, [])
         )
     ]
-    return sorted(items, key=lambda item: (item["date"], item["event"].name.lower()))
+    return sorted(items, key=lambda item: (item["date"], name_sort_key(item["event"].name)))
 
 
 def build_digest(user, today: date | None = None, lookahead_days: int | None = None) -> Digest:
@@ -129,7 +131,7 @@ def build_digest(user, today: date | None = None, lookahead_days: int | None = N
     plans = list(
         Relation.objects.accessible_by(user)
         .with_related_objects()
-        .order_by("due_date", "creation_date", "gift__name")
+        .order_by("due_date", "creation_date", by_name("gift__name"))
     )
     groups = {
         group["key"]: [item["relation"] for item in group["items"]]

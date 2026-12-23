@@ -40,6 +40,8 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import Profile
 from gift_manager.models import Relation
 from gift_manager.models import RelationStatus
+from gift_manager.name_ordering import by_name
+from gift_manager.name_ordering import name_sort_key
 from gift_manager.plan_ordering import by_status_then_plan_date
 from gift_manager.services import BudgetService
 from gift_manager.services import PermissionService
@@ -77,7 +79,7 @@ def get_person_grid_queryset(user, column_names=None, accessible_groups=None):
     value_fields = [field for field in column_names if field != "groups"]
     base_queryset = (
         Person.objects.accessible_by(user)
-        .order_by("family_name", "first_name")
+        .order_by(by_name("family_name"), by_name("first_name"))
         .values(
             "person_id",
             *value_fields,
@@ -118,7 +120,7 @@ def populate_person_grid_group_info(data, user, accessible_groups=None) -> None:
         Person.objects.filter(person_id__in=person_ids)
         .filter(groups__pk__in=accessible_group_ids)
         .values("person_id", "groups__group_id", "groups__name")
-        .order_by("groups__name")
+        .order_by(by_name("groups__name"))
     ):
         group_id = row["groups__group_id"]
         group_name = row["groups__name"]
@@ -197,7 +199,7 @@ class PersonListView(
             PersonGroup.objects.accessible_by(self.request.user)
             .values("name")
             .distinct()
-            .order_by("name")
+            .order_by(by_name("name"))
         )
         context["grid_data"] = self.get_grid_data(items)
         return context
@@ -373,7 +375,7 @@ class PersonDetailView(QueryOptimizationMixin, SingleObjectPermissionMixin, Base
             ).filter(pk__in=visible_group_ids)
         )
         context["direct_groups"] = visible_groups
-        context["ancestor_groups"] = sorted(ancestor_groups, key=lambda g: g.name)
+        context["ancestor_groups"] = sorted(ancestor_groups, key=lambda g: name_sort_key(g.name))
         today = timezone.localdate()
         context["expected_for_events"] = [
             (event, event.next_occurrence(today))
@@ -406,7 +408,7 @@ class PersonDetailView(QueryOptimizationMixin, SingleObjectPermissionMixin, Base
         visible_tag_ids = VisibleMetadata.for_request(self.request).tag_ids
         context["interests"] = sorted(
             (tag for tag in self.object.interests.all() if tag.pk in visible_tag_ids),
-            key=lambda tag: tag.name.lower(),
+            key=lambda tag: name_sort_key(tag.name),
         )
         context["link_suggestion"] = link_suggestion(self.object, self.request.user)
         self._populate_friend_wishlist_context(context)

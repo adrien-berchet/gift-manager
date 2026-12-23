@@ -195,8 +195,8 @@ Decisions made while implementing the first slice (2026-12-23):
 - The keyboard is held back with `inputmode="none"`, not `readonly`: a physical keyboard types at
   once. The second tap removes it and focuses the field again.
 - A clear button is shown only for optional choices. The blank option is not listed.
-- The entries are sorted in Python (`gift_manager/name_ordering.py`), ignoring case and accents:
-  the order of a query depends on the database collation, and `C.UTF-8` puts "anna" and "Élodie"
-  after "Zoé".
+- The entries are sorted ignoring case and accents, like every list of names of the app since then
+  (`gift_manager/name_ordering.py`): the default order of a query depends on the database
+  collation, and `C.UTF-8` puts "anna" and "Élodie" after "Zoé".
 - The help text and errors of a field now have the ids that Django's `aria-describedby` refers to.
 - The on-screen keyboard was checked by hand on a smartphone, since emulation does not show it.

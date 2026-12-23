@@ -10,6 +10,7 @@ from gift_manager.expected_recipients.models import MIN_DASHBOARD_WINDOW_DAYS
 from gift_manager.forms import person_group_choices
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
+from gift_manager.name_ordering import by_name
 
 INVALID_RECIPIENT = _("Choose a valid recipient.")
 
@@ -45,12 +46,12 @@ class AddExpectedRecipientsForm(forms.Form):
         people = (
             Person.objects.accessible_by(user)
             .exclude(pk__in=[person.pk for person in expected_people])
-            .order_by("first_name", "family_name")
+            .order_by(by_name("first_name"), by_name("family_name"))
         )
         groups = (
             PersonGroup.objects.accessible_by(user)
             .exclude(pk__in=[group.pk for group in expected_groups])
-            .order_by("name")
+            .order_by(by_name("name"))
         )
         self.fields["recipients"].choices = person_group_choices(people, groups)
 
@@ -85,7 +86,9 @@ class AddExpectedGroupForm(forms.Form):
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["group"].queryset = PersonGroup.objects.accessible_by(user).order_by("name")
+        self.fields["group"].queryset = PersonGroup.objects.accessible_by(user).order_by(
+            by_name("name")
+        )
 
 
 class ExpectedWindowForm(forms.Form):

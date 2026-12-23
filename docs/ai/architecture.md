@@ -69,6 +69,9 @@
   none); CSS shows only the chosen panel and the choice is skipped when the user has nothing existing to pick.
   Hidden carried answers are invisible to `unsaved-changes.js`; the form opts in with
   `data-unsaved-always-dirty` (plus `data-unsaved-no-save`, `data-unsaved-body`).
+- Lists of names: sort with `gift_manager/name_ordering.py`, `order_by(by_name("name"))` in a query
+  and `name_sort_key` for loaded objects. A plain `order_by("name")` follows the collation of the
+  database, and some hosts put lowercase and accented names after "Z" (a test rejects it).
 - Type-to-filter selectors: a single choice among the user's own objects (the recipient, gift and
   event of a gift plan) uses the `forms.type_filter_select()` widget; fixed lists keep a plain
   select. `js/type-filter-select.js` puts a combobox text field over each

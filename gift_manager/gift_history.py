@@ -17,8 +17,8 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
 from gift_manager.models import RelationPermission
+from gift_manager.name_ordering import name_sort_key
 from gift_manager.plan_ordering import newest_first
-from gift_manager.plan_ordering import text_key
 from gift_manager.received_gifts import revealable_relation_pks
 from gift_manager.statuses import is_abandoned_status
 from gift_manager.statuses import is_given_status
@@ -148,7 +148,7 @@ def build_gift_history(
             year,
             sorted(
                 by_year[year],
-                key=lambda e: (newest_first(e.relation), text_key(e.relation.gift.name)),
+                key=lambda e: (newest_first(e.relation), name_sort_key(e.relation.gift.name)),
             ),
         )
         for year in years

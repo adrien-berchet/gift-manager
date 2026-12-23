@@ -27,7 +27,7 @@ from gift_manager.models import GiftTag
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import RelationStatus
-from gift_manager.name_ordering import NameOrderedModelChoiceField
+from gift_manager.name_ordering import by_name
 from gift_manager.services import PermissionService
 
 GUIDED_STEPS = ("recipient", "gift", "occasion")
@@ -256,7 +256,7 @@ class GuidedGiftForm(_NewObjectStepForm):
     }
     choose_message = gettext_lazy("Select a gift.")
 
-    gift = NameOrderedModelChoiceField(
+    gift = forms.ModelChoiceField(
         label=gettext_lazy("Gift"),
         queryset=Gift.objects.none(),
         required=False,
@@ -265,13 +265,15 @@ class GuidedGiftForm(_NewObjectStepForm):
 
     def __init__(self, data=None, *, user, **kwargs):
         super().__init__(data, user=user, **kwargs)
-        self.fields["gift"].queryset = Gift.objects.accessible_by(user)
+        self.fields["gift"].queryset = Gift.objects.accessible_by(user).order_by(by_name("name"))
 
     def _has_existing(self) -> bool:
         return Gift.objects.accessible_by(self.user).exists()
 
     def _configure_new_form(self, form: forms.ModelForm) -> None:
-        form.fields["tags"].queryset = GiftTag.objects.accessible_by(self.user).order_by("name")
+        form.fields["tags"].queryset = GiftTag.objects.accessible_by(self.user).order_by(
+            by_name("name")
+        )
 
 
 class GuidedOccasionForm(_NewObjectStepForm):
@@ -290,7 +292,7 @@ class GuidedOccasionForm(_NewObjectStepForm):
     }
     fallback_mode = "none"
 
-    event = NameOrderedModelChoiceField(
+    event = forms.ModelChoiceField(
         label=gettext_lazy("Event"),
         queryset=Event.objects.none(),
         required=False,
@@ -312,7 +314,7 @@ class GuidedOccasionForm(_NewObjectStepForm):
 
     def __init__(self, data=None, *, user, recipient_value: str = "", **kwargs):
         super().__init__(data, user=user, **kwargs)
-        self.fields["event"].queryset = Event.objects.accessible_by(user)
+        self.fields["event"].queryset = Event.objects.accessible_by(user).order_by(by_name("name"))
         plan_form = RelationForm(initial={"recipient": recipient_value}, user=user)
         for name in PLAN_FIELD_NAMES:
             self.fields[name] = plan_form.fields[name]

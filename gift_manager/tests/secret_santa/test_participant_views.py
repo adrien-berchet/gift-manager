@@ -98,7 +98,7 @@ def test_page_never_reads_who_drew_me(client, drawn_exchange):
         assert f'"gives_to_id" = {me.pk}' not in sql
         assert "drawn_by" not in sql
     # The names of the other participants are read without their pairings
-    names_query = [q["sql"] for q in queries.captured_queries if "LOWER" in q["sql"].upper()]
+    names_query = [q["sql"] for q in queries.captured_queries if "COLLATE" in q["sql"]]
     assert names_query
     assert all("gives_to_id" not in sql for sql in names_query)
 

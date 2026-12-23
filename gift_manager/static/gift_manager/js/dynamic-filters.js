@@ -305,7 +305,7 @@
             }
         });
 
-        return Array.from(values).sort();
+        return Array.from(values).sort((left, right) => left.localeCompare(right));
     }
 
     /**

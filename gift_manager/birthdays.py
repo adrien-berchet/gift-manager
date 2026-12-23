@@ -14,6 +14,7 @@ from django.urls import reverse
 
 from gift_manager.models import Person
 from gift_manager.models import Relation
+from gift_manager.name_ordering import name_sort_key
 from gift_manager.statuses import is_abandoned_status
 
 UPCOMING_BIRTHDAYS_DAYS = 30
@@ -88,7 +89,7 @@ def build_upcoming_birthdays(
 
     items = []
     for occurrence, person in sorted(
-        upcoming, key=lambda entry: (entry[0], entry[1].first_name.lower(), entry[1].pk)
+        upcoming, key=lambda entry: (entry[0], name_sort_key(entry[1].first_name), entry[1].pk)
     ):
         days_until = (occurrence - today).days
         items.append(

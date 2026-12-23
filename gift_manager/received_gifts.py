@@ -20,6 +20,7 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
 from gift_manager.models import RelationPermission
+from gift_manager.name_ordering import name_sort_key
 from gift_manager.services import PermissionService
 from gift_manager.statuses import is_given_status
 from gift_manager.validators import validate_http_url
@@ -368,7 +369,7 @@ def named_snapshot_givers(user: User) -> tuple[list[Person], list[tuple[str, str
             (account.username, _account_display_name(account))
             for account in User.objects.filter(pk__in=friend_ids)
         ),
-        key=lambda friend: friend[1].lower(),
+        key=lambda friend: name_sort_key(friend[1]),
     )
     return contacts, friends
 

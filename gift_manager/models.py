@@ -31,7 +31,6 @@ from django.db.models import When
 from django.db.models.expressions import RawSQL
 from django.db.models.functions import Coalesce
 from django.db.models.functions import Concat
-from django.db.models.functions import Lower
 from django.db.models.functions import NullIf
 from django.db.models.functions import TruncDate
 from django.db.models.query_utils import DeferredAttribute
@@ -45,6 +44,8 @@ from django.utils import timezone
 from django.utils.functional import classproperty
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy
+
+from gift_manager.name_ordering import by_name
 
 from .email_encoding import decode_email
 from .email_encoding import encode_email
@@ -429,7 +430,7 @@ class RelationQuerySet(UserPermissionQuerySet):
             default=F("due_date"),
             output_field=models.DateField(),
         )
-        return self.order_by(plan_date.desc(nulls_last=True), Lower("gift__name"), "pk")
+        return self.order_by(plan_date.desc(nulls_last=True), by_name("gift__name"), "pk")
 
     def for_list_display(self, user):
         """Return queryset optimized for list display with all annotations."""

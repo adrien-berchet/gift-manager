@@ -20,6 +20,7 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import PersonGroup
 from gift_manager.models import PersonGroupPermission
 from gift_manager.models import Relation
+from gift_manager.name_ordering import by_name
 
 GLOBAL_OBJECT_REMOVAL_ERROR = gettext_lazy(
     "This object is available to everyone and cannot be removed."
@@ -342,7 +343,7 @@ class PermissionService:
             model.objects.filter(**{object_attr: obj})
             .exclude(user=user)
             .select_related("user")
-            .order_by("-permission_type", "user__username")
+            .order_by("-permission_type", by_name("user__username"))
         )
         try:
             friend_ids = set(user.profile.friends.values_list("user_id", flat=True))

@@ -7,6 +7,7 @@ from django.utils.translation import gettext_lazy
 
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
+from gift_manager.name_ordering import by_name
 from gift_manager.secret_santa.models import MAX_NOTE_LENGTH
 from gift_manager.secret_santa.models import ExchangeParticipant
 from gift_manager.secret_santa.models import ExclusionSet
@@ -114,7 +115,7 @@ class ExclusionSetForm(forms.Form):
         # Pairings are never loaded by organizer pages
         self.fields["participants"].queryset = exchange.participants.defer(
             "gives_to", "note_for_santa"
-        ).order_by("name")
+        ).order_by(by_name("name"))
 
 
 class ImportForm(forms.Form):
@@ -138,9 +139,11 @@ class ImportForm(forms.Form):
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["group"].queryset = PersonGroup.objects.accessible_by(user).order_by("name")
+        self.fields["group"].queryset = PersonGroup.objects.accessible_by(user).order_by(
+            by_name("name")
+        )
         self.fields["persons"].queryset = Person.objects.accessible_by(user).order_by(
-            "first_name", "family_name"
+            by_name("first_name"), by_name("family_name")
         )
 
     def clean(self):
@@ -231,10 +234,12 @@ class LatecomerForm(forms.Form):
 
     def __init__(self, *args, exchange, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["participant"].queryset = exchange.participants.filter(declined=True).defer(
-            "gives_to", "note_for_santa"
+        self.fields["participant"].queryset = (
+            exchange.participants.filter(declined=True)
+            .defer("gives_to", "note_for_santa")
+            .order_by(by_name("name"))
         )
-        self.fields["sets"].queryset = exchange.exclusion_sets.all()
+        self.fields["sets"].queryset = exchange.exclusion_sets.order_by(by_name("name"), "pk")
 
     def clean(self):
         cleaned = super().clean()
