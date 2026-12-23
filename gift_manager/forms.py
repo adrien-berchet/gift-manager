@@ -29,6 +29,9 @@ from .models import Profile
 from .models import ReceivedGift
 from .models import Relation
 from .models import Wish
+from .name_ordering import NameOrderedModelChoiceField
+from .name_ordering import name_sort_key
+from .name_ordering import person_sort_key
 from .person_profile import append_person_provenance_note
 from .person_profile import promote_tags_to_person_interests
 from .person_profile import promotion_target
@@ -117,13 +120,13 @@ def build_recipient_choices(
     if not user or not user.is_authenticated:
         return choices
 
-    persons = (
-        Person.objects.accessible_by(user).order_by("family_name", "first_name")
-        if include_persons
-        else []
+    persons = Person.objects.accessible_by(user) if include_persons else []
+    groups = PersonGroup.objects.accessible_by(user) if include_groups else []
+    sections = person_group_choices(
+        sorted(persons, key=person_sort_key),
+        sorted(groups, key=lambda group: name_sort_key(group.name)),
     )
-    groups = PersonGroup.objects.accessible_by(user).order_by("name") if include_groups else []
-    return [*choices, *person_group_choices(persons, groups)]
+    return [*choices, *sections]
 
 
 def person_group_choices(persons, groups) -> list:
@@ -881,6 +884,10 @@ class BaseRelationScopedForm(
     class Meta:
         model = Relation
         fields = ["gift", "comment", "url", "price", "event", "status", "due_date", "is_surprise"]
+        field_classes = {
+            "gift": NameOrderedModelChoiceField,
+            "event": NameOrderedModelChoiceField,
+        }
         widgets = {
             "gift": type_filter_select(),
             "event": type_filter_select(),
