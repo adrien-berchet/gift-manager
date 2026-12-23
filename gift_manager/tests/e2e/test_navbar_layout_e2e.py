@@ -28,22 +28,23 @@ MEASURE_JS = """() => {
 
 
 @pytest.fixture
-def navbar_page(page, client, live_server, seed_data_e2e, settings):
+def session_cookie(client, live_server, seed_data_e2e, settings):
     """Sign in as a superuser, who has the most navbar entries."""
     user = seed_data_e2e.alice
     user.is_superuser = True
     user.is_staff = True
     user.save(update_fields=["is_superuser", "is_staff"])
     client.force_login(user)
-    page.context.add_cookies(
-        [
-            {
-                "name": settings.SESSION_COOKIE_NAME,
-                "value": client.cookies[settings.SESSION_COOKIE_NAME].value,
-                "url": live_server.url,
-            }
-        ]
-    )
+    return {
+        "name": settings.SESSION_COOKIE_NAME,
+        "value": client.cookies[settings.SESSION_COOKIE_NAME].value,
+        "url": live_server.url,
+    }
+
+
+@pytest.fixture
+def navbar_page(page, session_cookie):
+    page.context.add_cookies([session_cookie])
     return page
 
 
@@ -289,3 +290,100 @@ def test_current_page_looks_the_same_in_menus_and_in_the_bar(
     expect(entry).to_have_css("background-color", colors[0])
     expect(entry).to_have_css("color", colors[1])
     assert contrast_ratio(*colors) >= 4.5
+
+
+@pytest.mark.parametrize("language", ["en", "fr"])
+def test_account_links_are_reachable_without_javascript(
+    browser, browser_context_args, live_server, session_cookie, language
+):
+    """The account menu cannot open without JavaScript, so its links are in the bar."""
+    context = browser.new_context(**browser_context_args, java_script_enabled=False)
+    context.add_cookies([session_cookie])
+    page = context.new_page()
+    navbar = page.locator("#navigation")
+    try:
+        for width in (992, 1100, 1250):
+            page.set_viewport_size({"width": width, "height": 800})
+            page.goto(f"{live_server.url}/{language}/")
+            for path in (f"/{language}/help/", "/admin_redirect/", "/logout/"):
+                expect(navbar.locator(f'a[href$="{path}"]:visible')).to_have_count(1)
+            logout = navbar.locator('a[href$="/logout/"]:visible').bounding_box()
+            assert logout["x"] + logout["width"] <= width
+            assert navbar.bounding_box()["height"] < 75, f"the bar wraps at {width}px"
+        navbar.locator(f'a[href$="/{language}/help/"]:visible').click()
+        expect(page).to_have_url(f"{live_server.url}/{language}/help/")
+    finally:
+        context.close()
+
+
+def test_account_menu_scrolls_in_very_short_windows(navbar_page, live_server):
+    page = navbar_page
+    page.set_viewport_size({"width": 1000, "height": 320})
+    page.goto(f"{live_server.url}/en/")
+    menu = open_account_menu(page)
+    menu.get_by_role("button", name="Language").click()
+    expect(menu.locator(".account-menu-languages:not(.collapsing)")).to_be_visible()
+
+    box = menu.bounding_box()
+    assert box["y"] + box["height"] <= 320
+    sign_out = menu.get_by_role("link", name="Sign Out")
+    sign_out.scroll_into_view_if_needed()
+    expect(sign_out).to_be_in_viewport(ratio=0.95)  # WebKit rounds the scroll position
+
+
+def test_navbar_targets_are_large_enough_on_touch_tablets(
+    browser, browser_name, browser_context_args, live_server, session_cookie
+):
+    if browser_name == "firefox":
+        pytest.skip("Firefox cannot emulate a touch device")
+    options = {**browser_context_args, "viewport": {"width": 1024, "height": 768}}
+    context = browser.new_context(**options, is_mobile=True, has_touch=True)
+    context.add_cookies([session_cookie])
+    page = context.new_page()
+    try:
+        page.goto(f"{live_server.url}/en/")
+        assert page.evaluate("matchMedia('(pointer: coarse)').matches")
+        search = page.locator(".search-trigger").bounding_box()
+        assert min(search["width"], search["height"]) >= 44
+        menu = open_account_menu(page)
+        menu.get_by_role("button", name="Language").click()
+        expect(menu.locator(".account-menu-languages:not(.collapsing)")).to_be_visible()
+        heights = menu.locator(".dropdown-item").evaluate_all(
+            "items => items.map(item => item.getBoundingClientRect().height)"
+        )
+        assert min(heights) >= 44, heights
+    finally:
+        context.close()
+
+
+def test_theme_keeps_following_the_system_until_the_user_chooses(navbar_page, live_server):
+    page = navbar_page
+    html = page.locator("html")
+    page.emulate_media(color_scheme="light")
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.goto(f"{live_server.url}/en/")
+
+    for theme in ("dark", "light", "dark"):
+        page.emulate_media(color_scheme=theme)
+        expect(html).to_have_attribute("data-theme", theme)
+
+    open_account_menu(page).get_by_role("button", name="Light mode").click()
+    expect(html).to_have_attribute("data-theme", "light")
+    page.emulate_media(color_scheme="light")
+    page.emulate_media(color_scheme="dark")
+    page.reload()
+    expect(html).to_have_attribute("data-theme", "light")
+
+
+def test_new_item_shortcut_focuses_the_visible_create_button(navbar_page, live_server):
+    """Hidden matches come first in the page: the search shortcuts and the account menu."""
+    page = navbar_page
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.goto(f"{live_server.url}/en/gifts/")
+    expect(page.locator(".gridjs-tbody .gridjs-tr").first).to_be_visible()
+
+    page.keyboard.press("n")
+
+    focused = page.locator("main a:focus, main button:focus")
+    expect(focused).to_have_count(1)
+    expect(focused).to_contain_text("New gift")

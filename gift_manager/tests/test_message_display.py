@@ -117,7 +117,8 @@ def test_messages_are_not_rendered_inline_where_they_would_move_the_layout(clien
 def test_without_javascript_the_messages_still_show_in_a_noscript_alert(client, claimed_plan):
     response = _claim_conflict(client, claimed_plan, follow=True)
 
-    noscript = re.search(r"<noscript>(.*?)</noscript>", response.content.decode(), re.DOTALL)
+    main = response.content.decode().partition("<main")[2]
+    noscript = re.search(r"<noscript>(.*?)</noscript>", main, re.DOTALL)
     assert noscript is not None
     assert "has already claimed this gift plan" in noscript.group(1)
     assert "alert-danger" in noscript.group(1)

@@ -28,7 +28,6 @@
     // Apply theme
     function setTheme(theme) {
         html.setAttribute('data-theme', theme);
-        localStorage.setItem('theme', theme);
         updateLabels();
     }
 
@@ -38,7 +37,10 @@
     themeToggles.forEach((themeToggle) => {
         themeToggle.addEventListener('click', () => {
             const current = html.getAttribute('data-theme') || 'light';
-            setTheme(current === 'dark' ? 'light' : 'dark');
+            const theme = current === 'dark' ? 'light' : 'dark';
+            setTheme(theme);
+            // Only a choice of the user is remembered, not the theme of the system
+            localStorage.setItem('theme', theme);
         });
     });
 
