@@ -19,7 +19,7 @@
         </div>
         <div class="dashboard-top-actions">
             <a href="{% url 'gift_manager:relation_create' %}" class="btn btn-primary" data-action="create">
-                <i class="fas fa-hand-holding-heart me-2"></i>{% trans "New Gift Plan" %}
+                <i class="fas fa-plus me-2" aria-hidden="true"></i>{% trans "New gift plan" %}
             </a>
             <a href="{% url 'gift_manager:relation_guided_create' %}" class="btn btn-outline-primary" data-action="create">
                 <i class="fas fa-wand-magic-sparkles me-2" aria-hidden="true"></i>{% trans "Guided" %}
@@ -102,7 +102,7 @@
             <p class="mb-0">{% trans "Create a gift plan to start tracking what you will give next." %}</p>
             {% endif %}
             <a href="{% url 'gift_manager:relation_create' %}" class="btn btn-primary" data-action="create">
-                <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "Create a gift plan" %}
+                <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "New gift plan" %}
             </a>
             <a href="{% url 'gift_manager:relation_guided_create' %}" class="btn btn-outline-primary" data-action="create">
                 <i class="fas fa-wand-magic-sparkles me-2" aria-hidden="true"></i>{% trans "Guided" %}
@@ -152,7 +152,7 @@
                     {% else %}
                     <span class="badge text-bg-warning">{% trans "No gift plan yet" %}</span>
                     <a href="{{ birthday.create_url }}" class="quick-action-btn" data-action="create">
-                        <i class="fas fa-plus" aria-hidden="true"></i>{% trans "Create a gift plan" %}
+                        <i class="fas fa-plus" aria-hidden="true"></i>{% trans "New gift plan" %}
                     </a>
                     {% endif %}
                 </div>
@@ -196,8 +196,8 @@
                         <span class="expected-event-missing-name" title="{{ row.name }}">{% if row.is_group %}<i class="fas fa-users me-1 text-muted" aria-hidden="true" title="{% trans 'Group' %}"></i><span class="visually-hidden">{% trans "Group" %}: </span>{% endif %}{{ row.name }}</span>
                         <span class="gift-plan-card-actions">
                             <a href="{{ row.create_url }}" class="btn btn-sm btn-outline-primary" data-action="create"
-                               aria-label="{% blocktrans with name=row.name %}Create a gift plan for {{ name }}{% endblocktrans %}">
-                                <i class="fas fa-plus" aria-hidden="true"></i>{% trans "Create a gift plan" %}
+                               aria-label="{% blocktrans with name=row.name %}New gift plan for {{ name }}{% endblocktrans %}">
+                                <i class="fas fa-plus" aria-hidden="true"></i>{% trans "New gift plan" %}
                             </a>
                         </span>
                     </li>
@@ -234,13 +234,13 @@
             <h2 id="dashboard-library-heading">{% trans "Library" %}</h2>
             <div class="quick-actions">
                 <a href="{% url 'gift_manager:gift_create' %}" class="quick-action-btn" data-action="create">
-                    <i class="fas fa-plus-circle"></i>{% trans "New Gift" %}
+                    <i class="fas fa-plus-circle"></i>{% trans "New gift" %}
                 </a>
                 <a href="{% url 'gift_manager:person_create' %}" class="quick-action-btn" data-action="create">
-                    <i class="fas fa-user-plus"></i>{% trans "New Person" %}
+                    <i class="fas fa-user-plus"></i>{% trans "New person" %}
                 </a>
                 <a href="{% url 'gift_manager:event_create' %}" class="quick-action-btn" data-action="create">
-                    <i class="fas fa-calendar-plus"></i>{% trans "New Event" %}
+                    <i class="fas fa-calendar-plus"></i>{% trans "New event" %}
                 </a>
                 <a href="{% url 'gift_manager:received_gift_create' %}" class="quick-action-btn" data-action="create">
                     <i class="fas fa-box-open"></i>{% trans "Received gift" %}

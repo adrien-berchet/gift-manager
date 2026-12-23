@@ -17,7 +17,7 @@
         <div class="page-header-actions">
             <a href="{% url 'gift_manager:gift_tag_create' %}" class="btn btn-primary" data-action="create">
                 <i class="fas fa-plus" aria-hidden="true"></i>
-                {% trans "Create new gift tag" %}
+                {% trans "New tag" %}
             </a>
         </div>
     </div>
@@ -91,7 +91,7 @@
                         <div class="explorer-empty-actions">
                             <a href="{% url 'gift_manager:gift_tag_create' %}" class="btn btn-sm btn-outline-primary" data-action="create">
                                 <i class="fas fa-plus" aria-hidden="true"></i>
-                                {% trans "Create tag" %}
+                                {% trans "New tag" %}
                             </a>
                         </div>
                     </div>
@@ -125,7 +125,7 @@
                         <div class="explorer-empty-actions">
                             <a href="{% url 'gift_manager:gift_tag_create' %}" class="btn btn-sm btn-primary" data-action="create">
                                 <i class="fas fa-plus" aria-hidden="true"></i>
-                                {% trans "Create tag" %}
+                                {% trans "New tag" %}
                             </a>
                         </div>
                     </div>
@@ -151,7 +151,7 @@
                 {% if selected_tag %}
                 <div class="explorer-actions">
                     <a href="{% url 'gift_manager:gift_tag_detail' pk=selected_tag.tag_id %}"
-                        class="btn btn-sm btn-primary">
+                        class="btn btn-sm btn-outline-secondary">
                         <i class="fas fa-eye" aria-hidden="true"></i>
                         {% trans "Tag details" %}
                     </a>
@@ -189,9 +189,9 @@
                         </span>
                         <span class="explorer-actions">
                             <a href="{% url 'gift_manager:gift_detail' pk=gift.gift_id %}"
-                                class="btn btn-sm btn-outline-primary">
+                                class="btn btn-sm btn-outline-secondary">
                                 <i class="fas fa-eye" aria-hidden="true"></i>
-                                {% trans "Detail" %}
+                                {% trans "Details" %}
                             </a>
                         </span>
                     </li>
@@ -205,7 +205,7 @@
                     <p>{% trans "Create a gift or update an existing gift to use this tag." %}</p>
                     <div class="explorer-empty-actions">
                         <a href="{% url 'gift_manager:gift_tag_detail' pk=selected_tag.tag_id %}"
-                            class="btn btn-primary">
+                            class="btn btn-outline-secondary">
                             <i class="fas fa-eye" aria-hidden="true"></i>
                             {% trans "Tag details" %}
                         </a>
@@ -216,7 +216,7 @@
                     <div class="explorer-empty-actions">
                         <a href="{% url 'gift_manager:gift_create' %}" class="btn btn-outline-primary" data-action="create">
                             <i class="fas fa-plus" aria-hidden="true"></i>
-                            {% trans "Create gift" %}
+                            {% trans "New gift" %}
                         </a>
                     </div>
                     {% endif %}

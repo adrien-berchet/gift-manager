@@ -485,7 +485,7 @@
                                         <span class="visually-hidden"> {% trans "for" %} {{ row.profile.user.username }}</span>
                                     </a>
                                     <a href="{% url 'gift_manager:person_create' %}?link_to={{ row.profile.pk }}" class="btn btn-outline-secondary btn-sm">
-                                        <i class="fas fa-user-plus me-1" aria-hidden="true"></i>{% trans "Create person" %}
+                                        <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "New person" %}
                                         <span class="visually-hidden"> {% trans "for" %} {{ row.profile.user.username }}</span>
                                     </a>
                                 {% endif %}
@@ -514,8 +514,8 @@
             <a href="{% url 'deactivate_account' %}?cancel_url={% url 'gift_manager:profile_detail' %}" class="btn btn-warning">
                 <i class="fas fa-pause-circle me-2"></i>{% trans "Deactivate my account" %}
             </a>
-            <a href="{% url 'delete_account' %}?cancel_url={% url 'gift_manager:profile_detail' %}" class="btn btn-danger">
-                <i class="fas fa-trash-alt me-2"></i>{% trans "Delete my account" %}
+            <a href="{% url 'delete_account' %}?cancel_url={% url 'gift_manager:profile_detail' %}" class="btn btn-outline-danger">
+                <i class="fas fa-trash me-2"></i>{% trans "Delete my account" %}
             </a>
         </div>
     </div>

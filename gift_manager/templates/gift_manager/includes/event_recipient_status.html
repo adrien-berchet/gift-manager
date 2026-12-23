@@ -54,7 +54,7 @@
         </p>
         {% if status.create_url %}
         <a href="{{ status.create_url }}" class="btn btn-sm btn-outline-primary event-new-plan" data-action="create">
-            <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "New Gift Plan" %}
+            <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "New gift plan" %}
         </a>
         {% endif %}
     </div>
@@ -128,8 +128,8 @@
                 {% endif %}
                 {% if row.create_url %}
                 <a href="{{ row.create_url }}" class="btn btn-outline-primary btn-sm event-recipient-create" data-action="create"
-                   aria-label="{% blocktrans with name=row.name %}Create a gift plan for {{ name }}{% endblocktrans %}">
-                    <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "Create a gift plan" %}
+                   aria-label="{% blocktrans with name=row.name %}New gift plan for {{ name }}{% endblocktrans %}">
+                    <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "New gift plan" %}
                 </a>
                 {% endif %}
             </div>

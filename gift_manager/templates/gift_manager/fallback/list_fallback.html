@@ -145,11 +145,11 @@ Provides simple table-based listing with basic pagination
                                 {% endif %}
                             </div>
                             <div class="fallback-actions">
-                                <a href="{{ object.get_absolute_url }}" class="btn btn-sm btn-outline-primary">
-                                    {% trans "View" %}
+                                <a href="{{ object.get_absolute_url }}" class="btn btn-sm btn-outline-secondary">
+                                    {% trans "Details" %}
                                 </a>
                                 {% if perms.gift_manager.change %}
-                                    <a href="{{ object.get_absolute_url }}edit/?no_js=1" class="btn btn-sm btn-outline-warning">
+                                    <a href="{{ object.get_absolute_url }}edit/?no_js=1" class="btn btn-sm btn-primary">
                                         {% trans "Edit" %}
                                     </a>
                                 {% endif %}

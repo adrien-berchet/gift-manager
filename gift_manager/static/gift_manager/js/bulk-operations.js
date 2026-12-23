@@ -6,6 +6,11 @@
 (function (window) {
     "use strict";
 
+    /** Translated label from window.gridTranslations (grid-translations.html), or its fallback. */
+    function label(key, fallback) {
+        return (window.gridTranslations && window.gridTranslations[key]) || fallback;
+    }
+
     const BulkOperations = {
         // Configuration
         config: {
@@ -32,13 +37,6 @@
             selectionModeActive: false,
             capturedColumnWidths: null, // Widths captured when entering selection mode
             baselineColumnWidths: null, // Original widths captured on page load (before any selection mode)
-        },
-
-        displayLabels: {
-            relation: {
-                singular: "gift plan",
-                plural: "gift plans",
-            },
         },
 
         /**
@@ -140,16 +138,16 @@
                 <div class="bulk-actions-toolbar" style="display: none;">
                     <div class="bulk-toolbar-content">
                         <div class="bulk-selection-info">
-                            <span class="selected-count">0</span> items selected
+                            <span class="selected-count">0</span> ${label("bulkItemsSelected", "items selected")}
                         </div>
                         <div class="bulk-actions">
                             ${this.getBulkStatusControlsHtml()}
                             ${
                                 this.options.enableBulkDelete
                                     ? `
-                                <button type="button" class="btn btn-danger btn-sm quick-action-btn bulk-action-btn"
+                                <button type="button" class="btn btn-outline-danger btn-sm quick-action-btn bulk-action-btn"
                                         data-action="bulk-delete" disabled>
-                                    <i class="fas fa-trash me-1"></i>Delete Selected
+                                    <i class="fas fa-trash me-1"></i>${label("bulkDelete", "Delete selected")}
                                 </button>
                             `
                                     : ""
@@ -157,15 +155,15 @@
                             ${
                                 this.options.enableBulkShare
                                     ? `
-                                <button type="button" class="btn btn-success btn-sm quick-action-btn bulk-action-btn"
+                                <button type="button" class="btn btn-outline-secondary btn-sm quick-action-btn bulk-action-btn"
                                         data-action="bulk-share" disabled>
-                                    <i class="fas fa-share-alt me-1"></i>Share Selected
+                                    <i class="fas fa-share-nodes me-1"></i>${label("bulkShare", "Share selected")}
                                 </button>
                             `
                                     : ""
                             }
                             <button type="button" class="btn btn-outline-secondary btn-sm" id="cancel-selection-mode">
-                                <i class="fas fa-times me-1"></i>Cancel
+                                <i class="fas fa-times me-1"></i>${label("cancel", "Cancel")}
                             </button>
                         </div>
                     </div>
@@ -474,11 +472,11 @@
             if (!toggleBtn) return;
 
             if (isActive) {
-                toggleBtn.innerHTML = '<i class="fas fa-times me-1"></i>Cancel';
+                toggleBtn.innerHTML = `<i class="fas fa-times me-1"></i>${label("cancel", "Cancel")}`;
                 toggleBtn.classList.remove("btn-outline-secondary");
                 toggleBtn.classList.add("btn-secondary");
             } else {
-                toggleBtn.innerHTML = '<i class="fas fa-check-square me-1"></i>Select';
+                toggleBtn.innerHTML = `<i class="fas fa-check-square me-1"></i>${label("select", "Select")}`;
                 toggleBtn.classList.remove("btn-secondary");
                 toggleBtn.classList.add("btn-outline-secondary");
             }
@@ -670,7 +668,7 @@
             const selectedIds = Array.from(this.state.selectedItems);
 
             if (selectedIds.length === 0) {
-                this.showNotification("No items selected", "warning");
+                this.showNotification(label("bulkNoneSelected", "No items selected"), "warning");
                 return;
             }
 
@@ -698,7 +696,6 @@
             const confirmationUrl = `${langPrefix}/api/bulk-delete-confirmation/?entity_type=${
                 this.state.currentEntityType
             }&entity_ids=${selectedIds.join(",")}`;
-            const entityLabel = this.getEntityDisplayLabel(selectedIds.length);
 
             fetch(confirmationUrl, {
                 headers: {
@@ -718,24 +715,24 @@
                     <div class="modal-header">
                         <h5 class="modal-title">
                             <i class="fas fa-exclamation-triangle text-warning me-2"></i>
-                            Confirm Bulk Delete
+                            ${label("bulkConfirmTitle", "Confirm Bulk Delete")}
                         </h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body">
-                        <p>Are you sure you want to delete <strong>${selectedIds.length}</strong> selected ${entityLabel}?</p>
-                        <p class="text-muted">This action cannot be undone.</p>
+                        <p>${label("bulkConfirmText", "Are you sure you want to delete the selected items?")} (<strong>${selectedIds.length}</strong>)</p>
+                        <p class="text-muted">${label("cannotBeUndone", "This action cannot be undone.")}</p>
                         <div class="bulk-delete-progress" style="display: none;">
                             <div class="progress mb-2">
                                 <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
                             </div>
-                            <small class="text-muted">Processing... <span class="progress-text">0 of ${selectedIds.length}</span></small>
+                            <small class="text-muted">${label("processing", "Processing...")} <span class="progress-text">0 ${label("of", "of")} ${selectedIds.length}</span></small>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">${label("cancel", "Cancel")}</button>
                         <button type="button" class="btn btn-danger" id="confirm-bulk-delete">
-                            <i class="fas fa-trash me-1"></i>Delete ${selectedIds.length} Items
+                            <i class="fas fa-trash me-1"></i>${label("bulkDelete", "Delete selected")}
                         </button>
                     </div>
                 `;
@@ -743,17 +740,6 @@
                         this.executeBulkDelete(selectedIds);
                     });
                 });
-        },
-
-        getEntityDisplayLabel(count = 1) {
-            const entityType = this.state.currentEntityType;
-            const configuredLabel = this.displayLabels[entityType];
-
-            if (configuredLabel) {
-                return count === 1 ? configuredLabel.singular : configuredLabel.plural;
-            }
-
-            return count === 1 ? entityType : `${entityType}s`;
         },
 
         /**
@@ -774,7 +760,7 @@
             }
             if (confirmBtn) {
                 confirmBtn.disabled = true;
-                confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Processing...';
+                confirmBtn.innerHTML = `<i class="fas fa-spinner fa-spin me-1"></i>${label("processing", "Processing...")}`;
             }
 
             try {
@@ -803,7 +789,7 @@
                         progressBar.classList.remove("progress-bar-animated");
                     }
                     if (progressText) {
-                        progressText.textContent = `${selectedIds.length} of ${selectedIds.length}`;
+                        progressText.textContent = `${selectedIds.length} ${label("of", "of")} ${selectedIds.length}`;
                     }
                     if (progressPercentage) {
                         progressPercentage.textContent = "100%";
@@ -823,9 +809,9 @@
                     // Clear selection and refresh list
                     this.clearSelection();
                     this.triggerListUpdate();
-                    this.showNotification(result.message || "Bulk operation completed", "success");
+                    this.showNotification(result.message || label("bulkCompleted", "Bulk operation completed"), "success");
                 } else {
-                    throw new Error(result.error || "Bulk delete failed");
+                    throw new Error(result.error || label("bulkDeleteFailed", "Bulk delete failed"));
                 }
             } catch (error) {
                 console.error("[BulkOperations] Bulk delete error:", error);
@@ -835,17 +821,17 @@
                     progressContainer.innerHTML = `
                         <div class="alert alert-danger">
                             <i class="fas fa-exclamation-circle me-2"></i>
-                            Error: ${error.message}
+                            ${label("bulkDeleteFailed", "Bulk delete failed")}: ${this.escapeHtml(error.message)}
                         </div>
                     `;
                 }
 
                 if (confirmBtn) {
                     confirmBtn.disabled = false;
-                    confirmBtn.innerHTML = '<i class="fas fa-trash me-1"></i>Try Again';
+                    confirmBtn.innerHTML = `<i class="fas fa-trash me-1"></i>${label("tryAgain", "Try again")}`;
                 }
 
-                this.showNotification("Bulk delete failed: " + error.message, "error");
+                this.showNotification(`${label("bulkDeleteFailed", "Bulk delete failed")}: ${error.message}`, "error");
             }
         },
 

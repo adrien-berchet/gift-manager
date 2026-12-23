@@ -310,7 +310,7 @@ def test_actions_are_translated(logged_in_page: Page, live_server, seed_data_e2e
     rows = _open_list(page, live_server, "gifts", "gift-grid", "card", language="fr")
     bar = rows.first.locator(".grid-action-bar")
 
-    expect(bar.locator('[data-action="edit"] .btn-text')).to_have_text("Éditer")
+    expect(bar.locator('[data-action="edit"] .btn-text')).to_have_text("Modifier")
     expect(bar.locator('[data-action="create"] .btn-text')).to_have_text("Offrir")
     expect(bar.locator('[data-action="detail"]')).to_have_attribute("aria-label", "Détails")
     expect(bar.locator(".grid-action-menu-toggle")).to_have_attribute(

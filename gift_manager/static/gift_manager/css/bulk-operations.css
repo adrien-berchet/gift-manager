@@ -87,16 +87,9 @@
     box-shadow: none;
 }
 
-.btn-danger.bulk-action-btn:disabled {
-    background-color: #fecaca;
-    border-color: #fca5a5;
-    color: #991b1b;
-}
-
-.btn-success.bulk-action-btn:disabled {
-    background-color: #bbf7d0;
-    border-color: #86efac;
-    color: #166534;
+.btn-outline-danger.bulk-action-btn:disabled,
+.btn-outline-secondary.bulk-action-btn:disabled {
+    opacity: 0.65;
 }
 
 .btn-primary.bulk-action-btn:disabled {

@@ -76,7 +76,7 @@ class TestDashboard:
 
         # Without JavaScript, every row shows and the pager stays hidden
         for name in names:
-            assert f"Create a gift plan for {name} Z" in content
+            assert f"New gift plan for {name} Z" in content
         assert 'data-dashboard-items-per-page="3"' in content
         assert f'data-dashboard-page-key="expected-{christmas.event_id}-2026-12-25"' in content
         assert "expected-event-pager" in content

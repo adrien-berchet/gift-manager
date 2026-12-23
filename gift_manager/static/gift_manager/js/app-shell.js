@@ -609,6 +609,12 @@
                 showNotification(status === 403 ? i18n.deleteForbidden : i18n.deleteFailed, 'error');
             }
 
+            function isPageDeletion(form) {
+                const pageDelete = document.querySelector('[data-page-delete]');
+                return Boolean(pageDelete) &&
+                    new URL(pageDelete.href).pathname === new URL(form.action).pathname;
+            }
+
             function submitDelete(btn) {
                 const form = document.getElementById('deleteForm');
                 if (!form) {
@@ -618,7 +624,10 @@
                 }
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>' + i18n.deleting;
-                if (typeof htmx === 'undefined') {
+                // The page of the deleted object no longer exists: let the server redirect to
+                // its list, also when the deletion was asked from the page's edit form
+                if (typeof htmx === 'undefined' || isPageDeletion(form)) {
+                    window.UnsavedChanges?.clearUnsavedChanges?.();
                     form.submit();
                     return;
                 }
@@ -835,6 +844,24 @@
 
                 loadFormInPanel(editUrl, target);
             }
+        });
+
+        // Pages that cannot refresh their content in place reload once their own edit form,
+        // opened from [data-reload-after-edit], is saved. A cancelled form must not reload the
+        // page on a later update: list:update comes before the panel finishes hiding.
+        let reloadAfterEdit = false;
+        document.addEventListener('click', function(e) {
+            if (e.target.closest('[data-reload-after-edit] [data-action="edit"]')) {
+                reloadAfterEdit = true;
+            }
+        });
+        document.getElementById('editPanel')?.addEventListener('hidden.bs.offcanvas', function() {
+            reloadAfterEdit = false;
+        });
+        document.addEventListener('list:update', function() {
+            if (!reloadAfterEdit) return;
+            window.UnsavedChanges?.clearUnsavedChanges?.();
+            window.location.reload();
         });
 
         // Handle create buttons

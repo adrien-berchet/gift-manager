@@ -7,6 +7,7 @@ from django.db.models import Prefetch
 from django.db.models import Q
 from django.shortcuts import redirect
 from django.shortcuts import render
+from django.urls import reverse
 from django.urls import reverse_lazy
 from django.utils.translation import gettext
 from django.views.generic import View
@@ -21,6 +22,7 @@ from gift_manager.views.base import BaseDeleteView
 from gift_manager.views.base import BaseDetailView
 from gift_manager.views.base import BaseListView
 from gift_manager.views.base import BaseUpdateView
+from gift_manager.views.base import delete_action_button
 
 
 class GiftTagExplorerView(LoginRequiredMixin, View):
@@ -294,4 +296,22 @@ class GiftTagDetailView(BaseDetailView):
             "child_tags": child_tags_count,
         }
 
+        # Add action buttons
+        is_editor = context["is_editor"]
+        context["action_buttons"] = [
+            {
+                "type": "edit",
+                "url": reverse("gift_manager:gift_tag_edit", kwargs={"pk": self.object.tag_id}),
+                "label": gettext("Edit tag"),
+                "enabled": is_editor,
+                "tooltip": gettext("You do not have permission to edit this object")
+                if not is_editor
+                else None,
+            },
+            delete_action_button(
+                context,
+                url=reverse("gift_manager:gift_tag_delete", kwargs={"pk": self.object.tag_id}),
+                label=gettext("Delete tag"),
+            ),
+        ]
         return context

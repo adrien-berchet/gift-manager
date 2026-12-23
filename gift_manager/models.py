@@ -783,6 +783,9 @@ class Person(models.Model):
     def __str__(self) -> str:
         return (self.first_name + " " + (self.family_name or "")).strip()
 
+    def get_absolute_url(self) -> str:
+        return reverse("gift_manager:person_detail", kwargs={"pk": self.person_id})
+
     @property
     def has_birthday(self) -> bool:
         """Return True when a birthday (day and month) is recorded."""
@@ -1076,7 +1079,7 @@ class PersonGroup(HierarchicalDAGMixin, models.Model):
         return f"{self.name}"
 
     def get_absolute_url(self) -> str:
-        return reverse("gift_manager:person_group_edit", kwargs={"pk": self.pk})
+        return reverse("gift_manager:person_group_detail", kwargs={"pk": self.group_id})
 
     def get_all_members(self, include_nested=False):
         """Returns all persons in this group.
@@ -1165,6 +1168,9 @@ class GiftTag(HierarchicalDAGMixin, models.Model):
     def __str__(self):
         return f"{self.name}"
 
+    def get_absolute_url(self) -> str:
+        return reverse("gift_manager:gift_tag_detail", kwargs={"pk": self.tag_id})
+
     def get_all_gifts(self, user=None):
         """Returns gifts associated with this tag and descendants, optionally user-filtered."""
         tags = GiftTag.objects.filter(pk__in=self.hierarchy_subquery([self], include_start=True))
@@ -1234,6 +1240,9 @@ class Gift(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name}"
+
+    def get_absolute_url(self) -> str:
+        return reverse("gift_manager:gift_detail", kwargs={"pk": self.gift_id})
 
 
 class GiftPermission(BaseObjectPermission):
@@ -1357,6 +1366,9 @@ class Event(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name}"
+
+    def get_absolute_url(self) -> str:
+        return reverse("gift_manager:event_detail", kwargs={"pk": self.event_id})
 
     @property
     def is_scheduled(self) -> bool:
@@ -2417,6 +2429,9 @@ class ReceivedGift(models.Model):
         if not self.occasion_text and self.event_id is not None and self.event:
             self.occasion_text = self.event.name[:100]
         super().save(*args, **kwargs)
+
+    def get_absolute_url(self) -> str:
+        return reverse("gift_manager:received_gift_detail", kwargs={"pk": self.received_gift_id})
 
     @classmethod
     def from_db(cls, db, field_names, values, *, fetch_mode=None):

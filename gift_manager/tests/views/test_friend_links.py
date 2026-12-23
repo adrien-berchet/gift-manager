@@ -96,7 +96,7 @@ def test_friend_link_rows_query_count(django_assert_num_queries):
 
 
 def test_friend_row_unlinked_shows_actions_and_hint(client):
-    """An unlinked friend row shows 'Link to a person', 'Create person', and matching email hint."""
+    """An unlinked friend row shows 'Link to a person', 'New person', and matching email hint."""
     viewer = UserFactory(username="viewer")
     friend = UserFactory(username="ana")
     EmailAddress.objects.create(user=friend, email="ana@example.com", verified=True, primary=True)
@@ -120,7 +120,7 @@ def test_friend_row_unlinked_shows_actions_and_hint(client):
 
     assert "Link to a person" in content
     assert link_url in content
-    assert "Create person" in content
+    assert "New person" in content
     assert create_url in content
     assert "1 person has this email" in content
 
@@ -159,7 +159,7 @@ def test_friend_row_linked_shows_records_and_unlink(client):
     assert reverse("gift_manager:person_link_account", kwargs={"pk": p1.person_id}) in content
     assert reverse("gift_manager:person_link_account", kwargs={"pk": p2.person_id}) in content
 
-    # Does not show "Link to a person" or "Create person" for this friend
+    # Does not show "Link to a person" or "New person" for this friend
     assert (
         reverse("gift_manager:friend_link_person", kwargs={"friend_id": friend.profile.pk})
         not in content

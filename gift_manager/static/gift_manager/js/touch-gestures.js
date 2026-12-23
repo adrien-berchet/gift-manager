@@ -166,7 +166,7 @@
                 actions.push({
                     type: "edit",
                     action: "edit",
-                    icon: "fas fa-edit",
+                    icon: "fas fa-pen",
                     title: "Edit",
                     url: element.dataset.editUrl,
                     side: "left",
@@ -177,7 +177,7 @@
                 actions.push({
                     type: "share",
                     action: "share",
-                    icon: "fas fa-share",
+                    icon: "fas fa-share-nodes",
                     title: "Share",
                     url: element.dataset.shareUrl,
                     side: "left",

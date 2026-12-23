@@ -473,6 +473,7 @@ class AccessibilityManager {
     getAriaLabelFromIcon(className) {
         const iconMap = {
             'fa-edit': 'Edit',
+            'fa-pen': 'Edit',
             'fa-pencil': 'Edit',
             'fa-trash': 'Delete',
             'fa-times': 'Close',

@@ -4,7 +4,7 @@
 {# "none", see PermissionService.delete_mode_for), stop_propagation (optional, default false) #}
 {% if can_edit %}
 <a href="{% url 'gift_manager:person_group_relation_create' group_id %}"
-   class="btn btn-primary btn-sm quick-action-btn"
+   class="btn btn-outline-primary btn-sm quick-action-btn"
    title="{% trans 'Give' %}"
    data-action="create"
    data-entity-id="{{ group_id }}"
@@ -13,7 +13,7 @@
 </a>
 {% endif %}
 <a href="{% url 'gift_manager:person_group_detail' group_id %}"
-   class="btn btn-info btn-sm quick-action-btn"
+   class="btn btn-outline-secondary btn-sm quick-action-btn"
    title="{% trans 'Details' %}"
    data-action="detail"
    data-entity-id="{{ group_id }}"
@@ -22,17 +22,17 @@
 </a>
 {% if can_edit %}
 <a href="{% url 'gift_manager:person_group_edit' group_id %}"
-   class="btn btn-warning btn-sm quick-action-btn"
+   class="btn btn-primary btn-sm quick-action-btn"
    title="{% trans 'Edit' %}"
    data-action="edit"
    data-entity-id="{{ group_id }}"
    {% if stop_propagation %}onclick="event.stopPropagation();"{% endif %}>
-    <i class="fas fa-edit"></i>
+    <i class="fas fa-pen"></i>
 </a>
 {% endif %}
 {% if delete_mode == "delete" %}
 <a href="{% url 'gift_manager:person_group_delete' group_id %}"
-   class="btn btn-danger btn-sm quick-action-btn"
+   class="btn btn-outline-danger btn-sm quick-action-btn"
    title="{% trans 'Delete' %}"
    data-action="delete"
    data-entity-id="{{ group_id }}"
@@ -51,11 +51,11 @@
 {% endif %}
 {% if can_share %}
 <a href="{% url 'gift_manager:share_objects' %}"
-   class="btn btn-success btn-sm quick-action-btn"
+   class="btn btn-outline-secondary btn-sm quick-action-btn"
    title="{% trans 'Share' %}"
    data-action="share"
    data-entity-id="{{ group_id }}"
    {% if stop_propagation %}onclick="event.stopPropagation();"{% endif %}>
-    <i class="fas fa-share-alt"></i>
+    <i class="fas fa-share-nodes"></i>
 </a>
 {% endif %}

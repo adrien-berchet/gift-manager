@@ -82,7 +82,7 @@ class TestExpectedRecipientsWorkflow:
         page.add_style_tag(content=HIDE_DEBUG_TOOLBAR)
         entry = page.locator(".dashboard-expected-events .birthday-card", has_text="Housewarming")
         expect(entry).to_contain_text("In 10 days")
-        entry.get_by_role("link", name="Create a gift plan for Colleague Work").click()
+        entry.get_by_role("link", name="New gift plan for Colleague Work").click()
 
         # The form opens pre-filled: recipient, event and the event's date as due date
         panel = page.locator("#editPanel")
@@ -109,7 +109,7 @@ class TestExpectedRecipientsWorkflow:
         page.goto(f"{live_server.url}/events/{housewarming.event_id}/", wait_until="networkidle")
         page.add_style_tag(content=HIDE_DEBUG_TOOLBAR)
         recipients = page.locator(f"#event-recipients-{housewarming.event_id}")
-        recipients.get_by_role("link", name="New Gift Plan").click()
+        recipients.get_by_role("link", name="New gift plan", exact=True).click()
 
         # The event and its date are filled in; the recipient is left to choose
         panel = page.locator("#editPanel")
@@ -150,7 +150,7 @@ class TestExpectedRecipientsWorkflow:
         assert service.expected_people(alice, housewarming) == []
 
         # Its shortcut pre-fills the group as the recipient
-        row.get_by_role("link", name="Create a gift plan for Friends").click()
+        row.get_by_role("link", name="New gift plan for Friends").click()
         panel = page.locator("#editPanel")
         form = panel.locator("form")
         expect(form.locator("#id_recipient")).to_have_value(f"group:{friends.group_id}")
@@ -262,7 +262,7 @@ class TestExpectedRecipientsWorkflow:
         expect(row).to_contain_text("Plan expected")
 
         # The form replaces the overlay while it is open...
-        row.get_by_role("link", name="Create a gift plan for Colleague Work").click()
+        row.get_by_role("link", name="New gift plan for Colleague Work").click()
         panel = page.locator("#editPanel")
         expect(panel.locator("#id_new_gift_name")).to_be_visible()
         expect(detail).to_be_hidden()
@@ -279,7 +279,7 @@ class TestExpectedRecipientsWorkflow:
         assert page.evaluate("getComputedStyle(document.body).overflow") == "hidden"
 
         # Closing the form without saving brings it back too
-        recipients.get_by_role("link", name=re.compile("Create a gift plan for")).click()
+        recipients.get_by_role("link", name=re.compile("New gift plan for")).click()
         expect(panel.locator("#id_new_gift_name")).to_be_visible()
         expect(detail).to_be_hidden()
         panel.locator(".btn-close").first.click()
@@ -318,7 +318,7 @@ class TestExpectedRecipientsWorkflow:
             f'[data-action="detail"][data-detail-url*="{housewarming.event_id}"]'
         ).first.click()
         detail = page.locator("#detailPanel")
-        link = detail.get_by_role("link", name="Create a gift plan for Colleague Work")
+        link = detail.get_by_role("link", name="New gift plan for Colleague Work")
         # Playwright waits for a moving link to settle, a person does not: click it right away
         link.wait_for()
         link.dispatch_event("click")
@@ -343,7 +343,7 @@ class TestExpectedRecipientsWorkflow:
 
         item = page.locator(".dashboard-expected-events .expected-event-missing li").first
         name = item.locator(".expected-event-missing-name")
-        button = item.get_by_role("link", name=re.compile("Create a gift plan for"))
+        button = item.get_by_role("link", name=re.compile("New gift plan for"))
         item_box, name_box, button_box = (
             item.bounding_box(),
             name.bounding_box(),
@@ -412,7 +412,7 @@ def _missing_names(card):
 
 
 def _create_plan_from_dashboard(page: Page, card, name: str, gift_name: str):
-    card.get_by_role("link", name=f"Create a gift plan for {name}").click()
+    card.get_by_role("link", name=f"New gift plan for {name}").click()
     panel = page.locator("#editPanel")
     panel.locator("#id_new_gift_name").fill(gift_name)
     panel.get_by_role("button", name="Save").click()
@@ -600,9 +600,7 @@ class TestDashboardEventCardPagerPlace:
         card.get_by_role("button", name="Next recipients").click()
         expect(_missing_names(card)).to_have_text([long_name, "Mom Seed"])
         name_box = card.get_by_text(long_name, exact=True).bounding_box()
-        button_box = card.get_by_role(
-            "link", name=f"Create a gift plan for {long_name}"
-        ).bounding_box()
+        button_box = card.get_by_role("link", name=f"New gift plan for {long_name}").bounding_box()
         assert name_box["height"] > button_box["height"]  # the name wraps
         card.get_by_role("button", name="Previous recipients").click()
 

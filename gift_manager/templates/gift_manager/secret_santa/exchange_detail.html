@@ -17,7 +17,7 @@
   </h1>
   <div class="page-header-actions">
     {% if not exchange.is_closed %}
-    <a href="{% url 'gift_manager:secret_santa_edit' exchange.exchange_id %}" class="btn btn-outline-secondary">
+    <a href="{% url 'gift_manager:secret_santa_edit' exchange.exchange_id %}" class="btn btn-primary">
       <i class="fas fa-pen me-1" aria-hidden="true"></i>{% trans "Edit" %}
     </a>
     {% endif %}

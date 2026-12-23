@@ -56,9 +56,9 @@ class TestPersonAccountLink:
         # 2. Navigate to /profile/
         open_page(page, f"{live_server.url}/profile/")
 
-        # 3. On Bob's friends row, click "Create person"
+        # 3. On Bob's friends row, click "New person"
         bob_row = page.locator(".friends-list .list-group-item").filter(has_text="bob")
-        bob_row.get_by_role("link", name=re.compile(r"Create person", re.IGNORECASE)).click()
+        bob_row.get_by_role("link", name=re.compile(r"New person", re.IGNORECASE)).click()
         page.wait_for_url(lambda url: "/persons/create/" in url, timeout=30_000)
 
         # 4. Verify initial values prefilled, submit form
@@ -136,7 +136,7 @@ class TestPersonAccountLink:
             bob_row.get_by_role("link", name=re.compile(r"Link to a person", re.IGNORECASE))
         ).to_be_visible()
         expect(
-            bob_row.get_by_role("link", name=re.compile(r"Create person", re.IGNORECASE))
+            bob_row.get_by_role("link", name=re.compile(r"New person", re.IGNORECASE))
         ).to_be_visible()
         expect(bob_row.locator("[data-remove-friend]")).to_be_visible()
 

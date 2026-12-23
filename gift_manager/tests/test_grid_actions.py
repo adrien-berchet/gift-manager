@@ -211,7 +211,7 @@ def test_labels_and_tooltips_are_translated():
     translations = {
         "actionGive": "Offrir",
         "actionDetails": "Détails",
-        "actionEdit": "Éditer",
+        "actionEdit": "Modifier",
         "actionDuplicate": "Dupliquer",
         "actionDelete": "Supprimer",
         "actionShare": "Partager",
@@ -221,7 +221,7 @@ def test_labels_and_tooltips_are_translated():
     owner, viewer = run_scenario(
         f"return [bar(30, {ALL_ACTIONS}), bar(10, {ALL_ACTIONS})];", translations
     )
-    for text in ("Offrir", "Détails", "Éditer", "Dupliquer", "Supprimer", "Partager"):
+    for text in ("Offrir", "Détails", "Modifier", "Dupliquer", "Supprimer", "Partager"):
         assert text in owner
     assert 'aria-label="Plus d&#39;actions"' in owner
     assert "Vous n&#39;avez pas la permission de modifier cet élément" in viewer

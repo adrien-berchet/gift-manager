@@ -26,10 +26,9 @@
         {% if is_editor %}
         <a href="{% url 'gift_manager:person_relation_create' pk=person.person_id %}"
            class="btn btn-sm btn-outline-primary ms-auto"
-           data-action="edit"
-           data-edit-url="{% url 'gift_manager:person_relation_create' pk=person.person_id %}"
+           data-action="create"
            title="{% trans 'Add a new gift plan for this person' %}">
-            <i class="fas fa-plus me-1"></i>{% trans "Add" %}
+            <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "New gift plan" %}
         </a>
         {% endif %}
     </div>
@@ -118,30 +117,30 @@
 
                 <!-- Action buttons -->
                 <div class="relation-actions d-flex flex-column gap-1">
+                    <a href="{% url 'gift_manager:relation_detail' pk=relation.relation_id %}"
+                       class="btn btn-outline-secondary btn-sm"
+                       data-action="detail"
+                       data-detail-url="{% url 'gift_manager:relation_detail' pk=relation.relation_id %}?back={% url 'gift_manager:person_detail' pk=person.person_id %}"
+                       title="{% trans 'View gift plan details' %}"
+                       data-bs-toggle="tooltip">
+                        <i class="fas fa-eye" aria-hidden="true"></i>
+                    </a>
                     <a href="{% url 'gift_manager:gift_detail' pk=relation.gift.gift_id %}"
                        class="btn btn-outline-secondary btn-sm"
                        data-action="detail"
                        data-detail-url="{% url 'gift_manager:gift_detail' pk=relation.gift.gift_id %}?back={% url 'gift_manager:person_detail' pk=person.person_id %}"
                        title="{% trans 'View gift' %}"
                        data-bs-toggle="tooltip">
-                        <i class="fas fa-eye" aria-hidden="true"></i>
-                    </a>
-                    <a href="{% url 'gift_manager:relation_detail' pk=relation.relation_id %}"
-                       class="btn btn-outline-info btn-sm"
-                       data-action="detail"
-                       data-detail-url="{% url 'gift_manager:relation_detail' pk=relation.relation_id %}?back={% url 'gift_manager:person_detail' pk=person.person_id %}"
-                       title="{% trans 'View gift plan details' %}"
-                       data-bs-toggle="tooltip">
-                        <i class="fas fa-link" aria-hidden="true"></i>
+                        <i class="fas fa-gift" aria-hidden="true"></i>
                     </a>
                     {% if relation.can_edit %}
                     <a href="{% url 'gift_manager:relation_edit' pk=relation.relation_id %}"
-                       class="btn btn-outline-primary btn-sm"
+                       class="btn btn-primary btn-sm"
                        data-action="edit"
                        data-edit-url="{% url 'gift_manager:relation_edit' pk=relation.relation_id %}"
                        title="{% trans 'Edit gift plan' %}"
                        data-bs-toggle="tooltip">
-                        <i class="fas fa-edit" aria-hidden="true"></i>
+                        <i class="fas fa-pen" aria-hidden="true"></i>
                     </a>
                     {% endif %}
                 </div>
