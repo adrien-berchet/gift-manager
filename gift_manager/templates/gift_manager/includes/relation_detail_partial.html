@@ -4,6 +4,15 @@
 {% block edit_url %}{% url 'gift_manager:relation_edit' pk=object.relation_id %}{% endblock %}
 {% block delete_url %}{% url 'gift_manager:relation_delete' pk=object.relation_id %}{% endblock %}
 
+{% block extra_actions %}
+        <a href="{{ duplicate_url }}"
+           class="btn btn-outline-secondary btn-sm"
+           data-action="create"
+           title="{% trans 'Duplicate gift plan' %}">
+            <i class="fas fa-copy me-1" aria-hidden="true"></i>{% trans "Duplicate" %}
+        </a>
+{% endblock %}
+
 {% block title_badges %}
     {% if object.revealed_at %}
     <span class="badge bg-success ms-2" title="{% trans 'This gift plan has been revealed to the recipient' %}">

@@ -76,6 +76,13 @@ class EventRecipientStatus:
     dashboard_window_days: int
 
     @property
+    def create_url(self) -> str | None:
+        """The form for a plan at this occurrence, for anyone (None for the Birthday event)."""
+        if not service.supports_expected_recipients(self.event):
+            return None
+        return service.expected_plan_url(None, self.event, self.occurrence)
+
+    @property
     def counted_rows(self) -> list[RecipientRow]:
         """Rows of the summary: the people (see ``RecipientRow.counted``) and expected groups."""
         return [row for row in self.rows if row.state in COUNTED_STATES and row.counted]

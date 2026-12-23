@@ -224,18 +224,19 @@ def expected_plan_initial(user, recipient: str, event_id: str, occurrence: str) 
 
 
 def expected_plan_url(
-    recipient: Person | PersonGroup, event: Event, occurrence: date | None
+    recipient: Person | PersonGroup | None, event: Event, occurrence: date | None
 ) -> str:
     """Return the gift plan creation URL pre-filled for a recipient at an occurrence of an event.
 
-    A person is named by their id, a group by ``group:<id>``.
+    A person is named by their id, a group by ``group:<id>``. Without a recipient, the form only
+    knows the event and the date.
     """
-    expected_for = (
-        f"group:{recipient.group_id}"
-        if isinstance(recipient, PersonGroup)
-        else str(recipient.person_id)
-    )
-    params = {EXPECTED_FOR_PARAM: expected_for, FOR_EVENT_PARAM: event.event_id}
+    params = {}
+    if isinstance(recipient, PersonGroup):
+        params[EXPECTED_FOR_PARAM] = f"group:{recipient.group_id}"
+    elif recipient is not None:
+        params[EXPECTED_FOR_PARAM] = str(recipient.person_id)
+    params[FOR_EVENT_PARAM] = event.event_id
     if occurrence is not None:
         params[OCCURRENCE_PARAM] = occurrence.isoformat()
     return f"{reverse('gift_manager:relation_create')}?{urlencode(params)}"

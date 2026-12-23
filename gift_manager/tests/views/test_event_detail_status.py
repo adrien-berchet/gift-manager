@@ -5,6 +5,7 @@ from datetime import date
 import pytest
 from django.urls import reverse
 from django.utils.formats import date_format
+from django.utils.html import escape
 
 from gift_manager.expected_recipients import service
 from gift_manager.models import Event
@@ -185,3 +186,40 @@ class TestPrivacy:
         hidden = EventFactory()
 
         assert client.get(detail_url(hidden)).status_code == 404
+
+
+class TestNewPlanButton:
+    """The Recipients section offers a plan for anyone, not only for expected recipients."""
+
+    @staticmethod
+    def href(event, occurrence):
+        return f'href="{escape(service.expected_plan_url(None, event, occurrence))}"'
+
+    @pytest.mark.parametrize("headers", [{}, HTMX])
+    def test_prefills_the_next_occurrence(self, client, christmas, headers):
+        content = client.get(detail_url(christmas), **headers).content.decode()
+
+        assert content.count(self.href(christmas, date(2026, 12, 25))) == 1
+
+    def test_follows_the_occurrence_shown(self, client, christmas):
+        response = client.get(detail_url(christmas, occurrence="2027-12-25"))
+
+        assert self.href(christmas, date(2027, 12, 25)) in response.content.decode()
+
+    def test_undated_event_has_no_occurrence(self, client, owner):
+        event = EventFactory(
+            name="Someday",
+            schedule_type=Event.ScheduleType.UNSCHEDULED,
+            date=None,
+            shared_with=[owner],
+        )
+
+        assert self.href(event, None) in client.get(detail_url(event)).content.decode()
+
+    @pytest.mark.parametrize("headers", [{}, HTMX])
+    def test_birthday_event_has_no_button(self, client, owner, headers):
+        birthday = Event.objects.get_birthday_event()
+
+        content = client.get(detail_url(birthday), **headers).content.decode()
+
+        assert "event-new-plan" not in content

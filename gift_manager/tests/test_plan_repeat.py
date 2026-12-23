@@ -379,6 +379,16 @@ class TestDuplicatePlan:
 
         assert url in detail.content.decode()
 
+    @pytest.mark.parametrize("headers", [{}, {"HX-Request": "true"}])
+    def test_detail_page_and_panel_both_offer_duplicate_once(self, client, user, event, headers):
+        plan = _plan(user, event, due_date=date(2025, 12, 25), level=PermissionLevel.VIEWER)
+        client.force_login(user)
+        url = reverse("gift_manager:relation_detail", kwargs={"pk": plan.relation_id})
+
+        content = client.get(url, headers=headers).content.decode()
+
+        assert content.count(f'href="{self._create_url(plan)}"') == 1
+
 
 class TestCoordinationCarryOver:
     def test_repeat_keeps_the_surprise_flag_but_not_the_claim_or_comments(self, user, event):

@@ -5753,6 +5753,10 @@ msgstr ""
 "Ces projets de cadeaux ciblent directement le groupe, pas chaque membre "
 "individuellement."
 
+#: gift_manager/templates/gift_manager/includes/person_group_detail_partial.html:208
+msgid "No gift plans in progress for this group."
+msgstr "Aucun projet de cadeau en cours pour ce groupe."
+
 #: gift_manager/templates/gift_manager/includes/person_group_management_grid.html:7
 msgid "View toggle"
 msgstr "Changer d'affichage"
