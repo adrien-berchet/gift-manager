@@ -23,7 +23,7 @@
       <label for="{{ field.id_for_label }}" class="visually-hidden">{{ field.label }}</label>
       {{ field }}
       {% if field.errors %}
-      <div class="invalid-feedback d-block">
+      <div class="invalid-feedback d-block" id="{{ field.auto_id }}_error">
         {% for error in field.errors %}<div>{{ error }}</div>{% endfor %}
       </div>
       {% endif %}

@@ -69,6 +69,14 @@
   none); CSS shows only the chosen panel and the choice is skipped when the user has nothing existing to pick.
   Hidden carried answers are invisible to `unsaved-changes.js`; the form opts in with
   `data-unsaved-always-dirty` (plus `data-unsaved-no-save`, `data-unsaved-body`).
+- Type-to-filter selectors: a single choice among the user's own objects (the recipient, gift and
+  event of a gift plan) uses the `forms.type_filter_select()` widget; fixed lists keep a plain
+  select. `js/type-filter-select.js` puts a combobox text field over each
+  `select[data-type-filter]` (run by `form-initializer.js`), and `js/text-match.js` holds the
+  matching rules. The native select keeps its id and name, invisible under the field: scripts,
+  `hx-trigger="change from:..."` and Playwright's `select_option` go on using it, and a script that
+  sets its value must dispatch `change` for the field to follow. The label and the required
+  constraint move to the text field.
 - Flash messages (`django.contrib.messages`) are shown as toasts over every full page: `base.html`
   emits them as JSON (`#flash-messages`, plus a `<noscript>` alert) and `app-shell.js` passes them to
   `showNotification`, which hides them after 5 seconds. They come from the lazy `flash_messages`

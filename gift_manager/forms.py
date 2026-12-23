@@ -59,6 +59,15 @@ class BaseFormMixin:
                 field.widget.attrs.update({"class": "form-date-input", "type": "date"})
 
 
+def type_filter_select() -> forms.Select:
+    """Return the widget of a single choice among the user's own objects (recipient, gift, event).
+
+    The browser lets the user type part of a name to narrow the list (type-filter-select.js). Fixed
+    lists (status, priority...) keep a plain select.
+    """
+    return forms.Select(attrs={"class": "form-select", "data-type-filter": ""})
+
+
 LINK_PRICE_LABELS = {
     "url": gettext_lazy("Link"),
     "price": gettext_lazy("Estimated price"),
@@ -873,8 +882,8 @@ class BaseRelationScopedForm(
         model = Relation
         fields = ["gift", "comment", "url", "price", "event", "status", "due_date", "is_surprise"]
         widgets = {
-            "gift": forms.Select(attrs={"class": "form-select"}),
-            "event": forms.Select(attrs={"class": "form-select"}),
+            "gift": type_filter_select(),
+            "event": type_filter_select(),
             "status": forms.Select(attrs={"class": "form-select"}),
             "comment": forms.Textarea(attrs={"rows": 3}),
             **link_price_widgets(),
@@ -1070,7 +1079,7 @@ class GiftRelationForm(BaseRelationScopedForm):
     recipient = forms.ChoiceField(
         label=gettext_lazy("Recipient"),
         required=True,
-        widget=forms.Select(attrs={"class": "form-select"}),
+        widget=type_filter_select(),
         help_text=gettext_lazy("Choose the person or group this gift plan is for."),
     )
 
@@ -1237,7 +1246,7 @@ class RelationForm(BaseRelationScopedForm):
     recipient = forms.ChoiceField(
         label=gettext_lazy("Recipient"),
         required=True,
-        widget=forms.Select(attrs={"class": "form-select"}),
+        widget=type_filter_select(),
         help_text=gettext_lazy("Choose the person or group this gift plan is for."),
     )
     reaction_rating = build_reaction_rating_field()

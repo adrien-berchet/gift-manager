@@ -403,7 +403,9 @@
                 permissionUpdateFailed: '{% trans "Error updating permission. Please try again." as t %}{{ t|escapejs }}',
                 deleteForbidden: '{% trans "You do not have permission to delete this item" as t %}{{ t|escapejs }}',
                 deleteFailed: '{% trans "An error occurred while deleting the item" as t %}{{ t|escapejs }}',
-                confirmationLoadFailed: '{% trans "Error loading confirmation dialog" as t %}{{ t|escapejs }}'
+                confirmationLoadFailed: '{% trans "Error loading confirmation dialog" as t %}{{ t|escapejs }}',
+                noMatch: '{% trans "No match" as t %}{{ t|escapejs }}',
+                clearSelection: '{% trans "Clear selection" as t %}{{ t|escapejs }}'
             }
         };
         window.uiTranslations = {
@@ -446,6 +448,9 @@
     <script src="{% static 'gift_manager/js/grid-touch-gestures.js' %}"></script>
     <!-- Accessibility and Keyboard Navigation -->
     <script src="{% static 'gift_manager/js/accessibility.js' %}"></script>
+    <!-- Type-to-filter selectors (enhanced by the form initializer) -->
+    <script src="{% static 'gift_manager/js/text-match.js' %}"></script>
+    <script src="{% static 'gift_manager/js/type-filter-select.js' %}"></script>
     <!-- Form Initializer -->
     <script src="{% static 'gift_manager/js/form-initializer.js' %}"></script>
     <script src="{% static 'gift_manager/js/reaction-fields.js' %}"></script>

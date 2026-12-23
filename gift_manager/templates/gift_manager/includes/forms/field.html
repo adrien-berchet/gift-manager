@@ -63,11 +63,11 @@
     {% endif %}
 
     {% if field.help_text %}
-    <div class="form-text">{{ field.help_text }}</div>
+    <div class="form-text"{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text }}</div>
     {% endif %}
 
     {% if field.errors %}
-    <div class="invalid-feedback d-block">
+    <div class="invalid-feedback d-block"{% if field.auto_id %} id="{{ field.auto_id }}_error"{% endif %}>
       {% for error in field.errors %}
         <div>{{ error }}</div>
       {% endfor %}

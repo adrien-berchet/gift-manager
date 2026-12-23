@@ -181,7 +181,9 @@
             // Scroll focused element into view
             if (this.isKeyboardVisible) {
                 const focusedElement = document.activeElement;
-                if (focusedElement && this.isFormElement(focusedElement)) {
+                // An open type-to-filter field places itself to leave room for its list
+                const listIsOpen = focusedElement?.matches('.type-filter-input[aria-expanded="true"]');
+                if (focusedElement && !listIsOpen && this.isFormElement(focusedElement)) {
                     setTimeout(() => {
                         focusedElement.scrollIntoView({
                             behavior: 'smooth',

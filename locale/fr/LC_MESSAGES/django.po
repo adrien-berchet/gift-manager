@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 22:00+0100\n"
+"POT-Creation-Date: 2026-12-23 15:21+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -182,9 +182,9 @@ msgid_plural "Gift Manager: %(count)d items need your attention"
 msgstr[0] "Gift Manager : %(count)d élément nécessite votre attention"
 msgstr[1] "Gift Manager : %(count)d éléments nécessitent votre attention"
 
-#: gift_manager/expected_recipients/forms.py:14 gift_manager/forms.py:145
-#: gift_manager/forms.py:148 gift_manager/forms.py:156
-#: gift_manager/forms.py:158
+#: gift_manager/expected_recipients/forms.py:14 gift_manager/forms.py:154
+#: gift_manager/forms.py:157 gift_manager/forms.py:165
+#: gift_manager/forms.py:167
 msgid "Choose a valid recipient."
 msgstr "Choisissez un destinataire valide."
 
@@ -231,7 +231,7 @@ msgstr "Destinataire attendu"
 msgid "Expected recipients"
 msgstr "Destinataires attendus"
 
-#: gift_manager/forms.py:63 gift_manager/models.py:1205
+#: gift_manager/forms.py:72 gift_manager/models.py:1205
 #: gift_manager/models.py:1553 gift_manager/models.py:1702
 #: gift_manager/models.py:2313 gift_manager/secret_santa/forms.py:162
 #: gift_manager/secret_santa/models.py:210
@@ -242,69 +242,69 @@ msgstr "Destinataires attendus"
 msgid "Link"
 msgstr "Lien"
 
-#: gift_manager/forms.py:64 gift_manager/models.py:1213
+#: gift_manager/forms.py:73 gift_manager/models.py:1213
 #: gift_manager/models.py:1710
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html:155
 #: gift_manager/templates/gift_manager/includes/link_price_display.html:7
 msgid "Estimated price"
 msgstr "Prix estimé"
 
-#: gift_manager/forms.py:106
+#: gift_manager/forms.py:115
 msgid "Select a recipient"
 msgstr "Sélectionner un destinataire"
 
-#: gift_manager/forms.py:128 gift_manager/forms.py:1828
+#: gift_manager/forms.py:137 gift_manager/forms.py:1837
 #: gift_manager/templates/gift_manager/recipient_list.html:121
 msgid "People"
 msgstr "Personnes"
 
-#: gift_manager/forms.py:131 gift_manager/forms.py:232
-#: gift_manager/forms.py:1828 gift_manager/templates/gift_manager/home.html:264
+#: gift_manager/forms.py:140 gift_manager/forms.py:241
+#: gift_manager/forms.py:1837 gift_manager/templates/gift_manager/home.html:264
 #: gift_manager/templates/gift_manager/includes/person_detail_partial.html:105
 #: gift_manager/templates/gift_manager/recipient_list.html:126
 #: gift_manager/views/person.py:65
 msgid "Groups"
 msgstr "Groupes"
 
-#: gift_manager/forms.py:141 gift_manager/guided_plan.py:217
+#: gift_manager/forms.py:150 gift_manager/guided_plan.py:218
 msgid "Select a recipient."
 msgstr "Sélectionnez un destinataire."
 
-#: gift_manager/forms.py:168
+#: gift_manager/forms.py:177
 msgid "Year"
 msgstr "Année"
 
-#: gift_manager/forms.py:211
+#: gift_manager/forms.py:220
 msgid "Day"
 msgstr "Jour"
 
-#: gift_manager/forms.py:214
+#: gift_manager/forms.py:223
 msgid "Month"
 msgstr "Mois"
 
-#: gift_manager/forms.py:217
+#: gift_manager/forms.py:226
 msgid "Year (optional)"
 msgstr "Année (facultatif)"
 
-#: gift_manager/forms.py:222
+#: gift_manager/forms.py:231
 #: gift_manager/templates/gift_manager/contact_import_preview.html:49
 #: gift_manager/views/person.py:64
 msgid "Email address"
 msgstr "Adresse email"
 
-#: gift_manager/forms.py:224 gift_manager/forms.py:1381
+#: gift_manager/forms.py:233 gift_manager/forms.py:1390
 msgid "Enter a valid email address."
 msgstr "Entrer une adresse email valide."
 
-#: gift_manager/forms.py:239
+#: gift_manager/forms.py:248
 msgid "Interests"
 msgstr "Centres d'intérêt"
 
-#: gift_manager/forms.py:240
+#: gift_manager/forms.py:249
 msgid "Gift tags describing what this person likes."
 msgstr "Étiquettes de cadeau décrivant ce que la personne aime."
 
-#: gift_manager/forms.py:255
+#: gift_manager/forms.py:264
 #: gift_manager/templates/gift_manager/contact_import_preview.html:47
 #: gift_manager/templates/gift_manager/person_group_detail.html:397
 #: gift_manager/templates/gift_manager/person_group_detail.html:481
@@ -312,7 +312,7 @@ msgstr "Étiquettes de cadeau décrivant ce que la personne aime."
 msgid "First name"
 msgstr "Prénom"
 
-#: gift_manager/forms.py:256
+#: gift_manager/forms.py:265
 #: gift_manager/templates/gift_manager/contact_import_preview.html:48
 #: gift_manager/templates/gift_manager/person_group_detail.html:414
 #: gift_manager/templates/gift_manager/person_group_detail.html:498
@@ -320,56 +320,56 @@ msgstr "Prénom"
 msgid "Family name"
 msgstr "Nom de famille"
 
-#: gift_manager/forms.py:257 gift_manager/models.py:1569
+#: gift_manager/forms.py:266 gift_manager/models.py:1569
 #: gift_manager/templates/gift_manager/contact_import_preview.html:51
 msgid "Notes"
 msgstr "Notes"
 
-#: gift_manager/forms.py:260
+#: gift_manager/forms.py:269
 msgid "Sizes, allergies, things to avoid, ideas mentioned in passing."
 msgstr "Tailles, allergies, choses à éviter, idées évoquées en passant."
 
-#: gift_manager/forms.py:269
+#: gift_manager/forms.py:278
 msgid "This first name is too long."
 msgstr "Ce prénom est trop long."
 
-#: gift_manager/forms.py:272
+#: gift_manager/forms.py:281
 msgid "This family name is too long."
 msgstr "Ce nom de famille est trop long."
 
-#: gift_manager/forms.py:320 gift_manager/views/inline_editing.py:95
+#: gift_manager/forms.py:329 gift_manager/views/inline_editing.py:95
 msgid "Your email address is managed from your profile settings."
 msgstr "Votre adresse e-mail est gérée depuis les paramètres de votre profil."
 
-#: gift_manager/forms.py:328
+#: gift_manager/forms.py:337
 msgid "These notes are too long."
 msgstr "Ces notes sont trop longues."
 
-#: gift_manager/forms.py:421
+#: gift_manager/forms.py:430
 #: gift_manager/templates/gift_manager/person_group_explorer.html:145
 msgid "Parent groups"
 msgstr "Groupes parents"
 
-#: gift_manager/forms.py:422 gift_manager/forms.py:435
-#: gift_manager/forms.py:448
+#: gift_manager/forms.py:431 gift_manager/forms.py:444
+#: gift_manager/forms.py:457
 msgid "Hold Ctrl/Cmd to select multiple. Use the search box to filter."
 msgstr ""
 "Maintenir Ctrl/Cmd pour sélectionner plusieurs. Utilisez la boite de "
 "recherche pour filtrer."
 
-#: gift_manager/forms.py:434
+#: gift_manager/forms.py:443
 #: gift_manager/templates/gift_manager/includes/person_group_detail_partial.html:99
 #: gift_manager/views/person_group.py:107
 msgid "Members"
 msgstr "Membres"
 
-#: gift_manager/forms.py:447 gift_manager/forms.py:709
+#: gift_manager/forms.py:456 gift_manager/forms.py:718
 #: gift_manager/templates/gift_manager/person_group_explorer.html:55
 msgid "Child groups"
 msgstr "Groupes enfants"
 
-#: gift_manager/forms.py:457 gift_manager/forms.py:1014
-#: gift_manager/forms.py:1137 gift_manager/secret_santa/forms.py:20
+#: gift_manager/forms.py:466 gift_manager/forms.py:1023
+#: gift_manager/forms.py:1146 gift_manager/secret_santa/forms.py:20
 #: gift_manager/secret_santa/forms.py:85 gift_manager/secret_santa/forms.py:101
 #: gift_manager/secret_santa/forms.py:213
 #: gift_manager/secret_santa/models.py:59
@@ -387,21 +387,21 @@ msgstr "Groupes enfants"
 msgid "Name"
 msgstr "Nom"
 
-#: gift_manager/forms.py:581 gift_manager/forms.py:592
+#: gift_manager/forms.py:590 gift_manager/forms.py:601
 #, python-format
 msgid ""
 "Adding '%(parent)s' as a parent would create a cycle in the group hierarchy."
 msgstr ""
 "Ajouter le parent '%(parent)s' créerait un cycle dans la hiérarchie des tags."
 
-#: gift_manager/forms.py:612
+#: gift_manager/forms.py:621
 #, python-format
 msgid "The following groups cannot be both parent and child: %(names)s"
 msgstr ""
 "Les groupes suivants ne peuvent pas être à la fois parent et enfant : "
 "%(names)s"
 
-#: gift_manager/forms.py:644
+#: gift_manager/forms.py:653
 #, python-format
 msgid ""
 "Cannot add parent '%(parent)s' and child(ren) '%(children)s' simultaneously "
@@ -412,11 +412,11 @@ msgstr ""
 "simultanément parce que l'enfant est un ancêtre du parent (Cycle: Groupe -> "
 "Enfant -> ... -> Parent -> Groupe)."
 
-#: gift_manager/forms.py:662
+#: gift_manager/forms.py:671
 msgid "A group cannot be a child of itself."
 msgstr "Un groupe ne peut pas être un enfant de lui-même."
 
-#: gift_manager/forms.py:669
+#: gift_manager/forms.py:678
 #, python-format
 msgid ""
 "Adding '%(child)s' as a child would create a cycle in the group hierarchy "
@@ -425,11 +425,11 @@ msgstr ""
 "Ajouter '%(child)s' comme enfant créerait un cycle dans la hiérarchie des "
 "groupes (il est déjà un ancêtre)."
 
-#: gift_manager/forms.py:710
+#: gift_manager/forms.py:719
 msgid "Select groups to add as children of this group"
 msgstr "Sélectionnez les groupes à ajouter comme enfants de ce groupe"
 
-#: gift_manager/forms.py:885 gift_manager/guided_plan.py:258
+#: gift_manager/forms.py:894 gift_manager/guided_plan.py:259
 #: gift_manager/models.py:1225 gift_manager/templates/gift_manager/base.html:69
 #: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:6
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:57
@@ -439,8 +439,8 @@ msgstr "Sélectionnez les groupes à ajouter comme enfants de ce groupe"
 msgid "Gift"
 msgstr "Cadeau"
 
-#: gift_manager/forms.py:886 gift_manager/forms.py:1015
-#: gift_manager/forms.py:1138
+#: gift_manager/forms.py:895 gift_manager/forms.py:1024
+#: gift_manager/forms.py:1147
 #: gift_manager/templates/gift_manager/gift_tag_detail.html:105
 #: gift_manager/templates/gift_manager/includes/event_detail_info.html:18
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html:25
@@ -455,8 +455,8 @@ msgstr "Cadeau"
 msgid "Comment"
 msgstr "Commentaire"
 
-#: gift_manager/forms.py:888 gift_manager/forms.py:1670
-#: gift_manager/guided_plan.py:292 gift_manager/models.py:1347
+#: gift_manager/forms.py:897 gift_manager/forms.py:1679
+#: gift_manager/guided_plan.py:293 gift_manager/models.py:1347
 #: gift_manager/models.py:2324
 #: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:10
 #: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:11
@@ -468,7 +468,7 @@ msgstr "Commentaire"
 msgid "Event"
 msgstr "Événement"
 
-#: gift_manager/forms.py:889
+#: gift_manager/forms.py:898
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:92
 #: gift_manager/templates/gift_manager/includes/relation_group_gift_partial.html:165
 #: gift_manager/templates/gift_manager/person_group_detail.html:589
@@ -479,7 +479,7 @@ msgstr "Événement"
 msgid "Status"
 msgstr "Statut"
 
-#: gift_manager/forms.py:890
+#: gift_manager/forms.py:899
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html:226
 #: gift_manager/templates/gift_manager/person_group_detail.html:626
 #: gift_manager/templates/gift_manager/person_group_detail.html:762
@@ -488,38 +488,38 @@ msgstr "Statut"
 msgid "Due date"
 msgstr "Échéance"
 
-#: gift_manager/forms.py:891 gift_manager/guided_plan.py:323
+#: gift_manager/forms.py:900 gift_manager/guided_plan.py:324
 #: gift_manager/templates/gift_manager/includes/forms/surprise_field.html:5
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:98
 msgid "Surprise"
 msgstr "Surprise"
 
-#: gift_manager/forms.py:911
+#: gift_manager/forms.py:920
 msgid "Or a new gift"
 msgstr "Ou un nouveau cadeau"
 
-#: gift_manager/forms.py:912
+#: gift_manager/forms.py:921
 msgid "Name a gift that is not in your list yet: it is added to it."
 msgstr ""
 "Nommez un cadeau qui n'est pas encore dans votre liste : il y sera ajouté."
 
-#: gift_manager/forms.py:924
+#: gift_manager/forms.py:933
 msgid "Choose an existing gift or name a new one, not both."
 msgstr "Choisissez un cadeau existant ou nommez-en un nouveau, pas les deux."
 
-#: gift_manager/forms.py:927
+#: gift_manager/forms.py:936
 msgid "Choose a gift or name a new one."
 msgstr "Choisissez un cadeau ou nommez-en un nouveau."
 
-#: gift_manager/forms.py:998
+#: gift_manager/forms.py:1007
 msgid "The specified person does not exist."
 msgstr "La personne demandée n'existe pas."
 
-#: gift_manager/forms.py:1006
+#: gift_manager/forms.py:1015
 msgid "The specified person group does not exist."
 msgstr "Le groupe demandé n'existe pas."
 
-#: gift_manager/forms.py:1017 gift_manager/templates/gift_manager/base.html:117
+#: gift_manager/forms.py:1026 gift_manager/templates/gift_manager/base.html:117
 #: gift_manager/templates/gift_manager/base.html:384
 #: gift_manager/templates/gift_manager/fallback/base_fallback.html:145
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html:58
@@ -527,20 +527,20 @@ msgstr "Le groupe demandé n'existe pas."
 msgid "Tags"
 msgstr "Tags"
 
-#: gift_manager/forms.py:1026
+#: gift_manager/forms.py:1035
 msgid "This name is too long."
 msgstr "Ce nom est trop long."
 
-#: gift_manager/forms.py:1029
+#: gift_manager/forms.py:1038
 msgid "This comment is too long."
 msgstr "Ce commentaire est trop long."
 
-#: gift_manager/forms.py:1063 gift_manager/models.py:1147
+#: gift_manager/forms.py:1072 gift_manager/models.py:1147
 msgid "Adding this parent would create a cycle in the tag hierarchy."
 msgstr "Ajouter ce parent créerait un cycle dans la hiérarchie des tags."
 
-#: gift_manager/forms.py:1071 gift_manager/forms.py:1238
-#: gift_manager/guided_plan.py:220 gift_manager/models.py:2304
+#: gift_manager/forms.py:1080 gift_manager/forms.py:1247
+#: gift_manager/guided_plan.py:221 gift_manager/models.py:2304
 #: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:3
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:68
 #: gift_manager/templates/gift_manager/person_group_detail.html:710
@@ -549,34 +549,34 @@ msgstr "Ajouter ce parent créerait un cycle dans la hiérarchie des tags."
 msgid "Recipient"
 msgstr "Destinataire"
 
-#: gift_manager/forms.py:1074 gift_manager/forms.py:1241
+#: gift_manager/forms.py:1083 gift_manager/forms.py:1250
 msgid "Choose the person or group this gift plan is for."
 msgstr "Choisissez la personne ou le groupe concerné par ce projet de cadeau."
 
-#: gift_manager/forms.py:1120
+#: gift_manager/forms.py:1129
 msgid "The specified gift does not exist."
 msgstr "Le cadeau demandé n'existe pas."
 
-#: gift_manager/forms.py:1139
+#: gift_manager/forms.py:1148
 #: gift_manager/templates/gift_manager/includes/event_detail_info.html:39
 #: gift_manager/templates/gift_manager/includes/event_detail_info.html:45
 #: gift_manager/views/event.py:60
 msgid "Schedule"
 msgstr "Planification"
 
-#: gift_manager/forms.py:1140
+#: gift_manager/forms.py:1149
 #: gift_manager/templates/gift_manager/includes/event_detail_info.html:58
 #: gift_manager/templates/gift_manager/secret_santa/participant_page.html:165
 #: gift_manager/views/event.py:97
 msgid "Date"
 msgstr "Date"
 
-#: gift_manager/forms.py:1141
+#: gift_manager/forms.py:1150
 #: gift_manager/templates/gift_manager/includes/event_detail_info.html:69
 msgid "Recurrence"
 msgstr "Récurrence"
 
-#: gift_manager/forms.py:1145
+#: gift_manager/forms.py:1154
 msgid ""
 "Use the event date for one-time events, or the typical date for repeating "
 "events."
@@ -584,143 +584,143 @@ msgstr ""
 "Utilisez la date de l'événement ponctuel, ou la date habituelle d'un "
 "événement récurrent."
 
-#: gift_manager/forms.py:1168 gift_manager/forms.py:1174
+#: gift_manager/forms.py:1177 gift_manager/forms.py:1183
 #: gift_manager/models.py:1409 gift_manager/models.py:1414
 msgid "Choose a date."
 msgstr "Choisissez une date."
 
-#: gift_manager/forms.py:1176 gift_manager/models.py:1416
+#: gift_manager/forms.py:1185 gift_manager/models.py:1416
 msgid "Choose a recurrence."
 msgstr "Choisissez une récurrence."
 
-#: gift_manager/forms.py:1179 gift_manager/models.py:1418
+#: gift_manager/forms.py:1188 gift_manager/models.py:1418
 msgid "Choose a valid schedule."
 msgstr "Choisissez une planification valide."
 
-#: gift_manager/forms.py:1191
+#: gift_manager/forms.py:1200
 msgid "Rating"
 msgstr "Note"
 
-#: gift_manager/forms.py:1203
+#: gift_manager/forms.py:1212
 msgid "Note"
 msgstr "Commentaire"
 
-#: gift_manager/forms.py:1278
+#: gift_manager/forms.py:1287
 msgid "Add reaction note to recipient's profile notes"
 msgstr "Ajouter la note de réaction aux notes du profil du destinataire"
 
-#: gift_manager/forms.py:1283
+#: gift_manager/forms.py:1292
 msgid "Add gift's tags to recipient's interests"
 msgstr "Ajouter les étiquettes du cadeau aux centres d'intérêt du destinataire"
 
-#: gift_manager/forms.py:1319 gift_manager/views/relation.py:1243
+#: gift_manager/forms.py:1328 gift_manager/views/relation.py:1243
 msgid "Abandoned gift plan"
 msgstr "Projet de cadeau abandonné"
 
-#: gift_manager/forms.py:1321 gift_manager/views/relation.py:1245
+#: gift_manager/forms.py:1330 gift_manager/views/relation.py:1245
 msgid "Gift plan"
 msgstr "Projet de cadeau"
 
-#: gift_manager/forms.py:1366
+#: gift_manager/forms.py:1375
 msgid "Default"
 msgstr "Par défaut"
 
-#: gift_manager/forms.py:1380
+#: gift_manager/forms.py:1389
 msgid "Recipient email"
 msgstr "E-mail du destinataire"
 
-#: gift_manager/forms.py:1400
+#: gift_manager/forms.py:1409
 msgid "Public interests"
 msgstr "Centres d'intérêt publics"
 
-#: gift_manager/forms.py:1401
+#: gift_manager/forms.py:1410
 msgid "Select public tags describing topics and hobbies you enjoy."
 msgstr ""
 "Sélectionnez des tags publics décrivant les sujets et loisirs qui vous "
 "plaisent."
 
-#: gift_manager/forms.py:1418
+#: gift_manager/forms.py:1427
 msgid "Clothing sizes, shoe size, favorite colors, preferred brands..."
 msgstr ""
 "Tailles de vêtements, pointure, couleurs préférées, marques appréciées..."
 
-#: gift_manager/forms.py:1427
+#: gift_manager/forms.py:1436
 msgid "Allergies, dislikes, formats to avoid (e.g. no physical books)..."
 msgstr ""
 "Allergies, aversions, formats à éviter (ex. pas de livres physiques)..."
 
-#: gift_manager/forms.py:1457
+#: gift_manager/forms.py:1466
 msgid "What would you love to receive?"
 msgstr "Qu'aimeriez-vous recevoir ?"
 
-#: gift_manager/forms.py:1480
+#: gift_manager/forms.py:1489
 msgid "Sizes, colors, specifications or alternatives..."
 msgstr "Tailles, couleurs, précisions ou alternatives..."
 
-#: gift_manager/forms.py:1535
+#: gift_manager/forms.py:1544
 msgid "— Choose collaborator —"
 msgstr "— Choisir un collaborateur —"
 
-#: gift_manager/forms.py:1544
+#: gift_manager/forms.py:1553
 msgid "e.g. Uncle Bob"
 msgstr "ex. Tonton Bob"
 
-#: gift_manager/forms.py:1580
+#: gift_manager/forms.py:1589
 msgid "Choose a collaborator or enter an external name, not both."
 msgstr "Choisissez un collaborateur ou saisissez un nom externe, pas les deux."
 
-#: gift_manager/forms.py:1583
+#: gift_manager/forms.py:1592
 msgid "Choose a collaborator or enter an external name."
 msgstr "Choisissez un collaborateur ou saisissez un nom externe."
 
-#: gift_manager/forms.py:1588 gift_manager/group_gifts.py:356
+#: gift_manager/forms.py:1597 gift_manager/group_gifts.py:356
 msgid "The recipient cannot be a contributor to their own gift."
 msgstr "Le destinataire ne peut pas contribuer à son propre cadeau."
 
-#: gift_manager/forms.py:1591 gift_manager/group_gifts.py:363
+#: gift_manager/forms.py:1600 gift_manager/group_gifts.py:363
 msgid "This user is already a contributor."
 msgstr "Cet utilisateur est déjà contributeur."
 
-#: gift_manager/forms.py:1628
+#: gift_manager/forms.py:1637
 msgid "This date is in the future."
 msgstr "Cette date est dans le futur."
 
-#: gift_manager/forms.py:1645
+#: gift_manager/forms.py:1654
 #: gift_manager/templates/gift_manager/includes/forms/received_gift_fields.html:7
 msgid "What did you receive?"
 msgstr "Qu'avez-vous reçu ?"
 
-#: gift_manager/forms.py:1647 gift_manager/guided_plan.py:253
+#: gift_manager/forms.py:1656 gift_manager/guided_plan.py:254
 #: gift_manager/templates/gift_manager/base.html:327
 #: gift_manager/templates/gift_manager/gift_list.html:53
 msgid "New gift"
 msgstr "Nouveau cadeau"
 
-#: gift_manager/forms.py:1648 gift_manager/models.py:2367
+#: gift_manager/forms.py:1657 gift_manager/models.py:2367
 msgid "Fulfilled wish"
 msgstr "Souhait réalisé"
 
-#: gift_manager/forms.py:1654
+#: gift_manager/forms.py:1663
 #: gift_manager/templates/gift_manager/includes/forms/received_gift_fields.html:52
 msgid "Who gave this gift?"
 msgstr "Qui a offert ce cadeau ?"
 
-#: gift_manager/forms.py:1656
+#: gift_manager/forms.py:1665
 msgid "People or groups"
 msgstr "Personnes ou groupes"
 
-#: gift_manager/forms.py:1657
+#: gift_manager/forms.py:1666
 msgid "Someone else"
 msgstr "Quelqu'un d'autre"
 
-#: gift_manager/forms.py:1663 gift_manager/models.py:2333
+#: gift_manager/forms.py:1672 gift_manager/models.py:2333
 #: gift_manager/templates/gift_manager/includes/received_gift_card.html:32
 #: gift_manager/templates/gift_manager/includes/received_gift_card.html:33
 #: gift_manager/templates/gift_manager/includes/received_gift_detail_partial.html:64
 msgid "Givers"
 msgstr "Donateurs"
 
-#: gift_manager/forms.py:1668 gift_manager/forms.py:1965
+#: gift_manager/forms.py:1677 gift_manager/forms.py:1974
 #: gift_manager/models.py:2327
 #: gift_manager/templates/gift_manager/includes/forms/received_gift_fields.html:104
 #: gift_manager/templates/gift_manager/includes/gift_suggestions_ai_block.html:44
@@ -728,78 +728,78 @@ msgstr "Donateurs"
 msgid "Occasion"
 msgstr "Occasion"
 
-#: gift_manager/forms.py:1671
+#: gift_manager/forms.py:1680
 msgid "Other occasion"
 msgstr "Autre occasion"
 
-#: gift_manager/forms.py:1695
+#: gift_manager/forms.py:1704
 msgid "e.g. Wireless Headphones"
 msgstr "ex. Casque sans fil"
 
-#: gift_manager/forms.py:1706
+#: gift_manager/forms.py:1715
 msgid "e.g. Birthday, Christmas, Housewarming"
 msgstr "ex. Anniversaire, Noël, Pendaison de crémaillère"
 
-#: gift_manager/forms.py:1709
+#: gift_manager/forms.py:1718
 msgid "e.g. Aunt Marie and Uncle Paul"
 msgstr "ex. Tante Marie et Oncle Paul"
 
-#: gift_manager/forms.py:1715
+#: gift_manager/forms.py:1724
 msgid "Giver name"
 msgstr "Nom du donateur"
 
-#: gift_manager/forms.py:1845 gift_manager/wishlist.py:176
+#: gift_manager/forms.py:1854 gift_manager/wishlist.py:176
 msgid "You do not have access to this event."
 msgstr "Vous n'avez pas accès à cet événement."
 
-#: gift_manager/forms.py:1853
+#: gift_manager/forms.py:1862
 msgid "Invalid wish selection."
 msgstr "Sélection de souhait invalide."
 
-#: gift_manager/forms.py:1870
+#: gift_manager/forms.py:1879
 msgid "Select a wish."
 msgstr "Sélectionnez un souhait."
 
-#: gift_manager/forms.py:1894
+#: gift_manager/forms.py:1903
 msgid ""
 "Please specify who gave this gift (a person, a group, or an external name)."
 msgstr ""
 "Veuillez indiquer qui a offert ce cadeau (une personne, un groupe ou un nom "
 "externe)."
 
-#: gift_manager/forms.py:1905
+#: gift_manager/forms.py:1914
 msgid "Select at least one person or group."
 msgstr "Sélectionnez au moins une personne ou un groupe."
 
-#: gift_manager/forms.py:1914
+#: gift_manager/forms.py:1923
 msgid "Enter who gave this gift."
 msgstr "Indiquez qui vous a offert ce cadeau."
 
-#: gift_manager/forms.py:1952
+#: gift_manager/forms.py:1961
 msgid "Gift title"
 msgstr "Titre du cadeau"
 
-#: gift_manager/forms.py:1954
+#: gift_manager/forms.py:1963
 msgid "The name of the gift as your recipient will see it."
 msgstr "Le nom du cadeau tel que votre destinataire le verra."
 
-#: gift_manager/forms.py:1957
+#: gift_manager/forms.py:1966
 msgid "Date given"
 msgstr "Date du don"
 
-#: gift_manager/forms.py:1970
+#: gift_manager/forms.py:1979
 msgid "Link (optional)"
 msgstr "Lien (facultatif)"
 
-#: gift_manager/forms.py:1975
+#: gift_manager/forms.py:1984
 msgid "Product or gift link for the recipient's reference."
 msgstr "Lien vers le produit ou le cadeau pour référence."
 
-#: gift_manager/forms.py:1978
+#: gift_manager/forms.py:1987
 msgid "Personal note to recipient (optional)"
 msgstr "Mot personnel pour le destinataire (facultatif)"
 
-#: gift_manager/forms.py:1984
+#: gift_manager/forms.py:1993
 msgid "e.g. Hope you loved celebrating with us!"
 msgstr "ex. En espérant que cette fête t'a plu !"
 
@@ -1097,50 +1097,50 @@ msgstr ""
 "Rattacher « %(child)s » sous « %(parent)s » le partagerait avec d'autres "
 "utilisateurs ; seul un propriétaire peut le faire."
 
-#: gift_manager/guided_plan.py:214
+#: gift_manager/guided_plan.py:215
 msgid "Existing recipient"
 msgstr "Destinataire existant"
 
-#: gift_manager/guided_plan.py:215
+#: gift_manager/guided_plan.py:216
 #: gift_manager/templates/gift_manager/base.html:328
 msgid "New person"
 msgstr "Nouvelle personne"
 
-#: gift_manager/guided_plan.py:252
+#: gift_manager/guided_plan.py:253
 msgid "Existing gift"
 msgstr "Cadeau existant"
 
-#: gift_manager/guided_plan.py:255
+#: gift_manager/guided_plan.py:256
 msgid "Select a gift."
 msgstr "Sélectionnez un cadeau."
 
-#: gift_manager/guided_plan.py:285
+#: gift_manager/guided_plan.py:286
 msgid "Existing event"
 msgstr "Événement existant"
 
-#: gift_manager/guided_plan.py:286
+#: gift_manager/guided_plan.py:287
 #: gift_manager/templates/gift_manager/base.html:329
 msgid "New event"
 msgstr "Nouvel événement"
 
-#: gift_manager/guided_plan.py:287
+#: gift_manager/guided_plan.py:288
 msgid "No event"
 msgstr "Aucun événement"
 
-#: gift_manager/guided_plan.py:307 gift_manager/views/event.py:58
+#: gift_manager/guided_plan.py:308 gift_manager/views/event.py:58
 #: gift_manager/views/event.py:94
 msgid "Event name"
 msgstr "Nom de l'événement"
 
-#: gift_manager/guided_plan.py:308
+#: gift_manager/guided_plan.py:309
 msgid "Event date"
 msgstr "Date de l'événement"
 
-#: gift_manager/guided_plan.py:309
+#: gift_manager/guided_plan.py:310
 msgid "Event comment"
 msgstr "Commentaire de l'événement"
 
-#: gift_manager/guided_plan.py:317
+#: gift_manager/guided_plan.py:318
 msgid "Gift plan comment"
 msgstr "Commentaire du projet de cadeau"
 
@@ -1389,7 +1389,7 @@ msgstr "Saisissez une date valide."
 msgid "Enter a year that is not in the future."
 msgstr "Saisissez une année qui n'est pas dans le futur."
 
-#: gift_manager/models.py:467 gift_manager/templates/gift_manager/base.html:417
+#: gift_manager/models.py:467 gift_manager/templates/gift_manager/base.html:419
 #: gift_manager/templates/gift_manager/profile_detail.html:328
 #: gift_manager/templates/gift_manager/profile_detail.html:348
 msgid "List"
@@ -2780,7 +2780,7 @@ msgid "Confirm"
 msgstr "Confirmer"
 
 #: gift_manager/templates/gift_manager/base.html:392
-#: gift_manager/templates/gift_manager/base.html:415
+#: gift_manager/templates/gift_manager/base.html:417
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:14
 #: gift_manager/templates/gift_manager/includes/offcanvas_base.html:50
 msgid "Loading..."
@@ -2851,45 +2851,53 @@ msgstr "Une erreur s'est produite lors de la suppression de l'objet"
 msgid "Error loading confirmation dialog"
 msgstr "Erreur lors du chargement de la fenêtre de confirmation"
 
-#: gift_manager/templates/gift_manager/base.html:410
+#: gift_manager/templates/gift_manager/base.html:407
+msgid "No match"
+msgstr "Aucun résultat"
+
+#: gift_manager/templates/gift_manager/base.html:408
+msgid "Clear selection"
+msgstr "Effacer la sélection"
+
+#: gift_manager/templates/gift_manager/base.html:412
 msgid "This field is required"
 msgstr "Ce champ est obligatoire"
 
-#: gift_manager/templates/gift_manager/base.html:411
+#: gift_manager/templates/gift_manager/base.html:413
 msgid "Please enter a valid email address"
 msgstr "Veuillez saisir une adresse email valide"
 
-#: gift_manager/templates/gift_manager/base.html:412
+#: gift_manager/templates/gift_manager/base.html:414
 #, python-brace-format
 msgid "Minimum {0} characters required"
 msgstr "Minimum {0} caractères requis"
 
-#: gift_manager/templates/gift_manager/base.html:413
+#: gift_manager/templates/gift_manager/base.html:415
 #, python-brace-format
 msgid "Maximum {0} characters allowed"
 msgstr "Maximum {0} caractères autorisés"
 
-#: gift_manager/templates/gift_manager/base.html:414
+#: gift_manager/templates/gift_manager/base.html:416
 msgid "Please enter a valid date"
 msgstr "Veuillez saisir une date valide"
 
-#: gift_manager/templates/gift_manager/base.html:416
+#: gift_manager/templates/gift_manager/base.html:418
 #: gift_manager/templates/gift_manager/includes/filter_panel.html:45
 msgid "List view"
 msgstr "Vue en liste"
 
-#: gift_manager/templates/gift_manager/base.html:418
+#: gift_manager/templates/gift_manager/base.html:420
 #: gift_manager/templates/gift_manager/includes/filter_panel.html:48
 msgid "Card view"
 msgstr "Vue en cartes"
 
-#: gift_manager/templates/gift_manager/base.html:419
+#: gift_manager/templates/gift_manager/base.html:421
 #: gift_manager/templates/gift_manager/profile_detail.html:335
 #: gift_manager/templates/gift_manager/profile_detail.html:355
 msgid "Cards"
 msgstr "Cartes"
 
-#: gift_manager/templates/gift_manager/base.html:420
+#: gift_manager/templates/gift_manager/base.html:422
 msgid "Keyboard Shortcuts"
 msgstr "Raccourcis clavier"
 

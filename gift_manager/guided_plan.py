@@ -20,6 +20,7 @@ from gift_manager.forms import PersonForm
 from gift_manager.forms import RelationForm
 from gift_manager.forms import build_recipient_choices
 from gift_manager.forms import resolve_recipient_choice
+from gift_manager.forms import type_filter_select
 from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
@@ -219,7 +220,7 @@ class GuidedRecipientForm(_NewObjectStepForm):
     recipient = forms.ChoiceField(
         label=gettext_lazy("Recipient"),
         required=False,
-        widget=forms.Select(attrs={"class": "form-select"}),
+        widget=type_filter_select(),
     )
 
     def __init__(self, data=None, *, user, **kwargs):
@@ -258,7 +259,7 @@ class GuidedGiftForm(_NewObjectStepForm):
         label=gettext_lazy("Gift"),
         queryset=Gift.objects.none(),
         required=False,
-        widget=forms.Select(attrs={"class": "form-select"}),
+        widget=type_filter_select(),
     )
 
     def __init__(self, data=None, *, user, **kwargs):
@@ -292,7 +293,7 @@ class GuidedOccasionForm(_NewObjectStepForm):
         label=gettext_lazy("Event"),
         queryset=Event.objects.none(),
         required=False,
-        widget=forms.Select(attrs={"class": "form-select"}),
+        widget=type_filter_select(),
     )
 
     def _has_existing(self) -> bool:
