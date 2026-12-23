@@ -976,6 +976,7 @@ class RelationDetailView(BaseDetailView):
         )
 
         # Add action buttons
+        context["duplicate_url"] = duplicate_plan_url(self.object)
         is_editor = context["is_editor"]
         context["action_buttons"] = [
             {
@@ -991,7 +992,7 @@ class RelationDetailView(BaseDetailView):
             },
             {
                 "type": "custom",
-                "url": duplicate_plan_url(self.object),
+                "url": context["duplicate_url"],
                 "label": _("Duplicate gift plan"),
                 "icon": "fas fa-copy",
                 "btn_class": "btn-secondary",

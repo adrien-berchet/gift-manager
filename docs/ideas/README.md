@@ -94,6 +94,7 @@ status and notes to reflect the move.
 | 0040 | Required Gift Plans For Events | Implemented | Gift Plans | Private per-user expected recipients for an event, a per-recipient status list by occurrence on the event detail page, and a dashboard section like upcoming birthdays. Moved to `implemented/`. |
 | 0041 | Recipient-First Gift Plan Cards | Implemented | Gift Plans | Recipient as card title and gift name as a clear subtitle on dashboard and workspace cards, one icon column, tooltips for long names, relative due dates and a recipient-and-gift name for screen readers. Moved to `implemented/`. |
 | 0042 | Type-To-Filter Selectors | Implemented | Frontend | Type part of a name to narrow the recipient, gift and event selectors of the gift plan forms; one shared accessible component over the native `<select>`. The other selectors are later slices. Moved to `implemented/`. |
+| 0043 | Complete The Actions Of Detail Pages | Proposed | Interaction | Missing buttons on detail pages and panels (share, plan quick actions, thank-you toggle, new gift from a tag), plus list-row sharing without a selection and group buttons shown to viewers. |
 
 
 ## Working With Ideas

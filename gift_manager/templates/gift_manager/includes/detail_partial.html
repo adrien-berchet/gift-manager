@@ -37,7 +37,7 @@
     {% endif %}
 
     {% if not full_page_detail %}
-    <div class="detail-actions mb-4">
+    <div class="detail-actions d-flex flex-wrap gap-2 mb-4">
         <div class="btn-group" role="group">
             {% if is_editor %}
             <button type="button"
@@ -80,6 +80,7 @@
             </a>
             {% endif %}
         </div>
+        {% block extra_actions %}{% endblock %}
     </div>
     {% endif %}
 

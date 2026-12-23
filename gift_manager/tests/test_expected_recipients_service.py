@@ -222,3 +222,10 @@ class TestShortcutUrl:
         person = PersonFactory(shared_with=[owner])
 
         assert "occurrence" not in service.expected_plan_url(person, event, None)
+
+    def test_without_a_recipient(self, event):
+        url = service.expected_plan_url(None, event, date(2026, 12, 25))
+
+        assert "expected_for" not in url
+        assert f"for_event={event.event_id}" in url
+        assert "occurrence=2026-12-25" in url

@@ -72,3 +72,49 @@ class TestGiftDetail:
         # The modern detail page uses card actions instead of a Grid.js Actions column.
         assert "detail-page-shell" in content
         assert "relation-actions" in content
+
+
+@pytest.mark.django_db
+class TestGiftDetailNewPlanButton:
+    """The Gift Plans section offers to create a plan for the gift."""
+
+    def get_content(self, client, user, gift, *, level, htmx):
+        create_or_update_permission(user, gift, permission_level=level)
+        client.force_login(user)
+        headers = {"HX-Request": "true"} if htmx else {}
+        response = client.get(
+            reverse("gift_manager:gift_detail", kwargs={"pk": gift.gift_id}), headers=headers
+        )
+        assert response.status_code == 200
+        return response.content.decode("utf-8")
+
+    @staticmethod
+    def create_url(gift):
+        return reverse("gift_manager:gift_relation_create", kwargs={"pk": gift.gift_id})
+
+    @pytest.mark.parametrize("htmx", [False, True])
+    def test_editor_gets_the_button_without_any_plan(self, client, user, gift, htmx):
+        content = self.get_content(client, user, gift, level=PermissionLevel.EDITOR, htmx=htmx)
+
+        assert content.count(f'href="{self.create_url(gift)}"') == 1
+        assert "No gift plans yet." in content
+
+    @pytest.mark.parametrize("htmx", [False, True])
+    def test_editor_gets_the_button_next_to_existing_plans(
+        self, client, user, gift, person_relation, htmx
+    ):
+        person_relation.gift = gift
+        person_relation.save()
+        create_or_update_permission(user, person_relation, permission_level=PermissionLevel.VIEWER)
+
+        content = self.get_content(client, user, gift, level=PermissionLevel.EDITOR, htmx=htmx)
+
+        assert content.count(f'href="{self.create_url(gift)}"') == 1
+        assert "relation-actions" in content
+        assert "No gift plans yet." not in content
+
+    @pytest.mark.parametrize("htmx", [False, True])
+    def test_viewer_does_not_get_the_button(self, client, user, gift, htmx):
+        content = self.get_content(client, user, gift, level=PermissionLevel.VIEWER, htmx=htmx)
+
+        assert self.create_url(gift) not in content

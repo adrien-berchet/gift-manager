@@ -133,17 +133,27 @@
     {% endif %}
 
     <!-- Gift Plans in progress -->
-    {% if in_progress_relations %}
+    {% if in_progress_relations or is_editor %}
     <div class="detail-section mb-4">
-        <h6 class="detail-section-title text-muted mb-3">
-            <i class="fas fa-hand-holding-heart me-2"></i>{% trans "Gift plans in progress" %}
-            <span class="badge bg-secondary ms-2">{{ in_progress_relations|length }}</span>
-        </h6>
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
+            <h6 class="detail-section-title text-muted mb-0">
+                <i class="fas fa-hand-holding-heart me-2"></i>{% trans "Gift plans in progress" %}
+                <span class="badge bg-secondary ms-2">{{ in_progress_relations|length }}</span>
+            </h6>
+            {% if is_editor %}
+            <a href="{% url 'gift_manager:person_group_relation_create' object.group_id %}"
+               class="btn btn-sm btn-outline-primary"
+               data-action="create">
+                <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "New Gift Plan" %}
+            </a>
+            {% endif %}
+        </div>
         <p class="text-muted small mb-3">
             <i class="fas fa-info-circle me-1"></i>
             {% trans "These gift plans target the group directly, not each member individually." %}
         </p>
 
+        {% if in_progress_relations %}
         <div class="relations-list detail-scroll-group" tabindex="0" role="region" aria-label="{% trans 'Gift plans in progress' %}">
             {% for relation in in_progress_relations %}
             <div class="relation-item border rounded p-3 mb-2">
@@ -194,6 +204,9 @@
             </div>
             {% endfor %}
         </div>
+        {% else %}
+        <p class="text-muted small mb-0">{% trans "No gift plans in progress for this group." %}</p>
+        {% endif %}
     </div>
     {% endif %}
 

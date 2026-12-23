@@ -47,10 +47,17 @@
         {% endif %}
     </div>
 
-    <p class="text-muted small mb-3">
-        {% trans "Who gets a gift on this date, and who still needs a gift plan." %}
-        {% include "gift_manager/includes/help_learn_more.html" with topic="event-recipients" %}
-    </p>
+    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
+        <p class="text-muted small mb-0">
+            {% trans "Who gets a gift on this date, and who still needs a gift plan." %}
+            {% include "gift_manager/includes/help_learn_more.html" with topic="event-recipients" %}
+        </p>
+        {% if status.create_url %}
+        <a href="{{ status.create_url }}" class="btn btn-sm btn-outline-primary event-new-plan" data-action="create">
+            <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "New Gift Plan" %}
+        </a>
+        {% endif %}
+    </div>
 
     {% if status.total_count %}
     <div class="event-recipients-summary" data-testid="event-recipients-summary">

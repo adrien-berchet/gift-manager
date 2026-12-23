@@ -189,3 +189,12 @@ def test_invalid_values_are_ignored(client, user, expected_for, for_event, occur
 
 def test_date_alone_is_ignored(client, user):
     assert "due_date" not in initial_for(client, occurrence="2026-12-25")
+
+
+def test_url_without_a_recipient_prefills_the_event_and_due_date(client, christmas):
+    response = client.get(expected_plan_url(None, christmas, date(2026, 12, 25)))
+
+    initial = response.context["form"].initial
+    assert "recipient" not in initial
+    assert initial["event"] == christmas.pk
+    assert initial["due_date"] == date(2026, 12, 25)

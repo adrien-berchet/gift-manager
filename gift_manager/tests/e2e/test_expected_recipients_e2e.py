@@ -101,6 +101,31 @@ class TestExpectedRecipientsWorkflow:
         # Everyone is covered now: the event leaves the dashboard section
         expect(entry).to_have_count(0)
 
+    def test_new_plan_for_someone_who_is_not_expected(
+        self, page: Page, live_server, seed_data_e2e, housewarming
+    ):
+        colleague = seed_data_e2e.persons["colleague"]
+        login(page, live_server.url)
+        page.goto(f"{live_server.url}/events/{housewarming.event_id}/", wait_until="networkidle")
+        page.add_style_tag(content=HIDE_DEBUG_TOOLBAR)
+        recipients = page.locator(f"#event-recipients-{housewarming.event_id}")
+        recipients.get_by_role("link", name="New Gift Plan").click()
+
+        # The event and its date are filled in; the recipient is left to choose
+        panel = page.locator("#editPanel")
+        form = panel.locator("form")
+        expect(form.locator("#id_event")).to_have_value(str(housewarming.pk))
+        expect(form.locator("#id_recipient")).to_have_value("")
+        form.locator("#id_recipient").select_option(f"person:{colleague.person_id}")
+        form.locator("#id_new_gift_name").fill("Plant pot")
+        panel.get_by_role("button", name="Save").click()
+
+        # The list shows the new plan without a reload
+        row = recipients.locator(".event-recipient-row", has_text="Colleague Work")
+        expect(row).to_contain_text("Plant pot")
+        plan = Relation.objects.get(gift__name="Plant pot")
+        assert (plan.event, plan.due_date) == (housewarming, housewarming.date)
+
     def test_expect_a_group_then_create_its_plan(
         self, page: Page, live_server, seed_data_e2e, housewarming
     ):
