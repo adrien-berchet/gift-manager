@@ -172,35 +172,9 @@
 }
 
 
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
-    .filters-section {
-        border-top-color: #495057;
-    }
-
-    .filters-section .filter-section-label {
-        color: #adb5bd;
-    }
-
-    .column-filter-label {
-        color: #6c757d;
-    }
-
-    .column-filter.has-value {
-        background-color: #1a1d29;
-        border-color: #0d6efd;
-    }
-
-    .clear-filters-btn {
-        background: #495057;
-        border-color: #6c757d;
-        color: #f8f9fa;
-    }
-
-    .clear-filters-btn:hover {
-        background: #5a6268;
-        border-color: #6c757d;
-    }
+/* Dark theme */
+[data-theme="dark"] .filters-section .filter-section-label {
+    color: #adb5bd;
 }
 
 /* High contrast mode */

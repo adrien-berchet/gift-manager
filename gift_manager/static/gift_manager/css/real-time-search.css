@@ -150,25 +150,9 @@
     padding-bottom: 0;
 }
 
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
-    .search-error-message {
-        background: #721c24;
-        color: #f8d7da;
-    }
-
-    .search-spinner {
-        color: #adb5bd;
-    }
-
-    .search-result-count {
-        color: #adb5bd;
-    }
-
-    .empty-state-icon,
-    .empty-state-message {
-        color: #adb5bd;
-    }
+/* Dark theme */
+[data-theme="dark"] .search-result-count {
+    color: #adb5bd;
 }
 
 /* High contrast mode support */
