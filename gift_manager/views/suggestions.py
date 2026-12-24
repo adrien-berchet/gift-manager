@@ -395,6 +395,16 @@ def _render_dismissed_panel(request, recipient: Person | PersonGroup) -> HttpRes
     return render(request, DISMISSED_PANEL_TEMPLATE, context)
 
 
+def _dismissed_panel_updated(request, recipient: Person | PersonGroup) -> HttpResponse:
+    """Answer an action of the dismissed panel: the new panel, or a redirect without HTMX."""
+    if not _is_htmx(request):
+        return _redirect_to_recipient(recipient)
+
+    response = _render_dismissed_panel(request, recipient)
+    response["HX-Trigger"] = HTMXResponseMixin.build_hx_trigger_header(["suggestions:refresh"])
+    return response
+
+
 @login_required
 @require_GET
 def recipient_suggestions_dismissed(request, pk: uuid.UUID, *, is_person: bool) -> HttpResponse:
@@ -419,12 +429,7 @@ def recipient_suggestion_restore(request, pk: uuid.UUID, *, is_person: bool) -> 
     else:
         service.restore_suggestion(target_id)
 
-    if not _is_htmx(request):
-        return _redirect_to_recipient(recipient)
-
-    response = _render_dismissed_panel(request, recipient)
-    response["HX-Trigger"] = HTMXResponseMixin.build_hx_trigger_header(["suggestions:refresh"])
-    return response
+    return _dismissed_panel_updated(request, recipient)
 
 
 @login_required
@@ -443,9 +448,4 @@ def recipient_suggestion_purge(request, pk: uuid.UUID, *, is_person: bool) -> Ht
     else:
         service.purge_suggestion(target_id)
 
-    if not _is_htmx(request):
-        return _redirect_to_recipient(recipient)
-
-    response = _render_dismissed_panel(request, recipient)
-    response["HX-Trigger"] = HTMXResponseMixin.build_hx_trigger_header(["suggestions:refresh"])
-    return response
+    return _dismissed_panel_updated(request, recipient)
