@@ -1,4 +1,8 @@
-"""Views for recipient gift plan suggestions."""
+"""Views for recipient gift plan suggestions.
+
+Each view serves a person route and a group route. ``is_person`` comes from the URL
+configuration, never from the request.
+"""
 
 import dataclasses
 import uuid
@@ -87,6 +91,33 @@ def _get_recipient_or_404(user, pk: uuid.UUID, *, is_person: bool) -> Person | P
     return get_object_or_404(PersonGroup.objects.accessible_by(user), group_id=pk)
 
 
+def _posted_target(request) -> tuple[str, uuid.UUID] | None:
+    """Return what a suggestion action is about: ``("gift", id)`` or ``("suggestion", id)``.
+
+    None when the request names neither or both. A malformed id is a 404, like an unknown one.
+    """
+    gift_raw = request.POST.get("gift")
+    suggestion_raw = request.POST.get("suggestion")
+    if bool(gift_raw) == bool(suggestion_raw):
+        return None
+    kind, raw_id = ("gift", gift_raw) if gift_raw else ("suggestion", suggestion_raw)
+    try:
+        return kind, uuid.UUID(raw_id)
+    except ValueError:
+        raise Http404 from None
+
+
+def _is_htmx(request) -> bool:
+    return getattr(request, "htmx", False) or request.headers.get("HX-Request") == "true"
+
+
+def _redirect_to_recipient(recipient: Person | PersonGroup) -> HttpResponse:
+    """Redirect to the detail page of the recipient, after an action without HTMX."""
+    if isinstance(recipient, Person):
+        return redirect("gift_manager:person_detail", pk=recipient.person_id)
+    return redirect("gift_manager:person_group_detail", pk=recipient.group_id)
+
+
 def _render_suggestions(
     request, recipient: Person | PersonGroup, *, with_ai_ideas: bool = False
 ) -> HttpResponse:
@@ -132,6 +163,14 @@ def _render_suggestions(
         context.update(_ai_block_context(request, recipient, service.ai_block(), surface=surface))
         context["ai_ideas_inline"] = True
     return render(request, SUGGESTIONS_SECTION_TEMPLATE, context)
+
+
+@login_required
+@require_GET
+def recipient_suggestions(request, pk: uuid.UUID, *, is_person: bool) -> HttpResponse:
+    """Return catalogue and AI suggestions for a person or a group."""
+    recipient = _get_recipient_or_404(request.user, pk, is_person=is_person)
+    return _render_suggestions(request, recipient, with_ai_ideas=_is_section_refresh(request))
 
 
 def _ai_block_context(
@@ -192,7 +231,10 @@ def _render_ai_block(
     return render(request, AI_BLOCK_TEMPLATE, context)
 
 
-def _handle_ideas(request, recipient: Person | PersonGroup) -> HttpResponse:
+@login_required
+def recipient_suggestion_ideas(request, pk: uuid.UUID, *, is_person: bool) -> HttpResponse:
+    """Return or generate AI ideas for a person or a group."""
+    recipient = _get_recipient_or_404(request.user, pk, is_person=is_person)
     service = GiftSuggestionService(request.user, recipient)
     if request.method == "POST":
         count_raw = request.POST.get("count")
@@ -227,34 +269,25 @@ def _handle_ideas(request, recipient: Person | PersonGroup) -> HttpResponse:
     return HttpResponseNotAllowed(["GET", "POST"])
 
 
-def _handle_accept(request, recipient: Person | PersonGroup) -> HttpResponse:
-    gift_raw = request.POST.get("gift")
-    sugg_raw = request.POST.get("suggestion")
-
-    if (gift_raw and sugg_raw) or (not gift_raw and not sugg_raw):
+@login_required
+@require_POST
+def recipient_suggestion_accept(request, pk: uuid.UUID, *, is_person: bool) -> HttpResponse:
+    """Accept a suggestion for a person or a group and create an Idea plan."""
+    recipient = _get_recipient_or_404(request.user, pk, is_person=is_person)
+    target = _posted_target(request)
+    if target is None:
         return HttpResponseBadRequest(_("Provide either gift or suggestion."))
 
+    kind, target_id = target
     service = GiftSuggestionService(request.user, recipient)
-
-    if gift_raw:
-        try:
-            gift_uuid = uuid.UUID(gift_raw)
-        except (ValueError, TypeError):
-            raise Http404 from None
-        service.accept_gift(gift_uuid)
+    if kind == "gift":
+        service.accept_gift(target_id)
     else:
-        try:
-            sugg_uuid = uuid.UUID(sugg_raw)
-        except (ValueError, TypeError):
-            raise Http404 from None
-        service.accept_suggestion(sugg_uuid)
+        service.accept_suggestion(target_id)
 
     surface = request.POST.get("surface", "")
-    is_htmx = getattr(request, "htmx", False) or request.headers.get("HX-Request") == "true"
-    if not is_htmx:
-        if isinstance(recipient, Person):
-            return redirect("gift_manager:person_detail", pk=recipient.person_id)
-        return redirect("gift_manager:person_group_detail", pk=recipient.group_id)
+    if not _is_htmx(request):
+        return _redirect_to_recipient(recipient)
 
     if surface == "page":
         response = HttpResponse(status=204)
@@ -307,30 +340,25 @@ def _promote_dismissal_to_profile(
     return promoted
 
 
-def _handle_dismiss(request, recipient: Person | PersonGroup) -> HttpResponse:
-    gift_raw = request.POST.get("gift")
-    sugg_raw = request.POST.get("suggestion")
-
-    if (gift_raw and sugg_raw) or (not gift_raw and not sugg_raw):
+@login_required
+@require_POST
+def recipient_suggestion_dismiss(request, pk: uuid.UUID, *, is_person: bool) -> HttpResponse:
+    """Dismiss a suggestion for a person or a group."""
+    recipient = _get_recipient_or_404(request.user, pk, is_person=is_person)
+    target = _posted_target(request)
+    if target is None:
         return HttpResponseBadRequest(_("Provide either gift or suggestion."))
 
+    kind, target_id = target
     service = GiftSuggestionService(request.user, recipient)
     reason, comment = normalize_dismiss_input(
         request.POST.get("reason", ""), request.POST.get("comment", "")
     )
 
-    if gift_raw:
-        try:
-            gift_uuid = uuid.UUID(gift_raw)
-        except (ValueError, TypeError):
-            raise Http404 from None
-        suggestion = service.dismiss_gift(gift_uuid, reason=reason, comment=comment)
+    if kind == "gift":
+        suggestion = service.dismiss_gift(target_id, reason=reason, comment=comment)
     else:
-        try:
-            sugg_uuid = uuid.UUID(sugg_raw)
-        except (ValueError, TypeError):
-            raise Http404 from None
-        suggestion = service.dismiss_suggestion(sugg_uuid, reason=reason, comment=comment)
+        suggestion = service.dismiss_suggestion(target_id, reason=reason, comment=comment)
 
     promoted = False
     if request.POST.get("promote_to_profile") == "1":
@@ -338,11 +366,8 @@ def _handle_dismiss(request, recipient: Person | PersonGroup) -> HttpResponse:
             request.user, recipient, suggestion, reason, comment
         )
 
-    is_htmx = getattr(request, "htmx", False) or request.headers.get("HX-Request") == "true"
-    if not is_htmx:
-        if isinstance(recipient, Person):
-            return redirect("gift_manager:person_detail", pk=recipient.person_id)
-        return redirect("gift_manager:person_group_detail", pk=recipient.group_id)
+    if not _is_htmx(request):
+        return _redirect_to_recipient(recipient)
 
     response = _render_suggestions(request, recipient, with_ai_ideas=True)
     if promoted:
@@ -370,66 +395,32 @@ def _render_dismissed_panel(request, recipient: Person | PersonGroup) -> HttpRes
     return render(request, DISMISSED_PANEL_TEMPLATE, context)
 
 
-def _handle_restore(request, recipient: Person | PersonGroup) -> HttpResponse:
-    gift_raw = request.POST.get("gift")
-    sugg_raw = request.POST.get("suggestion")
+@login_required
+@require_GET
+def recipient_suggestions_dismissed(request, pk: uuid.UUID, *, is_person: bool) -> HttpResponse:
+    """Return the list of dismissed suggestions for a person or a group."""
+    recipient = _get_recipient_or_404(request.user, pk, is_person=is_person)
+    return _render_dismissed_panel(request, recipient)
 
-    if (gift_raw and sugg_raw) or (not gift_raw and not sugg_raw):
+
+@login_required
+@require_POST
+def recipient_suggestion_restore(request, pk: uuid.UUID, *, is_person: bool) -> HttpResponse:
+    """Restore a dismissed suggestion for a person or a group."""
+    recipient = _get_recipient_or_404(request.user, pk, is_person=is_person)
+    target = _posted_target(request)
+    if target is None:
         return HttpResponseBadRequest(_("Provide either gift or suggestion."))
 
+    kind, target_id = target
     service = GiftSuggestionService(request.user, recipient)
-
-    if gift_raw:
-        try:
-            gift_uuid = uuid.UUID(gift_raw)
-        except (ValueError, TypeError):
-            raise Http404 from None
-        service.restore_gift(gift_uuid)
+    if kind == "gift":
+        service.restore_gift(target_id)
     else:
-        try:
-            sugg_uuid = uuid.UUID(sugg_raw)
-        except (ValueError, TypeError):
-            raise Http404 from None
-        service.restore_suggestion(sugg_uuid)
+        service.restore_suggestion(target_id)
 
-    is_htmx = getattr(request, "htmx", False) or request.headers.get("HX-Request") == "true"
-    if not is_htmx:
-        if isinstance(recipient, Person):
-            return redirect("gift_manager:person_detail", pk=recipient.person_id)
-        return redirect("gift_manager:person_group_detail", pk=recipient.group_id)
-
-    response = _render_dismissed_panel(request, recipient)
-    response["HX-Trigger"] = HTMXResponseMixin.build_hx_trigger_header(["suggestions:refresh"])
-    return response
-
-
-def _handle_purge(request, recipient: Person | PersonGroup) -> HttpResponse:
-    gift_raw = request.POST.get("gift")
-    sugg_raw = request.POST.get("suggestion")
-
-    if (gift_raw and sugg_raw) or (not gift_raw and not sugg_raw):
-        return HttpResponseBadRequest(_("Provide either gift or suggestion."))
-
-    service = GiftSuggestionService(request.user, recipient)
-
-    if gift_raw:
-        try:
-            gift_uuid = uuid.UUID(gift_raw)
-        except (ValueError, TypeError):
-            raise Http404 from None
-        service.purge_gift(gift_uuid)
-    else:
-        try:
-            sugg_uuid = uuid.UUID(sugg_raw)
-        except (ValueError, TypeError):
-            raise Http404 from None
-        service.purge_suggestion(sugg_uuid)
-
-    is_htmx = getattr(request, "htmx", False) or request.headers.get("HX-Request") == "true"
-    if not is_htmx:
-        if isinstance(recipient, Person):
-            return redirect("gift_manager:person_detail", pk=recipient.person_id)
-        return redirect("gift_manager:person_group_detail", pk=recipient.group_id)
+    if not _is_htmx(request):
+        return _redirect_to_recipient(recipient)
 
     response = _render_dismissed_panel(request, recipient)
     response["HX-Trigger"] = HTMXResponseMixin.build_hx_trigger_header(["suggestions:refresh"])
@@ -437,110 +428,24 @@ def _handle_purge(request, recipient: Person | PersonGroup) -> HttpResponse:
 
 
 @login_required
-@require_GET
-def person_suggestions(request, pk: uuid.UUID) -> HttpResponse:
-    """Return catalogue and AI suggestions for a person."""
-    recipient = _get_recipient_or_404(request.user, pk, is_person=True)
-    return _render_suggestions(request, recipient, with_ai_ideas=_is_section_refresh(request))
-
-
-@login_required
-def person_suggestion_ideas(request, pk: uuid.UUID) -> HttpResponse:
-    """Return or generate AI ideas for a person."""
-    recipient = _get_recipient_or_404(request.user, pk, is_person=True)
-    return _handle_ideas(request, recipient)
-
-
-@login_required
 @require_POST
-def person_suggestion_accept(request, pk: uuid.UUID) -> HttpResponse:
-    """Accept a suggestion for a person and create an Idea plan."""
-    recipient = _get_recipient_or_404(request.user, pk, is_person=True)
-    return _handle_accept(request, recipient)
+def recipient_suggestion_purge(request, pk: uuid.UUID, *, is_person: bool) -> HttpResponse:
+    """Permanently delete a dismissed suggestion record for a person or a group."""
+    recipient = _get_recipient_or_404(request.user, pk, is_person=is_person)
+    target = _posted_target(request)
+    if target is None:
+        return HttpResponseBadRequest(_("Provide either gift or suggestion."))
 
+    kind, target_id = target
+    service = GiftSuggestionService(request.user, recipient)
+    if kind == "gift":
+        service.purge_gift(target_id)
+    else:
+        service.purge_suggestion(target_id)
 
-@login_required
-@require_POST
-def person_suggestion_dismiss(request, pk: uuid.UUID) -> HttpResponse:
-    """Dismiss a suggestion for a person."""
-    recipient = _get_recipient_or_404(request.user, pk, is_person=True)
-    return _handle_dismiss(request, recipient)
+    if not _is_htmx(request):
+        return _redirect_to_recipient(recipient)
 
-
-@login_required
-@require_GET
-def person_suggestions_dismissed(request, pk: uuid.UUID) -> HttpResponse:
-    """Return the list of dismissed suggestions for a person."""
-    recipient = _get_recipient_or_404(request.user, pk, is_person=True)
-    return _render_dismissed_panel(request, recipient)
-
-
-@login_required
-@require_POST
-def person_suggestion_restore(request, pk: uuid.UUID) -> HttpResponse:
-    """Restore a dismissed suggestion for a person."""
-    recipient = _get_recipient_or_404(request.user, pk, is_person=True)
-    return _handle_restore(request, recipient)
-
-
-@login_required
-@require_POST
-def person_suggestion_purge(request, pk: uuid.UUID) -> HttpResponse:
-    """Permanently delete a dismissed suggestion record for a person."""
-    recipient = _get_recipient_or_404(request.user, pk, is_person=True)
-    return _handle_purge(request, recipient)
-
-
-@login_required
-@require_GET
-def person_group_suggestions(request, pk: uuid.UUID) -> HttpResponse:
-    """Return catalogue and AI suggestions for a group."""
-    recipient = _get_recipient_or_404(request.user, pk, is_person=False)
-    return _render_suggestions(request, recipient, with_ai_ideas=_is_section_refresh(request))
-
-
-@login_required
-def person_group_suggestion_ideas(request, pk: uuid.UUID) -> HttpResponse:
-    """Return or generate AI ideas for a group."""
-    recipient = _get_recipient_or_404(request.user, pk, is_person=False)
-    return _handle_ideas(request, recipient)
-
-
-@login_required
-@require_POST
-def person_group_suggestion_accept(request, pk: uuid.UUID) -> HttpResponse:
-    """Accept a suggestion for a group and create an Idea plan."""
-    recipient = _get_recipient_or_404(request.user, pk, is_person=False)
-    return _handle_accept(request, recipient)
-
-
-@login_required
-@require_POST
-def person_group_suggestion_dismiss(request, pk: uuid.UUID) -> HttpResponse:
-    """Dismiss a suggestion for a group."""
-    recipient = _get_recipient_or_404(request.user, pk, is_person=False)
-    return _handle_dismiss(request, recipient)
-
-
-@login_required
-@require_GET
-def person_group_suggestions_dismissed(request, pk: uuid.UUID) -> HttpResponse:
-    """Return the list of dismissed suggestions for a group."""
-    recipient = _get_recipient_or_404(request.user, pk, is_person=False)
-    return _render_dismissed_panel(request, recipient)
-
-
-@login_required
-@require_POST
-def person_group_suggestion_restore(request, pk: uuid.UUID) -> HttpResponse:
-    """Restore a dismissed suggestion for a group."""
-    recipient = _get_recipient_or_404(request.user, pk, is_person=False)
-    return _handle_restore(request, recipient)
-
-
-@login_required
-@require_POST
-def person_group_suggestion_purge(request, pk: uuid.UUID) -> HttpResponse:
-    """Permanently delete a dismissed suggestion record for a group."""
-    recipient = _get_recipient_or_404(request.user, pk, is_person=False)
-    return _handle_purge(request, recipient)
+    response = _render_dismissed_panel(request, recipient)
+    response["HX-Trigger"] = HTMXResponseMixin.build_hx_trigger_header(["suggestions:refresh"])
+    return response
