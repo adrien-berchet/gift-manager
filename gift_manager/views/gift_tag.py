@@ -20,7 +20,6 @@ from gift_manager.name_ordering import by_name
 from gift_manager.views.base import BaseCreateView
 from gift_manager.views.base import BaseDeleteView
 from gift_manager.views.base import BaseDetailView
-from gift_manager.views.base import BaseListView
 from gift_manager.views.base import BaseUpdateView
 from gift_manager.views.base import delete_action_button
 
@@ -176,24 +175,6 @@ class GiftTagExplorerView(LoginRequiredMixin, View):
             )
 
         return render(request, self.template_name, context)
-
-
-class GiftTagListView(BaseListView):
-    model = GiftTag
-    template_name = "gift_manager/gift_tag_list.html"
-    object_type = "Gift Tags"
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.column_names = {
-            "name": gettext("Tag name"),
-            "parent_tag__name": gettext("Parent tag"),
-        }
-
-    def get_queryset(self):
-        return GiftTag.objects.accessible_by(self.request.user).values(
-            "tag_id", "name", "parent_tag__name"
-        )
 
 
 class GiftTagCreateView(BaseCreateView):

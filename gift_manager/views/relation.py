@@ -263,18 +263,6 @@ class GiftRelationCreateView(RevealOfferMixin, BaseCreateView):
         return form
 
 
-class GiftRelationDeleteView(BaseDeleteView):
-    model = Relation
-    pk_name = "relation_id"
-    object_type = "relation"
-    display_object_type = gettext_noop("gift plan")
-
-    def get_success_url(self):
-        url = reverse("gift_manager:person_group_detail", kwargs={"pk": self.kwargs["pk"]})
-        query = urlencode({"tab": "gifts"})
-        return f"{url}?{query}"
-
-
 class RelationStatusListView(BaseListView):
     model = RelationStatus
     template_name = "gift_manager/status_list.html"

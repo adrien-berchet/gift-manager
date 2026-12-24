@@ -7,7 +7,6 @@ from contextlib import suppress
 from django.http import HttpRequest
 from django.http import HttpResponse
 from django.shortcuts import redirect
-from django.template.response import TemplateResponse
 from django.urls import NoReverseMatch
 from django.urls import reverse
 from django.utils.decorators import method_decorator
@@ -94,29 +93,9 @@ class FallbackModeMixin:
         """Add fallback-mode context."""
         context = super().get_context_data(**kwargs)
 
-        fallback_urls = {}
         context["no_js"] = self.no_js
         context["is_fallback"] = self.is_fallback
 
-        route = (
-            fallback_route(self.object._meta) if hasattr(self, "object") and self.object else None
-        )
-        if route:
-            model_name, uuid_field = route
-            pk = getattr(self.object, uuid_field)
-
-            with suppress(NoReverseMatch):
-                fallback_urls.update(
-                    {
-                        "edit": reverse(f"gift_manager:{model_name}_edit", kwargs={"pk": pk})
-                        + "?no_js=1",
-                        "delete": reverse(f"gift_manager:{model_name}_delete", kwargs={"pk": pk})
-                        + "?no_js=1",
-                        "detail": reverse(f"gift_manager:{model_name}_detail", kwargs={"pk": pk}),
-                    }
-                )
-
-        context["fallback_urls"] = fallback_urls
         return context
 
     def form_valid(self, form) -> HttpResponse:
@@ -129,20 +108,6 @@ class FallbackModeMixin:
         ):
             success_url = self.get_success_url()
             return redirect(success_url)
-
-        return response
-
-    def form_invalid(self, form) -> HttpResponse:
-        """Handle fallback-aware form validation errors."""
-        response = super().form_invalid(form)
-
-        # For fallback mode, ensure errors are clearly displayed
-        if self.is_fallback:
-            context = self.get_context_data(form=form)
-            context["form_errors"] = form.errors
-            context["non_field_errors"] = form.non_field_errors()
-
-            return self.render_to_response(context)
 
         return response
 
@@ -161,43 +126,6 @@ class NoJSRedirectMixin:
         return success_url
 
 
-class AccessibleErrorMixin:
-    """Mixin to provide accessible error handling."""
-
-    def form_invalid(self, form) -> HttpResponse:
-        """Provide accessible error messages."""
-        response = super().form_invalid(form)
-
-        # Add structured error information for screen readers
-        if isinstance(response, TemplateResponse):
-            context = response.context_data
-            context["accessible_errors"] = self.get_accessible_errors(form)
-
-        return response
-
-    def get_accessible_errors(self, form) -> dict[str, object]:
-        """Get structured error information for accessibility."""
-        accessible_errors = {
-            "has_errors": form.errors or form.non_field_errors(),
-            "error_count": len(form.errors) + len(form.non_field_errors()),
-            "field_errors": {},
-            "non_field_errors": list(form.non_field_errors()),
-        }
-
-        # Structure field errors with labels
-        for field_name, errors in form.errors.items():
-            field = form.fields.get(field_name)
-            field_label = field.label if field else field_name.replace("_", " ").title()
-
-            accessible_errors["field_errors"][field_name] = {
-                "label": field_label,
-                "errors": list(errors),
-                "error_id": f"{field_name}_errors",
-            }
-
-        return accessible_errors
-
-
 class FallbackListMixin:
     """Mixin to provide fallback list functionality."""
 
@@ -210,9 +138,6 @@ class FallbackListMixin:
         context = super().get_context_data(**kwargs)
 
         if getattr(self, "is_fallback", False):
-            # Provide simple pagination for fallback mode
-            context["simple_pagination"] = True
-
             # Add fallback table data
             context["fallback_table_data"] = self.get_fallback_table_data()
             context["fallback_create_url"] = (
@@ -333,7 +258,7 @@ class FallbackListMixin:
         return actions
 
 
-class FallbackModeContextMixin(FallbackModeMixin, NoJSRedirectMixin, AccessibleErrorMixin):
+class FallbackModeContextMixin(FallbackModeMixin, NoJSRedirectMixin):
     """Combine fallback-mode helpers for form and list views."""
 
 

@@ -127,7 +127,6 @@ def test_a_query_and_loaded_objects_sort_names_alike(named_objects):
     ("url_name", "context_name"),
     [
         ("gifts", "data"),
-        ("gifts", "unique_tags"),
         ("events", "data"),
         ("gift_tag_explorer", "root_tags"),
         ("gift_tag_explorer", "gifts"),

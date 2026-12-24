@@ -32,22 +32,6 @@ class HTMXSearchMixin:
 
         return queryset.filter(search_q)
 
-    def get_queryset(self):
-        """Override to add search filtering."""
-        queryset = super().get_queryset()
-        search_term = self.request.GET.get("search", "").strip()
-
-        if search_term:
-            queryset = self.get_search_queryset(queryset, search_term)
-
-        return queryset
-
-    def get_context_data(self, **kwargs):
-        """Add search term to context."""
-        context = super().get_context_data(**kwargs)
-        context["search_term"] = self.request.GET.get("search", "")
-        return context
-
 
 class HTMXListSearchView(LoginRequiredMixin, HTMXSearchMixin, View):
     """Base view for HTMX search requests."""

@@ -196,18 +196,8 @@ class PersonListView(
         context = super().get_context_data(**kwargs)
         items = context.get("data", [])
         populate_person_grid_group_info(items, self.request.user)
-        context["unique_groups"] = (
-            PersonGroup.objects.accessible_by(self.request.user)
-            .values("name")
-            .distinct()
-            .order_by(by_name("name"))
-        )
         context["grid_data"] = self.get_grid_data(items)
         return context
-
-    def _populate_group_info_fallback(self, data) -> None:
-        """Populate group metadata when the database cannot annotate JSON rows."""
-        populate_person_grid_group_info(data, self.request.user)
 
     def get_queryset(self):
         """Return Persons for the current user or shared with the user."""

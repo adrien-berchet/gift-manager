@@ -230,10 +230,6 @@ class ContextPermissionMixin:
         mode, reason = PermissionService.delete_mode_for(user, self.object)
         context["delete_mode"] = mode
         context["delete_disabled_reason"] = reason
-        context["can_leave_access"] = mode in {
-            PermissionService.DELETE_MODE_LEAVE,
-            PermissionService.DELETE_MODE_HANDOVER,
-        }
         return context
 
 
@@ -975,15 +971,6 @@ class DeleteConfirmationMixin:
 
         return related
 
-    def get_cascade_warning(self):
-        """Return a warning message about cascade deletions if applicable."""
-        # Override in subclasses for specific cascade warnings
-        return
-
-    def get_additional_fields(self):
-        """Return additional form fields needed for deletion."""
-        return {}
-
 
 class BaseDeleteView(
     FilterByUserMixin,
@@ -1037,12 +1024,6 @@ class BaseDeleteView(
         if permission < self.required_delete_permission:
             raise PermissionDenied(gettext("You do not have permission to delete this object."))
 
-        if (
-            not PermissionService.has_other_access_holder(obj, self.request.user)
-            and permission < self.required_delete_permission
-        ):
-            raise PermissionDenied(gettext("You do not have permission to delete this object."))
-
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update(
@@ -1054,8 +1035,6 @@ class BaseDeleteView(
                 "entity_details": self.get_entity_details(),
                 "delete_url": self.request.path,
                 "related_objects": self.get_related_objects(),
-                "cascade_warning": self.get_cascade_warning(),
-                "additional_fields": self.get_additional_fields(),
                 "is_leave_access": self.is_leave_access_request()
                 or PermissionService.has_other_access_holder(self.object, self.request.user),
             }
@@ -1070,16 +1049,9 @@ class BaseDeleteView(
             )
         if context["is_leave_access"]:
             # Leaving only removes the user's own access: the templates then hide the related
-            # objects and cascade warnings, which only apply to an actual deletion
-            context["additional_fields"] = {
-                **context["additional_fields"],
-                "intent": "leave_access",
-            }
+            # objects, which are only affected by an actual deletion
+            context["additional_fields"] = {"intent": "leave_access"}
         return context
-
-    def get_success_message(self):
-        """Return success message for delete operations."""
-        return gettext("{} deleted successfully").format(gettext(self.get_display_object_type()))
 
 
 class BaseDetailView(

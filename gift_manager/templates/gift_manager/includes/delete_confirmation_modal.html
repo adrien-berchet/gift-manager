@@ -89,19 +89,6 @@
 </div>
 {% endif %}
 
-<!-- Cascade Deletion Warning (if applicable) -->
-{% if cascade_warning and not is_leave_access %}
-<div class="alert alert-danger py-2 px-3 mb-3">
-  <div class="d-flex align-items-start">
-    <i class="fas fa-exclamation-triangle text-danger me-2 mt-1 flex-shrink-0"></i>
-    <div class="flex-grow-1 small">
-      <div class="fw-semibold mb-1">{% trans "Warning: Cascade Deletion" %}</div>
-      <div>{{ cascade_warning }}</div>
-    </div>
-  </div>
-</div>
-{% endif %}
-
 <!-- Hidden form for actual deletion -->
 <form id="deleteForm"
       method="post"

@@ -102,12 +102,6 @@ class GiftListView(
         context = super().get_context_data(**kwargs)
         self._populate_tag_info_fallback(context.get("data", []))
         context["grid_data"] = self.get_grid_data(context.get("data", []))
-        context["unique_tags"] = (
-            GiftTag.objects.accessible_by(self.request.user)
-            .values("name")
-            .distinct()
-            .order_by(by_name("name"))
-        )
         context["show_unassigned"] = self.show_unassigned
         # Whether the user can see any gift at all, whatever the filter: with none, the page
         # shows an empty state instead of the grid

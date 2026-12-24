@@ -56,7 +56,6 @@ from .gift_tag import GiftTagCreateView
 from .gift_tag import GiftTagDeleteView
 from .gift_tag import GiftTagDetailView
 from .gift_tag import GiftTagExplorerView
-from .gift_tag import GiftTagListView
 from .gift_tag import GiftTagUpdateView
 from .group_gifts import relation_group_gift_contributor_add
 from .group_gifts import relation_group_gift_contributor_amount
@@ -121,7 +120,6 @@ from .recipient import RecipientListView
 
 # Relation views
 from .relation import GiftRelationCreateView
-from .relation import GiftRelationDeleteView
 from .relation import PersonGroupRelationCreateView
 from .relation import PersonRelationCreateView
 from .relation import RelationAdvancedListView
@@ -248,12 +246,10 @@ __all__ = [
     "GiftDetailView",
     "GiftListView",
     "GiftRelationCreateView",
-    "GiftRelationDeleteView",
     "GiftTagCreateView",
     "GiftTagDeleteView",
     "GiftTagDetailView",
     "GiftTagExplorerView",
-    "GiftTagListView",
     "GiftTagUpdateView",
     "GiftUpdateView",
     "HelpIndexView",
