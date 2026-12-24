@@ -129,6 +129,7 @@ class GiftTagExplorerView(LoginRequiredMixin, View):
                 context["child_tags"] = (
                     GiftTag.objects.accessible_by(request.user)
                     .filter(parent_tags=selected_tag)
+                    .with_gift_count(request.user)
                     .order_by(by_name("name"))
                 )
 
@@ -163,6 +164,7 @@ class GiftTagExplorerView(LoginRequiredMixin, View):
                 GiftTag.objects.accessible_by(request.user)
                 .filter(Q(parent_tags__isnull=True))
                 .distinct()
+                .with_gift_count(request.user)
                 .order_by(by_name("name"))
             )
 

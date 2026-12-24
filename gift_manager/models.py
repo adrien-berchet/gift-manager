@@ -20,6 +20,7 @@ from django.db import connection
 from django.db import models
 from django.db import transaction
 from django.db.models import Case
+from django.db.models import Count
 from django.db.models import Exists
 from django.db.models import F
 from django.db.models import Func
@@ -1121,6 +1122,13 @@ class GiftTagQuerySet(UserPermissionQuerySet):
     def accessible_by(self, user):
         """Return all tags accessible by a user."""
         return self.filter(Q(is_public=True) | Q(shared_with=user)).distinct()
+
+    def with_gift_count(self, user):
+        """Annotate ``gift_count``: the gifts ``user`` can access that carry each tag itself."""
+        accessible_gifts = Gift.objects.accessible_by(user).values("pk")
+        return self.annotate(
+            gift_count=Count("gifts", filter=Q(gifts__pk__in=accessible_gifts), distinct=True)
+        )
 
     def root_tags_for_user(self, user):
         """Return all root tags accessible by a user."""
