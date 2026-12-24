@@ -1,7 +1,6 @@
 /**
  * Loading States and Performance Feedback
- * Comprehensive loading indicators for all AJAX operations
- * Requirements: 8.1, 8.2, 8.3
+ * Loading indicators for HTMX requests and form submissions
  */
 
 (function(window) {
@@ -20,99 +19,31 @@
         minLoadingDuration: 300, // Minimum time to show loading state
         inPlaceSpinnerDuration: 400, // Minimum time the spinner shows on a button saving in place
         savedFeedbackDuration: 1500, // How long a button shows "Saved" once the save succeeded
-        skeletonCount: 3,        // Default number of skeleton items
+        skeletonCount: 3,        // Number of skeleton items
         loadingText: {
             default: i18nText('loading', 'Loading...'),
-            saving: i18nText('saving', 'Saving...'),
-            deleting: i18nText('deleting', 'Deleting...'),
             submitting: i18nText('submitting', 'Submitting...'),
-            processing: i18nText('processing', 'Processing...'),
             saved: i18nText('saved', 'Saved')
         }
     };
 
     // =========================================================================
-    // Skeleton Screen Components
+    // Skeleton Screen
     // =========================================================================
 
-    const skeletonTemplates = {
-        listItem: `
-            <div class="skeleton-list-item">
-                <div class="skeleton skeleton-avatar"></div>
-                <div class="skeleton-content">
-                    <div class="skeleton skeleton-text"></div>
-                    <div class="skeleton skeleton-text short"></div>
-                </div>
-                <div class="skeleton skeleton-actions">
-                    <div class="skeleton skeleton-button"></div>
-                    <div class="skeleton skeleton-button"></div>
-                </div>
-            </div>
-        `,
-
-        card: `
-            <div class="skeleton-card">
-                <div class="skeleton skeleton-header"></div>
+    const skeletonItem = `
+        <div class="skeleton-list-item">
+            <div class="skeleton skeleton-avatar"></div>
+            <div class="skeleton-content">
                 <div class="skeleton skeleton-text"></div>
-                <div class="skeleton skeleton-text medium"></div>
                 <div class="skeleton skeleton-text short"></div>
-                <div class="skeleton skeleton-footer">
-                    <div class="skeleton skeleton-button"></div>
-                    <div class="skeleton skeleton-button"></div>
-                </div>
             </div>
-        `,
-
-        tableRow: `
-            <tr class="skeleton-table-row">
-                <td><div class="skeleton skeleton-cell"></div></td>
-                <td><div class="skeleton skeleton-cell"></div></td>
-                <td><div class="skeleton skeleton-cell short"></div></td>
-                <td><div class="skeleton skeleton-cell"></div></td>
-                <td><div class="skeleton skeleton-actions">
-                    <div class="skeleton skeleton-button small"></div>
-                    <div class="skeleton skeleton-button small"></div>
-                </div></td>
-            </tr>
-        `,
-
-        form: `
-            <div class="skeleton-form">
-                <div class="skeleton-form-group">
-                    <div class="skeleton skeleton-label"></div>
-                    <div class="skeleton skeleton-input"></div>
-                </div>
-                <div class="skeleton-form-group">
-                    <div class="skeleton skeleton-label"></div>
-                    <div class="skeleton skeleton-input"></div>
-                </div>
-                <div class="skeleton-form-group">
-                    <div class="skeleton skeleton-label"></div>
-                    <div class="skeleton skeleton-textarea"></div>
-                </div>
-                <div class="skeleton-form-actions">
-                    <div class="skeleton skeleton-button"></div>
-                    <div class="skeleton skeleton-button"></div>
-                </div>
+            <div class="skeleton skeleton-actions">
+                <div class="skeleton skeleton-button"></div>
+                <div class="skeleton skeleton-button"></div>
             </div>
-        `,
-
-        detail: `
-            <div class="skeleton-detail">
-                <div class="skeleton skeleton-title"></div>
-                <div class="skeleton-detail-section">
-                    <div class="skeleton skeleton-subtitle"></div>
-                    <div class="skeleton skeleton-text"></div>
-                    <div class="skeleton skeleton-text medium"></div>
-                </div>
-                <div class="skeleton-detail-section">
-                    <div class="skeleton skeleton-subtitle"></div>
-                    <div class="skeleton skeleton-text"></div>
-                    <div class="skeleton skeleton-text short"></div>
-                </div>
-            </div>
-        `
-    };
+        </div>
+    `;
 
     // =========================================================================
     // Loading State Management
@@ -129,7 +60,6 @@
         init() {
             this.setupHTMXIntegration();
             this.setupFormLoadingStates();
-            this.setupButtonLoadingStates();
         }
 
         // HTMX Integration for automatic loading states
@@ -311,39 +241,15 @@
             return isSubmit ? element.closest('form') : null;
         }
 
-        // Button loading states for non-HTMX buttons
-        setupButtonLoadingStates() {
-            document.addEventListener('click', (e) => {
-                const button = e.target.closest('button, a');
-                if (!button) return;
-
-                // Skip if HTMX will handle it
-                if (button.hasAttribute('hx-get') || button.hasAttribute('hx-post') ||
-                    button.hasAttribute('hx-put') || button.hasAttribute('hx-delete')) return;
-
-                // Show loading for buttons with data-loading attribute
-                if (button.dataset.loading) {
-                    this.showButtonLoading(button, button.dataset.loading);
-                }
-            });
-        }
-
         // Show skeleton loading in content areas
-        showContentLoading(element, type = 'listItem') {
+        showContentLoading(element) {
             if (!element || element.dataset.loadingActive) return;
 
             element.dataset.loadingActive = 'true';
             element.dataset.originalContent = element.innerHTML;
 
-            const skeletonCount = parseInt(element.dataset.skeletonCount) || config.skeletonCount;
-            const skeletonType = element.dataset.skeletonType || type;
-
-            let skeletonHTML = '';
-            for (let i = 0; i < skeletonCount; i++) {
-                skeletonHTML += skeletonTemplates[skeletonType] || skeletonTemplates.listItem;
-            }
-
-            element.innerHTML = `<div class="loading-skeleton">${skeletonHTML}</div>`;
+            element.innerHTML =
+                `<div class="loading-skeleton">${skeletonItem.repeat(config.skeletonCount)}</div>`;
             element.classList.add('is-loading');
 
             // Store loading start time for minimum duration
@@ -383,7 +289,6 @@
             if (!button || button.dataset.loadingActive) return;
 
             button.dataset.loadingActive = 'true';
-            button.dataset.loadingType = loadingType;
             button.dataset.originalText = button.innerHTML;
             button.dataset.originalDisabled = button.disabled;
 
@@ -413,7 +318,6 @@
                 button.innerHTML = button.dataset.originalText || button.innerHTML;
 
                 delete button.dataset.loadingActive;
-                delete button.dataset.loadingType;
                 delete button.dataset.originalText;
                 delete button.dataset.originalDisabled;
 
@@ -424,45 +328,6 @@
                 setTimeout(hideLoading, remainingTime);
             } else {
                 hideLoading();
-            }
-        }
-
-        // Show overlay loading
-        showOverlayLoading(element, options = {}) {
-            if (!element || element.querySelector('.loading-overlay')) return;
-
-            const { text = config.loadingText.default, spinner = true } = options;
-
-            const overlay = document.createElement('div');
-            overlay.className = 'loading-overlay';
-            overlay.innerHTML = `
-                <div class="loading-content">
-                    ${spinner ? '<div class="loading-spinner"></div>' : ''}
-                    <p class="loading-text">${text}</p>
-                </div>
-            `;
-
-            element.style.position = 'relative';
-            element.appendChild(overlay);
-            element.classList.add('has-loading-overlay');
-
-            // Animate in
-            requestAnimationFrame(() => {
-                overlay.classList.add('show');
-            });
-        }
-
-        // Hide overlay loading
-        hideOverlayLoading(element) {
-            if (!element) return;
-
-            const overlay = element.querySelector('.loading-overlay');
-            if (overlay) {
-                overlay.classList.remove('show');
-                setTimeout(() => {
-                    overlay.remove();
-                    element.classList.remove('has-loading-overlay');
-                }, 300);
             }
         }
 
@@ -491,116 +356,9 @@
         getLoadingIcon(type) {
             const icons = {
                 default: '<i class="fas fa-spinner fa-spin me-2"></i>',
-                saving: '<i class="fas fa-save fa-pulse me-2"></i>',
-                deleting: '<i class="fas fa-trash fa-pulse me-2"></i>',
-                submitting: '<i class="fas fa-paper-plane fa-pulse me-2"></i>',
-                processing: '<i class="fas fa-cog fa-spin me-2"></i>'
+                submitting: '<i class="fas fa-paper-plane fa-pulse me-2"></i>'
             };
             return icons[type] || icons.default;
-        }
-
-        // Public methods for manual control
-        showLoading(element, type = 'overlay', options = {}) {
-            switch (type) {
-                case 'skeleton':
-                    this.showContentLoading(element, options.skeletonType);
-                    break;
-                case 'button':
-                    this.showButtonLoading(element, options.loadingType);
-                    break;
-                case 'overlay':
-                default:
-                    this.showOverlayLoading(element, options);
-                    break;
-            }
-        }
-
-        hideLoading(element, type = 'overlay') {
-            switch (type) {
-                case 'skeleton':
-                    this.hideContentLoading(element);
-                    break;
-                case 'button':
-                    this.hideButtonLoading(element);
-                    break;
-                case 'overlay':
-                default:
-                    this.hideOverlayLoading(element);
-                    break;
-            }
-        }
-    }
-
-    // =========================================================================
-    // Progress Indicators
-    // =========================================================================
-
-    class ProgressIndicator {
-        constructor(container, options = {}) {
-            this.container = container;
-            this.options = {
-                type: 'bar', // 'bar', 'circle', 'steps'
-                showPercentage: true,
-                showLabel: true,
-                animated: true,
-                ...options
-            };
-            this.progress = 0;
-            this.create();
-        }
-
-        create() {
-            this.element = document.createElement('div');
-            this.element.className = `progress-indicator progress-${this.options.type}`;
-
-            if (this.options.type === 'bar') {
-                this.element.innerHTML = `
-                    <div class="progress-label"></div>
-                    <div class="progress">
-                        <div class="progress-bar ${this.options.animated ? 'progress-bar-animated' : ''}"
-                             role="progressbar" style="width: 0%"></div>
-                    </div>
-                    <div class="progress-percentage">0%</div>
-                `;
-            }
-
-            this.container.appendChild(this.element);
-        }
-
-        update(progress, label = '') {
-            this.progress = Math.max(0, Math.min(100, progress));
-
-            if (this.options.type === 'bar') {
-                const progressBar = this.element.querySelector('.progress-bar');
-                const progressLabel = this.element.querySelector('.progress-label');
-                const progressPercentage = this.element.querySelector('.progress-percentage');
-
-                if (progressBar) {
-                    progressBar.style.width = `${this.progress}%`;
-                    progressBar.setAttribute('aria-valuenow', this.progress);
-                }
-
-                if (progressLabel && this.options.showLabel) {
-                    progressLabel.textContent = label;
-                }
-
-                if (progressPercentage && this.options.showPercentage) {
-                    progressPercentage.textContent = `${Math.round(this.progress)}%`;
-                }
-            }
-        }
-
-        complete(message = 'Complete!') {
-            this.update(100, message);
-            setTimeout(() => {
-                this.element.classList.add('complete');
-            }, 100);
-        }
-
-        remove() {
-            if (this.element && this.element.parentNode) {
-                this.element.remove();
-            }
         }
     }
 
@@ -608,35 +366,8 @@
     // Initialization and Public API
     // =========================================================================
 
-    // Initialize loading state manager
-    const loadingManager = new LoadingStateManager();
-
-    // Public API
     window.LoadingStates = {
-        // Core loading manager
-        manager: loadingManager,
-
-        // Content loading
-        showContentLoading: (element, type) => loadingManager.showContentLoading(element, type),
-        hideContentLoading: (element) => loadingManager.hideContentLoading(element),
-
-        // Button loading
-        showButtonLoading: (button, type) => loadingManager.showButtonLoading(button, type),
-        hideButtonLoading: (button) => loadingManager.hideButtonLoading(button),
-
-        // Overlay loading
-        showOverlayLoading: (element, options) => loadingManager.showOverlayLoading(element, options),
-        hideOverlayLoading: (element) => loadingManager.hideOverlayLoading(element),
-
-        // Progress indicators
-        ProgressIndicator,
-
-        // Generic loading control
-        show: (element, type, options) => loadingManager.showLoading(element, type, options),
-        hide: (element, type) => loadingManager.hideLoading(element, type),
-
-        // Configuration
-        config
+        manager: new LoadingStateManager()
     };
 
 })(window);
