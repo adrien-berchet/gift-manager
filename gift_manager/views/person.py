@@ -32,10 +32,8 @@ from gift_manager.invitations import user_is_friends_with_email
 from gift_manager.metadata_visibility import VisibleMetadata
 from gift_manager.mixins.fallback_mode import FallbackModeFormMixin
 from gift_manager.mixins.fallback_mode import FallbackModeListMixin
-from gift_manager.mixins.performance import QueryOptimizationMixin
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.mixins.permissions import PermissionUpdateMixin
-from gift_manager.mixins.permissions import SingleObjectPermissionMixin
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
@@ -174,7 +172,6 @@ def get_person_grid_data(items, viewer=None) -> list:
 
 class PersonListView(
     FallbackModeListMixin,
-    QueryOptimizationMixin,
     PermissionContextMixin,
     BaseListView,
 ):
@@ -238,9 +235,7 @@ class PersonListView(
         return value
 
 
-class PersonCreateView(
-    QueryStringPrefillMixin, FallbackModeFormMixin, QueryOptimizationMixin, BaseCreateView
-):
+class PersonCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreateView):
     model = Person
     form_class = PersonForm
     success_url = reverse_lazy("gift_manager:persons")
@@ -334,9 +329,7 @@ class PersonCreateView(
         return form
 
 
-class PersonUpdateView(
-    PermissionUpdateMixin, FallbackModeFormMixin, QueryOptimizationMixin, BaseUpdateView
-):
+class PersonUpdateView(PermissionUpdateMixin, FallbackModeFormMixin, BaseUpdateView):
     model = Person
     form_class = PersonForm
     pk_name = "person_id"
@@ -362,13 +355,15 @@ class PersonDeleteView(BaseDeleteView):
     object_type = "person"
 
 
-class PersonDetailView(QueryOptimizationMixin, SingleObjectPermissionMixin, BaseDetailView):
+class PersonDetailView(BaseDetailView):
     model = Person
     template_name = "gift_manager/person_detail.html"
     context_object_name = "person"
     pk_name = "person_id"
     htmx_template_name = "gift_manager/includes/person_detail_partial.html"
-    select_related_fields = ["account"]
+
+    def get_queryset(self):
+        return super().get_queryset().select_related("account")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

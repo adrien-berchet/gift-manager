@@ -21,7 +21,6 @@ from gift_manager.expected_recipients.status import build_event_recipient_status
 from gift_manager.forms import EventForm
 from gift_manager.mixins.fallback_mode import FallbackModeFormMixin
 from gift_manager.mixins.fallback_mode import FallbackModeListMixin
-from gift_manager.mixins.performance import QueryOptimizationMixin
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.mixins.permissions import PermissionUpdateMixin
 from gift_manager.models import Event
@@ -43,7 +42,6 @@ from gift_manager.views.expected_recipients import manage_forms
 
 class EventListView(
     FallbackModeListMixin,
-    QueryOptimizationMixin,
     PermissionContextMixin,
     BaseListView,
 ):
@@ -101,9 +99,7 @@ class EventListView(
         ]
 
 
-class EventCreateView(
-    QueryStringPrefillMixin, FallbackModeFormMixin, QueryOptimizationMixin, BaseCreateView
-):
+class EventCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreateView):
     model = Event
     form_class = EventForm
     success_url = reverse_lazy("gift_manager:events")
@@ -117,9 +113,7 @@ class EventCreateView(
     prefill_fields = {"name": "name"}
 
 
-class EventUpdateView(
-    PermissionUpdateMixin, FallbackModeFormMixin, QueryOptimizationMixin, BaseUpdateView
-):
+class EventUpdateView(PermissionUpdateMixin, FallbackModeFormMixin, BaseUpdateView):
     model = Event
     form_class = EventForm
     pk_name = "event_id"

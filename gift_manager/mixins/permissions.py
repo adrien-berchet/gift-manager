@@ -262,44 +262,6 @@ class PermissionContextMixin:
         return context
 
 
-class SingleObjectPermissionMixin:
-    """Mixin to add permission context for a single object."""
-
-    def get_context_data(self, **kwargs) -> dict[str, Any]:
-        """Add permission context for the current object."""
-        context = super().get_context_data(**kwargs)
-
-        if hasattr(self, "object") and self.object and self.request.user.is_authenticated:
-            try:
-                permission = PermissionService.get_effective_permission(
-                    self.object, self.request.user
-                )
-                context.update(
-                    {
-                        "user_permission": permission,
-                        "can_edit": permission >= PermissionLevel.EDITOR,
-                        "can_delete": permission >= PermissionLevel.OWNER,
-                        "can_share": permission >= PermissionLevel.OWNER,
-                        "can_view": permission > PermissionLevel.NONE,
-                        "permission_level_name": PermissionLevel.get_label(permission),
-                    }
-                )
-            except (AttributeError, TypeError):
-                # Object doesn't support permissions
-                context.update(
-                    {
-                        "user_permission": PermissionLevel.NONE,
-                        "can_edit": False,
-                        "can_delete": False,
-                        "can_share": False,
-                        "can_view": False,
-                        "permission_level_name": "None",
-                    }
-                )
-
-        return context
-
-
 class PermissionUpdateMixin:
     """Mixin to handle HTMX permission updates in edit views (Phase 1)."""
 

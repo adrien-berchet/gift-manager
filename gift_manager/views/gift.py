@@ -15,10 +15,8 @@ from gift_manager.forms import GiftForm
 from gift_manager.forms import GiftRelationForm
 from gift_manager.mixins.fallback_mode import FallbackModeFormMixin
 from gift_manager.mixins.fallback_mode import FallbackModeListMixin
-from gift_manager.mixins.performance import QueryOptimizationMixin
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.mixins.permissions import PermissionUpdateMixin
-from gift_manager.mixins.permissions import SingleObjectPermissionMixin
 from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
@@ -42,7 +40,6 @@ from gift_manager.views.base import delete_action_button
 
 class GiftListView(
     FallbackModeListMixin,
-    QueryOptimizationMixin,
     PermissionContextMixin,
     BaseListView,
 ):
@@ -180,9 +177,7 @@ class GiftListView(
         ]
 
 
-class GiftCreateView(
-    QueryStringPrefillMixin, FallbackModeFormMixin, QueryOptimizationMixin, BaseCreateView
-):
+class GiftCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreateView):
     model = Gift
     form_class = GiftForm
     success_url = reverse_lazy("gift_manager:gifts")
@@ -263,9 +258,7 @@ class GiftCreateView(
         return response
 
 
-class GiftUpdateView(
-    PermissionUpdateMixin, FallbackModeFormMixin, QueryOptimizationMixin, BaseUpdateView
-):
+class GiftUpdateView(PermissionUpdateMixin, FallbackModeFormMixin, BaseUpdateView):
     model = Gift
     form_class = GiftForm
     pk_name = "gift_id"
@@ -293,7 +286,7 @@ class GiftDeleteView(BaseDeleteView):
     object_type = "gift"
 
 
-class GiftDetailView(SingleObjectPermissionMixin, BaseDetailView):
+class GiftDetailView(BaseDetailView):
     model = Gift
     template_name = "gift_manager/gift_detail.html"
     context_object_name = "gift"
