@@ -532,52 +532,6 @@
     }
 
     // =========================================================================
-    // Offcanvas Loading States
-    // =========================================================================
-
-    function showOffcanvasLoading(panelId, options = {}) {
-        const panel = document.getElementById(panelId);
-        if (!panel) return;
-
-        const { skeletonType = 'form', text = config.loadingText.default } = options;
-        const contentId = panelId === 'detailPanel' ? 'detailContent' : 'offcanvasContent';
-        const content = document.getElementById(contentId);
-
-        if (content) {
-            content.innerHTML = `
-                <div class="loading-state">
-                    <div class="loading-spinner"></div>
-                    <p class="loading-text mt-3">${text}</p>
-                </div>
-            `;
-        }
-    }
-
-    function hideOffcanvasLoading(panelId) {
-        // Loading is hidden when content is replaced
-        // This function exists for API consistency
-    }
-
-    function showOffcanvasError(message, panelId) {
-        const contentId = panelId === 'detailPanel' ? 'detailContent' : 'offcanvasContent';
-        const content = document.getElementById(contentId);
-
-        if (content) {
-            content.innerHTML = `
-                <div class="error-state">
-                    <div class="alert alert-danger" role="alert">
-                        <i class="fas fa-exclamation-triangle me-2"></i>
-                        ${message}
-                    </div>
-                    <button type="button" class="btn btn-outline-secondary" onclick="history.back()">
-                        <i class="fas fa-arrow-left me-2"></i>Go Back
-                    </button>
-                </div>
-            `;
-        }
-    }
-
-    // =========================================================================
     // Progress Indicators
     // =========================================================================
 
@@ -657,11 +611,6 @@
     // Initialize loading state manager
     const loadingManager = new LoadingStateManager();
 
-    // Global functions for backward compatibility and manual control
-    window.showOffcanvasLoading = showOffcanvasLoading;
-    window.hideOffcanvasLoading = hideOffcanvasLoading;
-    window.showOffcanvasError = showOffcanvasError;
-
     // Public API
     window.LoadingStates = {
         // Core loading manager
@@ -678,11 +627,6 @@
         // Overlay loading
         showOverlayLoading: (element, options) => loadingManager.showOverlayLoading(element, options),
         hideOverlayLoading: (element) => loadingManager.hideOverlayLoading(element),
-
-        // Offcanvas loading
-        showOffcanvasLoading,
-        hideOffcanvasLoading,
-        showOffcanvasError,
 
         // Progress indicators
         ProgressIndicator,

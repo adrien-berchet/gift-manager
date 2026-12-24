@@ -122,7 +122,8 @@ showOffcanvasLoading('editPanel');
 // Hide loading state
 hideOffcanvasLoading('editPanel');
 
-// Show error state
+// Show the error of a panel that could not load, with a Retry button (offcanvas:retry event).
+// Not for a failed save: the form must stay on screen with what the user typed.
 showOffcanvasError('Error message', 'editPanel');
 ```
 

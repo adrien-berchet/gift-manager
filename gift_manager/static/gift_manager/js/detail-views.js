@@ -54,13 +54,54 @@ document.addEventListener('DOMContentLoaded', function() {
             headers: {
                 'HX-Request': 'true'
             }
-        }).then(function() {
-            hideOffcanvasLoading('detailPanel');
         }).catch(function(error) {
+            // The panel shows the error: see the htmx:sendError listener below
             console.error('Failed to load detail view:', error);
-            showOffcanvasError(i18n('loadDetailsFailed', 'Failed to load details. Please try again.'), 'detailPanel');
         });
     }
+
+    /**
+     * The URL of a request that loads the details, or null for any other request, such as
+     * saving a form of the panel. htmx 1.9 puts the URL in requestConfig.path
+     * (pathInfo.requestPath).
+     * @param {CustomEvent} e - An htmx request event
+     */
+    function detailRequestUrl(e) {
+        const config = e.detail.requestConfig || {};
+        if (!e.detail.target || e.detail.target.id !== 'detailContent' ||
+            (config.verb && config.verb.toLowerCase() !== 'get')) return null;
+        return (e.detail.pathInfo && e.detail.pathInfo.requestPath) || config.path || null;
+    }
+
+    /**
+     * Whether an htmx event is about the details the panel waits for: the user may have opened
+     * others while this request was running
+     * @param {CustomEvent} e - An htmx request event
+     */
+    function isCurrentDetailRequest(e) {
+        const url = detailRequestUrl(e);
+        return url !== null && url === document.getElementById('detailPanel')?.dataset.currentUrl;
+    }
+
+    // The promise of htmx.ajax does not reject on an HTTP error: rely on the events of htmx
+    document.addEventListener('htmx:afterRequest', function(e) {
+        if (e.detail.successful && isCurrentDetailRequest(e)) {
+            hideOffcanvasLoading('detailPanel');
+        }
+    });
+    ['htmx:responseError', 'htmx:sendError'].forEach(function(eventName) {
+        document.addEventListener(eventName, function(e) {
+            if (isCurrentDetailRequest(e)) {
+                showOffcanvasError(i18n('loadDetailsFailed', 'Failed to load details. Please try again.'), 'detailPanel');
+            }
+        });
+    });
+
+    document.addEventListener('offcanvas:retry', function(e) {
+        if (e.detail.panelId === 'detailPanel') {
+            openDetailView(document.getElementById('detailPanel').dataset.currentUrl);
+        }
+    });
 
     /**
      * Handle action buttons within detail views
@@ -237,18 +278,10 @@ document.addEventListener('DOMContentLoaded', function() {
      * Store current detail URL for refresh purposes
      */
     document.addEventListener('htmx:beforeRequest', function(e) {
-        const config = e.detail.requestConfig || {};
-        // Only page loads (GET) can be reloaded on list:update; htmx 1.9 puts the URL in
-        // requestConfig.path (pathInfo.requestPath)
-        if (e.detail.target && e.detail.target.id === 'detailContent' &&
-            (!config.verb || config.verb.toLowerCase() === 'get')) {
-            const detailPanel = document.getElementById('detailPanel');
-            if (detailPanel) {
-                const url = (e.detail.pathInfo && e.detail.pathInfo.requestPath) || config.path;
-                if (url) {
-                    detailPanel.dataset.currentUrl = url;
-                }
-            }
+        const url = detailRequestUrl(e);
+        const detailPanel = document.getElementById('detailPanel');
+        if (url && detailPanel) {
+            detailPanel.dataset.currentUrl = url;
         }
     });
 
