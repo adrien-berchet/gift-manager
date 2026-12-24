@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
 from django.template.loader import render_to_string
 from django.test import Client
 from django.utils import translation
@@ -81,9 +82,11 @@ def test_delete_confirmation_details_are_translated(monkeypatch):
         assert Probe().get_entity_details() == ["Schedule: Chaque année"]
 
 
-def test_allauth_layout_sets_language_attribute():
+def test_allauth_layout_sets_language_attribute(rf):
+    request = rf.get("/accounts/login/")
+    request.user = AnonymousUser()
     with override("fr"):
-        html = render_to_string("allauth/layouts/base.html", {})
+        html = render_to_string("allauth/layouts/entrance.html", request=request)
     assert '<html lang="fr"' in html
 
 
