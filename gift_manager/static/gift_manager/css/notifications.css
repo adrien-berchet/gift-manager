@@ -60,11 +60,6 @@
     font-size: var(--text-base);
 }
 
-.toast-body .notification-message {
-    word-wrap: break-word;
-    hyphens: auto;
-}
-
 /* Icon styling in toasts */
 .toast-body i {
     font-size: var(--text-lg);
@@ -72,7 +67,6 @@
 }
 
 /* Action buttons in toasts */
-.toast-body .btn,
 .toast [data-toast-action] {
     font-size: var(--text-xs);
     padding: var(--space-1) var(--space-2);
@@ -82,28 +76,9 @@
     transition: all var(--transition-fast);
 }
 
-.toast-body .btn:hover,
 .toast [data-toast-action]:hover {
     transform: translateY(-1px);
     box-shadow: var(--shadow-sm);
-}
-
-/* =========================================================================
-   Progress Notifications
-   ========================================================================= */
-
-.toast .progress {
-    height: 4px;
-    background-color: rgba(255, 255, 255, 0.3);
-    border-radius: var(--radius-full);
-    overflow: hidden;
-    margin-top: var(--space-2);
-}
-
-.toast .progress-bar {
-    background-color: rgba(255, 255, 255, 0.9);
-    transition: width 0.3s ease;
-    border-radius: inherit;
 }
 
 /* =========================================================================
@@ -144,88 +119,6 @@
 }
 
 /* =========================================================================
-   Validation Error Notifications
-   ========================================================================= */
-
-.toast.validation-error {
-    max-width: 450px;
-}
-
-.toast.validation-error .toast-body {
-    padding: var(--space-4);
-}
-
-.toast.validation-error .notification-message {
-    white-space: pre-line;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    line-height: 1.6;
-}
-
-.toast.validation-error .notification-message::before {
-    content: '';
-    display: block;
-    margin-bottom: var(--space-2);
-}
-
-/* =========================================================================
-   Bulk Operation Notifications
-   ========================================================================= */
-
-.bulk-operation-notification {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: var(--surface-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    padding: var(--space-6);
-    box-shadow: var(--shadow-xl);
-    z-index: 1060;
-    min-width: 350px;
-    max-width: 500px;
-    text-align: center;
-}
-
-.bulk-operation-notification .operation-icon {
-    font-size: 3rem;
-    color: var(--color-primary);
-    margin-bottom: var(--space-4);
-}
-
-.bulk-operation-notification .operation-title {
-    font-size: var(--text-lg);
-    font-weight: 600;
-    color: var(--text-primary);
-    margin-bottom: var(--space-2);
-}
-
-.bulk-operation-notification .operation-message {
-    color: var(--text-muted);
-    margin-bottom: var(--space-4);
-}
-
-.bulk-operation-notification .progress {
-    height: 8px;
-    background-color: var(--color-gray-200);
-    border-radius: var(--radius-full);
-    margin-bottom: var(--space-3);
-}
-
-.bulk-operation-notification .progress-bar {
-    background-color: var(--color-primary);
-    transition: width 0.3s ease;
-}
-
-.bulk-operation-notification .operation-stats {
-    display: flex;
-    justify-content: space-between;
-    font-size: var(--text-sm);
-    color: var(--text-muted);
-}
-
-/* =========================================================================
    Mobile Optimizations
    ========================================================================= */
 
@@ -250,14 +143,6 @@
     .toast-body .fw-semibold {
         font-size: var(--text-sm);
     }
-
-    .bulk-operation-notification {
-        left: var(--space-4);
-        right: var(--space-4);
-        transform: translateY(-50%);
-        min-width: auto;
-        max-width: none;
-    }
 }
 
 @media (max-width: 576px) {
@@ -267,13 +152,6 @@
 
     .toast-body {
         padding: var(--space-2);
-    }
-
-    .toast-body .btn {
-        font-size: var(--text-xs);
-        padding: var(--space-1);
-        margin-top: var(--space-2);
-        width: 100%;
     }
 }
 
@@ -286,17 +164,6 @@
 [data-theme="dark"] .toast.text-bg-warning,
 [data-theme="dark"] .toast.text-bg-info {
     --bs-bg-opacity: 0.9;
-}
-
-/* Bootstrap handles warning text color via .text-bg-warning */
-
-[data-theme="dark"] .bulk-operation-notification {
-    background: var(--surface-elevated);
-    border-color: var(--border-color);
-}
-
-[data-theme="dark"] .bulk-operation-notification .progress {
-    background-color: var(--surface-card);
 }
 
 /* =========================================================================
@@ -341,17 +208,12 @@
         transition: none;
     }
 
-    .toast-body .btn:hover,
     .toast [data-toast-action]:hover {
         transform: none;
     }
 
     .toast .btn-close:hover {
         transform: none;
-    }
-
-    .toast .progress-bar {
-        transition: none;
     }
 }
 
@@ -360,8 +222,7 @@
    ========================================================================= */
 
 @media print {
-    .toast-container,
-    .bulk-operation-notification {
+    .toast-container {
         display: none !important;
     }
 }

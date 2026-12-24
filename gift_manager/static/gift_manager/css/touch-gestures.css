@@ -191,9 +191,6 @@
 }
 
 /* Haptic feedback simulation with visual cues */
-.swipeable-item.haptic-feedback {
-    animation: haptic-pulse 0.1s ease;
-}
 
 @keyframes haptic-pulse {
     0% { transform: scale(1); }
@@ -266,10 +263,6 @@
     .swipe-action-btn,
     .touch-context-menu {
         transition: none;
-    }
-
-    .haptic-feedback {
-        animation: none;
     }
 }
 

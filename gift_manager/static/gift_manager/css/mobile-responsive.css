@@ -246,13 +246,6 @@
         align-items: center;
     }
 
-    /* Quick action buttons */
-    .quick-actions .btn {
-        min-width: 44px;
-        min-height: 44px;
-        padding: var(--space-2, 8px);
-    }
-
     /* List items */
     .list-group-item {
         min-height: 60px;
@@ -488,14 +481,8 @@
         background-color: rgba(0, 0, 0, 0.1);
     }
 
-    /* Quick action buttons touch feedback */
-    .quick-actions .btn.touch-active {
-        transform: scale(0.9);
-    }
-
     /* List item touch feedback */
-    .list-group-item.touch-active,
-    .table-row.touch-active {
+    .list-group-item.touch-active {
         background-color: var(--color-primary-light, rgba(13, 110, 253, 0.1));
     }
 }

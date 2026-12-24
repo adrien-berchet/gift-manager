@@ -124,18 +124,6 @@ a:focus {
     /* Ensure modals and offcanvas are properly announced */
 }
 
-/* Focus trap container styling */
-.focus-trap-active {
-    position: relative;
-}
-
-/* Keyboard Navigation Indicators */
-.keyboard-navigation-active *:focus:not(.btn-check):not(.rating-input-radio),
-.keyboard-navigation-active .btn-check:focus + .btn {
-    outline: var(--focus-outline-width) solid var(--focus-color) !important;
-    outline-offset: var(--focus-outline-offset) !important;
-}
-
 /* Skip Links */
 .skip-link {
     position: absolute;
@@ -172,9 +160,7 @@ a:focus {
 }
 
 /* List Navigation Styles */
-.list-group-item:focus,
-.table-row:focus,
-[role="listitem"]:focus {
+.list-group-item:focus {
     background-color: rgba(var(--focus-color-rgb), 0.1) !important;
     outline: var(--focus-outline-width) solid var(--focus-color) !important;
     outline-offset: -1px !important;
@@ -207,11 +193,6 @@ a:focus {
 /* Loading State Focus Management */
 .loading-state *:focus {
     outline: none !important;
-}
-
-.loading-state .btn-close:focus {
-    outline: var(--focus-outline-width) solid var(--focus-color) !important;
-    outline-offset: var(--focus-outline-offset) !important;
 }
 
 /* Error State Focus Management */
@@ -280,17 +261,6 @@ a:focus {
     box-shadow: 0 0 0 var(--focus-shadow-size) rgba(var(--focus-color-rgb), 0.25) !important;
 }
 
-/* Keyboard Navigation Hints */
-.keyboard-hint {
-    font-size: 0.75rem;
-    color: #6c757d;
-    font-style: italic;
-}
-
-.keyboard-hint::before {
-    content: "💡 ";
-}
-
 /* ARIA Live Region Styling: hidden announcers for screen readers. Toasts are live regions too
    (role="alert"), but they must stay visible, so they are left out. */
 [aria-live]:not(.toast) {
@@ -339,16 +309,8 @@ a:focus {
     box-shadow: 0 0 0 var(--focus-shadow-size) rgba(25, 135, 84, 0.25) !important;
 }
 
-/* Bulk Selection Focus */
-.bulk-select-checkbox:focus {
-    outline: var(--focus-outline-width) solid var(--focus-color) !important;
-    outline-offset: var(--focus-outline-offset) !important;
-    box-shadow: 0 0 0 var(--focus-shadow-size) rgba(var(--focus-color-rgb), 0.25) !important;
-}
-
 /* Search and Filter Focus */
-.search-input:focus,
-.filter-control:focus {
+.search-input:focus {
     outline: var(--focus-outline-width) solid var(--focus-color) !important;
     outline-offset: 0 !important;
     box-shadow: 0 0 0 var(--focus-shadow-size) rgba(var(--focus-color-rgb), 0.25) !important;
@@ -385,35 +347,8 @@ a:focus {
     box-shadow: 0 0 0 var(--focus-shadow-size) rgba(var(--focus-color-rgb), 0.25) !important;
 }
 
-/* Card Focus (for clickable cards) */
-.card.card-clickable:focus {
-    outline: var(--focus-outline-width) solid var(--focus-color) !important;
-    outline-offset: var(--focus-outline-offset) !important;
-    box-shadow: 0 0 0 var(--focus-shadow-size) rgba(var(--focus-color-rgb), 0.25) !important;
-}
-
-/* Focus Management Utilities */
-.focus-trap {
-    /* Container for focus trapping */
-    position: relative;
-}
-
-.focus-restore {
-    /* Element that should receive focus when modal/offcanvas closes */
-}
-
 /* Keyboard Navigation Active State */
-body.keyboard-navigation-active {
-    /* Enhanced focus indicators when keyboard navigation is detected */
-}
 
-body.keyboard-navigation-active *:focus:not(#main-content):not(.btn-check):not(.rating-input-radio) {
-    outline: var(--focus-outline-width) solid var(--focus-color) !important;
-    outline-offset: var(--focus-outline-offset) !important;
-}
-
-body.keyboard-navigation-active #main-content:focus:not(.skip-link-focus-visible),
-body.keyboard-navigation-active #main-content:focus-visible:not(.skip-link-focus-visible),
 #main-content:focus:not(.skip-link-focus-visible),
 #main-content:focus-visible:not(.skip-link-focus-visible) {
     outline: none !important;

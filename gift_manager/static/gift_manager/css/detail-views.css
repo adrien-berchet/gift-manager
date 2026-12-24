@@ -152,7 +152,6 @@
 .relation-item.border-status-secondary { border-left-color: var(--bs-secondary) !important; }
 .relation-item.border-status-primary   { border-left-color: var(--bs-primary)   !important; }
 .relation-item.border-status-info      { border-left-color: var(--bs-info)      !important; }
-.relation-item.border-status-warning   { border-left-color: var(--bs-warning)   !important; }
 .relation-item.border-status-success   { border-left-color: var(--bs-success)   !important; }
 
 /* Members List Styling */
@@ -320,21 +319,6 @@
 [data-theme="dark"] .stat-card:hover {
     background-color: var(--bs-gray-800);
     border-color: var(--bs-primary);
-}
-
-/* Loading and Error States for Detail Views */
-.detail-loading {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 200px;
-    color: var(--bs-secondary);
-}
-
-.detail-error {
-    text-align: center;
-    padding: 2rem;
-    color: var(--bs-danger);
 }
 
 /* Animation for Detail Content */

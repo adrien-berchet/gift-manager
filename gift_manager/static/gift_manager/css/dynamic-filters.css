@@ -83,20 +83,6 @@
     box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
 }
 
-.column-filter.has-value {
-    border-color: #0d6efd;
-    background-color: #f8f9ff;
-}
-
-/* Active filter indicator */
-.column-filter-wrapper.has-active-filter .column-filter-label::after {
-    content: '●';
-    color: #0d6efd;
-    margin-left: 0.25rem;
-    font-size: 0.5rem;
-    vertical-align: middle;
-}
-
 /* Filter panel enhancements */
 .grid-filter-panel .filters-section {
     max-height: 300px;
@@ -155,22 +141,10 @@
     transition: border-color 0.15s ease-in-out, background-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 }
 
-/* Filter count badge */
-.filter-section-label .filter-count {
-    background: #0d6efd;
-    color: white;
-    font-size: 0.625rem;
-    padding: 0.125rem 0.375rem;
-    border-radius: 0.75rem;
-    margin-left: 0.5rem;
-    font-weight: 500;
-}
-
 /* Empty state enhancements for filters */
 .grid-empty-state .empty-state-content {
     max-width: 400px;
 }
-
 
 /* Dark theme */
 [data-theme="dark"] .filters-section .filter-section-label {
@@ -185,11 +159,6 @@
 
     .column-filter:focus {
         border-width: 3px;
-    }
-
-    .column-filter-wrapper.has-active-filter .column-filter-label::after {
-        font-size: 0.75rem;
-        font-weight: bold;
     }
 }
 

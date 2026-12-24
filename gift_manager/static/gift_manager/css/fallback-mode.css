@@ -66,14 +66,6 @@ noscript {
     margin-top: 1rem;
 }
 
-.fallback-mode .enhanced-only {
-    display: none !important;
-}
-
-.fallback-mode .basic-only {
-    display: block !important;
-}
-
 .fallback-mode .sr-only {
     position: static !important;
     width: auto !important;
@@ -102,15 +94,6 @@ noscript {
 .fallback-mode textarea:focus {
     outline: 2px solid #0d6efd;
     outline-offset: 2px;
-}
-
-.critical-function,
-.critical-function form {
-    display: block !important;
-}
-
-.critical-function .btn {
-    display: inline-block !important;
 }
 
 .invalid-feedback {

@@ -117,16 +117,6 @@ td.gridjs-td.inline-error {
 /* Note: no padding override here — cells keep their Grid.js padding so text
    doesn't shift when the inline-editable class is added post-load. */
 
-/* Accessibility improvements */
-.inline-editable[aria-label]::before {
-    content: attr(aria-label);
-    position: absolute;
-    left: -9999px;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-}
-
 /* Focus indicators for keyboard navigation */
 .inline-editable:focus {
     outline: 2px solid #0d6efd;

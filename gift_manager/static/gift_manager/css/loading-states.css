@@ -86,19 +86,6 @@
     opacity: 0;
 }
 
-/* Specific button loading states */
-.btn.loading[data-loading-type="saving"]::after {
-    border-top-color: var(--color-success);
-}
-
-.btn.loading[data-loading-type="deleting"]::after {
-    border-top-color: var(--color-danger);
-}
-
-.btn.loading[data-loading-type="processing"]::after {
-    border-top-color: var(--color-warning);
-}
-
 /* =========================================================================
    Skeleton Screens
    ========================================================================= */
@@ -337,35 +324,6 @@
     padding: var(--space-4);
 }
 
-/* Form loading states */
-.form-loading {
-    position: relative;
-}
-
-.form-loading::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(255, 255, 255, 0.8);
-    z-index: 10;
-    border-radius: inherit;
-}
-
-[data-theme="dark"] .form-loading::after {
-    background: rgba(0, 0, 0, 0.8);
-}
-
-.form-loading input,
-.form-loading select,
-.form-loading textarea,
-.form-loading button {
-    pointer-events: none;
-    opacity: 0.6;
-}
-
 /* =========================================================================
    Progress Indicators
    ========================================================================= */
@@ -438,50 +396,6 @@
 
 .search-input-wrapper {
     position: relative;
-}
-
-.search-spinner {
-    position: absolute;
-    right: var(--space-3);
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 5;
-}
-
-.search-spinner i {
-    color: var(--color-primary);
-    font-size: var(--text-sm);
-}
-
-input.searching {
-    padding-right: calc(var(--space-3) + 1.5rem);
-}
-
-/* =========================================================================
-   Bulk Operations Loading
-   ========================================================================= */
-
-.bulk-operations-loading {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: var(--surface-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    padding: var(--space-6);
-    box-shadow: var(--shadow-xl);
-    z-index: 1050;
-    min-width: 300px;
-    text-align: center;
-}
-
-.bulk-operations-loading .loading-spinner {
-    margin-bottom: var(--space-4);
-}
-
-.bulk-operations-progress {
-    margin-top: var(--space-4);
 }
 
 /* =========================================================================

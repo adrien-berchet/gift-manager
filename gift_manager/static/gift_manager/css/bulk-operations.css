@@ -99,25 +99,6 @@
 }
 
 /* Bulk Selection Checkboxes */
-th.gridjs-th.bulk-select-header {
-    width: 50px;
-    text-align: center;
-    padding: var(--space-2, 8px);
-}
-
-td.gridjs-td.bulk-select-cell {
-    width: 50px;
-    text-align: center;
-    padding: var(--space-2, 8px);
-    vertical-align: middle;
-}
-
-.bulk-select-header .form-check,
-.bulk-select-cell .form-check {
-    display: flex;
-    justify-content: center;
-    margin: 0;
-}
 
 .bulk-select-all,
 .bulk-select-item {
@@ -239,17 +220,6 @@ td.gridjs-td.bulk-select-cell {
         padding: var(--space-1, 4px) var(--space-2, 8px);
         min-width: 100px;
     }
-
-    th.gridjs-th.bulk-select-header,
-    td.gridjs-td.bulk-select-cell {
-        width: 40px;
-        padding: var(--space-1, 4px);
-    }
-}
-
-/* Grid.js Integration */
-.gridjs-wrapper .bulk-actions-toolbar {
-    margin-bottom: var(--space-3, 12px);
 }
 
 /* Ensure proper spacing with existing grid styles */
@@ -307,17 +277,6 @@ td.gridjs-td.bulk-select-cell {
     }
 }
 
-/* Hover effects for better UX */
-.bulk-select-header:hover,
-.bulk-select-cell:hover {
-    background-color: var(--surface-hover, #f1f5f9);
-}
-
-[data-theme="dark"] .bulk-select-header:hover,
-[data-theme="dark"] .bulk-select-cell:hover {
-    background-color: rgba(255, 255, 255, 0.05);
-}
-
 /* Focus states for accessibility */
 .bulk-action-btn:focus {
     outline: 2px solid var(--primary-500, #3b82f6);
@@ -325,24 +284,6 @@ td.gridjs-td.bulk-select-cell {
 }
 
 /* Loading state for bulk actions */
-.bulk-action-btn.loading {
-    position: relative;
-    color: transparent;
-}
-
-.bulk-action-btn.loading::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 16px;
-    height: 16px;
-    border: 2px solid currentColor;
-    border-radius: 50%;
-    border-top-color: transparent;
-    animation: spin 1s linear infinite;
-}
 
 @keyframes spin {
     to {
