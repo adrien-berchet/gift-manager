@@ -3,9 +3,7 @@
  */
 
 .form-modified {
-    --unsaved-accent: var(--color-warning, #f59e0b);
     --unsaved-accent-rgb: 245, 158, 11;
-    --unsaved-surface: rgba(var(--unsaved-accent-rgb), 0.08);
 }
 
 .unsaved-changes-badge,

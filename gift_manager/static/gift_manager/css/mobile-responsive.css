@@ -126,7 +126,6 @@
     .offcanvas-body {
         padding: var(--space-4, 16px);
         overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
     }
 
     /* Touch-friendly close button */

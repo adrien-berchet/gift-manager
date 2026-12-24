@@ -119,11 +119,6 @@ a:focus {
     text-decoration: underline !important;
 }
 
-.modal.show,
-.offcanvas.show {
-    /* Ensure modals and offcanvas are properly announced */
-}
-
 /* Skip Links */
 .skip-link {
     position: absolute;

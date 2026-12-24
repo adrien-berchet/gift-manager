@@ -105,13 +105,6 @@
     min-width: 0;
 }
 
-/* Loading overlay for forms */
-
-@keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-}
-
 /* Form fields styling */
 .form-fields {
     padding: 1rem 0;

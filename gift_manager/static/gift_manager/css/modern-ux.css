@@ -94,11 +94,6 @@
     justify-content: center;
 }
 
-@keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-}
-
 /* Error States */
 .error-state {
     padding: var(--space-4);
@@ -259,7 +254,6 @@
 .gridjs-wrapper {
     overflow-x: auto;
     overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
 }
 
 .gridjs-tr {
@@ -322,13 +316,6 @@
 .entity-name {
     font-weight: 500;
     color: var(--text-primary);
-}
-
-/* Skeleton Screens */
-
-@keyframes skeleton-loading {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
 }
 
 /* Bulk Selection */
@@ -480,7 +467,6 @@
     --grid-action-disabled-bg: #f8fafc;
     --grid-action-disabled-border: #cbd5e1;
     --grid-action-disabled-text: #64748b;
-    --grid-action-danger-text: #b91c1c;
     gap: 0.375rem;
 }
 
@@ -497,7 +483,6 @@
     --grid-action-disabled-bg: #0f172a;
     --grid-action-disabled-border: #334155;
     --grid-action-disabled-text: #94a3b8;
-    --grid-action-danger-text: #fca5a5;
 }
 
 /* Full strength like the dashboard card: no dimmed resting state (an opacity below 1 would also

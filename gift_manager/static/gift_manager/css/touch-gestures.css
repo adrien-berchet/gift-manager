@@ -185,14 +185,6 @@
     background: var(--color-primary-light, rgba(13, 110, 253, 0.05));
 }
 
-/* Haptic feedback simulation with visual cues */
-
-@keyframes haptic-pulse {
-    0% { transform: scale(1); }
-    50% { transform: scale(1.02); }
-    100% { transform: scale(1); }
-}
-
 /* ========================================================================
    Mobile-Specific Adjustments
    ======================================================================== */

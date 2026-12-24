@@ -19,11 +19,6 @@
     --color-secondary-hover: #7c3aed;
     --color-secondary-light: #ede9fe;
 
-    /* Accent Colors */
-    --color-accent: #f59e0b;
-    --color-accent-hover: #d97706;
-    --color-accent-light: #fef3c7;
-
     /* Semantic Colors */
     --color-success: #10b981;
     --color-success-hover: #059669;
@@ -51,7 +46,6 @@
     --color-gray-200: #e5e7eb;
     --color-gray-300: #d1d5db;
     --color-gray-400: #9ca3af;
-    --color-gray-500: #6b7280;
     --color-gray-600: #4b5563;
     --color-gray-700: #374151;
     --color-gray-800: #1f2937;
@@ -72,7 +66,6 @@
     /* Border Colors */
     --border-color: #e5e7eb;
     --border-color-hover: #d1d5db;
-    --border-color-focus: var(--color-primary);
 
     /* Shadows */
     --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
@@ -144,7 +137,6 @@
     /* Transitions */
     --transition-fast: 150ms ease;
     --transition-normal: 250ms ease;
-    --transition-slow: 350ms ease;
 
     /* Navbar */
     --navbar-bg: var(--surface-card);
@@ -212,7 +204,6 @@
     --color-gray-200: #475569;
     --color-gray-300: #64748b;
     --color-gray-400: #94a3b8;
-    --color-gray-500: #cbd5e1;
     --color-gray-600: #e2e8f0;
     --color-gray-700: #f1f5f9;
     --color-gray-800: #f8fafc;
@@ -1808,7 +1799,6 @@ h4, h5, h6 {
     table:not(.gridjs-table) {
         display: block;
         overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
     }
 
     /* Modal adjustments for mobile */
@@ -1900,37 +1890,6 @@ h4, h5, h6 {
 /* ==========================================================================
    Animations
    ========================================================================== */
-
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@keyframes slideInRight {
-    from {
-        opacity: 0;
-        transform: translateX(20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
-}
-
-@keyframes pulse {
-    0%, 100% {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0.5;
-    }
-}
 
 .animate-fade-in {
     animation: fadeIn var(--transition-normal) ease-out;
@@ -2156,14 +2115,6 @@ h4, h5, h6 {
 .loading-text {
     font-size: var(--text-sm);
     font-weight: 500;
-}
-
-/* Button loading state */
-
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
 }
 
 /* ==========================================================================
@@ -2799,7 +2750,6 @@ h4, h5, h6 {
     border-radius: var(--radius-lg);
     overflow-x: auto;
     overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
     border: 1px solid var(--border-color);
 }
 

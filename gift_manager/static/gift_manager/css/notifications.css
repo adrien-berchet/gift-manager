@@ -254,14 +254,6 @@
    Accessibility Enhancements
    ========================================================================= */
 
-.toast[role="alert"] {
-    /* Ensure screen readers announce errors immediately */
-}
-
-.toast[role="status"] {
-    /* Ensure screen readers announce status politely */
-}
-
 .toast .visually-hidden {
     position: absolute !important;
     width: 1px !important;
