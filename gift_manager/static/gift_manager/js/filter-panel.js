@@ -230,6 +230,7 @@
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'sort-option';
+                btn.dataset.columnIndex = visibleIndex;
                 const sortHint = (window.gridTranslations && window.gridTranslations.sortHint)
                     || 'Shift+click or enable Multi mode to add as secondary sort';
                 btn.title = colName + ' (' + sortHint + ')';

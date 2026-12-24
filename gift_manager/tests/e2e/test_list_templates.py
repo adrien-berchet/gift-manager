@@ -2412,6 +2412,37 @@ class TestFilterPanel:
         )
         expect(panel.first).to_be_attached()
 
+    def test_sort_buttons_show_the_sort_of_the_list(self, page: Page, live_server, seed_data_e2e):
+        """The panel's sort buttons say which columns sort the list, in which direction."""
+        _login(page, live_server.url)
+        page.goto(f"{live_server.url}/gifts/")
+        _wait_for_grid(page, "gift-grid")
+        _open_advanced_tools(page, "gift-grid")
+        buttons = page.locator("#gift-grid-sort-options .sort-option")
+        first, second = buttons.nth(0), buttons.nth(1)
+
+        def expect_sort(button, direction: str, priority: str | None = None) -> None:
+            expect(button).to_have_class(re.compile(r"\bactive\b"))
+            expect(button).to_have_attribute("aria-pressed", "true")
+            expect(button.locator(f".sort-direction .fa-sort-{direction}")).to_have_count(1)
+            if priority is None:
+                expect(button.locator(".sort-priority")).to_have_count(0)
+            else:
+                expect(button.locator(".sort-priority")).to_have_text(priority)
+
+        # The list starts sorted by its first column
+        expect_sort(first, "up")
+        expect(second).to_have_attribute("aria-pressed", "false")
+
+        first.click()
+        expect_sort(first, "down")
+
+        # A second sort column numbers both by priority
+        page.locator("#gift-grid-multi-sort-toggle").click()
+        second.click()
+        expect_sort(first, "down", priority="1")
+        expect_sort(second, "up", priority="2")
+
     @pytest.mark.parametrize(
         "path,grid_id",
         _matrix(FILTER_INTERACTIVE_GRID_PAGES, [("/persons/", "person-grid")]),
