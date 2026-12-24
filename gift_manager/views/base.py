@@ -564,7 +564,7 @@ class BaseUpdateView(
 ):
     """Base class for update views."""
 
-    template_name = "gift_manager/edit_form.html"
+    template_name = "gift_manager/create_form.html"
     htmx_template_name = "gift_manager/includes/form_partial.html"
     form_fields_template = "gift_manager/includes/forms/generic_fields.html"
     form_css_class = "entity-form"
