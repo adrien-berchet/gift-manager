@@ -8956,6 +8956,44 @@ msgstr "Élément introuvable."
 msgid "An error occurred while updating the field."
 msgstr "Une erreur s'est produite lors de la mise à jour du champ."
 
+#: gift_manager/templates/gift_manager/base.html
+msgid "Form submitted successfully"
+msgstr "Formulaire envoyé"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Action completed"
+msgstr "Action effectuée"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Dialog"
+msgstr "Boîte de dialogue"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Panel"
+msgstr "Panneau"
+
+#: gift_manager/templates/gift_manager/base.html
+#, python-brace-format
+msgid "{title} opened"
+msgstr "{title} : ouvert"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "List updated"
+msgstr "Liste mise à jour"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Form updated"
+msgstr "Formulaire mis à jour"
+
+#: gift_manager/templates/gift_manager/base.html
+#, python-brace-format
+msgid "Validation error: {message}"
+msgstr "Erreur de validation : {message}"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Please check this field"
+msgstr "Veuillez vérifier ce champ"
+
 #~ msgid "Add the first"
 #~ msgstr "Ajoutez le premier"
 

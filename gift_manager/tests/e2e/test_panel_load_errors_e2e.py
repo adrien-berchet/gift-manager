@@ -451,3 +451,35 @@ def test_error_is_readable_in_both_themes(page: Page, live_server, plans):
         assert len(colors) == 2
         unreadable = [row for row in colors if _contrast(row[1], row[2]) < MIN_CONTRAST]
         assert not unreadable, (theme, unreadable)
+
+
+RECORD_ANNOUNCEMENTS_JS = """() => {
+    window.announcements = [];
+    const region = document.getElementById('sr-live-region');
+    new MutationObserver(() => {
+        if (region.textContent) window.announcements.push(region.textContent.trim());
+    }).observe(region, { childList: true });
+}"""
+
+
+def test_screen_reader_announcements_are_translated(page: Page, live_server, plans):
+    plan = plans[0]
+    open_gift_page(page, live_server, plan, language="fr")
+    page.evaluate(RECORD_ANNOUNCEMENTS_JS)
+    failed = "Une erreur s'est produite. Veuillez réessayer."
+    button = plan_button(page, plan, "detail")
+    fail_requests(page, request_path(button), 500, times=1)
+
+    button.click()
+    panel = page.locator("#detailPanel")
+    expect(panel.get_by_role("alert")).to_contain_text("Le chargement des détails a échoué.")
+    page.wait_for_function("window.announcements.some(text => text.endsWith(' : ouvert'))")
+    # The panel's own alert already says that the load failed
+    assert failed not in page.evaluate("window.announcements")
+    panel.get_by_role("button", name="Fermer").click()
+    expect(panel).to_be_hidden()
+
+    # Any other failed request is still announced
+    fail_requests(page, "/repeat-gift-hint/", 500, times=1)
+    plan_button(page, plan, "edit").click()
+    page.wait_for_function("text => window.announcements.includes(text)", arg=failed)

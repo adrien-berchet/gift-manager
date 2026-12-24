@@ -9,6 +9,11 @@
  * - Dynamic content announcements
  */
 
+// Server-rendered label (window.GiftManager.i18n) with an English fallback
+function accessibilityLabel(key, fallback) {
+    return (window.GiftManager && window.GiftManager.i18n && window.GiftManager.i18n[key]) || fallback;
+}
+
 class AccessibilityManager {
     constructor() {
         this.focusHistory = [];
@@ -543,25 +548,43 @@ class AccessibilityManager {
                 const triggerElement = e.detail.elt;
 
                 if (triggerElement.tagName === 'FORM') {
-                    this.announceToScreenReader('Form submitted successfully');
+                    this.announceToScreenReader(accessibilityLabel('formSubmitted', 'Form submitted successfully'));
                 } else if (triggerElement.closest('.modal, .offcanvas')) {
-                    this.announceToScreenReader('Action completed');
+                    this.announceToScreenReader(accessibilityLabel('actionCompleted', 'Action completed'));
                 }
-            } else {
-                this.announceToScreenReader('An error occurred. Please try again.');
+            } else if (!this.isDetailLoad(e)) {
+                this.announceToScreenReader(
+                    accessibilityLabel('genericError', 'An error occurred. Please try again.')
+                );
             }
         });
 
         // Monitor Bootstrap events
         document.addEventListener('shown.bs.modal', (e) => {
-            const title = e.target.querySelector('.modal-title')?.textContent || 'Dialog';
-            this.announceToScreenReader(`${title} opened`);
+            const title = e.target.querySelector('.modal-title')?.textContent;
+            this.announceOpened(title || accessibilityLabel('dialog', 'Dialog'));
         });
 
         document.addEventListener('shown.bs.offcanvas', (e) => {
-            const title = e.target.querySelector('.offcanvas-title')?.textContent || 'Panel';
-            this.announceToScreenReader(`${title} opened`);
+            const title = e.target.querySelector('.offcanvas-title')?.textContent;
+            this.announceOpened(title || accessibilityLabel('panel', 'Panel'));
         });
+    }
+
+    /**
+     * Whether an htmx request loads the detail panel, which shows its own alert when it fails
+     */
+    isDetailLoad(e) {
+        const verb = e.detail.requestConfig?.verb || 'get';
+        return e.detail.target?.id === 'detailContent' && verb.toLowerCase() === 'get';
+    }
+
+    /**
+     * Announce that a modal or panel opened
+     */
+    announceOpened(title) {
+        const template = accessibilityLabel('titleOpened', '{title} opened');
+        this.announceToScreenReader(template.replace('{title}', () => title.trim()));
     }
 
     /**
@@ -569,9 +592,9 @@ class AccessibilityManager {
      */
     announceContentChange(target) {
         if (target.classList.contains('list-container') || target.closest('.list-container')) {
-            this.announceToScreenReader('List updated');
+            this.announceToScreenReader(accessibilityLabel('listUpdated', 'List updated'));
         } else if (target.classList.contains('form-container') || target.closest('form')) {
-            this.announceToScreenReader('Form updated');
+            this.announceToScreenReader(accessibilityLabel('formUpdated', 'Form updated'));
         } else if (target.classList.contains('alert')) {
             const alertText = target.textContent.trim();
             this.announceToScreenReader(alertText);
@@ -653,15 +676,17 @@ class AccessibilityManager {
         document.body.addEventListener('htmx:beforeRequest', (e) => {
             const trigger = e.detail.elt;
             if (trigger.closest('.modal, .offcanvas')) {
-                this.announceToScreenReader('Loading...');
+                this.announceToScreenReader(accessibilityLabel('loading', 'Loading...'));
             }
         });
 
         // Announce validation errors
         document.addEventListener('invalid', (e) => {
             const field = e.target;
-            const message = field.validationMessage || 'Please check this field';
-            this.announceToScreenReader(`Validation error: ${message}`);
+            const message = field.validationMessage
+                || accessibilityLabel('checkField', 'Please check this field');
+            const template = accessibilityLabel('validationError', 'Validation error: {message}');
+            this.announceToScreenReader(template.replace('{message}', () => message));
         }, true);
 
         // Announce successful operations
