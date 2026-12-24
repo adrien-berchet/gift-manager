@@ -163,30 +163,6 @@ class NoJSRedirectMixin:
         return success_url
 
 
-class FallbackFormMixin:
-    """Mixin to provide fallback form handling."""
-
-    def get_form_kwargs(self) -> dict[str, object]:
-        """Add fallback-specific form kwargs."""
-        kwargs = super().get_form_kwargs()
-
-        # Add fallback flag to form
-        if getattr(self, "is_fallback", False):
-            kwargs["fallback_mode"] = True
-
-        return kwargs
-
-    def get_form_class(self):
-        """Return appropriate form class for fallback mode."""
-        form_class = super().get_form_class()
-
-        # Use simplified form for fallback mode if available
-        if getattr(self, "is_fallback", False) and hasattr(self, "fallback_form_class"):
-            return self.fallback_form_class
-
-        return form_class
-
-
 class AccessibleErrorMixin:
     """Mixin to provide accessible error handling."""
 
@@ -351,9 +327,7 @@ class FallbackListMixin:
         return actions
 
 
-class FallbackModeContextMixin(
-    FallbackModeMixin, NoJSRedirectMixin, FallbackFormMixin, AccessibleErrorMixin
-):
+class FallbackModeContextMixin(FallbackModeMixin, NoJSRedirectMixin, AccessibleErrorMixin):
     """Combine fallback-mode helpers for form and list views."""
 
 
