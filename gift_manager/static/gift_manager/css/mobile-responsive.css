@@ -217,7 +217,6 @@
 
     /* Buttons */
     .btn {
-        min-height: 44px;
         padding: var(--space-2, 8px) var(--space-4, 16px);
         font-size: var(--text-base, 16px);
     }

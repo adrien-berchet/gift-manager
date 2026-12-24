@@ -523,7 +523,6 @@
 }
 
 [data-theme="dark"] .card-footer {
-    background-color: #334155;
     border-top-color: #475569;
 }
 
@@ -714,7 +713,6 @@
 }
 
 [data-theme="dark"] .filter-toggle-btn:hover {
-    background-color: #475569;
     color: #ffffff;
 }
 
@@ -734,7 +732,6 @@
 }
 
 [data-theme="dark"] .sort-option:hover {
-    background-color: #475569;
     color: #ffffff;
 }
 
@@ -751,7 +748,6 @@
 }
 
 [data-theme="dark"] .view-option:hover {
-    background-color: #475569;
     color: #ffffff;
 }
 
@@ -1406,7 +1402,6 @@ html .navbar-nav .nav-link.active {
 }
 
 .gridjs-table {
-    border-collapse: collapse;
     background-color: var(--surface-card);
 }
 
@@ -1769,13 +1764,7 @@ h4, h5, h6 {
 
     /* Grid.js mobile CARD VIEW ONLY */
     [data-view="card"] .gridjs-wrapper {
-        border: none;
         border-radius: 0;
-        overflow: visible;
-    }
-
-    [data-view="card"] .gridjs-table {
-        display: block;
     }
 
     [data-view="card"] .gridjs-thead {
@@ -1783,45 +1772,18 @@ h4, h5, h6 {
     }
 
     [data-view="card"] .gridjs-tbody {
-        display: flex;
         flex-direction: column;
-        gap: var(--card-grid-gap);
     }
 
     [data-view="card"] .gridjs-tr {
-        display: flex;
-        flex-direction: column;
-        gap: var(--card-gap);
-        background: var(--surface-card);
-        border: 1px solid var(--border-color);
-        border-left-width: var(--card-accent-width);
-        border-radius: var(--card-radius);
-        padding: var(--card-padding);
-        box-shadow: var(--card-shadow);
         margin-bottom: 0;
     }
 
     [data-view="card"] .gridjs-td {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        padding: 0;
-        border: none;
-        background: transparent;
         width: 100%;
     }
 
-    [data-view="card"] .gridjs-td:last-child {
-        padding-top: 0.125rem;
-    }
-
     [data-view="card"] .gridjs-td::before {
-        content: attr(data-column-id);
-        font-weight: 600;
-        color: var(--text-secondary);
-        font-size: var(--text-xs);
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
         margin-bottom: var(--space-1);
     }
 
@@ -1841,15 +1803,8 @@ h4, h5, h6 {
     }
 
     /* Grid.js mobile LIST VIEW - keep as responsive table with horizontal scroll */
-    [data-view="list"] .gridjs-wrapper {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        border: 1px solid var(--border-color);
-        border-radius: var(--radius-lg);
-    }
 
     [data-view="list"] .gridjs-table {
-        display: table;
         min-width: 600px;
     }
 
@@ -1857,17 +1812,8 @@ h4, h5, h6 {
         display: table-header-group;
     }
 
-    [data-view="list"] .gridjs-tbody {
-        display: table-row-group;
-    }
-
-    [data-view="list"] .gridjs-tr {
-        display: table-row;
-    }
-
     [data-view="list"] .gridjs-th,
     [data-view="list"] .gridjs-td {
-        display: table-cell;
         white-space: nowrap;
         font-size: var(--text-sm);
         padding: var(--space-2) var(--space-3);
@@ -1876,10 +1822,6 @@ h4, h5, h6 {
     /* Actions column - keep all buttons on one line */
     [data-view="list"] .gridjs-td:last-child {
         white-space: nowrap;
-    }
-
-    [data-view="list"] .gridjs-td::before {
-        display: none;
     }
 
     /* Grid.js pagination on mobile */
@@ -2003,18 +1945,6 @@ h4, h5, h6 {
     .btn, .btn-sm {
         min-height: 40px;
     }
-
-    /* Grid cards on tablet - 2 columns (CARD VIEW ONLY) */
-    [data-view="card"] .gridjs-tbody {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: var(--card-grid-gap);
-    }
-
-    [data-view="card"] .gridjs-tr {
-        display: flex;
-        flex-direction: column;
-    }
 }
 
 /* Large screens */
@@ -2061,18 +1991,6 @@ h4, h5, h6 {
 
 .animate-fade-in {
     animation: fadeIn var(--transition-normal) ease-out;
-}
-
-/* Skeleton loading */
-.skeleton {
-    background: linear-gradient(90deg, var(--color-gray-200) 25%, var(--color-gray-100) 50%, var(--color-gray-200) 75%);
-    background-size: 200% 100%;
-    animation: pulse 1.5s ease-in-out infinite;
-    border-radius: var(--radius-md);
-}
-
-[data-theme="dark"] .skeleton {
-    background: linear-gradient(90deg, var(--color-gray-700) 25%, var(--color-gray-600) 50%, var(--color-gray-700) 75%);
 }
 
 /* ==========================================================================
