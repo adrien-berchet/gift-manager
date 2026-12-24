@@ -668,6 +668,18 @@ class TestRelationQuickActionUndo:
         self.relation.refresh_from_db()
         assert relation_status_slug(self.relation.status) == "abandoned"
 
+    def test_abandoned_plan_cannot_be_abandoned_again(self):
+        """The undo of "Abandon" relies on it: the plan it restores was not abandoned."""
+        self.relation.status = RelationStatus.objects.get_or_create(status="Abandoned")[0]
+        self.relation.due_date = None
+        self.relation.save()
+
+        response = self.client.post(
+            self.action_url, {"action": "abandoned"}, HTTP_HX_REQUEST="true"
+        )
+
+        assert response.status_code == 400
+
 
 @pytest.mark.django_db
 class TestRelationUpdateView:

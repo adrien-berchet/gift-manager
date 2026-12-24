@@ -324,11 +324,8 @@ def restore_relation_from_undo(relation, payload: dict) -> bool:
     with transaction.atomic():
         if relation.wish_id is not None:
             wish = Wish.objects.select_for_update().filter(pk=relation.wish_id).first()
-            if (
-                wish is not None
-                and is_abandoned_status(relation.status)
-                and not is_abandoned_status(previous["status"])
-            ):
+            # "Abandon" is only offered on a plan that is not closed, so undoing it revives the plan
+            if wish is not None and is_abandoned_status(relation.status):
                 owner_ids = set(
                     RelationPermission.objects.filter(
                         relation_id=relation.pk, permission_type=PermissionLevel.OWNER
