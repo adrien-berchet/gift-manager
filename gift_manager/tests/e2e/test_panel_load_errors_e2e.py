@@ -483,3 +483,14 @@ def test_screen_reader_announcements_are_translated(page: Page, live_server, pla
     fail_requests(page, "/repeat-gift-hint/", 500, times=1)
     plan_button(page, plan, "edit").click()
     page.wait_for_function("text => window.announcements.includes(text)", arg=failed)
+
+
+def test_icon_button_labels_are_translated(page: Page, live_server, plans):
+    open_gift_page(page, live_server, plans[0], language="fr")
+
+    page.evaluate(
+        """() => document.body.insertAdjacentHTML('beforeend',
+            '<div><button id="icon-only"><i class="fas fa-trash"></i></button></div>')"""
+    )
+
+    expect(page.locator("#icon-only")).to_have_attribute("aria-label", "Supprimer")

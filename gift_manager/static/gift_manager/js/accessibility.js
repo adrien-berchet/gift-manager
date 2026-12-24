@@ -476,35 +476,35 @@ class AccessibilityManager {
      */
     getAriaLabelFromIcon(className) {
         const iconMap = {
-            'fa-edit': 'Edit',
-            'fa-pen': 'Edit',
-            'fa-pencil': 'Edit',
-            'fa-trash': 'Delete',
-            'fa-times': 'Close',
-            'fa-plus': 'Add',
-            'fa-save': 'Save',
-            'fa-search': 'Search',
-            'fa-filter': 'Filter',
-            'fa-sort': 'Sort',
-            'fa-eye': 'View',
-            'fa-share': 'Share',
-            'fa-download': 'Download',
-            'fa-upload': 'Upload',
-            'fa-print': 'Print',
-            'fa-copy': 'Copy',
-            'fa-check': 'Confirm',
-            'fa-arrow-left': 'Go back',
-            'fa-arrow-right': 'Go forward',
-            'fa-chevron-up': 'Expand',
-            'fa-chevron-down': 'Collapse',
-            'fa-info': 'Information',
-            'fa-warning': 'Warning',
-            'fa-exclamation': 'Alert'
+            'fa-edit': ['edit', 'Edit'],
+            'fa-pen': ['edit', 'Edit'],
+            'fa-pencil': ['edit', 'Edit'],
+            'fa-trash': ['delete', 'Delete'],
+            'fa-times': ['close', 'Close'],
+            'fa-plus': ['add', 'Add'],
+            'fa-save': ['save', 'Save'],
+            'fa-search': ['search', 'Search'],
+            'fa-filter': ['filter', 'Filter'],
+            'fa-sort': ['sort', 'Sort'],
+            'fa-eye': ['view', 'View'],
+            'fa-share': ['share', 'Share'],
+            'fa-download': ['download', 'Download'],
+            'fa-upload': ['upload', 'Upload'],
+            'fa-print': ['print', 'Print'],
+            'fa-copy': ['copy', 'Copy'],
+            'fa-check': ['confirm', 'Confirm'],
+            'fa-arrow-left': ['goBack', 'Go back'],
+            'fa-arrow-right': ['goForward', 'Go forward'],
+            'fa-chevron-up': ['expand', 'Expand'],
+            'fa-chevron-down': ['collapse', 'Collapse'],
+            'fa-info': ['information', 'Information'],
+            'fa-warning': ['warning', 'Warning'],
+            'fa-exclamation': ['alert', 'Alert']
         };
 
-        for (const [iconClass, label] of Object.entries(iconMap)) {
+        for (const [iconClass, [key, fallback]] of Object.entries(iconMap)) {
             if (className.includes(iconClass)) {
-                return label;
+                return accessibilityLabel(key, fallback);
             }
         }
         return null;

@@ -53,6 +53,15 @@
         savingTimeout: 5000
     };
 
+    /** Server-rendered label (window.GiftManager.i18n) with an English fallback. */
+    function i18n(key, fallback) {
+        return (window.GiftManager && window.GiftManager.i18n && window.GiftManager.i18n[key]) || fallback;
+    }
+
+    function genericError() {
+        return i18n('genericError', 'An error occurred. Please try again.');
+    }
+
     /**
      * Initialize inline editing for a grid
      * @param {string} gridId - The ID of the grid container
@@ -172,7 +181,7 @@
             const fieldName = columnMapping[index];
             if (fieldName && config.fields.includes(fieldName)) {
                 cell.classList.add(INLINE_EDITING_CONFIG.classes.editableCell);
-                cell.title = 'Double-click to edit';
+                cell.title = i18n('doubleClickToEdit', 'Double-click to edit');
             }
         });
     }
@@ -338,12 +347,9 @@
             },
             body: JSON.stringify(data)
         })
-        .then(response => {
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-            }
-            return response.json();
-        })
+        // A refusal answers with an error status and a translated message in JSON; an error
+        // page is not JSON and ends up in the catch below
+        .then(response => response.json())
         .then(data => {
             cell.classList.remove(INLINE_EDITING_CONFIG.classes.saving, INLINE_EDITING_CONFIG.classes.editing);
 
@@ -383,7 +389,7 @@
                 cell.innerHTML = originalHTML;
 
                 // Show error notification
-                showNotification(data.error || 'Failed to update field', 'error');
+                showNotification(data.error || genericError(), 'error');
 
                 // Remove error class after timeout
                 setTimeout(() => {
@@ -398,7 +404,7 @@
             cell.classList.add(INLINE_EDITING_CONFIG.classes.error);
             cell.innerHTML = originalHTML;
 
-            showNotification('Network error occurred while saving', 'error');
+            showNotification(genericError(), 'error');
 
             setTimeout(() => {
                 cell.classList.remove(INLINE_EDITING_CONFIG.classes.error);

@@ -8994,6 +8994,58 @@ msgstr "Erreur de validation : {message}"
 msgid "Please check this field"
 msgstr "Veuillez vérifier ce champ"
 
+#: gift_manager/templates/gift_manager/base.html
+msgid "Double-click to edit"
+msgstr "Double-cliquez pour modifier"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Sort"
+msgstr "Trier"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "View"
+msgstr "Voir"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Download"
+msgstr "Télécharger"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Upload"
+msgstr "Téléverser"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Print"
+msgstr "Imprimer"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Copy"
+msgstr "Copier"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Go back"
+msgstr "Retour"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Go forward"
+msgstr "Avancer"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Collapse"
+msgstr "Replier"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Information"
+msgstr "Information"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Warning"
+msgstr "Avertissement"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Alert"
+msgstr "Alerte"
+
 #~ msgid "Add the first"
 #~ msgstr "Ajoutez le premier"
 
@@ -9014,9 +9066,6 @@ msgstr "Veuillez vérifier ce champ"
 
 #~ msgid "Create new event"
 #~ msgstr "Créer un nouvel événement"
-
-#~ msgid "View"
-#~ msgstr "Lecture"
 
 #~ msgid "Create new gift"
 #~ msgstr "Créer un nouveau cadeau"
