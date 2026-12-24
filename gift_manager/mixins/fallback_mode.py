@@ -226,6 +226,10 @@ class FallbackListMixin:
         """Get data for fallback table rendering."""
         queryset = self.get_queryset()
 
+        search_term = self.request.GET.get("search", "").strip()
+        if search_term:
+            queryset = self.filter_fallback_by_name(queryset, search_term)
+
         # Get column information
         columns = self.get_fallback_columns()
 
@@ -247,6 +251,10 @@ class FallbackListMixin:
             table_data["rows"].append(row)
 
         return table_data
+
+    def filter_fallback_by_name(self, queryset, term: str):
+        """Keep the objects whose displayed name contains ``term``, ignoring case."""
+        return queryset.filter(name__icontains=term)
 
     def get_fallback_field_value(self, obj, field_name: str) -> object:
         """Return a table value from model instances or values-queryset dicts."""

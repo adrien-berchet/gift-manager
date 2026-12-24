@@ -231,3 +231,61 @@ def test_old_browsers_are_recognised_by_their_whole_major_version(rf, user_agent
     request = rf.get("/", HTTP_USER_AGENT=user_agent)
 
     assert FallbackModeMixin().supports_standard_mode(request) is not is_old
+
+
+def _search_fallback_list(client, list_name, term):
+    response = client.get(reverse(f"gift_manager:{list_name}"), {"no_js": "1", "search": term})
+    assert response.status_code == 200
+    return response
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("list_name", "factory", "name_field"),
+    [
+        ("gifts", GiftFactory, "name"),
+        ("events", EventFactory, "name"),
+        ("persons", PersonFactory, "first_name"),
+    ],
+)
+def test_no_js_list_search_filters_accessible_objects_by_name(
+    client, list_name, factory, name_field
+):
+    user = UserFactory()
+    factory(shared_with=[user], **{name_field: "Zebra match"})
+    factory(shared_with=[user], **{name_field: "Unrelated"})
+    factory(shared_with=[UserFactory()], **{name_field: "Zebra hidden"})
+    client.force_login(user)
+
+    response = _search_fallback_list(client, list_name, " zEBRA ")
+
+    rows = response.context["fallback_table_data"]["rows"]
+    assert [row[name_field] for row in rows] == ["Zebra match"]
+    content = response.content.decode()
+    assert "Zebra hidden" not in content
+
+    response = _search_fallback_list(client, list_name, "Zebra hidden")
+
+    assert response.context["fallback_table_data"]["rows"] == []
+    assert "No results found for your search." in response.content.decode()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("term", "expected"),
+    [
+        ("ada love", ["Ada"]),
+        ("lovelace", ["Ada"]),
+        ("cher", ["Cher"]),
+    ],
+)
+def test_no_js_person_search_matches_the_full_name(client, term, expected):
+    user = UserFactory()
+    PersonFactory(shared_with=[user], first_name="Ada", family_name="Lovelace")
+    PersonFactory(shared_with=[user], first_name="Cher", family_name=None, email_address="")
+    client.force_login(user)
+
+    response = _search_fallback_list(client, "persons", term)
+
+    rows = response.context["fallback_table_data"]["rows"]
+    assert [row["first_name"] for row in rows] == expected

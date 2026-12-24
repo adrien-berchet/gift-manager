@@ -8,7 +8,9 @@ from django.core.exceptions import ValidationError
 from django.db.models import F
 from django.db.models import Func
 from django.db.models import Q
+from django.db.models import TextField
 from django.db.models import Value
+from django.db.models.functions import Concat
 from django.urls import reverse
 from django.urls import reverse_lazy
 from django.utils import timezone
@@ -222,6 +224,11 @@ class PersonListView(
             {"field": "email_address", "label": _("Email"), "type": "text"},
             {"field": "created_at", "label": _("Created"), "type": "date"},
         ]
+
+    def filter_fallback_by_name(self, queryset, term: str):
+        """Match the full name, as ``Person.__str__`` writes it."""
+        full_name = Concat("first_name", Value(" "), "family_name", output_field=TextField())
+        return queryset.alias(full_name=full_name).filter(full_name__icontains=term)
 
     def get_fallback_field_value(self, obj, field_name: str) -> object:
         """Return fallback cell values, decoding the stored (encrypted) email."""
