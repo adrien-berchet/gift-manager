@@ -206,3 +206,28 @@ def test_fallback_edit_form_opens_and_saves(client, route, factory, uuid_field, 
     assert saved.status_code == 302
     obj.refresh_from_db()
     assert getattr(obj, field) == "Renamed"
+
+
+@pytest.mark.parametrize(
+    ("user_agent", "is_old"),
+    [
+        ("Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)", True),
+        ("Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.0)", True),
+        ("Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)", True),
+        ("Opera/9.80 (Windows NT 6.1) Presto/2.12.388 Version/12.16", True),
+        ("Mozilla/5.0 (Windows; U; rv:1.9.2) Gecko/20100115 Firefox/3.6", True),
+        ("Mozilla/5.0 (Windows NT 6.1; rv:30.0) Gecko/20100101 Firefox/30.0", False),
+        ("Mozilla/5.0 (Windows NT 10.0; rv:39.0) Gecko/20100101 Firefox/39.0", False),
+        ("Mozilla/5.0 (X11; Linux x86_64; rv:300.0) Gecko/20100101 Firefox/300.0", False),
+        ("Mozilla/5.0 (compatible; MSIE 60.0)", False),
+        ("Mozilla/5.0 (compatible; MSIE 70.0)", False),
+        ("Mozilla/5.0 (compatible; MSIE 80.0)", False),
+        ("Opera/90.0", False),
+    ],
+)
+def test_old_browsers_are_recognised_by_their_whole_major_version(rf, user_agent, is_old):
+    from gift_manager.mixins.fallback_mode import FallbackModeMixin
+
+    request = rf.get("/", HTTP_USER_AGENT=user_agent)
+
+    assert FallbackModeMixin().supports_standard_mode(request) is not is_old

@@ -1,5 +1,6 @@
 """Fallback-mode mixins for Django views."""
 
+import re
 from collections.abc import Mapping
 from contextlib import suppress
 
@@ -22,6 +23,11 @@ FALLBACK_ROUTES = {
     "gifttag": ("gift_tag", "tag_id"),
     "relation": ("relation", "relation_id"),
 }
+
+
+# Matched against the lowercased User-Agent. The lookahead keeps the major version whole,
+# so that "firefox/3" does not also match Firefox 30 or 300.
+OLD_BROWSER_PATTERN = re.compile(r"(?:msie [678]|opera/9|firefox/3)(?!\d)")
 
 
 def fallback_route(model_meta) -> tuple[str, str] | None:
@@ -57,15 +63,7 @@ class FallbackModeMixin:
         """Check if the request can use the standard app templates."""
         user_agent = request.META.get("HTTP_USER_AGENT", "").lower()
 
-        old_browsers = [
-            "msie 6",
-            "msie 7",
-            "msie 8",
-            "opera/9",
-            "firefox/3",
-        ]
-
-        return all(old_browser not in user_agent for old_browser in old_browsers)
+        return OLD_BROWSER_PATTERN.search(user_agent) is None
 
     def supports_enhanced_features(self, request: HttpRequest) -> bool:
         """Compatibility alias for older callers."""
