@@ -202,6 +202,10 @@ def test_fallback_edit_form_opens_and_saves(client, route, factory, uuid_field, 
 
     assert client.get(url).status_code == 200
 
+    invalid = client.post(url, {field: "", **extra})
+    assert invalid.status_code == 200
+    assert field in invalid.context["form"].errors
+
     saved = client.post(url, {field: "Renamed", **extra})
     assert saved.status_code == 302
     obj.refresh_from_db()
@@ -289,3 +293,40 @@ def test_no_js_person_search_matches_the_full_name(client, term, expected):
 
     rows = response.context["fallback_table_data"]["rows"]
     assert [row["first_name"] for row in rows] == expected
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("list_name", ["gifts", "persons"])
+def test_no_js_list_without_objects_says_so(client, list_name):
+    client.force_login(UserFactory())
+
+    response = client.get(reverse(f"gift_manager:{list_name}"), {"no_js": "1"})
+
+    assert response.context["fallback_table_data"]["rows"] == []
+    content = response.content.decode()
+    assert "No items found." in content
+    assert "No results found for your search." not in content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("list_name", "factory", "name_field"),
+    [
+        ("gifts", GiftFactory, "name"),
+        ("events", EventFactory, "name"),
+        ("persons", PersonFactory, "first_name"),
+        ("relation_advanced_list", RelationFactory, None),
+    ],
+)
+def test_standard_lists_ignore_the_search_parameter(client, list_name, factory, name_field):
+    """``?search=`` belongs to the no-JS form; the grids filter in the browser."""
+    user = UserFactory()
+    factory(shared_with=[user], **({name_field: "Unrelated"} if name_field else {}))
+    client.force_login(user)
+    url = reverse(f"gift_manager:{list_name}")
+
+    unfiltered = client.get(url).context["grid_data"]
+    searched = client.get(url, {"search": "zebra"}).context["grid_data"]
+
+    assert unfiltered
+    assert searched == unfiltered
