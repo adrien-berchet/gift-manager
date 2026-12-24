@@ -83,6 +83,15 @@ document.addEventListener('DOMContentLoaded', function() {
         return url !== null && url === document.getElementById('detailPanel')?.dataset.currentUrl;
     }
 
+    // A late answer must not replace the details opened since: the date links of an event send
+    // their own request, which htmx does not queue with the one of the next opening. A
+    // date link becomes the current request as it is sent (htmx:beforeRequest listener below).
+    document.addEventListener('htmx:beforeSwap', function(e) {
+        if (detailRequestUrl(e) !== null && !isCurrentDetailRequest(e)) {
+            e.detail.shouldSwap = false;
+        }
+    });
+
     // The promise of htmx.ajax does not reject on an HTTP error: rely on the events of htmx
     document.addEventListener('htmx:afterRequest', function(e) {
         if (e.detail.successful && isCurrentDetailRequest(e)) {
@@ -374,6 +383,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // scrolled where it was instead of jumping back to the newest gifts.
     const historyScrollTops = new WeakMap();
     document.addEventListener('htmx:beforeSwap', function(e) {
+        if (!e.detail.shouldSwap) return;
         const target = e.detail.target;
         const history = target && target.querySelector('[data-gift-history]');
         if (history) {

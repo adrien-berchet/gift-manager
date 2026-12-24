@@ -1,15 +1,18 @@
 """Browser checks: a panel that fails to load shows an error with a working Retry."""
 
 import re
+from datetime import timedelta
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 from django.utils import translation
 from playwright.sync_api import Locator
 from playwright.sync_api import Page
 from playwright.sync_api import Route
 from playwright.sync_api import expect
 
+from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.permissions import create_or_update_permission
@@ -20,6 +23,7 @@ from gift_manager.tests.e2e.test_relation_reaction import make_plan
 from gift_manager.tests.e2e.test_theme_contrast_e2e import COLORS_JS
 from gift_manager.tests.e2e.test_theme_contrast_e2e import MIN_CONTRAST
 from gift_manager.tests.e2e.test_theme_contrast_e2e import _wait_for_transitions
+from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import RelationFactory
 
@@ -251,6 +255,107 @@ def test_late_failure_does_not_hide_a_newer_plan(page: Page, live_server, plans,
     other_route.continue_()
     expect(panel.locator(".detail-content, form.relation-form").first).to_be_visible()
     expect_no_error(panel)
+
+
+@pytest.fixture
+def parties(seed_data_e2e):
+    """Two of Alice's yearly events."""
+    events = [
+        EventFactory(name=name, date=timezone.localdate() + timedelta(days=30), recurrence="yearly")
+        for name in ("Alpha party", "Beta party")
+    ]
+    for event in events:
+        create_or_update_permission(
+            seed_data_e2e.alice, event, permission_level=PermissionLevel.OWNER
+        )
+    return events
+
+
+def open_event_details(page: Page, event: Event) -> Locator:
+    """Open the details of an event from the list and return the panel's content."""
+    page.locator(
+        f'[data-action="detail"][data-detail-url*="{event.event_id}"]:visible'
+    ).first.click()
+    details = page.locator("#detailContent")
+    expect(details).to_contain_text(event.name)
+    return details
+
+
+def hold_occurrence(page: Page, year: int) -> list[Route]:
+    """Keep the requests for one year of an event pending until the test answers them."""
+    held = []
+
+    def hold(route: Route) -> None:
+        held.append(route)
+
+    page.route(lambda url: f"occurrence={year}-" in url, hold)
+    return held
+
+
+def answer_late(page: Page, route: Route) -> None:
+    """Let a held details request through, and wait until htmx has handled its answer."""
+    page.evaluate(
+        """() => {
+            window.lateAnswerHandled = false;
+            document.getElementById('detailContent').addEventListener(
+                'htmx:beforeSwap', () => setTimeout(() => { window.lateAnswerHandled = true; }),
+                { once: true });
+        }"""
+    )
+    route.continue_()
+    page.wait_for_function("window.lateAnswerHandled")
+
+
+def test_late_date_of_an_event_does_not_replace_a_newer_event(
+    page: Page, live_server, seed_data_e2e, parties
+):
+    """The date links send their own request, which overlaps with the next opening."""
+    alpha, beta = parties
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse('gift_manager:events')}")
+    held = hold_occurrence(page, alpha.date.year + 1)
+    panel = page.locator("#detailPanel")
+
+    open_event_details(page, alpha).locator('[data-occurrence-nav="next"]').click()
+    route = wait_for_held(page, held)
+    panel.get_by_role("button", name="Close").click()
+    expect(panel).to_be_hidden()
+    details = open_event_details(page, beta)
+
+    answer_late(page, route)
+    expect(details).to_contain_text(beta.name)
+    expect(details).not_to_contain_text(alpha.name)
+    expect(details).to_be_visible()
+
+
+def test_dates_of_an_event_follow_the_last_link_used(
+    page: Page, live_server, seed_data_e2e, parties
+):
+    event = parties[0]
+    year = event.date.year
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse('gift_manager:events')}")
+    details = open_event_details(page, event)
+    current = details.locator(".event-occurrence-current strong")
+    following = details.locator('[data-occurrence-nav="next"]')
+    previous = details.locator('[data-occurrence-nav="previous"]')
+
+    # From one date to the next, and back
+    following.click()
+    expect(current).to_contain_text(str(year + 1))
+    following.click()
+    expect(current).to_contain_text(str(year + 2))
+    previous.click()
+    expect(current).to_contain_text(str(year + 1))
+
+    # The other link is used before the first one has answered
+    held = hold_occurrence(page, year)
+    previous.click()
+    route = wait_for_held(page, held)
+    following.click()
+    expect(current).to_contain_text(str(year + 2))
+    answer_late(page, route)
+    expect(current).to_contain_text(str(year + 2))
 
 
 @pytest.mark.parametrize("failure", [500, 404, 403, "network"])
