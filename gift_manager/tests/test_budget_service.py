@@ -165,7 +165,7 @@ class TestViews:
             content.index("col-lg-5") < content.index("budget-summary") < content.index("col-lg-7")
         )
 
-    def test_event_budget_comes_after_the_gift_plans(self, client, user, person):
+    def test_event_budget_comes_before_the_gift_plans(self, client, user, person):
         event = EventFactory()
         create_or_update_permission(user, event, permission_level=PermissionLevel.OWNER)
         _plan(user, person, price="12", event=event)
@@ -174,7 +174,7 @@ class TestViews:
             reverse("gift_manager:event_detail", kwargs={"pk": event.event_id})
         ).content.decode()
 
-        assert content.index("relation-item") < content.index("budget-summary")
+        assert content.index("budget-summary") < content.index("relation-item")
 
     def test_event_detail_renders_budget_when_priced(self, client, user, person):
         event = EventFactory()

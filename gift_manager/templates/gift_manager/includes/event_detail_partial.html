@@ -6,28 +6,26 @@
 
 {% block detail_fields %}
 <div class="detail-fields">
-{% if full_page_detail %}
+    <div class="event-overview">
+        {% include "gift_manager/includes/event_detail_info.html" %}
+        {% include "gift_manager/includes/event_detail_extras.html" %}
+    </div>
+{% if full_page_detail and recipient_status.can_manage %}
     <div class="row g-4">
         <div class="col-lg-8">
             {% include "gift_manager/includes/event_recipient_status.html" with status=recipient_status %}
         </div>
         <div class="col-lg-4">
-            {% if recipient_status.can_manage %}
             <section class="detail-section mb-4 expected-recipients-card" aria-labelledby="expected-recipients-heading">
                 <h6 id="expected-recipients-heading" class="detail-section-title text-muted mb-2">
                     <i class="fas fa-user-check me-2" aria-hidden="true"></i>{% trans "Expected recipients" %}
                 </h6>
                 {% include "gift_manager/includes/expected_recipients_manage.html" with status=recipient_status %}
             </section>
-            {% endif %}
-            {% include "gift_manager/includes/event_detail_info.html" %}
-            {% include "gift_manager/includes/event_detail_extras.html" %}
         </div>
     </div>
 {% else %}
     {% include "gift_manager/includes/event_recipient_status.html" with status=recipient_status %}
-    {% include "gift_manager/includes/event_detail_info.html" %}
-    {% include "gift_manager/includes/event_detail_extras.html" %}
 {% endif %}
 </div>
 {% endblock %}

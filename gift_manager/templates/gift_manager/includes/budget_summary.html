@@ -1,6 +1,6 @@
-{% load i18n custom_filters %}
+{% load i18n custom_filters %}{# Budget totals of a person or an event. ``borderless`` drops the box around them. #}
 {% if budget and budget.has_data %}
-<div class="budget-summary border rounded p-3 mb-3">
+<div class="budget-summary{% if not borderless %} border rounded p-3 mb-3{% endif %}">
   <h6 class="detail-section-title text-muted mb-2">
     <i class="fas fa-wallet me-2" aria-hidden="true"></i>{% trans "Budget" %}
   </h6>

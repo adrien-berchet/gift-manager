@@ -508,6 +508,33 @@
     }
 }
 
+/* An event's own details, above its recipients: as many columns as fit. Sections without data
+   are left out and the others share the width. */
+.event-overview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem 2rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.event-overview > * {
+    flex: 1 1 11.5rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* The first section holds the comment, the only long text */
+.event-overview > :first-child {
+    flex: 2 1 16rem;
+}
+
+.event-overview > .detail-section {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
 /* Event recipients: one row per recipient of an occurrence (event detail page and panel) */
 .event-recipients-header {
     display: flex;
