@@ -39,7 +39,7 @@ class InlineFieldUpdateView(LoginRequiredMixin, GetObjectByTokenMixin, View):
         """Handle inline field update."""
         if request.content_type != "application/json":
             return JsonResponse(
-                {"success": False, "error": "Inline updates require JSON data."},
+                {"success": False, "error": gettext("Inline updates require JSON data.")},
                 status=415,
             )
 
@@ -56,14 +56,21 @@ class InlineFieldUpdateView(LoginRequiredMixin, GetObjectByTokenMixin, View):
             user_permission = PermissionService.get_effective_permission(obj, request.user)
             if user_permission < PermissionLevel.EDITOR:
                 return JsonResponse(
-                    {"success": False, "error": "You do not have permission to edit this item."},
+                    {
+                        "success": False,
+                        "error": gettext("You do not have permission to edit this item."),
+                    },
                     status=403,
                 )
 
             # Validate field is allowed
             if field_name not in self.allowed_fields:
                 return JsonResponse(
-                    {"success": False, "error": f'Field "{field_name}" is not editable inline.'},
+                    {
+                        "success": False,
+                        "error": gettext('Field "%(field)s" is not editable inline.')
+                        % {"field": field_name},
+                    },
                     status=400,
                 )
 
@@ -80,7 +87,9 @@ class InlineFieldUpdateView(LoginRequiredMixin, GetObjectByTokenMixin, View):
                 return JsonResponse(
                     {
                         "success": False,
-                        "error": "Field value cannot be empty or contain only invalid characters.",
+                        "error": gettext(
+                            "Field value cannot be empty or contain only invalid characters."
+                        ),
                     },
                     status=400,
                 )
@@ -105,7 +114,10 @@ class InlineFieldUpdateView(LoginRequiredMixin, GetObjectByTokenMixin, View):
                         validate_email(field_value)
                     except DjangoValidationError:
                         return JsonResponse(
-                            {"success": False, "error": "Please enter a valid email address."},
+                            {
+                                "success": False,
+                                "error": gettext("Please enter a valid email address."),
+                            },
                             status=400,
                         )
 
@@ -130,7 +142,7 @@ class InlineFieldUpdateView(LoginRequiredMixin, GetObjectByTokenMixin, View):
                     elif hasattr(e, "messages") and e.messages:
                         error_message = e.messages[0]
                     else:
-                        error_message = "Invalid value"
+                        error_message = gettext("Invalid value")
 
                     return JsonResponse({"success": False, "error": str(error_message)}, status=400)
 
@@ -144,12 +156,14 @@ class InlineFieldUpdateView(LoginRequiredMixin, GetObjectByTokenMixin, View):
             )
 
         except json.JSONDecodeError:
-            return JsonResponse({"success": False, "error": "Invalid JSON data."}, status=400)
+            return JsonResponse(
+                {"success": False, "error": gettext("Invalid JSON data.")}, status=400
+            )
         except Http404:
-            return JsonResponse({"success": False, "error": "Item not found."}, status=404)
+            return JsonResponse({"success": False, "error": gettext("Item not found.")}, status=404)
         except Exception:
             return JsonResponse(
-                {"success": False, "error": "An error occurred while updating the field."},
+                {"success": False, "error": gettext("An error occurred while updating the field.")},
                 status=500,
             )
 

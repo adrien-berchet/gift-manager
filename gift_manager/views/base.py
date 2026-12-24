@@ -143,7 +143,7 @@ class HTMXResponseMixin:
         if self.is_htmx:
             response.status_code = 422
             # Add error notification trigger
-            error_message = "Please correct the errors below."
+            error_message = gettext("Please correct the errors below.")
             response["HX-Trigger"] = json.dumps(
                 {"showNotification": {"message": error_message, "type": "error"}}
             )

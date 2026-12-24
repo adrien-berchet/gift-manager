@@ -8919,6 +8919,43 @@ msgstr "Réservé par un ami"
 msgid "Only the wisher can delete this wish."
 msgstr "Seul l'auteur du souhait peut le supprimer."
 
+#: gift_manager/views/inline_editing.py
+msgid "Inline updates require JSON data."
+msgstr "Les modifications rapides nécessitent des données JSON."
+
+#: gift_manager/views/inline_editing.py
+msgid "You do not have permission to edit this item."
+msgstr "Vous n'avez pas la permission de modifier cet élément."
+
+#: gift_manager/views/inline_editing.py
+#, python-format
+msgid "Field \"%(field)s\" is not editable inline."
+msgstr "Le champ « %(field)s » n'est pas modifiable directement."
+
+#: gift_manager/views/inline_editing.py
+msgid "Field value cannot be empty or contain only invalid characters."
+msgstr "La valeur du champ ne peut pas être vide ni ne contenir que des caractères non valides."
+
+#: gift_manager/views/inline_editing.py
+msgid "Please enter a valid email address."
+msgstr "Veuillez saisir une adresse email valide."
+
+#: gift_manager/views/inline_editing.py
+msgid "Invalid value"
+msgstr "Valeur non valide"
+
+#: gift_manager/views/inline_editing.py
+msgid "Invalid JSON data."
+msgstr "Données JSON non valides."
+
+#: gift_manager/views/inline_editing.py
+msgid "Item not found."
+msgstr "Élément introuvable."
+
+#: gift_manager/views/inline_editing.py
+msgid "An error occurred while updating the field."
+msgstr "Une erreur s'est produite lors de la mise à jour du champ."
+
 #~ msgid "Add the first"
 #~ msgstr "Ajoutez le premier"
 
