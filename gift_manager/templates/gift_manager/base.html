@@ -510,13 +510,7 @@
             invalidEmail: '{% trans "Please enter a valid email address" as t %}{{ t|escapejs }}',
             minLength: '{% trans "Minimum {0} characters required" as t %}{{ t|escapejs }}',
             maxLength: '{% trans "Maximum {0} characters allowed" as t %}{{ t|escapejs }}',
-            invalidDate: '{% trans "Please enter a valid date" as t %}{{ t|escapejs }}',
-            loading: '{% trans "Loading..." as t %}{{ t|escapejs }}',
-            listView: '{% trans "List view" as t %}{{ t|escapejs }}',
-            list: '{% trans "List" as t %}{{ t|escapejs }}',
-            cardView: '{% trans "Card view" as t %}{{ t|escapejs }}',
-            cards: '{% trans "Cards" as t %}{{ t|escapejs }}',
-            keyboardShortcuts: '{% trans "Keyboard Shortcuts" as t %}{{ t|escapejs }}'
+            invalidDate: '{% trans "Please enter a valid date" as t %}{{ t|escapejs }}'
         };
         window.userViewPreferences = {
             {% if user.is_authenticated and user.profile %}
