@@ -373,7 +373,7 @@ def test_phone_panel_and_delete_dialog_have_touch_sized_controls(
 def assert_touch_sized(container):
     """Every visible button and field of the container is at least 36px high."""
     controls = container.locator(
-        "button:visible:not(.btn-close), select:visible, textarea:visible, "
+        "button:visible, select:visible, textarea:visible, "
         "input:visible:not([type='checkbox']):not([type='radio'])"
     )
     heights = controls.evaluate_all(
