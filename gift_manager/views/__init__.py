@@ -19,7 +19,6 @@ from .base import FilterByUserMixin
 from .base import GetObjectByTokenMixin
 from .base import SharedUsersMixin
 from .capture import CaptureView
-from .common import get_user
 from .common import global_search
 from .common import home
 
@@ -321,7 +320,6 @@ __all__ = [
     "expected_recipients_remove",
     "expected_recipients_remove_group",
     "expected_recipients_window",
-    "get_user",
     "global_search",
     "home",
     "ideas_url_for",

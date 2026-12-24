@@ -16,7 +16,6 @@ from gift_manager.forms import GiftRelationForm
 from gift_manager.mixins.fallback_mode import FallbackModeFormMixin
 from gift_manager.mixins.fallback_mode import FallbackModeListMixin
 from gift_manager.mixins.permissions import PermissionContextMixin
-from gift_manager.mixins.permissions import PermissionUpdateMixin
 from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
@@ -250,7 +249,7 @@ class GiftCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreateV
         return response
 
 
-class GiftUpdateView(PermissionUpdateMixin, FallbackModeFormMixin, BaseUpdateView):
+class GiftUpdateView(FallbackModeFormMixin, BaseUpdateView):
     model = Gift
     form_class = GiftForm
     pk_name = "gift_id"

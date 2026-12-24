@@ -13,7 +13,6 @@ from django.utils.translation import gettext
 from django.views.generic import View
 
 from gift_manager.forms import GiftTagForm
-from gift_manager.mixins.permissions import PermissionUpdateMixin
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
 from gift_manager.name_ordering import by_name
@@ -189,7 +188,7 @@ class GiftTagCreateView(BaseCreateView):
         return form
 
 
-class GiftTagUpdateView(PermissionUpdateMixin, BaseUpdateView):
+class GiftTagUpdateView(BaseUpdateView):
     model = GiftTag
     fields = ["name", "parent_tags"]
     pk_name = "tag_id"

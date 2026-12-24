@@ -13,7 +13,6 @@ from django.http import Http404
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
-from django.shortcuts import render
 from django.urls import reverse
 from django.urls import reverse_lazy
 from django.utils.translation import gettext
@@ -33,7 +32,6 @@ from gift_manager.plan_coordination import surprise_sharing_warning
 from gift_manager.services import PermissionService
 from gift_manager.sharing_service import SharingService
 from gift_manager.templatetags.custom_filters import format_price
-from gift_manager.views.common import get_user
 
 logger = logging.getLogger(__name__)
 
@@ -504,7 +502,7 @@ class EditPermissionMixin:
         return response
 
     def _process_main_form_permission_fields(self) -> str:
-        """Apply non-JavaScript edit-time sharing changes from permission_<id> fields."""
+        """Apply the sharing changes submitted in the form's permission_<id> fields."""
         granted_users = []
         for key, value in self.request.POST.items():
             if not key.startswith("permission_"):
@@ -552,142 +550,6 @@ class EditPermissionMixin:
                 raise PermissionDenied(gettext("Invalid permission value.")) from e
 
         return surprise_sharing_warning(self.object, granted_users)
-
-    def post(self, request, *args, **kwargs):
-        self.object = self.get_object()
-        self.is_htmx = request.headers.get("HX-Request") == "true"
-
-        # Case 1: Update an existing permission
-        if "update_permission" in request.POST:
-            return self._handle_update_permission(request)
-
-        # Case 2: Remove an existing sharing
-        if "remove_share" in request.POST:
-            return self._handle_remove_share(request)
-
-        # Case 3: Share the object with a new user
-        if "share_with" in request.POST:
-            return self._handle_share_with(request)
-
-        # HTMX permission change (no explicit action parameter)
-        if self.is_htmx and "permission" in request.POST:
-            return self._handle_update_permission(request)
-
-        # For other cases, call the parent post method
-        return super().post(request, *args, **kwargs)
-
-    def _handle_grant_permission(self, request, permission_level: int) -> HttpResponse:
-        """Grant or update sharing permission for a user."""
-        try:
-            user, _username = get_user(request.POST.get("user_id"))
-        except (User.DoesNotExist, ValueError, TypeError):
-            logger.warning("User not found for permission change: %s", request.POST.get("user_id"))
-            return self._handle_error(request, gettext("User not found."))
-
-        try:
-            with PermissionService.locked_for_permission_change(self.object):
-                PermissionService.assert_can_manage_permission(
-                    request.user,
-                    self.object,
-                    user,
-                    permission_level,
-                )
-                SharingService.grant(request.user, self.object, user, permission_level)
-            warning = surprise_sharing_warning(self.object, [user])
-
-            if self.is_htmx:
-                response = render(
-                    request,
-                    "gift_manager/includes/permission_row_partial.html",
-                    {
-                        "shared_user": user,
-                        "permission": permission_level,
-                        "permission_levels": PERMISSION_LEVELS,
-                        "is_shared": True,
-                        "update_url": request.path,
-                    },
-                )
-                if warning:
-                    response["HX-Trigger"] = json.dumps(
-                        {"showNotification": {"message": warning, "type": "warning"}}
-                    )
-                return response
-
-            if warning:
-                messages.warning(request, warning)
-            return self.get(request)
-
-        except (ValueError, TypeError) as e:
-            logger.warning("Invalid permission value: %s", e)
-            return self._handle_error(request, gettext("Invalid permission value."))
-
-    def _handle_update_permission(self, request) -> HttpResponse:
-        """Update an existing permission."""
-        permission_value = request.POST.get("permission")
-        if permission_value == "not_shared":
-            return self._handle_remove_share(request)
-
-        try:
-            new_permission = int(permission_value)
-        except (ValueError, TypeError) as e:
-            logger.warning("Invalid permission value: %s", e)
-            return self._handle_error(request, gettext("Invalid permission value."))
-
-        return self._handle_grant_permission(request, new_permission)
-
-    def _handle_remove_share(self, request) -> HttpResponse:
-        """Remove an existing sharing."""
-        try:
-            user, _username = get_user(request.POST.get("user_id"))
-        except (User.DoesNotExist, ValueError, TypeError):
-            logger.warning("User not found for share removal: %s", request.POST.get("user_id"))
-            return self._handle_error(request, gettext("User not found."))
-
-        with PermissionService.locked_for_permission_change(self.object):
-            PermissionService.assert_can_manage_permission(
-                request.user,
-                self.object,
-                user,
-                None,
-            )
-            PermissionService.delete_permission(user, self.object)
-
-        if self.is_htmx:
-            # The re-rendered row shows the removed sharing
-            return render(
-                request,
-                "gift_manager/includes/permission_row_partial.html",
-                {
-                    "shared_user": user,
-                    "permission": None,
-                    "permission_levels": PERMISSION_LEVELS,
-                    "is_shared": False,
-                    "update_url": request.path,
-                },
-            )
-
-        # Fallback for non-HTMX requests: the page shows the removed sharing
-        return self.get(request)
-
-    def _handle_share_with(self, request) -> HttpResponse:
-        """Share the object with a new user."""
-        try:
-            permission = int(request.POST.get("permission", PermissionLevel.VIEWER))
-        except (ValueError, TypeError) as e:
-            logger.warning("Invalid permission value for sharing: %s", e)
-            return self._handle_error(request, gettext("Invalid permission value."))
-
-        return self._handle_grant_permission(request, permission)
-
-    def _handle_error(self, request, error_message: str) -> HttpResponse:
-        """Handle errors by returning appropriate response.
-
-        Args:
-            request: The HTTP request.
-            error_message: The error message to display to the user.
-        """
-        messages.error(request, error_message)
-        return self.get(request)
 
 
 class BaseUpdateView(

@@ -33,7 +33,6 @@ from gift_manager.metadata_visibility import VisibleMetadata
 from gift_manager.mixins.fallback_mode import FallbackModeFormMixin
 from gift_manager.mixins.fallback_mode import FallbackModeListMixin
 from gift_manager.mixins.permissions import PermissionContextMixin
-from gift_manager.mixins.permissions import PermissionUpdateMixin
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
@@ -318,7 +317,7 @@ class PersonCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreat
         return form
 
 
-class PersonUpdateView(PermissionUpdateMixin, FallbackModeFormMixin, BaseUpdateView):
+class PersonUpdateView(FallbackModeFormMixin, BaseUpdateView):
     model = Person
     form_class = PersonForm
     pk_name = "person_id"

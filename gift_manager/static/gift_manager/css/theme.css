@@ -1679,14 +1679,6 @@ h4, h5, h6 {
         max-width: 100%;
     }
 
-    /* Permission selects - responsive width */
-    .permission-select,
-    select.permission-select {
-        min-width: 100%;
-        width: 100%;
-        max-width: 100%;
-    }
-
     /* Grid.js mobile - base styles for container */
     .gridjs-wrapper {
         overflow-x: auto;

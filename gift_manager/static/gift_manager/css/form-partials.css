@@ -256,10 +256,6 @@
     overflow-y: auto;
 }
 
-.sharing-controls .permission-select {
-    min-width: 150px;
-}
-
 /* HTMX indicator styling */
 .htmx-indicator {
     display: none;
@@ -303,11 +299,6 @@
     .sharing-controls .d-flex {
         flex-direction: column;
         align-items: stretch;
-    }
-
-    .sharing-controls .permission-select {
-        margin-top: 0.5rem;
-        min-width: auto;
     }
 }
 

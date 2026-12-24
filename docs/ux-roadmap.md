@@ -54,7 +54,8 @@ Phase 0 stabilization notes:
 - Removed the hidden `DEBUG_FORCE_OFFLINE` localStorage override from offline
   helpers. The unused offline helpers themselves were later deleted (idea
   0014).
-- Gift sharing controls now use the existing HTMX permission-update form pattern.
+- Gift sharing controls now use the existing HTMX permission-update form pattern. That
+  pattern was later deleted: sharing is saved with the edit form.
 - Person-group bulk checkboxes now submit `group_id` values, and inline editing
   targets the visible group-name cell.
 

@@ -114,22 +114,6 @@
     vertical-align: middle;
 }
 
-/* ==========================================================================
-   Sharing & Permissions
-   ========================================================================== */
-
-.shared-user-row {
-    background-color: #e7f3ff;
-}
-
-.unshared-user-row {
-    background-color: #f8f9fa;
-}
-
-.permission-select {
-    min-width: 120px;
-}
-
 /* Recipient badges and type markers */
 .recipient-type-badge,
 .recipient-type-marker,

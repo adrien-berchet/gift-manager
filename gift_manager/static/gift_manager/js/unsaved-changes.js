@@ -40,7 +40,7 @@
             forms: "form[data-track-changes], #main-form",
             trackableFields: "input, textarea, select",
             excludeFields:
-                '[type="hidden"], [type="submit"], [type="button"], [type="reset"], .no-track, .permission-select',
+                '[type="hidden"], [type="submit"], [type="button"], [type="reset"], .no-track',
             formActions: ".panel-form-actions, .page-form-actions",
             fieldGroup: ".form-group, .mb-3, .form-floating, .form-check, .field-wrapper",
             // Controls whose own state already shows the change (a tick, a pressed toggle):

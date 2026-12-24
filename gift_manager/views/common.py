@@ -3,7 +3,6 @@
 from datetime import date
 
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.models import User
 from django.db.models import Model
 from django.db.models import Q
 from django.http import JsonResponse
@@ -34,23 +33,6 @@ from gift_manager.statuses import is_terminal_status
 # Type definitions for clarity
 type ModelType = type[Model]
 SharedObjectType = Person | PersonGroup | Gift | Event | Relation
-
-
-def get_user(user_id, *, return_id=False) -> tuple[User, str] | tuple[User, str, str]:
-    """Get user and username by ID.
-
-    Args:
-        user_id: The user ID to look up
-        return_id: If True, also return the user_id
-
-    Returns:
-        Tuple of (user, username) or (user, username, user_id) if return_id is True
-    """
-    user = User.objects.get(id=user_id)
-    username = user.username
-    if return_id:
-        return user, username, user_id
-    return user, username
 
 
 def _find_next_upcoming_item(gift_plans: list[Relation], user, today: date) -> dict | None:

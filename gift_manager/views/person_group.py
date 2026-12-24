@@ -30,7 +30,6 @@ from gift_manager.forms import PersonGroupAddMultiplePersonsForm
 from gift_manager.forms import PersonGroupForm
 from gift_manager.group_hierarchy_service import GroupHierarchyService
 from gift_manager.mixins.permissions import PermissionContextMixin
-from gift_manager.mixins.permissions import PermissionUpdateMixin
 from gift_manager.mixins.permissions import delete_state_context
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
@@ -269,7 +268,7 @@ class PersonGroupCreateView(BaseCreateView):
         return kwargs
 
 
-class PersonGroupUpdateView(PermissionUpdateMixin, BaseUpdateView):
+class PersonGroupUpdateView(BaseUpdateView):
     model = PersonGroup
     form_class = PersonGroupForm
     pk_name = "group_id"

@@ -22,7 +22,6 @@ from gift_manager.forms import EventForm
 from gift_manager.mixins.fallback_mode import FallbackModeFormMixin
 from gift_manager.mixins.fallback_mode import FallbackModeListMixin
 from gift_manager.mixins.permissions import PermissionContextMixin
-from gift_manager.mixins.permissions import PermissionUpdateMixin
 from gift_manager.models import Event
 from gift_manager.name_ordering import by_name
 from gift_manager.plan_repeat import find_repeat_candidates
@@ -112,7 +111,7 @@ class EventCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreate
     prefill_fields = {"name": "name"}
 
 
-class EventUpdateView(PermissionUpdateMixin, FallbackModeFormMixin, BaseUpdateView):
+class EventUpdateView(FallbackModeFormMixin, BaseUpdateView):
     model = Event
     form_class = EventForm
     pk_name = "event_id"

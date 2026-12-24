@@ -530,6 +530,142 @@ def test_sharing_a_surprise_with_its_recipient_does_not_show_it_to_them(owner, f
     assert detail not in home.content.decode()
 
 
+# --- parameters the edit form does not know ---------------------------------------------------
+
+# Single-change requests that the edit addresses used to answer. ``user_id`` is added to each.
+RETIRED_REQUESTS = {
+    "permission": {"permission": OWNER},
+    "permission_not_shared": {"permission": NOT_SHARED},
+    "update_permission": {"update_permission": "1", "permission": OWNER},
+    "update_permission_not_shared": {"update_permission": "1", "permission": NOT_SHARED},
+    "remove_share": {"remove_share": "1"},
+    "share_with": {"share_with": "1", "permission": OWNER},
+    "share_with_default_level": {"share_with": "1"},
+    "all": {"update_permission": "1", "remove_share": "1", "share_with": "1", "permission": VIEWER},
+}
+# This name starts like the form's own permission_<user id> fields
+RETIRED_LEVEL_REQUESTS = {
+    "permission_level": {"permission_level": OWNER},
+    "permission_level_not_shared": {"permission_level": NOT_SHARED},
+    "all_with_level": {**RETIRED_REQUESTS["all"], "permission_level": VIEWER},
+}
+RETIRED_HEADERS = {
+    "normal": {},
+    "htmx": {"HX-Request": "true"},
+    "ajax": {"X-Permission-Update": "true", "X-Requested-With": "XMLHttpRequest"},
+}
+
+
+def _by_name(cases: dict) -> dict:
+    return {"argvalues": list(cases.values()), "ids": list(cases)}
+
+
+@pytest.fixture(params=list(RETIRED_HEADERS))
+def retired_post(request):
+    """Post to the edit address in one of the ways the retired requests were sent."""
+    headers = RETIRED_HEADERS[request.param]
+    clients = {}
+
+    def post(user, shared: Shared, data: dict):
+        if user not in clients:
+            clients[user] = Client()
+            clients[user].force_login(user)
+        response = clients[user].post(shared.url, data, headers=headers)
+        assert response.status_code < 500
+        return response
+
+    post.htmx = request.param == "htmx"
+    return post
+
+
+@pytest.fixture
+def people(shared, owner, friend, collaborator) -> dict:
+    """Two owners, an editor, a viewer and a user without access, all friends of each other.
+
+    An owner could therefore make any of the retired changes: no other rule would refuse them.
+    """
+    users = {
+        "owner": owner,
+        "second_owner": collaborator(OWNER),
+        "editor": collaborator(EDITOR),
+        "viewer": collaborator(VIEWER),
+        "outsider": friend,
+    }
+    for user in users.values():
+        make_friends(user, *(other for other in users.values() if other != user))
+    return users
+
+
+@pytest.mark.parametrize("parameters", **_by_name({**RETIRED_REQUESTS, **RETIRED_LEVEL_REQUESTS}))
+def test_retired_requests_change_no_permission(shared, people, retired_post, parameters):
+    before, text = shared.levels(), shared.text()
+    invalid = 422 if retired_post.htmx else 200  # the form's own fields are missing
+    # The level of the actor is checked before the parameters are read
+    expected = {
+        "owner": (invalid, ["second_owner", "outsider"]),
+        "editor": (invalid, ["owner", "editor", "outsider"]),
+        "viewer": (403, ["viewer"]),
+        "outsider": (404, ["outsider"]),
+    }
+
+    for actor, (status, targets) in expected.items():
+        for target in targets:
+            data = {**parameters, "user_id": people[target].pk}
+            assert retired_post(people[actor], shared, data).status_code == status
+
+    assert shared.levels() == before
+    assert shared.text() == text
+
+
+@pytest.mark.parametrize("parameters", **_by_name(RETIRED_REQUESTS))
+@pytest.mark.parametrize("actor", ["owner", "editor"])
+def test_a_valid_form_saves_and_ignores_retired_parameters(
+    shared, people, retired_post, parameters, actor
+):
+    before = shared.levels()
+
+    for target in ("viewer", "outsider"):
+        response = retired_post(
+            people[actor], shared, {**shared.data, **parameters, "user_id": people[target].pk}
+        )
+        assert_saved(response, htmx=retired_post.htmx)
+
+    assert shared.levels() == before
+    assert shared.text() == EDITED
+
+
+def test_the_form_fields_still_apply_next_to_retired_parameters(shared, people, retired_post):
+    """The sharing fields decide, not the retired parameters sent with them."""
+    data = {
+        **shared.data,
+        **RETIRED_REQUESTS["update_permission"],
+        "user_id": people["viewer"].pk,
+        f"permission_{people['outsider'].pk}": VIEWER,
+    }
+
+    assert_saved(retired_post(people["owner"], shared, data), htmx=retired_post.htmx)
+
+    assert shared.level(people["outsider"]) == VIEWER
+    assert shared.level(people["viewer"]) == VIEWER
+
+
+@pytest.mark.parametrize("parameters", **_by_name(RETIRED_LEVEL_REQUESTS))
+@pytest.mark.parametrize("actor", ["owner", "editor"])
+def test_a_malformed_sharing_field_name_refuses_the_form(
+    shared, people, retired_post, parameters, actor
+):
+    """``permission_level`` names no user: the form refuses it rather than guess its meaning."""
+    before, text = shared.levels(), shared.text()
+
+    response = retired_post(
+        people[actor], shared, {**shared.data, **parameters, "user_id": people["viewer"].pk}
+    )
+
+    assert response.status_code == 403
+    assert shared.levels() == before
+    assert shared.text() == text
+
+
 # --- the create form -------------------------------------------------------------------------
 
 

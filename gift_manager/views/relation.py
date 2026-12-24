@@ -68,7 +68,6 @@ from gift_manager.gift_plan_actions import restore_relation_from_undo
 from gift_manager.gift_plan_cards import build_gift_plan_card
 from gift_manager.gift_plan_cards import gift_plan_status_class
 from gift_manager.mixins.permissions import PermissionContextMixin
-from gift_manager.mixins.permissions import PermissionUpdateMixin
 from gift_manager.mixins.permissions import delete_state_context
 from gift_manager.models import Event
 from gift_manager.models import Gift
@@ -873,7 +872,7 @@ class RelationCreateView(RevealOfferMixin, BaseCreateView):
         return context
 
 
-class RelationUpdateView(RevealOfferMixin, PermissionUpdateMixin, BaseUpdateView):
+class RelationUpdateView(RevealOfferMixin, BaseUpdateView):
     model = Relation
     form_class = RelationForm
     pk_name = "relation_id"

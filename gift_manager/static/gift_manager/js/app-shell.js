@@ -469,16 +469,7 @@
             const xhr = e.detail.xhr;
             const elt = e.detail.elt;
 
-            // Check if this is a form submission (not a permission update)
-            const isFormSubmission = isManagedForm(elt);
-            const isPermissionUpdate = elt && elt.classList && elt.classList.contains('permission-select');
-
-            if (isPermissionUpdate) {
-                // Don't process as form submission
-                return;
-            }
-
-            if (isFormSubmission) {
+            if (isManagedForm(elt)) {
                 if (xhr.status >= 500) {
                     // Server error
                     showNotification(i18n.serverError, 'error');

@@ -28,7 +28,6 @@ def tracked_page(page: Page):
             <input type="file" name="attachment" multiple>
             <input name="locked" value="Read only" disabled>
             <input name="name" value="Ignored hidden value" type="hidden">
-            <input name="permission" class="permission-select" value="view">
             <input name="search" class="no-track">
         </form>
     """)
@@ -51,7 +50,6 @@ def test_untouched_form_and_ignored_fields_do_not_warn(tracked_page: Page):
     for _ in range(3):
         assert not navigation_is_blocked(tracked_page)
     tracked_page.locator("[name=locked]").evaluate("field => { field.value = 'Updated'; }")
-    tracked_page.locator("[name=permission]").fill("edit")
     tracked_page.locator("[name=search]").fill("filter")
     assert not navigation_is_blocked(tracked_page)
 

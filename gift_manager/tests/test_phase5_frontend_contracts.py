@@ -94,7 +94,6 @@ def test_unsaved_changes_use_central_panel_safe_flow():
     assert "pendingBaselines" in unsaved_changes
     assert "checkForChanges(form);" in unsaved_changes
     assert "event.button !== 0" in unsaved_changes
-    assert "permission-select" in unsaved_changes
     assert "confirmPanelReplacement(target" in read(STATIC_ROOT / "js/app-shell.js")
     assert 'new Event("change", { bubbles: true })' in form_initializer
 

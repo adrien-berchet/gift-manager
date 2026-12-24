@@ -44,29 +44,6 @@ def test_private_gift_tag_edit_get_and_post_are_inaccessible_by_uuid(authenticat
 
 @pytest.mark.django_db
 @override_settings(USE_I18N=False)
-def test_private_gift_tag_permission_update_does_not_share_by_uuid(authenticated_client, user):
-    """Permission HTMX posts must resolve tag access before mutating shares."""
-    friend = UserFactory(username="friend", email="friend@example.com")
-    user.profile.friends.add(friend.profile)
-    private_tag = GiftTag.objects.create(name="Secret Tag")
-    url = reverse("gift_manager:gift_tag_edit", kwargs={"pk": private_tag.tag_id})
-
-    response = authenticated_client.post(
-        url,
-        {
-            "user_id": str(friend.id),
-            "permission": str(PermissionLevel.VIEWER),
-        },
-        HTTP_HX_REQUEST="true",
-    )
-
-    assert response.status_code == 404
-    assert get_permission(private_tag, friend) == PermissionLevel.NONE
-    assert private_tag.shared_with.count() == 0
-
-
-@pytest.mark.django_db
-@override_settings(USE_I18N=False)
 def test_public_gift_tag_without_permission_cannot_be_edited_by_uuid(
     authenticated_client,
     user,
