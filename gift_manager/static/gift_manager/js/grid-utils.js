@@ -50,19 +50,17 @@
         return window.GMUtils.safeUrl(value);
     }
 
-    function linkHtml(url, text, attrs = '') {
-        const extraAttrs = attrs ? ` ${attrs}` : '';
-        return `<a href="${safeUrl(url)}"${extraAttrs}>${escapeHtml(text)}</a>`;
+    function linkHtml(url, text) {
+        return `<a href="${safeUrl(url)}">${escapeHtml(text)}</a>`;
     }
 
-    function badgeHtml(text, url = null, badgeClass = 'badge bg-primary', attrs = '') {
+    function badgeHtml(text, url = null, badgeClass = 'badge bg-primary') {
         const classAttr = escapeAttribute(badgeClass);
-        const extraAttrs = attrs ? ` ${attrs}` : '';
         const label = escapeHtml(text);
         if (url) {
-            return `<a href="${safeUrl(url)}" class="${classAttr}"${extraAttrs}>${label}</a>`;
+            return `<a href="${safeUrl(url)}" class="${classAttr}">${label}</a>`;
         }
-        return `<span class="${classAttr}"${extraAttrs}>${label}</span>`;
+        return `<span class="${classAttr}">${label}</span>`;
     }
 
     function optionsHtml(options, selectedValue) {
@@ -189,51 +187,17 @@
      *             OR functions that take (row) and return the URL
      * @param actions Array of action names to display OR objects with {type, condition}
      *                condition is optional and takes (row) => boolean
-     * @param options Optional {idResolver: function(row) => id} to get ID from row instead of cell
      */
-    function actionButtonsFormatter(urls, actions, options = {}) {
+    function actionButtonsFormatter(urls, actions) {
         return function (cell, row) {
-            const id = options.idResolver ? options.idResolver(row) : cell;
-            return gridjs.html(window.GridActions.renderActionBar({ urls, actions, row, id }));
+            return gridjs.html(window.GridActions.renderActionBar({ urls, actions, row, id: cell }));
         };
-    }
-
-    /**
-     * Create link formatter for columns that should be links
-     */
-    function linkFormatter(urlTemplate, textField, idField) {
-        return function (cell) {
-            if (!cell || typeof cell !== 'object') {
-                return cell || '';
-            }
-
-            const text = cell[textField] || cell.name || cell;
-            const id = cell[idField] || cell.id;
-
-            if (!id || !urlTemplate) {
-                return text;
-            }
-
-            return gridjs.html(linkHtml(urlTemplate.replace('{id}', id), text));
-        };
-    }
-
-    /**
-     * Helper to resolve URL from item or template
-     */
-    function resolveItemUrl(item, urlTemplate) {
-        if (!item) return null;
-        if (item.url) return item.url;
-        if (urlTemplate && item.id) return urlTemplate.replace('{id}', item.id);
-        return null;
     }
 
     /**
      * Create multi-link formatter for arrays of links (e.g., groups)
-     * @param urlTemplate Optional URL template (e.g., '/groups/{id}/'). If not provided, expects items to have a 'url' property
-     * @param separator String to separate links (default: ', ')
      */
-    function multiLinkFormatter(urlTemplate = null, separator = ', ') {
+    function multiLinkFormatter() {
         return function (cell) {
             if (!cell || !Array.isArray(cell) || cell.length === 0) return '';
 
@@ -241,30 +205,25 @@
                 .map(item => {
                     if (!item) return '';
                     const text = item.name || item;
-                    const url = resolveItemUrl(item, urlTemplate);
-                    return url ? linkHtml(url, text) : escapeHtml(text);
+                    return item.url ? linkHtml(item.url, text) : escapeHtml(text);
                 })
                 .filter(Boolean);
 
-            return gridjs.html(links.join(separator));
+            return gridjs.html(links.join(', '));
         };
     }
 
     /**
      * Create badge formatter for tags
-     * @param urlTemplate Optional URL template (e.g., '/tags/{id}/'). If not provided, expects items to have a 'url' property
      */
-    function badgeFormatter(urlTemplate = null) {
+    function badgeFormatter() {
         return function (cell) {
             if (!cell || !Array.isArray(cell) || cell.length === 0) return '';
 
             const badges = cell
                 .map(tag => {
                     if (!tag) return '';
-                    const text = tag.name || tag;
-                    const url = resolveItemUrl(tag, urlTemplate);
-                    const badgeClass = 'badge bg-primary';
-                    return badgeHtml(text, url, badgeClass);
+                    return badgeHtml(tag.name || tag, tag.url);
                 })
                 .filter(Boolean);
 
@@ -280,10 +239,8 @@
      * @param {Array} data - Array of data rows
      * @param {Object} options - Optional configuration overrides
      * @param {Function} onReady - Optional callback when grid is ready
-     * @param {Object} inlineEditingConfig - Optional inline editing configuration
-     *                 {entityType: 'person', columnMapping: {0: 'first_name', 1: 'family_name'}}
      */
-    function initGrid(containerId, columns, data, options = {}, onReady = null, inlineEditingConfig = null) {
+    function initGrid(containerId, columns, data, options = {}, onReady = null) {
         const config = Object.assign({
             columns: columns,
             data: data,
@@ -312,17 +269,6 @@
             // Call user-provided onReady callback if exists
             if (onReady && typeof onReady === 'function') {
                 grid.on('ready', onReady);
-            }
-
-            // Initialize inline editing if configured
-            if (inlineEditingConfig && window.InlineEditing) {
-                grid.on('ready', () => {
-                    window.InlineEditing.init(
-                        containerId,
-                        inlineEditingConfig.entityType,
-                        inlineEditingConfig.columnMapping
-                    );
-                });
             }
 
             // Remove sort controls from columns with sort: false
@@ -391,88 +337,6 @@
             console.error('[GridUtils.initGrid] Error:', error);
             throw error;
         }
-    }
-
-    /**
-     * Setup custom dropdown filter UI
-     */
-    function setupFilterDropdown(filterIconSelector, dropdownSelector) {
-        // Show/hide dropdown on filter icon click
-        document.querySelectorAll(filterIconSelector).forEach(function (icon) {
-            icon.addEventListener('click', function (e) {
-                e.stopPropagation();
-                const container = this.parentElement;
-                const dropdown = container.querySelector(dropdownSelector);
-
-                if (dropdown) {
-                    const isVisible = dropdown.style.display === 'block';
-                    // Hide all dropdowns first
-                    document.querySelectorAll(dropdownSelector).forEach(function (d) {
-                        d.style.display = 'none';
-                    });
-                    // Toggle this one
-                    dropdown.style.display = isVisible ? 'none' : 'block';
-                }
-            });
-        });
-
-        // Hide dropdown when clicking outside
-        document.addEventListener('click', function () {
-            document.querySelectorAll(dropdownSelector).forEach(function (el) {
-                el.style.display = 'none';
-            });
-        });
-
-        // Prevent closing when clicking inside dropdown
-        document.querySelectorAll(dropdownSelector).forEach(function (el) {
-            el.addEventListener('click', function (e) {
-                e.stopPropagation();
-            });
-        });
-    }
-
-    /**
-     * Custom column filter using checkboxes
-     */
-    function setupCustomColumnFilter(grid, columnIndex, checkboxSelector) {
-        // Store original data
-        const originalData = grid.config.store.state.data || grid.config.data;
-
-        function applyFilter() {
-            const selected = Array.from(document.querySelectorAll(checkboxSelector + ':checked'))
-                .map(function (cb) { return cb.value; });
-
-            if (selected.length === 0) {
-                // No filter, show all
-                grid.updateConfig({
-                    data: originalData
-                }).forceRender();
-            } else {
-                // Filter based on selected values
-                const filtered = originalData.filter(function (row) {
-                    const cellValue = row[columnIndex];
-
-                    return selected.some(function (value) {
-                        if (typeof cellValue === 'string') {
-                            return cellValue.includes(value);
-                        } else if (Array.isArray(cellValue)) {
-                            return cellValue.some(function (v) {
-                                return (v.name === value) || (v === value);
-                            });
-                        }
-                        return false;
-                    });
-                });
-
-                grid.updateConfig({
-                    data: filtered
-                }).forceRender();
-            }
-        }
-
-        document.querySelectorAll(checkboxSelector).forEach(function (cb) {
-            cb.addEventListener('change', applyFilter);
-        });
     }
 
     /**
@@ -550,202 +414,6 @@
     }
 
     /**
-     * Enable expandable rows functionality for Grid.js
-     * @param {string} containerId - The ID of the grid container
-     * @param {Object} grid - The Grid.js instance
-     * @param {Object} options - Configuration options
-     *                 {detailUrlTemplate: '/entity/{id}/', expandButtonColumn: 'actions'}
-     */
-    function enableExpandableRows(containerId, grid, options = {}) {
-        const container = document.getElementById(containerId);
-        if (!container) {
-            console.error(`[GridUtils.enableExpandableRows] Container element with ID '${containerId}' not found`);
-            return;
-        }
-
-        // Add CSS class to container to enable expandable row styling
-        container.classList.add('expandable-grid');
-
-        // Handle expand button clicks
-        container.addEventListener('click', function(e) {
-            const expandButton = e.target.closest('[data-action="expand"]');
-            if (!expandButton) return;
-
-            e.preventDefault();
-            e.stopPropagation();
-
-            const row = expandButton.closest('tr');
-            if (!row) return;
-
-            const entityId = expandButton.dataset.entityId;
-            const detailUrl = expandButton.dataset.detailUrl;
-
-            if (!entityId || !detailUrl) {
-                console.error('[GridUtils.enableExpandableRows] Missing entity ID or detail URL');
-                return;
-            }
-
-            toggleExpandableRow(row, entityId, detailUrl, expandButton);
-        });
-
-        /**
-         * Toggle expandable row content
-         */
-        function toggleExpandableRow(row, entityId, detailUrl, button) {
-            const existingDetailRow = row.nextElementSibling;
-            const isExpanded = existingDetailRow && existingDetailRow.classList.contains('expandable-detail-row');
-
-            if (isExpanded) {
-                // Collapse
-                collapseRow(existingDetailRow, button);
-            } else {
-                // Expand
-                expandRow(row, entityId, detailUrl, button);
-            }
-        }
-
-        /**
-         * Expand a row to show details
-         */
-        function expandRow(row, entityId, detailUrl, button) {
-            // Update button icon
-            const icon = button.querySelector('i');
-            if (icon) {
-                icon.className = 'fas fa-chevron-up';
-            }
-            button.setAttribute('aria-expanded', 'true');
-            button.title = 'Collapse';
-
-            // Create detail row
-            const colCount = row.cells.length;
-            const detailRow = document.createElement('tr');
-            detailRow.className = 'expandable-detail-row';
-            detailRow.innerHTML = `
-                <td colspan="${colCount}" class="expandable-detail-cell">
-                    <div class="expandable-detail-content">
-                        <div class="text-center p-3">
-                            <i class="fas fa-spinner fa-spin"></i> Loading details...
-                        </div>
-                    </div>
-                </td>
-            `;
-
-            // Insert after current row
-            row.parentNode.insertBefore(detailRow, row.nextSibling);
-
-            // Load content via HTMX
-            const detailContent = detailRow.querySelector('.expandable-detail-content');
-
-            // Use fetch to load content
-            fetch(detailUrl, {
-                headers: {
-                    'HX-Request': 'true',
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
-            })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
-                }
-                return response.text();
-            })
-            .then(html => {
-                detailContent.innerHTML = html;
-                detailRow.setAttribute('data-loaded', 'true');
-
-                // Animate expansion
-                animateExpansion(detailRow);
-            })
-            .catch(error => {
-                console.error('Failed to load expandable content:', error);
-                detailContent.innerHTML = `
-                    <div class="text-center p-3 text-danger">
-                        <i class="fas fa-exclamation-triangle"></i>
-                        Failed to load details.
-                        <button class="btn btn-sm btn-outline-primary ms-2" onclick="this.closest('tr').previousElementSibling.querySelector('[data-action=expand]').click()">
-                            Retry
-                        </button>
-                    </div>
-                `;
-            });
-        }
-
-        /**
-         * Collapse an expanded row
-         */
-        function collapseRow(detailRow, button) {
-            // Update button icon
-            const icon = button.querySelector('i');
-            if (icon) {
-                icon.className = 'fas fa-chevron-down';
-            }
-            button.setAttribute('aria-expanded', 'false');
-            button.title = 'Expand';
-
-            // Animate collapse and remove
-            animateCollapse(detailRow, () => {
-                if (detailRow.parentNode) {
-                    detailRow.parentNode.removeChild(detailRow);
-                }
-            });
-        }
-
-        /**
-         * Animate row expansion
-         */
-        function animateExpansion(row) {
-            const content = row.querySelector('.expandable-detail-content');
-            if (!content) return;
-
-            // Set initial state
-            content.style.maxHeight = '0px';
-            content.style.overflow = 'hidden';
-            content.style.transition = 'max-height 0.3s ease-out';
-
-            // Force reflow
-            content.offsetHeight;
-
-            // Animate to full height
-            content.style.maxHeight = content.scrollHeight + 'px';
-
-            // Clean up after animation
-            content.addEventListener('transitionend', function handler() {
-                content.style.maxHeight = 'none';
-                content.style.overflow = 'visible';
-                content.removeEventListener('transitionend', handler);
-            });
-        }
-
-        /**
-         * Animate row collapse
-         */
-        function animateCollapse(row, callback) {
-            const content = row.querySelector('.expandable-detail-content');
-            if (!content) {
-                if (callback) callback();
-                return;
-            }
-
-            // Set current height
-            content.style.maxHeight = content.scrollHeight + 'px';
-            content.style.overflow = 'hidden';
-            content.style.transition = 'max-height 0.3s ease-out';
-
-            // Force reflow
-            content.offsetHeight;
-
-            // Animate to zero height
-            content.style.maxHeight = '0px';
-
-            // Remove after animation
-            content.addEventListener('transitionend', function handler() {
-                content.removeEventListener('transitionend', handler);
-                if (callback) callback();
-            });
-        }
-    }
-
-    /**
      * Formatter for date objects with iso/display properties
      * Displays the localized date string
      */
@@ -789,10 +457,10 @@
      * Uses MutationObserver to detect when DOM mutations have stopped
      * @param {HTMLElement} gridContainer - The grid container element
      * @param {Function} callback - Callback to execute when rendering is complete
-     * @param {number} debounceMs - Milliseconds of inactivity to wait (default: 50ms)
-     * @param {number} safetyTimeoutMs - Maximum time to wait before forcing callback (default: 2000ms)
      */
-    function waitForGridRenderComplete(gridContainer, callback, debounceMs = 50, safetyTimeoutMs = 2000) {
+    function waitForGridRenderComplete(gridContainer, callback) {
+        const debounceMs = 50; // Inactivity to wait for
+        const safetyTimeoutMs = 2000; // Maximum wait before forcing the callback
         let debounceTimer;
         let safetyTimer;
 
@@ -920,7 +588,7 @@
                         // Fix Grid.js bug: forceRender with empty data doesn't show noRecordsFound
                         // Use force=true because Grid.js leaves stale rows in DOM after forceRender
                         if (extractedData.length === 0) {
-                            injectEmptyStateIfNeeded(grid._containerId, null, true);
+                            injectEmptyStateIfNeeded(grid._containerId, true);
                         }
                         document.dispatchEvent(new CustomEvent('grid:refreshed', {
                             detail: { containerId: grid._containerId, entityType: entityType }
@@ -974,10 +642,9 @@
      * div-based empty state (same approach as RealTimeSearch) that works even when
      * Grid.js hides the table element.
      * @param {string} containerId - The grid container element ID
-     * @param {string} message - Optional custom message (defaults to grid translation)
      * @param {boolean} force - Skip DOM row check (use when data is known to be empty but Grid.js leaves stale rows)
      */
-    function injectEmptyStateIfNeeded(containerId, message, force) {
+    function injectEmptyStateIfNeeded(containerId, force) {
         const container = document.getElementById(containerId);
         if (!container) return;
 
@@ -1011,7 +678,7 @@
         }
 
         // Create visible div-based empty state (same structure as RealTimeSearch)
-        const text = message || (window.gridTranslations && window.gridTranslations.noData) || 'No data available';
+        const text = (window.gridTranslations && window.gridTranslations.noData) || 'No data available';
         const emptyState = document.createElement('div');
         emptyState.className = 'grid-empty-state';
         emptyState.innerHTML =
@@ -1177,7 +844,7 @@
                 // Fix Grid.js bug: forceRender with empty data doesn't show noRecordsFound
                 // Use force=true because Grid.js leaves stale rows in DOM after forceRender
                 if (newData.length === 0) {
-                    injectEmptyStateIfNeeded(gridInstance._containerId, null, true);
+                    injectEmptyStateIfNeeded(gridInstance._containerId, true);
                 }
                 document.dispatchEvent(new CustomEvent('grid:refreshed', {
                     detail: { containerId: gridInstance._containerId, entityType: entityType }
@@ -1207,7 +874,7 @@
                 setTimeout(() => {
                     const container = document.getElementById(gridInstance._containerId);
                     if (container && !container.querySelector('.grid-empty-state')) {
-                        injectEmptyStateIfNeeded(gridInstance._containerId, null, true);
+                        injectEmptyStateIfNeeded(gridInstance._containerId, true);
                     }
                 }, 300);
             }
@@ -1217,7 +884,7 @@
             // If the grid is now empty, ensure the empty state is shown.
             const currentLen = (gridInstance.config.data || []).length;
             if (currentLen === 0) {
-                injectEmptyStateIfNeeded(gridInstance._containerId, null, true);
+                injectEmptyStateIfNeeded(gridInstance._containerId, true);
             }
         }
     }
@@ -1497,7 +1164,7 @@
     /**
      * Run a callback once the advanced list controls are explicitly opened.
      * @param {string} gridId - The grid container ID
-     * @param {boolean|Object} advancedControls - Advanced controls config
+     * @param {boolean} advancedControls - Whether the grid has advanced controls
      * @param {Function} callback - Work to run after the controls are opened
      * @returns {Function} Function that can be called to activate immediately
      */
@@ -1507,9 +1174,7 @@
             return callback;
         }
 
-        var options = typeof advancedControls === 'object' ? advancedControls : {};
-        var controlsId = options.controlsId || (gridId + '-advanced-tools');
-        var controls = document.getElementById(controlsId);
+        var controls = document.getElementById(gridId + '-advanced-tools');
         var initialized = false;
 
         function activate() {
@@ -1550,31 +1215,23 @@
         return activate;
     }
 
+    // Page size bounds, and the estimated heights (in pixels) used to fill the viewport
+    var PAGE_MIN_ROWS = 5;
+    var PAGE_MAX_ROWS = 50;
+    var PAGE_ROW_HEIGHT = 65;
+    var PAGE_HEADER_HEIGHT = 57; // thead
+    var PAGE_FOOTER_HEIGHT = 125; // pagination
+    var PAGE_SIZE_BUFFER = 20; // scrollbar, borders
+
     /**
      * Calculate the optimal number of rows per page based on available viewport height.
      * Measures the space between the grid container's top and the viewport bottom,
      * then divides by estimated row height.
      *
      * @param {string} containerId - The grid container element ID
-     * @param {Object} [options] - Configuration options
-     * @param {number} [options.minRows=5] - Minimum rows per page
-     * @param {number} [options.maxRows=50] - Maximum rows per page
-     * @param {number} [options.rowHeight=65] - Estimated height per row in pixels
-     * @param {number} [options.headerHeight=57] - Grid header (thead) height
-     * @param {number} [options.footerHeight=125] - Grid footer (pagination) height
-     * @param {number} [options.buffer=20] - Extra buffer (scrollbar, borders)
      * @returns {number} Optimal page size
      */
-    function calculateOptimalPageSize(containerId, options) {
-        var opts = Object.assign({
-            minRows: 5,
-            maxRows: 50,
-            rowHeight: 65,
-            headerHeight: 57,
-            footerHeight: 125,
-            buffer: 20
-        }, options || {});
-
+    function calculateOptimalPageSize(containerId) {
         var container = document.getElementById(containerId);
         if (!container) return 10;
 
@@ -1595,14 +1252,14 @@
 
         if (container.getAttribute('data-view') === 'card') {
             // The card view hides the table header, so only the footer takes room
-            var cardAvailableHeight = viewportHeight - containerTop - opts.footerHeight - opts.buffer;
-            return calculateCardPageSize(container, cardAvailableHeight, opts);
+            var cardAvailableHeight = viewportHeight - containerTop - PAGE_FOOTER_HEIGHT - PAGE_SIZE_BUFFER;
+            return calculateCardPageSize(container, cardAvailableHeight);
         }
 
-        var availableHeight = viewportHeight - containerTop - opts.headerHeight - opts.footerHeight - opts.buffer;
+        var availableHeight = viewportHeight - containerTop - PAGE_HEADER_HEIGHT - PAGE_FOOTER_HEIGHT - PAGE_SIZE_BUFFER;
 
-        var optimalRows = Math.floor(availableHeight / opts.rowHeight);
-        return Math.max(opts.minRows, Math.min(opts.maxRows, optimalRows));
+        var optimalRows = Math.floor(availableHeight / PAGE_ROW_HEIGHT);
+        return Math.max(PAGE_MIN_ROWS, Math.min(PAGE_MAX_ROWS, optimalRows));
     }
 
     // Matches the `minmax(min(100%, 280px), 1fr)` tracks and the --card-grid-gap of the card view
@@ -1618,10 +1275,9 @@
      *
      * @param {Element} container - The grid container in card view
      * @param {number} availableHeight - Height available for the cards
-     * @param {Object} opts - Options of calculateOptimalPageSize (minRows/maxRows are card counts)
      * @returns {number} Page size, a multiple of the column count
      */
-    function calculateCardPageSize(container, availableHeight, opts) {
+    function calculateCardPageSize(container, availableHeight) {
         var tbody = container.querySelector('.gridjs-tbody');
         var style = tbody ? window.getComputedStyle(tbody) : null;
         var gap = style ? (parseFloat(style.rowGap) || 0) : CARD_GRID_GAP;
@@ -1643,8 +1299,9 @@
         if (!cardHeight) cardHeight = CARD_ESTIMATED_HEIGHT;
 
         var cardRows = Math.floor((availableHeight + gap) / (cardHeight + gap));
-        var minCardRows = Math.ceil(opts.minRows / columns);
-        var maxCardRows = Math.max(1, Math.floor(opts.maxRows / columns));
+        // The row bounds are card counts here
+        var minCardRows = Math.ceil(PAGE_MIN_ROWS / columns);
+        var maxCardRows = Math.max(1, Math.floor(PAGE_MAX_ROWS / columns));
         return columns * Math.max(minCardRows, Math.min(maxCardRows, cardRows));
     }
 
@@ -1829,13 +1486,10 @@
      * a late Grid.js processing failed the render: it stays busy, and its error message
      * hidden, until the new rows are rendered.
      */
-    function renderGridData(grid, data, kind, callback) {
+    function renderGridData(grid, data, kind) {
         var endUpdate = beginGridUpdate(grid, kind);
         grid.updateConfig({ data: data });
-        forceRenderWithRetry(grid, function () {
-            endUpdate();
-            if (callback) callback();
-        });
+        forceRenderWithRetry(grid, endUpdate);
     }
 
     /**
@@ -1883,9 +1537,8 @@
      * container is marked aria-busy while the page size is being updated (see setGridBusy).
      *
      * @param {Object} grid - The Grid.js instance
-     * @param {Object} [options] - Options passed to calculateOptimalPageSize
      */
-    function enableDynamicPageSize(grid, options) {
+    function enableDynamicPageSize(grid) {
         var resizeTimeout = null;
         var containerId = grid._containerId;
         if (!containerId) return;
@@ -1923,7 +1576,7 @@
 
         function runPendingUpdate() {
             if (pendingRemeasure === null ||
-                    calculateOptimalPageSize(containerId, options) === currentPageLimit()) {
+                    calculateOptimalPageSize(containerId) === currentPageLimit()) {
                 pendingRemeasure = null;
                 finishUpdate();
                 return;
@@ -1935,7 +1588,7 @@
             var remeasure = pendingRemeasure;
             pendingRemeasure = null;
 
-            var newLimit = calculateOptimalPageSize(containerId, options);
+            var newLimit = calculateOptimalPageSize(containerId);
             if (newLimit === currentPageLimit()) {
                 runPendingUpdate();
                 return;
@@ -1987,7 +1640,7 @@
         container.addEventListener('grid:viewchange', function () {
             // Until the new page is rendered, the rows of the previous view's page size are
             // drawn in the new view: hide them instead of showing an incomplete page
-            if (calculateOptimalPageSize(containerId, options) !== currentPageLimit()) {
+            if (calculateOptimalPageSize(containerId) !== currentPageLimit()) {
                 container.classList.add('grid-page-resizing');
             }
             requestPageSizeUpdate(true);
@@ -2010,8 +1663,6 @@
      * @param {boolean} [config.features.bulkOperations] - Enable bulk select/delete
      * @param {Object} [config.features.inlineEditing] - Inline editing config
      * @param {Object} [config.features.inlineEditing.mapping] - Field index to field name mapping
-     * @param {Object} [config.features.expandableRows] - Expandable rows config
-     * @param {string} [config.features.expandableRows.urlTemplate] - Detail URL template with {id}
      * @param {boolean} [config.features.realTimeSearch] - Enable real-time search
      * @param {boolean} [config.features.dynamicFilters] - Enable dynamic filters
      * @param {boolean} [config.features.dynamicPageSize] - Enable dynamic page sizing
@@ -2021,7 +1672,7 @@
      * @param {Object} [config.pagination] - Pagination config (default: { enabled: true })
      * @param {Object} [config.sort] - Sort config (default: {})
      * @param {Object} [config.userPermissions] - User permissions object to store in window.userPermissions
-     * @param {number} [config.idFieldIndex] - Index of entity ID field in data array (auto-detected if not provided)
+     * @param {number} config.idFieldIndex - Index of entity ID field in data array
      * @returns {Object} Initialized Grid.js instance
      */
     function initStandardListGrid(config) {
@@ -2042,7 +1693,6 @@
             : entityType;
         var bulkOperations = features.bulkOperations;
         var bulkOptions = typeof bulkOperations === 'object' ? bulkOperations : {};
-        var bulkEntityType = bulkOptions.entityType || entityType;
 
         // Store permissions if provided
         if (userPermissions) {
@@ -2055,7 +1705,7 @@
             // after the grid is created), so a card view does not start with a list page size
             var gridContainer = document.getElementById(gridId);
             if (gridContainer && !gridContainer.hasAttribute('data-view') &&
-                    features.filterPanel !== false && window.FilterPanel &&
+                    window.FilterPanel &&
                     typeof FilterPanel.getInitialView === 'function' &&
                     document.getElementById(gridId + '-view-options')) {
                 gridContainer.setAttribute('data-view', FilterPanel.getInitialView(gridId));
@@ -2072,17 +1722,6 @@
         var editState = { inlineEditingInitialized: false };
         var listControlsInitialized = false;
         var advancedFeaturesInitialized = false;
-
-        // Auto-detect ID field index if not provided
-        if (idFieldIndex === undefined) {
-            idFieldIndex = columns.findIndex(function (c) {
-                return c.name === (entityType + '_id');
-            });
-            if (idFieldIndex === -1) {
-                // Fallback: assume checkbox column at 0, so ID is first hidden column after data columns
-                idFieldIndex = 0;
-            }
-        }
 
         function addAdvancedDataAttributes() {
             if (bulkOperations || inlineEditing) {
@@ -2105,7 +1744,7 @@
             if (listControlsInitialized) return;
             listControlsInitialized = true;
 
-            if (features.filterPanel !== false && window.FilterPanel) {
+            if (window.FilterPanel) {
                 FilterPanel.init(gridId, grid, columns);
             }
 
@@ -2132,7 +1771,7 @@
             }
 
             if (bulkOperations) {
-                initBulkOperations(gridId, bulkEntityType, bulkOptions);
+                initBulkOperations(gridId, entityType, bulkOptions);
             }
         }
 
@@ -2152,8 +1791,7 @@
                         injectSelectAllCheckbox(gridId);
                     }
                 }
-            },
-            undefined
+            }
         );
 
         // Add list update listener
@@ -2201,11 +1839,6 @@
         // Enable dynamic page sizing
         if (features.dynamicPageSize) {
             enableDynamicPageSize(grid);
-        }
-
-        // Enable expandable rows
-        if (features.expandableRows) {
-            enableExpandableRows(gridId, grid, features.expandableRows);
         }
 
         // Apply initial sort (only when there is data - sorting empty grid triggers forceRender bug)
@@ -2269,7 +1902,6 @@
         initStandardListGrid: initStandardListGrid,
         renderGridData: renderGridData,
         actionButtonsFormatter: actionButtonsFormatter,
-        linkFormatter: linkFormatter,
         multiLinkFormatter: multiLinkFormatter,
         badgeFormatter: badgeFormatter,
         escapeHtml: escapeHtml,
@@ -2281,9 +1913,6 @@
         optionsHtml: optionsHtml,
         statusSelectFormHtml: statusSelectFormHtml,
         updateStatusSelect: updateStatusSelect,
-        setupFilterDropdown: setupFilterDropdown,
-        setupCustomColumnFilter: setupCustomColumnFilter,
-        enableExpandableRows: enableExpandableRows,
         getGridTranslations: getGridTranslations,
         sortByProperty: sortByProperty,
         sortString: sortString,
