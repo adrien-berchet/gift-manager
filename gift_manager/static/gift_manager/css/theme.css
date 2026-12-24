@@ -746,12 +746,13 @@
     border-color: #475569;
 }
 
-[data-theme="dark"] .dropdown-item {
+[data-theme="dark"] .dropdown-item,
+[data-theme="dark"] .navbar a.dropdown-item { /* same color as the buttons, not link blue */
     color: #f8fafc;
 }
 
 [data-theme="dark"] .dropdown-item:hover,
-[data-theme="dark"] .dropdown-item:focus {
+[data-theme="dark"] .dropdown-item:focus-visible {
     background-color: #334155;
     color: #ffffff;
 }
@@ -928,7 +929,7 @@ html .navbar-nav .nav-link:hover {
 }
 
 html .navbar-nav .nav-link.active {
-    color: var(--color-primary);
+    color: var(--color-primary-hover); /* --color-primary is too pale on this background */
     background-color: var(--color-primary-light);
 }
 
@@ -943,6 +944,41 @@ html .navbar-nav .nav-link.active {
     height: 3px;
     background-color: var(--color-primary);
     border-radius: var(--radius-full);
+}
+
+/* Dropdown toggles need ::after for their arrow, so their indicator is ::before */
+.navbar-nav .nav-link.dropdown-toggle.active::after {
+    position: static;
+    display: inline-block;
+    width: 0;
+    height: 0;
+    background: none;
+    border-radius: 0;
+    transform: none;
+}
+
+@media (min-width: 992px) {
+    .navbar-nav .nav-link.dropdown-toggle.active::before {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 24px;
+        height: 3px;
+        background-color: var(--color-primary);
+        border-radius: var(--radius-full);
+    }
+}
+
+/* Current page in the navbar menus: same colors as the current link in the bar */
+.navbar .dropdown-item.active {
+    color: var(--color-primary-hover);
+    background-color: var(--color-primary-light);
+}
+
+[data-theme="dark"] .navbar a.dropdown-item.active {
+    color: #a5b4fc;
 }
 
 /* Dark mode toggle button */

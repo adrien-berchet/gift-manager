@@ -361,8 +361,12 @@ a:focus {
     outline-offset: var(--focus-outline-offset) !important;
 }
 
-/* Dropdown Focus */
-.dropdown-item:focus {
+/* Dropdown Focus: keyboard only, or a clicked entry keeps looking hovered */
+.dropdown-item:focus:not(:focus-visible):not(:hover):not(:active):not(.active) {
+    background-color: transparent; /* Bootstrap highlights every focused entry */
+}
+
+.dropdown-item:focus-visible {
     background-color: rgba(var(--focus-color-rgb), 0.1) !important;
     outline: var(--focus-outline-width) solid var(--focus-color) !important;
     outline-offset: -2px !important;

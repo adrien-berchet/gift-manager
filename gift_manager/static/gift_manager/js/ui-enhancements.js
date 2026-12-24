@@ -528,7 +528,12 @@
     }
 
     function focusNewButton() {
-        const newBtn = document.querySelector('a[href*="create"], button[type="submit"]');
+        // Skip hidden matches, such as those of the search window and the account menu
+        const findVisible = (selector) => Array.from(document.querySelectorAll(selector)).find(
+            (element) => element.getClientRects().length > 0
+                && getComputedStyle(element).visibility === 'visible'
+        );
+        const newBtn = findVisible('a[href*="create"]') || findVisible('button[type="submit"]');
         if (newBtn) {
             newBtn.focus();
         }

@@ -44,8 +44,8 @@ def test_base_template_follows_the_active_language():
 
     assert '<html lang="en">' in english
     assert '<html lang="fr">' in french
-    assert 'aria-label="Toggle dark mode"' in english
-    assert 'aria-label="Basculer le mode sombre"' in french
+    assert 'aria-label="Dark mode"' in english
+    assert 'aria-label="Mode sombre"' in french
     # Labels handed to the static scripts are translated too
     assert "loading: 'Chargement...'" in french
     assert "deleting: 'Suppression...'" in french

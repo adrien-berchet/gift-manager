@@ -24,6 +24,43 @@ body {
     align-items: center;
 }
 
+/* Language row of the account menu: the current language and an arrow on the right */
+.account-menu-language-toggle {
+    display: flex;
+    align-items: center;
+}
+
+.account-menu-language-current {
+    margin-left: auto;
+    padding-left: var(--space-4);
+    font-size: var(--text-sm);
+    opacity: 0.75;
+}
+
+.account-menu-language-toggle .fa-chevron-down {
+    margin-left: var(--space-2);
+    font-size: var(--text-xs);
+    transition: transform var(--transition-fast);
+}
+
+.account-menu-language-toggle[aria-expanded="true"] .fa-chevron-down {
+    transform: rotate(180deg);
+}
+
+.dropdown-menu .account-menu-languages.collapse.show {
+    border-left: 0; /* accessibility.css marks open sections with a bar */
+}
+
+/* A long list scrolls on its own, so that Sign Out stays on screen in short windows */
+.account-menu-languages form {
+    max-height: clamp(6rem, calc(100vh - 25rem), 16rem);
+    overflow-y: auto;
+}
+
+.account-menu-languages .dropdown-item {
+    padding-left: var(--space-8);
+}
+
 /* Global Search Modal Styles */
 .search-modal .modal-content {
     background: var(--surface-card);
@@ -229,6 +266,73 @@ body {
 
 [data-theme="dark"] .search-trigger kbd {
     color: var(--text-muted);
+}
+
+/* Desktop navbar: always one line. French has the longest labels and needs about 1210px,
+   so below that search becomes an icon, then the brand keeps only its logo. Hidden labels
+   stay available to screen readers. */
+@media (min-width: 992px) {
+    .navbar-brand,
+    .navbar-nav > .nav-item > .nav-link,
+    .search-trigger {
+        white-space: nowrap;
+    }
+
+    /* The bar is fixed, so scrolling the page cannot reveal the end of a long menu */
+    .navbar .dropdown-menu {
+        max-height: calc(100vh - var(--navbar-height) - var(--space-2));
+        overflow-y: auto;
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1249.98px) {
+    .search-trigger-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .search-trigger {
+        position: relative;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+    }
+
+    .search-trigger kbd {
+        display: none !important; /* overrides Bootstrap's d-lg-inline */
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1099.98px) {
+    .navbar-brand {
+        position: relative;
+    }
+
+    .navbar-brand-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
+/* Finger-sized targets on large tablets, which get the desktop navbar */
+@media (min-width: 992px) and (pointer: coarse) {
+    .search-trigger {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .navbar .dropdown-item {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+    }
 }
 
 /* Mobile navigation improvements */

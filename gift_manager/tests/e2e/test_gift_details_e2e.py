@@ -74,7 +74,7 @@ class TestGiftDetailsWorkflow:
         page.fill("input[name='name']", "Form Gift")
         page.fill("input[name='url']", "https://shop.example/form")
         page.fill("input[name='price']", "19.90")
-        page.locator("form button[type='submit']").first.click()
+        page.locator("form button[type='submit']:visible").first.click()
         # /gifts/create/ redirects to /en/gifts/create/: match both, or this passes before saving
         expect(page).not_to_have_url(re.compile(r"/gifts/create/$"))
 
