@@ -31,11 +31,6 @@
         // Global event handlers for modal and offcanvas coordination
 
         // Modal event handlers
-        document.addEventListener('modal:show', function(e) {
-            const modal = new bootstrap.Modal(document.getElementById('confirmModal'));
-            modal.show();
-        });
-
         document.addEventListener('modal:close', function() {
             bootstrap.Modal.getInstance(document.getElementById('confirmModal'))?.hide();
         });
@@ -43,12 +38,6 @@
         // Offcanvas event handlers
         let lastOffcanvasCloseAt = 0;
         let lastListUpdateAt = 0;
-
-        document.addEventListener('offcanvas:show', function(e) {
-            const target = e.detail?.target || 'editPanel';
-            const offcanvas = bootstrap.Offcanvas.getOrCreateInstance(document.getElementById(target));
-            offcanvas.show();
-        });
 
         document.addEventListener('offcanvas:close', function(e) {
             lastOffcanvasCloseAt = Date.now();
@@ -425,31 +414,6 @@
                 }
             }, 50);
         }
-
-        // Backwards-compatible entry point for older partials. Current form partials use HX-Trigger.
-        window.handleFormResponse = function(event) {
-            const xhr = event.detail.xhr;
-            const target = event.detail.target;
-
-            if (xhr.status >= 200 && xhr.status < 300) {
-                return;
-            }
-
-            if (xhr.status === 400 || xhr.status === 422) {
-                focusFirstFormError(target);
-            } else if (xhr.status === 403) {
-                // Permission denied
-                showNotification(i18n.permissionDenied, 'error');
-
-            } else if (xhr.status >= 500) {
-                // Server error
-                showNotification(i18n.serverError, 'error');
-
-            } else {
-                // Other error
-                showNotification(i18n.genericError, 'error');
-            }
-        };
 
         document.body.addEventListener('htmx:beforeSwap', function(e) {
             const xhr = e.detail.xhr;

@@ -1144,7 +1144,6 @@
     function initBulkOperations(gridId, entityType, options) {
         if (window.BulkOperations) {
             BulkOperations.init(gridId, entityType, Object.assign({
-                enableSelectAll: true,
                 enableBulkDelete: true,
                 enableBulkShare: true
             }, options || {}));

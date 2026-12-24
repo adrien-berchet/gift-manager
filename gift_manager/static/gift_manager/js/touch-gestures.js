@@ -35,7 +35,6 @@
 
             this.setupEventListeners();
             this.setupSwipeableElements();
-            this.setupLongPressElements();
 
             // Re-setup after HTMX updates
             document.body.addEventListener("htmx:afterSwap", () => {
@@ -72,16 +71,6 @@
                 if (!item.dataset.swipeSetup) {
                     this.makeElementSwipeable(item);
                     item.dataset.swipeSetup = "true";
-                }
-            });
-        },
-
-        setupLongPressElements: function () {
-            // Setup long press for context menus
-            const longPressElements = document.querySelectorAll("[data-long-press]");
-            longPressElements.forEach((element) => {
-                if (!element.dataset.longPressSetup) {
-                    element.dataset.longPressSetup = "true";
                 }
             });
         },
@@ -147,17 +136,6 @@
                     icon: "fas fa-trash",
                     title: "Delete",
                     url: element.dataset.deleteUrl,
-                    side: "right",
-                });
-            }
-
-            if (element.dataset.archiveUrl) {
-                actions.push({
-                    type: "archive",
-                    action: "archive",
-                    icon: "fas fa-archive",
-                    title: "Archive",
-                    url: element.dataset.archiveUrl,
                     side: "right",
                 });
             }
@@ -439,9 +417,6 @@
                 case "delete":
                     this.handleDeleteAction(url, element);
                     break;
-                case "archive":
-                    this.handleArchiveAction(url, element);
-                    break;
                 case "edit":
                     this.handleEditAction(url, element);
                     break;
@@ -462,35 +437,6 @@
                 return;
             }
             confirmDelete(url, element).then(() => this.hideSwipeActions(element));
-        },
-
-        handleArchiveAction: function (url, element) {
-            // Implement archive functionality
-            if (url) {
-                fetch(url, {
-                    method: "POST",
-                    headers: {
-                        "HX-Request": "true",
-                        "X-CSRFToken": this.getCsrfToken(),
-                    },
-                })
-                    .then((response) => {
-                        if (response.ok) {
-                            element.style.opacity = "0.5";
-                            element.classList.add("archived");
-                            this.showNotification("Item archived", "success");
-                        } else {
-                            throw new Error("Archive failed");
-                        }
-                    })
-                    .catch((error) => {
-                        console.error("Error archiving item:", error);
-                        this.showNotification("Error archiving item", "error");
-                    })
-                    .finally(() => {
-                        this.hideSwipeActions(element);
-                    });
-            }
         },
 
         handleEditAction: function (url, element) {
@@ -626,10 +572,6 @@
             this.state.axis = null;
         },
 
-        getCsrfToken: function () {
-            return window.GMUtils.getCsrfToken();
-        },
-
         showNotification: function (message, type) {
             return window.GMUtils.showNotification(message, type);
         },
@@ -641,7 +583,4 @@
     } else {
         TouchGestures.init();
     }
-
-    // Expose to global scope
-    window.TouchGestures = TouchGestures;
 })();

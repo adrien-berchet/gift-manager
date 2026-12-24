@@ -331,24 +331,6 @@ class AccessibilityManager {
     }
 
     /**
-     * Handle Ctrl+S save shortcut
-     */
-    handleSaveShortcut(e) {
-        const activeContainer = document.querySelector('.modal.show, .offcanvas.show');
-        if (activeContainer) {
-            const saveButton = activeContainer.querySelector(
-                'button[type="submit"], .btn-primary:not(.btn-close), button[data-action="save"]'
-            );
-
-            if (saveButton && !saveButton.disabled) {
-                e.preventDefault();
-                saveButton.click();
-                this.announceToScreenReader('Form saved');
-            }
-        }
-    }
-
-    /**
      * Handle Enter key for form submission
      */
     handleEnterKey(e) {
@@ -544,7 +526,6 @@ class AccessibilityManager {
         document.body.addEventListener('htmx:afterRequest', (e) => {
             if (!e.detail.successful && replacedRequests.has(e.detail.elt)) return;
             if (e.detail.successful) {
-                const xhr = e.detail.xhr;
                 const triggerElement = e.detail.elt;
 
                 if (triggerElement.tagName === 'FORM') {
@@ -703,8 +684,3 @@ class AccessibilityManager {
 document.addEventListener('DOMContentLoaded', () => {
     window.accessibilityManager = new AccessibilityManager();
 });
-
-// Export for testing
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = AccessibilityManager;
-}

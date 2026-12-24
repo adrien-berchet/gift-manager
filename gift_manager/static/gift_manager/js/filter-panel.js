@@ -217,16 +217,7 @@
                 return name && name.length > 0;
             });
 
-            // Keep track of original column indices for sorting
-            let originalIndex = 0;
-            const columnIndices = [];
-            columns.forEach(function(col, idx) {
-                if (!col.hidden) {
-                    columnIndices.push(idx);
-                }
-            });
-
-            sortableColumns.forEach(function(col, btnIndex) {
+            sortableColumns.forEach(function(col) {
                 const colName = typeof col === 'object' ? (col.name || col.id) : col;
 
                 // Find the visible column index (for clicking header)
@@ -239,7 +230,6 @@
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'sort-option';
-                btn.dataset.columnIndex = visibleIndex;
                 const sortHint = (window.gridTranslations && window.gridTranslations.sortHint)
                     || 'Shift+click or enable Multi mode to add as secondary sort';
                 btn.title = colName + ' (' + sortHint + ')';

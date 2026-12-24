@@ -33,7 +33,6 @@
             modified: "form-modified",
             unsavedField: "field-unsaved",
             unsavedGroup: "field-group-unsaved",
-            warningModal: "unsaved-changes-modal",
             status: "unsaved-changes-status",
             badge: "unsaved-changes-badge",
         },
@@ -699,16 +698,6 @@
         return false;
     }
 
-    function markAsChanged(form) {
-        if (typeof form === "string") {
-            form = document.getElementById(form);
-        }
-
-        if (form && trackedForms.has(form)) {
-            updateFormState(form, true);
-        }
-    }
-
     function hasUnsaved() {
         syncGlobalState();
         return hasUnsavedChanges;
@@ -898,15 +887,9 @@
 
     window.UnsavedChanges = {
         initialized: true,
-        init,
-        hasUnsaved,
-        isDirty,
-        clearForm,
         clearUnsavedChanges,
         confirmPanelReplacement,
-        markAsChanged,
         addForm,
-        config: CONFIG,
     };
 
     init();

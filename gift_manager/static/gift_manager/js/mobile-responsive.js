@@ -346,39 +346,6 @@
                     if (header) header.style.minHeight = '';
                 });
             }
-        },
-
-        // Utility methods
-        scrollToElement: function(element, offset = 0) {
-            if (!element) return;
-
-            const elementTop = element.offsetTop - offset;
-            const container = element.closest('.modal-body, .offcanvas-body') || window;
-
-            if (container === window) {
-                window.scrollTo({
-                    top: elementTop,
-                    behavior: 'smooth'
-                });
-            } else {
-                container.scrollTo({
-                    top: elementTop,
-                    behavior: 'smooth'
-                });
-            }
-        },
-
-        // Public API
-        isMobileDevice: function() {
-            return this.isMobile;
-        },
-
-        isKeyboardOpen: function() {
-            return this.isKeyboardVisible;
-        },
-
-        getCurrentOrientation: function() {
-            return this.orientation;
         }
     };
 
@@ -388,9 +355,6 @@
     } else {
         MobileResponsive.init();
     }
-
-    // Expose to global scope for external access
-    window.MobileResponsive = MobileResponsive;
 
     // Enhanced touch event handling for better mobile experience
     const TouchEnhancements = {

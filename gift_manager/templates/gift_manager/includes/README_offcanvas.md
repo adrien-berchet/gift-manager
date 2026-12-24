@@ -71,7 +71,6 @@ When creating forms for offcanvas panels, use this structure:
       hx-target="#offcanvasContent"
       hx-swap="innerHTML"
       hx-indicator="#offcanvasLoading"
-      hx-on::after-request="handleFormResponse(event)"
       class="offcanvas-form">
 
   {% csrf_token %}
@@ -158,10 +157,6 @@ Custom events for integration:
 
 ```javascript
 // Listen for panel events
-document.addEventListener('offcanvas:show', function(e) {
-  // Panel is about to show
-});
-
 document.addEventListener('offcanvas:retry', function(e) {
   // User clicked retry button
   const panelId = e.detail.panelId;
