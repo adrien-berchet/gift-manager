@@ -405,9 +405,10 @@ def test_one_refused_change_cancels_the_others(shared, owner, friend, htmx):
 
 
 @pytest.mark.skipif(connection.vendor != "postgresql", reason="Row locks need PostgreSQL")
-@pytest.mark.parametrize("value", [NOT_SHARED, VIEWER, OWNER])
+@pytest.mark.parametrize("value", [NOT_SHARED, VIEWER])
 def test_permissions_are_checked_and_written_under_the_row_lock(shared, owner, friend, value):
-    shared.grant(friend, EDITOR)
+    """Once the object is saved, no permission is read or written before its row is locked."""
+    shared.grant(friend, OWNER)  # lowering an owner also counts the owners
     object_table = f'"{shared.obj._meta.db_table}"'
     permission_table = f'"{shared.obj.shared_with.through._meta.db_table}"'
 
@@ -415,17 +416,23 @@ def test_permissions_are_checked_and_written_under_the_row_lock(shared, owner, f
         assert_saved(save(owner, shared, {friend: value}, htmx=False), htmx=False)
 
     queries = [query["sql"] for query in captured]
+    saved = next(i for i, sql in enumerate(queries) if sql.startswith(f"UPDATE {object_table}"))
+    after_save = queries[saved + 1 :]
     lock = next(
-        i for i, sql in enumerate(queries) if "FOR UPDATE" in sql and f"FROM {object_table}" in sql
+        i
+        for i, sql in enumerate(after_save)
+        if "FOR UPDATE" in sql and f"FROM {object_table}" in sql
     )
     write = next(
         i
-        for i, sql in enumerate(queries)
-        if sql.startswith(("INSERT", "UPDATE", "DELETE")) and permission_table in sql
+        for i, sql in enumerate(after_save)
+        if sql.startswith(("UPDATE", "DELETE")) and permission_table in sql
     )
-    checks = [i for i, sql in enumerate(queries) if f"FROM {permission_table}" in sql]
     assert lock < write
-    assert any(lock < check < write for check in checks)
+    assert [sql for sql in after_save[:lock] if permission_table in sql] == []
+    checks = [sql for sql in after_save[lock:write] if f"FROM {permission_table}" in sql]
+    assert any(f'"user_id" = {owner.pk}' in sql for sql in checks), "the owner's own level"
+    assert any(f'"permission_type" = {OWNER}' in sql for sql in checks), "the remaining owners"
 
 
 # --- what a change also affects --------------------------------------------------------------
