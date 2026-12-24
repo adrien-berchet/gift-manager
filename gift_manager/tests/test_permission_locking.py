@@ -1,7 +1,8 @@
 """Owner-affecting permission changes are serialized per object (GM-AUD-007)."""
 
-import threading
 import time
+from concurrent.futures import Future
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from django.db import connection
@@ -81,8 +82,8 @@ def test_edit_form_permission_fields_take_the_row_lock(owners):
     assert _locked(queries)
 
 
-def _wait_until_blocked_by_this_transaction(thread) -> None:
-    """Wait until another connection waits for the locks of the current transaction."""
+def _wait_until_blocked_by_this_transaction(request: Future) -> None:
+    """Wait until the request of another connection waits for this transaction's locks."""
     deadline = time.monotonic() + 10
     while time.monotonic() < deadline:
         with connection.cursor() as cursor:
@@ -92,42 +93,49 @@ def _wait_until_blocked_by_this_transaction(thread) -> None:
             )
             if cursor.fetchone()[0]:
                 return
-        assert thread.is_alive(), "The request did not wait for the permission change"
+        if request.done():
+            response = request.result()  # raises what the request raised
+            pytest.fail(f"The request did not wait: it answered {response.status_code}")
         time.sleep(0.02)
-    pytest.fail("The request never reached the row lock")
+    pytest.fail("The request never waited for the permission change")
 
 
 @postgres_only
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("change", ["other_owner_removed", "own_level_lowered"])
 def test_edit_form_sees_the_permission_change_it_waited_for(owners, change):
-    """A submission is checked against the permissions left by a concurrent change."""
+    """A submission is checked against the permissions left by a concurrent change.
+
+    This pins the outcome, not ``select_for_update``: the request already waits when it saves the
+    object, because that UPDATE needs the same row lock. ``test_sharing_form_permissions.py`` pins
+    that the checks run after the explicit lock.
+    """
     first, second, gift = owners
     friend = UserFactory()
     second.profile.friends.add(friend.profile)
     client = _client(second)
     target = second if change == "other_owner_removed" else friend
     data = {"name": "Edited", f"permission_{target.id}": str(PermissionLevel.VIEWER)}
-    responses = []
 
-    def submit():
+    def post():
         try:
-            responses.append(client.post(_edit_url(gift), data))
+            return client.post(_edit_url(gift), data)
         finally:
             connection.close()
 
-    thread = threading.Thread(target=submit)
-    with transaction.atomic():
-        PermissionService.lock_object(gift)
-        if change == "other_owner_removed":
-            PermissionService.delete_permission(first, gift)
-        else:
-            create_or_update_permission(second, gift, permission_level=PermissionLevel.EDITOR)
-        thread.start()
-        _wait_until_blocked_by_this_transaction(thread)
-    thread.join(timeout=30)
+    # Leaving the executor waits for the request, also when the test fails: the transaction has
+    # ended by then, so the request is no longer blocked.
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        with transaction.atomic():
+            PermissionService.lock_object(gift)
+            if change == "other_owner_removed":
+                PermissionService.delete_permission(first, gift)
+            else:
+                create_or_update_permission(second, gift, permission_level=PermissionLevel.EDITOR)
+            request = executor.submit(post)
+            _wait_until_blocked_by_this_transaction(request)
+        response = request.result(timeout=30)
 
-    (response,) = responses
     assert response.status_code == 403
     expected = {
         "other_owner_removed": {second.id: PermissionLevel.OWNER},
