@@ -1145,7 +1145,7 @@ class EventForm(BaseFormMixin, forms.ModelForm):
             "name": forms.TextInput(attrs={"rows": 1}),
             "comment": forms.Textarea(attrs={"rows": 3}),
             "schedule_type": forms.RadioSelect,
-            "date": forms.DateInput(attrs={"type": "date"}),
+            "date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         }
         labels = {
             "name": gettext_lazy("Name"),
