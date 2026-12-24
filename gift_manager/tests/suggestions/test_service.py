@@ -1,5 +1,9 @@
+import re
+
 import pytest
+from django.db import connection
 from django.http import Http404
+from django.test.utils import CaptureQueriesContext
 
 from gift_manager.models import GiftSuggestion
 from gift_manager.models import PermissionLevel
@@ -406,3 +410,62 @@ def test_dismiss_suggestion_updates_updated_at(user, share):
     suggestion.refresh_from_db()
     assert suggestion.state == GiftSuggestion.State.DISMISSED
     assert suggestion.updated_at > past_time
+
+
+@pytest.mark.parametrize("method", ["restore_suggestion", "purge_suggestion"])
+@pytest.mark.parametrize("state", [GiftSuggestion.State.PENDING, GiftSuggestion.State.ACCEPTED])
+def test_only_a_dismissed_idea_can_be_restored_or_purged(user, share, method, state):
+    person = PersonFactory()
+    share(user, person, level=PermissionLevel.VIEWER)
+    idea = GiftSuggestion.objects.create(
+        user=user, person=person, name="Kite", source=GiftSuggestion.Source.AI, state=state
+    )
+
+    with pytest.raises(Http404):
+        getattr(GiftSuggestionService(user, person), method)(idea.suggestion_id)
+
+    idea.refresh_from_db()
+    assert idea.state == state
+
+
+@pytest.mark.parametrize("recipient_type", ["person", "group"])
+@pytest.mark.parametrize(
+    ("method", "state", "then_locks_recipient"),
+    [
+        ("accept_suggestion", GiftSuggestion.State.PENDING, True),
+        ("dismiss_suggestion", GiftSuggestion.State.PENDING, False),
+        ("restore_suggestion", GiftSuggestion.State.DISMISSED, False),
+        ("purge_suggestion", GiftSuggestion.State.DISMISSED, False),
+    ],
+)
+def test_actions_on_an_idea_lock_its_row_first(
+    user, share, recipient_type, method, state, then_locks_recipient
+):
+    """The idea is read once, with its lock; accepting then locks the recipient."""
+    recipient = PersonFactory() if recipient_type == "person" else PersonGroupFactory()
+    share(user, recipient, level=PermissionLevel.VIEWER)
+    idea = GiftSuggestion.objects.create(
+        user=user,
+        name="Kite",
+        normalized_name="kite",
+        source=GiftSuggestion.Source.AI,
+        state=state,
+        **{recipient_type: recipient},
+    )
+    service = GiftSuggestionService(user, recipient)
+
+    with CaptureQueriesContext(connection) as captured:
+        getattr(service, method)(idea.suggestion_id)
+
+    selects = [
+        (re.search(r'FROM "(\w+)"', query["sql"]).group(1), "FOR UPDATE" in query["sql"])
+        for query in captured.captured_queries
+        if query["sql"].startswith("SELECT")
+    ]
+    idea_table = GiftSuggestion._meta.db_table
+    assert [table for table, _ in selects].count(idea_table) == 1
+    locked_tables = [table for table, locked in selects if locked]
+    expected = [idea_table]
+    if then_locks_recipient:
+        expected.append(recipient._meta.db_table)
+    assert locked_tables == expected

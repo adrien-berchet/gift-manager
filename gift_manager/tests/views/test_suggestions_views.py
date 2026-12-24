@@ -4,7 +4,9 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
+from gift_manager.models import GiftSuggestion
 from gift_manager.models import PermissionLevel
+from gift_manager.models import Relation
 from gift_manager.models import RelationStatus
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.tests.factories import GiftFactory
@@ -1559,3 +1561,201 @@ def test_dismiss_suggestion_with_promote_to_profile_ignored_when_read_only_viewe
     person.refresh_from_db()
     # Notes must remain unchanged because viewer does not have EDITOR permissions
     assert person.notes == "Initial"
+
+
+# --- The same rules on the person and the group routes ---
+
+_READ_ACTIONS = ("suggestions", "suggestions_dismissed")
+_WRITE_ACTIONS = (
+    "suggestion_accept",
+    "suggestion_dismiss",
+    "suggestion_restore",
+    "suggestion_purge",
+)
+_IDEAS_ACTION = "suggestion_ideas"
+_ALL_ACTIONS = (*_READ_ACTIONS, _IDEAS_ACTION, *_WRITE_ACTIONS)
+
+_both_recipient_types = pytest.mark.parametrize("prefix", ["person", "person_group"])
+
+
+def _recipient(prefix):
+    return PersonFactory() if prefix == "person" else PersonGroupFactory()
+
+
+def _public_id(recipient):
+    return getattr(recipient, "person_id", None) or recipient.group_id
+
+
+def _route(prefix, action, public_id):
+    return reverse(f"gift_manager:{prefix}_{action}", kwargs={"pk": public_id})
+
+
+def _ai_idea(user, recipient, **fields):
+    target = {"group" if hasattr(recipient, "group_id") else "person": recipient}
+    return GiftSuggestion.objects.create(
+        user=user,
+        source=GiftSuggestion.Source.AI,
+        **{"name": "Kite", "normalized_name": "kite", **target, **fields},
+    )
+
+
+def _idea_for_action(user, recipient, action):
+    """Return an idea in the state in which the action accepts it."""
+    state = (
+        GiftSuggestion.State.DISMISSED
+        if action in {"suggestion_restore", "suggestion_purge"}
+        else GiftSuggestion.State.PENDING
+    )
+    return _ai_idea(user, recipient, state=state)
+
+
+@pytest.mark.parametrize("action", _ALL_ACTIONS)
+@_both_recipient_types
+def test_routes_require_login(prefix, action):
+    recipient = _recipient(prefix)
+    url = _route(prefix, action, _public_id(recipient))
+
+    res = Client().post(url) if action in _WRITE_ACTIONS else Client().get(url)
+
+    assert res.status_code == 302
+    assert "login" in res.url
+
+
+@pytest.mark.parametrize("action", _ALL_ACTIONS)
+@_both_recipient_types
+def test_routes_hide_a_recipient_the_user_cannot_access(client, user, prefix, action):
+    recipient = _recipient(prefix)
+    _share(UserFactory(), recipient, level=PermissionLevel.OWNER)
+    idea = _idea_for_action(user, recipient, action)
+    url = _route(prefix, action, _public_id(recipient))
+
+    if action in _WRITE_ACTIONS:
+        res = client.post(url, {"suggestion": str(idea.suggestion_id)})
+    else:
+        res = client.get(url)
+
+    assert res.status_code == 404
+    state = idea.state
+    idea.refresh_from_db()
+    assert idea.state == state
+
+
+@pytest.mark.parametrize("action", _ALL_ACTIONS)
+@_both_recipient_types
+def test_routes_refuse_the_id_of_the_other_recipient_type(client, user, prefix, action):
+    """A person route never finds a group, even one the user owns, and the other way round.
+
+    The type comes from the route alone: a request cannot choose it.
+    """
+    other_prefix = "person_group" if prefix == "person" else "person"
+    other = _recipient(other_prefix)
+    _share(user, other, level=PermissionLevel.OWNER)
+    idea = _idea_for_action(user, other, action)
+    url = _route(prefix, action, _public_id(other))
+    claimed_type = {"is_person": "1" if other_prefix == "person" else ""}
+
+    if action in _WRITE_ACTIONS:
+        res = client.post(url, {"suggestion": str(idea.suggestion_id), **claimed_type})
+    else:
+        res = client.get(url, claimed_type)
+
+    assert res.status_code == 404
+    state = idea.state
+    idea.refresh_from_db()
+    assert idea.state == state
+
+
+@pytest.mark.parametrize(
+    ("action", "allowed"),
+    [
+        *((action, ["GET"]) for action in _READ_ACTIONS),
+        (_IDEAS_ACTION, ["GET", "POST"]),
+        *((action, ["POST"]) for action in _WRITE_ACTIONS),
+    ],
+)
+@_both_recipient_types
+def test_routes_refuse_other_http_methods(client, user, prefix, action, allowed):
+    recipient = _recipient(prefix)
+    _share(user, recipient)
+    url = _route(prefix, action, _public_id(recipient))
+
+    for method in {"GET", "POST", "PUT", "DELETE"} - set(allowed):
+        res = client.generic(method, url)
+        assert res.status_code == 405, method
+        assert res.headers["Allow"] == ", ".join(allowed)
+
+
+@pytest.mark.parametrize("action", [*_READ_ACTIONS, _IDEAS_ACTION])
+@_both_recipient_types
+def test_read_routes_show_the_ideas_of_the_recipient_to_a_viewer(
+    client, user, monkeypatch, prefix, action
+):
+    monkeypatch.setattr("gift_manager.suggestions.service.get_ai_client", FakeAIClient)
+    recipient = _recipient(prefix)
+    _share(user, recipient)
+    dismissed = action == "suggestions_dismissed"
+    _ai_idea(
+        user,
+        recipient,
+        state=GiftSuggestion.State.DISMISSED if dismissed else GiftSuggestion.State.PENDING,
+    )
+
+    res = client.get(_route(prefix, action, _public_id(recipient)), {"refresh": "1"})
+
+    assert res.status_code == 200
+    content = res.content.decode()
+    assert "Kite" in content
+    next_action = "suggestion_restore" if dismissed else "suggestion_ideas"
+    assert _route(prefix, next_action, _public_id(recipient)) in content
+
+
+@pytest.mark.parametrize("action", _WRITE_ACTIONS)
+@_both_recipient_types
+def test_write_routes_change_the_idea_and_redirect_to_the_recipient(client, user, prefix, action):
+    recipient = _recipient(prefix)
+    _share(user, recipient)
+    idea = _idea_for_action(user, recipient, action)
+
+    res = client.post(
+        _route(prefix, action, _public_id(recipient)), {"suggestion": str(idea.suggestion_id)}
+    )
+
+    assert res.status_code == 302
+    assert res.url == _route(prefix, "detail", _public_id(recipient))
+    expected_state = {
+        "suggestion_accept": GiftSuggestion.State.ACCEPTED,
+        "suggestion_dismiss": GiftSuggestion.State.DISMISSED,
+        "suggestion_restore": GiftSuggestion.State.PENDING,
+        "suggestion_purge": None,
+    }[action]
+    assert (
+        GiftSuggestion.objects.filter(pk=idea.pk).values_list("state", flat=True).first()
+        == expected_state
+    )
+    plan = Relation.objects.filter(gift__name="Kite").first()
+    if action == "suggestion_accept":
+        target = plan.person if prefix == "person" else plan.group
+        assert target == recipient
+    else:
+        assert plan is None
+
+
+@pytest.mark.parametrize("action", _WRITE_ACTIONS)
+@_both_recipient_types
+def test_write_routes_refuse_an_idea_of_another_user_or_recipient(client, user, prefix, action):
+    """An idea belongs to one user and one recipient, even when the user sees both recipients."""
+    recipient, other_recipient = _recipient(prefix), _recipient(prefix)
+    _share(user, recipient)
+    _share(user, other_recipient)
+    ideas = [
+        _idea_for_action(UserFactory(), recipient, action),
+        _idea_for_action(user, other_recipient, action),
+    ]
+    url = _route(prefix, action, _public_id(recipient))
+
+    for idea in ideas:
+        assert client.post(url, {"suggestion": str(idea.suggestion_id)}).status_code == 404
+        state = idea.state
+        idea.refresh_from_db()
+        assert idea.state == state
+    assert not Relation.objects.exists()
