@@ -4,6 +4,7 @@ import json
 from decimal import Decimal
 
 import pytest
+from django.contrib.messages import get_messages
 from django.urls import reverse
 
 from gift_manager import wishlist
@@ -274,6 +275,33 @@ def test_wish_create_view_post_htmx(client, user):
     assert "offcanvas:close" in trigger_data
 
     assert Wish.objects.filter(wisher=user, title="Coffee Grinder").exists()
+
+
+@pytest.mark.parametrize(
+    ("url_name", "message"),
+    [
+        ("wish_create", "Wish added successfully."),
+        ("wish_edit", "Wish updated successfully."),
+    ],
+)
+@pytest.mark.parametrize("htmx", [True, False])
+def test_saving_a_wish_says_so_once(client, user, url_name, message, htmx):
+    """HTMX saves answer with a toast, other saves queue a message for the next page."""
+    client.force_login(user)
+    kwargs = {"wish_id": WishFactory(wisher=user).wish_id} if url_name == "wish_edit" else {}
+
+    response = client.post(
+        reverse(f"gift_manager:{url_name}", kwargs=kwargs),
+        {"title": "Coffee Grinder", "priority": WishPriority.MEDIUM},
+        headers={"HX-Request": "true"} if htmx else {},
+    )
+
+    queued = [str(item) for item in get_messages(response.wsgi_request)]
+    if htmx:
+        assert json.loads(response.headers["HX-Trigger"])["showNotification"]["message"] == message
+        assert queued == []
+    else:
+        assert queued == [message]
 
 
 def test_wish_update_view(client, user, other_user):

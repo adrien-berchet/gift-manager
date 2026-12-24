@@ -102,7 +102,6 @@ class WishCreateView(QueryStringPrefillMixin, LoginRequiredMixin, HTMXResponseMi
         self.object = form.save()
 
         success_message = self.get_success_message()
-        messages.success(self.request, success_message)
 
         if self.is_htmx:
             triggers = ["list:update"]
@@ -117,6 +116,7 @@ class WishCreateView(QueryStringPrefillMixin, LoginRequiredMixin, HTMXResponseMi
             response["HX-Trigger"] = self.build_hx_trigger_header(triggers)
             return response
 
+        messages.success(self.request, success_message)
         return HttpResponseRedirect(self.get_success_url())
 
     def form_invalid(self, form):
@@ -181,7 +181,6 @@ class WishUpdateView(LoginRequiredMixin, HTMXResponseMixin, UpdateView):
             self.object.save(update_fields=fields_to_update)
 
         success_message = self.get_success_message()
-        messages.success(self.request, success_message)
 
         if self.is_htmx:
             triggers = ["list:update"]
@@ -196,6 +195,7 @@ class WishUpdateView(LoginRequiredMixin, HTMXResponseMixin, UpdateView):
             response["HX-Trigger"] = self.build_hx_trigger_header(triggers)
             return response
 
+        messages.success(self.request, success_message)
         return HttpResponseRedirect(self.get_success_url())
 
     def form_invalid(self, form):
