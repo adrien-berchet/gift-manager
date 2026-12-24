@@ -854,10 +854,6 @@ class RelationCreateView(RevealOfferMixin, BaseCreateView):
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
-        hide_person = self.request.GET.get("hide_person", "false") == "true"
-        kwargs["hide_person"] = hide_person
-        hide_group = self.request.GET.get("hide_group", "false") == "true"
-        kwargs["hide_group"] = hide_group
         kwargs["user"] = self.request.user
         return kwargs
 
@@ -891,10 +887,6 @@ class RelationUpdateView(RevealOfferMixin, PermissionUpdateMixin, BaseUpdateView
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
-        hide_person = self.request.GET.get("hide_person", "false") == "true"
-        kwargs["hide_person"] = hide_person
-        hide_group = self.request.GET.get("hide_group", "false") == "true"
-        kwargs["hide_group"] = hide_group
         kwargs["user"] = self.request.user
         return kwargs
 
