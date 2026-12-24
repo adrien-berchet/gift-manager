@@ -412,10 +412,6 @@
     cursor: not-allowed;
 }
 
-[data-theme="dark"] .form-text {
-    color: #94a3b8;
-}
-
 /* Dark mode input group addons (e.g. the currency next to a price) */
 [data-theme="dark"] .input-group-text {
     background-color: #475569;
@@ -480,10 +476,6 @@
 [data-theme="dark"] .text-muted i,
 [data-theme="dark"] .text-secondary i {
     color: #94a3b8;
-}
-
-[data-theme="dark"] .btn i {
-    color: inherit;
 }
 
 /* Dark mode navbar icons and links */
@@ -633,9 +625,6 @@
 }
 
 /* Dark mode text utilities */
-[data-theme="dark"] .text-muted {
-    color: #94a3b8;
-}
 
 [data-theme="dark"] .text-secondary {
     color: #cbd5e1;
@@ -644,14 +633,6 @@
 /* Dark mode breadcrumbs */
 [data-theme="dark"] .breadcrumb-item + .breadcrumb-item::before {
     color: #64748b;
-}
-
-[data-theme="dark"] .breadcrumb-item a {
-    color: #93c5fd;
-}
-
-[data-theme="dark"] .breadcrumb-item.active {
-    color: #94a3b8;
 }
 
 /* Dark mode modal */
@@ -721,10 +702,6 @@
     border-color: #475569;
 }
 
-[data-theme="dark"] .filter-section-label {
-    color: #94a3b8;
-}
-
 [data-theme="dark"] .sort-option {
     background-color: #334155;
     border-color: #475569;
@@ -758,9 +735,6 @@
 }
 
 /* Dark mode pagination */
-[data-theme="dark"] .gridjs-pagination {
-    background-color: #334155;
-}
 
 [data-theme="dark"] .gridjs-pages button {
     background-color: #1e293b;
@@ -957,10 +931,6 @@ html .navbar-nav .nav-link.active {
 [data-theme="light"] .theme-toggle .icon-moon,
 :root:not([data-theme]) .theme-toggle .icon-moon {
     display: none;
-}
-
-[data-theme="dark"] .theme-toggle .icon-moon {
-    display: block;
 }
 
 /* ==========================================================================
@@ -1380,11 +1350,6 @@ html .navbar-nav .nav-link.active {
     color: var(--text-muted);
 }
 
-[data-theme="dark"] .form-control,
-[data-theme="dark"] .form-select {
-    background-color: var(--surface-elevated);
-}
-
 /* ==========================================================================
    Modern Tables & Grid.js
    ========================================================================== */
@@ -1396,24 +1361,11 @@ html .navbar-nav .nav-link.active {
     background-color: var(--surface-card);
 }
 
-[data-theme="dark"] .gridjs-wrapper {
-    background-color: var(--surface-card);
-    border-color: var(--border-color-hover);
-}
-
 .gridjs-table {
     background-color: var(--surface-card);
 }
 
-[data-theme="dark"] .gridjs-table {
-    background-color: var(--surface-card);
-}
-
 .gridjs-tbody {
-    background-color: var(--surface-card);
-}
-
-[data-theme="dark"] .gridjs-tbody {
     background-color: var(--surface-card);
 }
 
@@ -1473,10 +1425,6 @@ html .navbar-nav .nav-link.active {
     border-color: var(--border-color-hover);
 }
 
-[data-theme="dark"] .gridjs-wrapper .gridjs-tr:last-child .gridjs-td:not([data-view="card"] *) {
-    border-bottom: none;
-}
-
 /* Dark mode zebra striping */
 [data-theme="dark"] .gridjs-wrapper .gridjs-tr:nth-child(even) .gridjs-td {
     background-color: var(--surface-elevated);
@@ -1533,11 +1481,6 @@ html .navbar-nav .nav-link.active {
 /* Grid.js footer - transparent background */
 .gridjs-footer {
     padding: var(--space-4);
-    background: transparent;
-    border: none;
-}
-
-[data-theme="dark"] .gridjs-footer {
     background: transparent;
     border: none;
 }
@@ -2147,10 +2090,6 @@ h4, h5, h6 {
 .flatpickr-day.prevMonthDay,
 .flatpickr-day.nextMonthDay {
     color: var(--text-muted) !important;
-}
-
-[data-theme="dark"] .flatpickr-calendar {
-    background: var(--surface-card) !important;
 }
 
 [data-theme="dark"] .flatpickr-day {

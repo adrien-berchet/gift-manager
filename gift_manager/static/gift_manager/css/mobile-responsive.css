@@ -632,9 +632,6 @@
 }
 
 /* theme.css colors every dark-mode link light blue with a higher specificity */
-[data-theme="dark"] .bottom-nav-item {
-    color: var(--bs-secondary-color);
-}
 
 [data-theme="dark"] .bottom-nav-item.active {
     color: var(--bs-primary);
