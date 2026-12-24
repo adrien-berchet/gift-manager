@@ -4,7 +4,6 @@ from django.urls import path
 
 from . import views
 from .views.bulk_operations import BulkDeleteConfirmationView
-from .views.bulk_operations import BulkOperationProgressView
 from .views.bulk_operations import BulkOperationView
 from .views.inline_editing import EventInlineUpdateView
 from .views.inline_editing import GiftInlineUpdateView
@@ -731,11 +730,6 @@ urlpatterns = [
         "api/bulk-delete-confirmation/",
         BulkDeleteConfirmationView.as_view(),
         name="bulk_delete_confirmation",
-    ),
-    path(
-        "api/bulk-operation-progress/",
-        BulkOperationProgressView.as_view(),
-        name="bulk_operation_progress",
     ),
     # HTMX search endpoints
     path("api/search/persons/", PersonSearchView.as_view(), name="person_search"),

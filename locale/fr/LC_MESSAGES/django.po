@@ -8193,10 +8193,6 @@ msgid_plural "You are about to delete %(count)s items."
 msgstr[0] "Vous êtes sur le point de supprimer un élément."
 msgstr[1] "Vous êtes sur le point de supprimer %(count)s éléments."
 
-#: gift_manager/views/bulk_operations.py:447
-msgid "Operation ID required"
-msgstr "ID d'opération requis"
-
 #: gift_manager/views/contact_import.py:57
 msgid "This import is no longer available. Upload your contacts file again."
 msgstr ""

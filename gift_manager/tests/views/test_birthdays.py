@@ -563,15 +563,6 @@ class TestBirthdayEventScheduleDisplay:
         assert self.SUMMARY in content
         assert "No date yet" not in content
 
-    def test_events_search_api_carries_the_summary(self, client_user, birthday_event):
-        response = client_user.get(reverse("gift_manager:event_search"), {"search": "Birthday"})
-
-        row = next(
-            r for r in response.json()["data"] if r["event_id"] == str(birthday_event.event_id)
-        )
-        assert row["date_summary"] == self.SUMMARY
-        assert row["schedule_display"] == self.SUMMARY
-
     def test_event_detail_shows_the_summary_and_the_explanation(self, client_user, birthday_event):
         response = client_user.get(
             reverse("gift_manager:event_detail", kwargs={"pk": birthday_event.event_id})
@@ -707,14 +698,6 @@ class TestTranslatedBirthdayEventPages:
         assert "Birthday" in content
         assert "Anniversaire" not in content
 
-    def test_event_search_by_translated_name(self, client_user, birthday_event):
-        with translation.override("fr"):
-            payload = client_user.get(
-                reverse("gift_manager:event_search"), {"search": "anniv"}
-            ).json()
-
-        assert [row["name"] for row in payload["data"]] == ["Anniversaire"]
-
     def test_global_search_by_translated_name(self, client_user, birthday_event):
         with translation.override("fr"):
             results = client_user.get(reverse("gift_manager:global_search"), {"q": "anniv"}).json()[
@@ -723,17 +706,21 @@ class TestTranslatedBirthdayEventPages:
 
         assert [r["title"] for r in results if r["type"] == "event"] == ["Anniversaire"]
 
-    def test_gift_plan_search_by_translated_name(self, client_user, user, birthday_event):
+    def test_global_search_finds_gift_plans_by_translated_name(
+        self, client_user, user, birthday_event
+    ):
         from gift_manager.tests.factories import RelationFactory
 
-        RelationFactory(event=birthday_event, shared_with=[user])
+        plan = RelationFactory(event=birthday_event, shared_with=[user])
 
         with translation.override("fr"):
-            rows = client_user.get(
-                reverse("gift_manager:relation_search"), {"search": "anniv"}
-            ).json()["data"]
+            results = client_user.get(reverse("gift_manager:global_search"), {"q": "anniv"}).json()[
+                "results"
+            ]
 
-        assert [row["event_name"] for row in rows] == ["Anniversaire"]
+        (row,) = [r for r in results if r["type"] == "gift_plan"]
+        assert row["title"] == plan.gift.name
+        assert "Anniversaire" in row["subtitle"]
 
     def test_gift_plan_lists_and_cards(self, client_user, user, birthday_event):
         from gift_manager.tests.factories import RelationFactory

@@ -46,6 +46,17 @@ def test_fallback_person_list_shows_decoded_email(client, owner, person):
     assert person.email_address not in content
 
 
+def test_person_searches_do_not_match_the_stored_ciphertext(client, owner, person):
+    client.force_login(owner)
+    fragment = person.email_address[10:30]
+
+    listing = client.get(reverse("gift_manager:persons"), {"no_js": "1", "search": fragment})
+    found = client.get(reverse("gift_manager:global_search"), {"q": fragment})
+
+    assert listing.context["fallback_table_data"]["rows"] == []
+    assert found.json()["results"] == []
+
+
 def test_fallback_person_list_renders_blank_for_missing_email(client, owner):
     person = PersonFactory(email_address=None)
     PermissionService.create_or_update_permission(
