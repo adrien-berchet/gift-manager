@@ -562,10 +562,6 @@
                                 Object.keys(window.userPermissions).forEach(key => delete window.userPermissions[key]);
                                 Object.assign(window.userPermissions, extractedPermissions);
                             }
-                            // Also update PermissionUtils if it has a setter
-                            if (window.PermissionUtils && window.PermissionUtils.updatePermissions) {
-                                window.PermissionUtils.updatePermissions(extractedPermissions);
-                            }
                         } catch (permError) {
                             console.warn(`[${entityType}List] Could not update permissions:`, permError);
                         }
@@ -595,12 +591,6 @@
                         }));
                         // Update pagination footer after DOM is fully rendered
                         updatePaginationVisibility(grid, extractedData.length);
-
-                        // Enable or disable the buttons of the new rows from the permissions
-                        const containerId = grid._containerId;
-                        if (containerId && window.PermissionUtils && window.userPermissions) {
-                            window.PermissionUtils.updateUIForPermissions(containerId, window.userPermissions);
-                        }
                         if (postUpdateCallback && typeof postUpdateCallback === 'function') {
                             postUpdateCallback();
                         }
