@@ -1590,11 +1590,11 @@ def _route(prefix, action, public_id):
     return reverse(f"gift_manager:{prefix}_{action}", kwargs={"pk": public_id})
 
 
-def _ai_idea(user, recipient, **fields):
+def _suggestion(user, recipient, source=GiftSuggestion.Source.AI, **fields):
     target = {"group" if hasattr(recipient, "group_id") else "person": recipient}
     return GiftSuggestion.objects.create(
         user=user,
-        source=GiftSuggestion.Source.AI,
+        source=source,
         **{"name": "Kite", "normalized_name": "kite", **target, **fields},
     )
 
@@ -1606,7 +1606,7 @@ def _idea_for_action(user, recipient, action):
         if action in {"suggestion_restore", "suggestion_purge"}
         else GiftSuggestion.State.PENDING
     )
-    return _ai_idea(user, recipient, state=state)
+    return _suggestion(user, recipient, state=state)
 
 
 @pytest.mark.parametrize("action", _ALL_ACTIONS)
@@ -1694,7 +1694,7 @@ def test_read_routes_show_the_ideas_of_the_recipient_to_a_viewer(
     recipient = _recipient(prefix)
     _share(user, recipient)
     dismissed = action == "suggestions_dismissed"
-    _ai_idea(
+    _suggestion(
         user,
         recipient,
         state=GiftSuggestion.State.DISMISSED if dismissed else GiftSuggestion.State.PENDING,
@@ -1758,4 +1758,37 @@ def test_write_routes_refuse_an_idea_of_another_user_or_recipient(client, user, 
         state = idea.state
         idea.refresh_from_db()
         assert idea.state == state
+    assert not Relation.objects.exists()
+
+
+@pytest.mark.parametrize("action", ["suggestion_restore", "suggestion_purge"])
+@_both_recipient_types
+def test_restoring_or_purging_a_gift_that_is_not_dismissed_is_404(client, user, prefix, action):
+    """A second click on a restored gift, or a gift already accepted, changes nothing."""
+    recipient, other_recipient = _recipient(prefix), _recipient(prefix)
+    _share(user, recipient)
+    _share(user, other_recipient)
+    dismissed_gift, accepted_gift = GiftFactory(name="Kite"), GiftFactory(name="Lamp")
+    for gift in (dismissed_gift, accepted_gift):
+        _share(user, gift)
+    dismissed = {
+        "source": GiftSuggestion.Source.CATALOGUE,
+        "state": GiftSuggestion.State.DISMISSED,
+        "gift": dismissed_gift,
+    }
+    accepted = {**dismissed, "state": GiftSuggestion.State.ACCEPTED, "gift": accepted_gift}
+    _suggestion(user, recipient, **dismissed)
+    _suggestion(user, recipient, **accepted)
+    _suggestion(user, other_recipient, **dismissed)
+    _suggestion(UserFactory(), recipient, **dismissed)
+    url = _route(prefix, action, _public_id(recipient))
+    client.raise_request_exception = False
+
+    assert client.post(url, {"gift": str(dismissed_gift.gift_id)}).status_code == 302
+    before = list(GiftSuggestion.objects.order_by("pk").values())
+    assert len(before) == 3
+
+    for gift in (dismissed_gift, accepted_gift):
+        assert client.post(url, {"gift": str(gift.gift_id)}).status_code == 404
+    assert list(GiftSuggestion.objects.order_by("pk").values()) == before
     assert not Relation.objects.exists()

@@ -437,7 +437,7 @@ class GiftSuggestionService:
         """Restore a dismissed catalogue gift so it becomes eligible for suggestions again."""
         gift = get_object_or_404(Gift.objects.accessible_by(self.user), gift_id=gift_uuid)
         rec_filter = self._recipient_filter()
-        deleted, _ = GiftSuggestion.objects.filter(
+        deleted, _by_model = GiftSuggestion.objects.filter(
             user=self.user,
             gift=gift,
             source=GiftSuggestion.Source.CATALOGUE,
