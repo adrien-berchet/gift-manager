@@ -21,6 +21,7 @@ from gift_manager.invitations import invitation_matches_email
 from gift_manager.invitations import store_pending_invitation_token
 from gift_manager.models import Event
 from gift_manager.models import Gift
+from gift_manager.models import GiftTag
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
@@ -164,8 +165,16 @@ class UserAccountDeleteView(LoginRequiredMixin, View):
         user = request.user
 
         # Remove objects that are only shared with this user
-        for cls in [Person, PersonGroup, Gift, Event, Relation]:
-            cls.objects.annotate(user_count=Count("shared_with")).filter(
+        private_tags = GiftTag.objects.filter(is_public=False)  # public tags serve everyone
+        for queryset in [
+            Person.objects,
+            PersonGroup.objects,
+            Gift.objects,
+            Event.objects,
+            Relation.objects,
+            private_tags,
+        ]:
+            queryset.annotate(user_count=Count("shared_with")).filter(
                 user_count=1, shared_with=user
             ).delete()
 

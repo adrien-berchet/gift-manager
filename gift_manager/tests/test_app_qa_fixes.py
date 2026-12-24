@@ -14,10 +14,12 @@ from django.utils import timezone
 from gift_manager.admin import EventAdmin
 from gift_manager.forms import RelationForm
 from gift_manager.models import Event
+from gift_manager.models import GiftTag
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.services import PermissionService
 from gift_manager.tests.factories import GiftFactory
+from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import ReceivedGiftFactory
@@ -308,6 +310,20 @@ class TestAccountPagesCancelLink:
         response = client.get(reverse("delete_account"), HTTP_REFERER="https://evil.example/")
 
         assert response.context["cancel_url"] == reverse("gift_manager:profile_detail")
+
+
+def test_deleting_the_account_removes_only_the_private_tags_of_that_user(client):
+    leaving, staying = UserFactory(), UserFactory()
+    private = _own(leaving, GiftTagFactory())
+    shared = _own(staying, _own(leaving, GiftTagFactory()))
+    public = _own(leaving, GiftTagFactory(is_public=True))
+    client.force_login(leaving)
+
+    client.post(reverse("delete_account"))
+
+    remaining = GiftTag.objects.filter(pk__in=[private.pk, shared.pk, public.pk])
+    assert set(remaining) == {shared, public}
+    assert list(GiftTag.objects.accessible_by(staying).filter(pk=shared.pk)) == [shared]
 
 
 def test_delete_logging_does_not_record_request_headers(client):
