@@ -220,7 +220,7 @@ class PermissionContextMixin:
         """Build permissions mapping from model instances.
 
         Args:
-            objects: List of model instances
+            objects: List of model instances, all of the same model
             id_fields: List of possible ID field names to check
 
         Returns:
@@ -230,27 +230,28 @@ class PermissionContextMixin:
         """
         permissions = {}
 
+        try:
+            levels = PermissionService.get_effective_permissions(objects, self.request.user)
+        except (AttributeError, TypeError):
+            # The model does not support permissions
+            return permissions
+
         for obj in objects:
-            try:
-                # Prefer UUID id fields (e.g. group_id, person_id) over auto-generated pk,
-                # because Grid.js templates use UUIDs as entity identifiers for permission lookups.
-                obj_id = None
-                for id_field in id_fields:
-                    if id_field != "id" and hasattr(obj, id_field):
-                        obj_id = getattr(obj, id_field)
-                        if obj_id is not None:
-                            break
+            # Prefer UUID id fields (e.g. group_id, person_id) over auto-generated pk,
+            # because Grid.js templates use UUIDs as entity identifiers for permission lookups.
+            obj_id = None
+            for id_field in id_fields:
+                if id_field != "id" and hasattr(obj, id_field):
+                    obj_id = getattr(obj, id_field)
+                    if obj_id is not None:
+                        break
 
-                # Fall back to pk if no UUID field found
-                if obj_id is None:
-                    obj_id = getattr(obj, "pk", None)
+            # Fall back to pk if no UUID field found
+            if obj_id is None:
+                obj_id = obj.pk
 
-                if obj_id:
-                    permission = PermissionService.get_effective_permission(obj, self.request.user)
-                    permissions[str(obj_id)] = permission
-            except (AttributeError, TypeError):
-                # Skip objects that don't support permissions
-                continue
+            if obj_id:
+                permissions[str(obj_id)] = levels[obj.pk]
 
         return permissions
 

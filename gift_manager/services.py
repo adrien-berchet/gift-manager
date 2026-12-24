@@ -100,20 +100,54 @@ class PermissionService:
             model.objects.filter(**{object_attr: obj}).values_list("user_id", "permission_type")
         )
 
-    @classmethod
-    def get_effective_permission(cls, obj, user) -> int:
-        """Get permission level for an object and user."""
+    @staticmethod
+    def _fixed_permission(obj, user) -> int | None:
+        """Return the level that no permission row can change, None when the rows decide."""
         if getattr(obj, "is_global", False):
             # Global objects (e.g. the Birthday event) are shared by every user and read-only
             # for everyone, superusers included: changing them would affect every account
             return PermissionLevel.VIEWER
         if user.is_superuser:
             return PermissionLevel.OWNER
+        return None
+
+    @classmethod
+    def get_effective_permission(cls, obj, user) -> int:
+        """Get permission level for an object and user."""
+        fixed_level = cls._fixed_permission(obj, user)
+        if fixed_level is not None:
+            return fixed_level
 
         if isinstance(obj, PersonGroup):
             return cls.get_effective_permission_for_group(obj, user)
 
         return cls.get_permission(obj, user)
+
+    @classmethod
+    def get_effective_permissions(cls, objects: list, user) -> dict[int, int]:
+        """Return ``get_effective_permission`` of each object of a list, keyed by its pk.
+
+        For lists: the permissions of the whole list are read at once instead of one query per
+        row. The objects must all be of the same model. Groups inherit access from their
+        ancestors, so they keep the per-object rule.
+        """
+        levels = {obj.pk: cls._fixed_permission(obj, user) for obj in objects}
+        by_rows = [obj for obj in objects if levels[obj.pk] is None]
+        if not by_rows:
+            return levels
+        if isinstance(by_rows[0], PersonGroup):
+            granted = {obj.pk: cls.get_effective_permission_for_group(obj, user) for obj in by_rows}
+        else:
+            model = cls.get_permission_model(by_rows[0])
+            object_attr = cls._get_permission_object_attr(by_rows[0], model)
+            granted = dict(
+                model.objects.filter(user=user, **{f"{object_attr}__in": by_rows}).values_list(
+                    f"{object_attr}_id", "permission_type"
+                )
+            )
+        for obj in by_rows:
+            levels[obj.pk] = granted.get(obj.pk, PermissionLevel.NONE)
+        return levels
 
     @classmethod
     def validate_permission_level(cls, permission_level: int) -> int:
