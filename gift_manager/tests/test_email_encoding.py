@@ -4,7 +4,6 @@ import base64
 
 import pytest
 from django.conf import settings
-from django.contrib.auth.models import User
 
 from gift_manager.email_encoding import decrypt_email
 from gift_manager.email_encoding import encrypt_email
@@ -212,22 +211,6 @@ class TestProfileEmailEncryption:
         decrypted_email = profile.email
         assert decrypted_email is not None
         assert "@" in decrypted_email
-
-    def test_profile_set_user_email(self):
-        """Test the set_user_email method encrypts email."""
-        user = UserFactory(username="testuser")
-        profile = user.profile
-
-        # Set a new email
-        profile.set_user_email("newemail@example.com")
-
-        # Reload user from database
-        user = User.objects.get(pk=user.pk)
-
-        # The stored value should be encrypted
-        assert user.email != "newemail@example.com"
-        # The profile.email property should return decrypted value
-        assert user.profile.email == "newemail@example.com"
 
 
 @pytest.mark.django_db

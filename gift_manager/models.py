@@ -10,7 +10,6 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.contrib.postgres.aggregates import JSONBAgg
 from django.core.exceptions import EmptyResultSet
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator
@@ -23,7 +22,6 @@ from django.db.models import Case
 from django.db.models import Count
 from django.db.models import Exists
 from django.db.models import F
-from django.db.models import Func
 from django.db.models import OuterRef
 from django.db.models import Q
 from django.db.models import TextField
@@ -182,50 +180,6 @@ class PersonQuerySet(UserPermissionQuerySet):
             )
         )
 
-    def with_groups_annotated(self, user=None):
-        """Return persons with groups information annotated for Grid.js.
-
-        When a user is given, only the groups that user can access are included.
-        """
-        from django.db import connection
-
-        # Use database-specific aggregation
-        if connection.vendor == "postgresql":
-            group_filter = Q(groups__group_id__isnull=False)
-            if user is not None:
-                group_filter &= Q(
-                    groups__pk__in=PersonGroup.objects.accessible_by(user).values("pk")
-                )
-            return self.annotate(
-                groups_info=JSONBAgg(
-                    Func(
-                        Value("id"),
-                        F("groups__group_id"),
-                        Value("name"),
-                        F("groups__name"),
-                        function="jsonb_build_object",
-                    ),
-                    filter=group_filter,
-                    distinct=True,
-                )
-            )
-        # For SQLite and other databases, use a simpler approach
-        return self.prefetch_related("groups")
-
-    def with_complete_name(self):
-        """Return persons with complete_name annotation (family_name + first_name)."""
-        return self.annotate(
-            complete_name=Concat("family_name", Value(" "), "first_name", output_field=TextField())
-        )
-
-    def for_list_display(self, user):
-        """Return queryset optimized for list display with all necessary annotations."""
-        return (
-            self.accessible_by(user)
-            .with_groups_annotated(user)
-            .values("person_id", "first_name", "family_name", "email_address", "groups_info")
-        )
-
 
 class PersonManager(models.Manager.from_queryset(PersonQuerySet)):
     """Manager for Person model with additional query methods."""
@@ -241,42 +195,6 @@ class GiftQuerySet(UserPermissionQuerySet):
         planned to its recipient.
         """
         return self.exclude(pk__in=Relation.objects.accessible_by(user).values("gift_id"))
-
-    def with_tags_annotated(self, user=None):
-        """Return gifts with tags information annotated for Grid.js.
-
-        When a user is given, only the tags that user can access are included.
-        """
-        from django.db import connection
-
-        # Use database-specific aggregation
-        if connection.vendor == "postgresql":
-            tag_filter = Q(tags__tag_id__isnull=False)
-            if user is not None:
-                tag_filter &= Q(tags__pk__in=GiftTag.objects.accessible_by(user).values("pk"))
-            return self.annotate(
-                tags_info=JSONBAgg(
-                    Func(
-                        Value("id"),
-                        F("tags__tag_id"),
-                        Value("name"),
-                        F("tags__name"),
-                        function="jsonb_build_object",
-                    ),
-                    filter=tag_filter,
-                    distinct=True,
-                )
-            )
-        # For SQLite and other databases, use a simpler approach
-        return self.prefetch_related("tags")
-
-    def for_list_display(self, user):
-        """Return queryset optimized for list display with all necessary annotations."""
-        return (
-            self.accessible_by(user)
-            .with_tags_annotated(user)
-            .values("gift_id", "name", "comment", "tags_info")
-        )
 
 
 class GiftManager(models.Manager.from_queryset(GiftQuerySet)):
@@ -433,27 +351,6 @@ class RelationQuerySet(UserPermissionQuerySet):
         )
         return self.order_by(plan_date.desc(nulls_last=True), by_name("gift__name"), "pk")
 
-    def for_list_display(self, user):
-        """Return queryset optimized for list display with all annotations."""
-        return (
-            self.accessible_by(user)
-            .with_related_object_name()
-            .values(
-                "relation_id",
-                "gift__name",
-                "gift__gift_id",
-                "comment",
-                "related_object",
-                "person__person_id",
-                "group__group_id",
-                "event__name",
-                "event__is_birthday",
-                "event__event_id",
-                "status",
-                "due_date",
-            )
-        )
-
 
 class RelationManager(models.Manager.from_queryset(RelationQuerySet)):
     """Manager for Relation model with additional query methods."""
@@ -596,11 +493,6 @@ class Profile(models.Model):
     def email(self) -> str | None:
         """Get the decoded user email address."""
         return decode_email(self.user.email)
-
-    def set_user_email(self, value: str | None) -> None:
-        """Set the user email address, encoding it for storage."""
-        self.user.email = encode_email(value)
-        self.user.save()
 
     @property
     def language(self) -> str:
@@ -875,21 +767,6 @@ class PersonGroupQuerySet(UserPermissionQuerySet):
 
         return self.filter(Q(shared_with=user) | Q(pk__in=inherited_groups)).distinct()
 
-    def root_groups_for_user(self, user):
-        """Return all root groups (without parents) accessible by a user."""
-        return self.accessible_by(user).filter(parent_groups__isnull=True)
-
-    def children_for_user(self, parent_group, user):
-        """Return all children groups of a group accessible by a user."""
-        return self.accessible_by(user).filter(parent_groups=parent_group)
-
-    def with_prefetched_relations(self):
-        """Return queryset with prefetched parent_groups and child_groups.
-
-        Use this method when you need to traverse the hierarchy to avoid N+1 queries.
-        """
-        return self.prefetch_related("parent_groups", "child_groups")
-
 
 class PersonGroupManager(models.Manager.from_queryset(PersonGroupQuerySet)):
     """Manager for PersonGroup model with hierarchy query methods."""
@@ -1157,21 +1034,6 @@ class GiftTagQuerySet(UserPermissionQuerySet):
         return self.annotate(
             gift_count=Count("gifts", filter=Q(gifts__pk__in=accessible_gifts), distinct=True)
         )
-
-    def root_tags_for_user(self, user):
-        """Return all root tags accessible by a user."""
-        return self.accessible_by(user).filter(parent_tags__isnull=True)
-
-    def children_for_user(self, parent_tag, user):
-        """Return all children tags of a tag accessible by a user."""
-        return self.accessible_by(user).filter(parent_tags=parent_tag)
-
-    def with_prefetched_relations(self):
-        """Return queryset with prefetched parent_tags and child_tags.
-
-        Use this method when you need to traverse the hierarchy to avoid N+1 queries.
-        """
-        return self.prefetch_related("parent_tags", "child_tags")
 
 
 class GiftTagManager(models.Manager.from_queryset(GiftTagQuerySet)):
@@ -2129,23 +1991,6 @@ class RelationContribution(models.Model):
         self.name = (self.name or "").strip()
         if self.user_id is None and not self.name:
             raise ValidationError({"name": gettext_lazy("A contributor name is required.")})
-
-    def mark_paid(self, amount: Decimal | None = None) -> None:
-        """Mark the share as paid, optionally freezing the paid ``amount``."""
-        fields = {"is_paid", "paid_at"}
-        if not self.is_paid or self.paid_at is None:
-            self.paid_at = timezone.now()
-        self.is_paid = True
-        if amount is not None:
-            self.amount = amount
-            fields.add("amount")
-        self.save(update_fields=fields)
-
-    def mark_unpaid(self) -> None:
-        """Clear the paid state and its timestamp."""
-        self.is_paid = False
-        self.paid_at = None
-        self.save(update_fields=["is_paid", "paid_at"])
 
 
 class RelationPermission(BaseObjectPermission):

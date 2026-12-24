@@ -596,29 +596,6 @@ class TestPersonGroupHierarchy:
 class TestPersonGroupManagerMethods:
     """Tests for PersonGroupManager query methods."""
 
-    def test_root_groups_for_user(self, user):
-        """Test root_groups_for_user returns only root groups accessible by user."""
-        # Create root group shared with user
-        root = PersonGroupFactory(name="Root")
-        PersonGroupPermission.objects.create(
-            user=user, group=root, permission_type=PermissionLevel.VIEWER
-        )
-
-        # Create child group shared with user
-        child = PersonGroupFactory(name="Child")
-        child.parent_groups.add(root)
-        PersonGroupPermission.objects.create(
-            user=user, group=child, permission_type=PermissionLevel.VIEWER
-        )
-
-        # Create unshared root group
-        unshared = PersonGroupFactory(name="Unshared Root")
-
-        root_groups = PersonGroup.objects.root_groups_for_user(user)
-        assert root in root_groups
-        assert child not in root_groups  # Has parent, not root
-        assert unshared not in root_groups  # Not shared
-
     def test_accessible_by_includes_inherited_descendant_permissions(self, user):
         """Inherited parent permissions make descendant groups accessible."""
         parent = PersonGroupFactory(name="Parent")
@@ -652,24 +629,6 @@ class TestPersonGroupManagerMethods:
         )
 
         assert PermissionService.get_effective_permission(child, user) == PermissionLevel.OWNER
-
-    def test_children_for_user(self, user):
-        """Test children_for_user returns children accessible by user."""
-        parent = PersonGroupFactory(name="Parent")
-        child1 = PersonGroupFactory(name="Child 1")
-        child2 = PersonGroupFactory(name="Child 2")
-
-        child1.parent_groups.add(parent)
-        child2.parent_groups.add(parent)
-
-        # Share only child1 with user
-        PersonGroupPermission.objects.create(
-            user=user, group=child1, permission_type=PermissionLevel.VIEWER
-        )
-
-        children = PersonGroup.objects.children_for_user(parent, user)
-        assert child1 in children
-        assert child2 not in children
 
     def test_accessible_by_includes_inherited_descendants(self, user):
         """Parent permissions cascade only when inherit_permissions is explicit."""
@@ -710,21 +669,6 @@ class TestPersonGroupManagerMethods:
 
         assert parent in accessible_groups
         assert child not in accessible_groups
-
-    def test_with_prefetched_relations(self):
-        """Test with_prefetched_relations prefetches parent/child groups."""
-        parent = PersonGroupFactory(name="Parent")
-        child = PersonGroupFactory(name="Child")
-        child.parent_groups.add(parent)
-
-        # Query with prefetch
-        groups = PersonGroup.objects.with_prefetched_relations()
-        fetched_parent = groups.get(pk=parent.pk)
-        fetched_child = groups.get(pk=child.pk)
-
-        # Should be able to access relations without additional queries
-        assert child in fetched_parent.child_groups.all()
-        assert parent in fetched_child.parent_groups.all()
 
 
 @pytest.mark.django_db

@@ -11,7 +11,6 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.models import RelationPermission
 from gift_manager.models import RelationStatus
-from gift_manager.tests.utils import requires_postgresql
 
 
 @pytest.mark.django_db
@@ -148,22 +147,6 @@ class TestRelationManagerMethods:
 
         assert hasattr(fetched, "related_object")
         assert fetched.related_object == group.name
-
-    @requires_postgresql
-    def test_for_list_display(self, user, person, gift, status):
-        """Test for_list_display returns optimized queryset."""
-        relation = Relation.objects.create(person=person, gift=gift, status=status)
-        RelationPermission.objects.create(
-            user=user, relation=relation, permission_type=PermissionLevel.VIEWER
-        )
-
-        results = Relation.objects.for_list_display(user)
-        assert len(results) == 1
-        result = results[0]
-
-        assert "relation_id" in result
-        assert "gift__name" in result
-        assert "related_object" in result
 
 
 @pytest.mark.django_db

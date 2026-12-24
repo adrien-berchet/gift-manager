@@ -183,16 +183,6 @@ class TestEmailProperties:
         # Profile.email should decode it
         assert user.profile.email == "test@example.com"
 
-    def test_profile_set_user_email(self, user):
-        """Test Profile.set_user_email encodes and saves email."""
-        user.profile.set_user_email("newemail@example.com")
-
-        # Reload user
-        user.refresh_from_db()
-
-        # Check email is encoded in DB but decodes correctly
-        assert user.profile.email == "newemail@example.com"
-
     def test_person_email_property(self):
         """Test Person.email property returns decoded email."""
         person = PersonFactory(
