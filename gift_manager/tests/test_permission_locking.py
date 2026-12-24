@@ -1,7 +1,11 @@
 """Owner-affecting permission changes are serialized per object (GM-AUD-007)."""
 
+import threading
+import time
+
 import pytest
 from django.db import connection
+from django.db import transaction
 from django.test import Client
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -94,6 +98,79 @@ def test_edit_form_permission_fields_take_the_row_lock(owners):
         )
 
     assert _locked(queries)
+
+
+def _wait_until_blocked_by_this_transaction(thread) -> None:
+    """Wait until another connection waits for the locks of the current transaction."""
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT count(*) FROM pg_locks"
+                " WHERE NOT granted AND transactionid = pg_current_xact_id()::xid"
+            )
+            if cursor.fetchone()[0]:
+                return
+        assert thread.is_alive(), "The request did not wait for the permission change"
+        time.sleep(0.02)
+    pytest.fail("The request never reached the row lock")
+
+
+@postgres_only
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("change", ["other_owner_removed", "own_level_lowered"])
+def test_edit_form_sees_the_permission_change_it_waited_for(owners, change):
+    """A submission is checked against the permissions left by a concurrent change."""
+    first, second, gift = owners
+    friend = UserFactory()
+    second.profile.friends.add(friend.profile)
+    client = _client(second)
+    target = second if change == "other_owner_removed" else friend
+    data = {"name": "Edited", f"permission_{target.id}": str(PermissionLevel.VIEWER)}
+    responses = []
+
+    def submit():
+        try:
+            responses.append(client.post(_edit_url(gift), data))
+        finally:
+            connection.close()
+
+    thread = threading.Thread(target=submit)
+    with transaction.atomic():
+        PermissionService.lock_object(gift)
+        if change == "other_owner_removed":
+            PermissionService.delete_permission(first, gift)
+        else:
+            create_or_update_permission(second, gift, permission_level=PermissionLevel.EDITOR)
+        thread.start()
+        _wait_until_blocked_by_this_transaction(thread)
+    thread.join(timeout=30)
+
+    (response,) = responses
+    assert response.status_code == 403
+    expected = {
+        "other_owner_removed": {second.id: PermissionLevel.OWNER},
+        "own_level_lowered": {
+            first.id: PermissionLevel.OWNER,
+            second.id: PermissionLevel.EDITOR,
+        },
+    }
+    assert PermissionService.get_permission_map(gift) == expected[change]
+
+
+def test_edit_form_cannot_demote_after_the_other_owner_already_did(owners):
+    """Sequential outcome of the race: the second demotion must be rejected."""
+    first, second, gift = owners
+    demote_second = {"name": "A", f"permission_{second.id}": str(PermissionLevel.VIEWER)}
+    demote_first = {"name": "B", f"permission_{first.id}": str(PermissionLevel.VIEWER)}
+
+    assert _client(first).post(_edit_url(gift), demote_second).status_code == 302
+    assert _client(second).post(_edit_url(gift), demote_first).status_code == 403
+    # first is now the only owner and cannot demote themselves either
+    assert _client(first).post(_edit_url(gift), demote_first).status_code == 403
+
+    assert get_permission(gift, first) == PermissionLevel.OWNER
+    assert get_permission(gift, second) == PermissionLevel.VIEWER
 
 
 def test_last_owner_cannot_be_demoted(owners):
