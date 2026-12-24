@@ -98,11 +98,6 @@
     color: white;
 }
 
-.swipe-action-archive {
-    background: rgb(var(--bs-warning-rgb, 245, 158, 11));
-    color: #111827;
-}
-
 .swipe-action-edit {
     background: var(--color-info, #0dcaf0);
     color: white;
