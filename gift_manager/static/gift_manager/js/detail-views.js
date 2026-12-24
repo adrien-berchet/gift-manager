@@ -165,69 +165,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     /**
-     * Handle expandable row functionality
-     */
-    document.addEventListener('click', function(e) {
-        const expandButton = e.target.closest('[data-action="expand"]');
-        if (expandButton) {
-            e.preventDefault();
-            handleExpandableRow(expandButton);
-        }
-    });
-
-    /**
-     * Handle expandable row toggle
-     * @param {HTMLElement} button - The expand button that was clicked
-     */
-    function handleExpandableRow(button) {
-        const row = button.closest('.expandable-row');
-        if (!row) return;
-
-        const detailsContainer = row.querySelector('.expandable-details');
-        if (!detailsContainer) return;
-
-        const isExpanded = detailsContainer.style.display !== 'none';
-
-        if (isExpanded) {
-            // Collapse
-            detailsContainer.style.display = 'none';
-            button.innerHTML = '<i class="fas fa-chevron-down"></i>';
-            button.setAttribute('aria-expanded', 'false');
-            row.classList.remove('expanded');
-        } else {
-            // Expand
-            const detailUrl = button.dataset.detailUrl;
-            if (!detailUrl) {
-                console.error('Expand button missing data-detail-url attribute');
-                return;
-            }
-
-            // Check if content is already loaded
-            if (!detailsContainer.getAttribute('data-loaded')) {
-                detailsContainer.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> Loading...</div>';
-
-                htmx.ajax('GET', detailUrl, {
-                    target: detailsContainer,
-                    swap: 'innerHTML',
-                    headers: {
-                        'HX-Request': 'true'
-                    }
-                }).then(function() {
-                    detailsContainer.setAttribute('data-loaded', 'true');
-                }).catch(function(error) {
-                    console.error('Failed to load expandable content:', error);
-                    detailsContainer.innerHTML = '<div class="text-center p-3 text-danger"><i class="fas fa-exclamation-triangle"></i> Failed to load content</div>';
-                });
-            }
-
-            detailsContainer.style.display = 'block';
-            button.innerHTML = '<i class="fas fa-chevron-up"></i>';
-            button.setAttribute('aria-expanded', 'true');
-            row.classList.add('expanded');
-        }
-    }
-
-    /**
      * Handle keyboard navigation in detail views
      */
     document.addEventListener('keydown', function(e) {
@@ -295,44 +232,6 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     /**
-     * Handle smooth animations for expandable content
-     */
-    function animateExpand(element) {
-        element.style.height = '0px';
-        element.style.overflow = 'hidden';
-        element.style.transition = 'height 0.3s ease-out';
-
-        // Force reflow
-        element.offsetHeight;
-
-        element.style.height = element.scrollHeight + 'px';
-
-        element.addEventListener('transitionend', function handler() {
-            element.style.height = 'auto';
-            element.style.overflow = 'visible';
-            element.removeEventListener('transitionend', handler);
-        });
-    }
-
-    function animateCollapse(element) {
-        element.style.height = element.scrollHeight + 'px';
-        element.style.overflow = 'hidden';
-        element.style.transition = 'height 0.3s ease-out';
-
-        // Force reflow
-        element.offsetHeight;
-
-        element.style.height = '0px';
-
-        element.addEventListener('transitionend', function handler() {
-            element.style.display = 'none';
-            element.style.height = 'auto';
-            element.style.overflow = 'visible';
-            element.removeEventListener('transitionend', handler);
-        });
-    }
-
-    /**
      * Dispose all active tooltip instances and remove any orphaned tooltip DOM nodes.
      */
     function disposeAllTooltips() {
@@ -348,16 +247,6 @@ document.addEventListener('DOMContentLoaded', function() {
      * Initialize detail view enhancements
      */
     function initializeDetailViews() {
-        // Add expand buttons to expandable rows
-        const expandableRows = document.querySelectorAll('.expandable-row');
-        expandableRows.forEach(row => {
-            const expandButton = row.querySelector('[data-action="expand"]');
-            if (expandButton) {
-                expandButton.setAttribute('aria-expanded', 'false');
-                expandButton.setAttribute('title', 'Click to expand details');
-            }
-        });
-
         // Initialize tooltips for action buttons — dispose first to avoid duplicate instances
         const tooltipElements = document.querySelectorAll('[data-bs-toggle="tooltip"]');
         tooltipElements.forEach(element => {

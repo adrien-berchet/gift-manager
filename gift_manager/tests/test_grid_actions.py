@@ -236,7 +236,6 @@ def test_action_config_is_shared():
     assert config == {
         "give": "fa-hand-holding-heart",
         "details": "fa-eye",
-        "expand": "fa-chevron-down",
         "duplicate": "fa-copy",
         "edit": "fa-pen",
         "share": "fa-share-nodes",

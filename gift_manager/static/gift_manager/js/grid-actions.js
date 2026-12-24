@@ -52,18 +52,6 @@
             title: "Details",
             requiredPermission: PERMISSION_LEVELS.VIEWER,
         }),
-        expand: Object.freeze({
-            action: "expand",
-            urlAttribute: "data-detail-url",
-            icon: "fa-chevron-down",
-            variant: "btn-outline-secondary",
-            labeled: false,
-            menu: false,
-            order: 25,
-            titleKey: "actionExpand",
-            title: "Expand",
-            requiredPermission: PERMISSION_LEVELS.VIEWER,
-        }),
         duplicate: Object.freeze({
             action: "create",
             urlAttribute: "data-create-url",
