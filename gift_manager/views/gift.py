@@ -175,14 +175,13 @@ class GiftCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreateV
     success_url = reverse_lazy("gift_manager:gifts")
     context_object_name = "gift"
     object_type = "Gift"
-    htmx_template_name = "gift_manager/includes/gift_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/gift_fields.html"
     form_css_class = "gift-form"
     form_type = "gift"
     close_offcanvas = True
     prefill_fields = {"name": "name", "url": "url", "price": "price"}
     create_gift_plan_action = "create_gift_plan"
-    gift_plan_template_name = "gift_manager/includes/relation_form_partial.html"
+    gift_plan_template_name = "gift_manager/includes/form_partial.html"
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
@@ -235,6 +234,7 @@ class GiftCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreateV
             "form_fields_template": "gift_manager/includes/forms/relation_fields.html",
             "form_css_class": "relation-form",
             "form_type": "relation",
+            "form_id": "relation-form",
             "form_surface": "offcanvas",
             "sharing_mode": "create",
             "show_sharing_section": True,
@@ -256,7 +256,6 @@ class GiftUpdateView(FallbackModeFormMixin, BaseUpdateView):
     context_object_name = "gift"
     object_type = "Gift"
     detail_url_name = "gift_detail"
-    htmx_template_name = "gift_manager/includes/gift_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/gift_fields.html"
     form_css_class = "gift-form"
     form_type = "gift"

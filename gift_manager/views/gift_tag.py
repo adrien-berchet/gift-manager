@@ -175,7 +175,6 @@ class GiftTagCreateView(BaseCreateView):
     success_url = reverse_lazy("gift_manager:gift_tag_explorer")
     context_object_name = "gift_tag"
     object_type = "Gift Tag"
-    htmx_template_name = "gift_manager/includes/gift_tag_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/gift_tag_fields.html"
     form_css_class = "gift-tag-form"
     form_type = "gift_tag"
@@ -195,7 +194,6 @@ class GiftTagUpdateView(BaseUpdateView):
     context_object_name = "gift_tag"
     object_type = "Gift tag"
     detail_url_name = "gift_tag_detail"
-    htmx_template_name = "gift_manager/includes/gift_tag_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/gift_tag_fields.html"
     form_css_class = "gift-tag-form"
     form_type = "gift_tag"

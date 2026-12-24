@@ -229,10 +229,10 @@ class PersonCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreat
     success_url = reverse_lazy("gift_manager:persons")
     context_object_name = "person"
     object_type = "Person"
-    htmx_template_name = "gift_manager/includes/person_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/person_fields.html"
     form_css_class = "person-form"
     form_type = "person-edit"
+    form_id = "person-form"
     close_offcanvas = True
     prefill_fields = {"name": "first_name"}
 
@@ -324,10 +324,10 @@ class PersonUpdateView(FallbackModeFormMixin, BaseUpdateView):
     context_object_name = "person"
     object_type = "Person"
     detail_url_name = "person_detail"
-    htmx_template_name = "gift_manager/includes/person_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/person_fields.html"
     form_css_class = "person-form"
     form_type = "person-edit"
+    form_id = "person-form"
     close_offcanvas = True
 
     def get_form(self, form_class=None):

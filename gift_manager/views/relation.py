@@ -157,10 +157,10 @@ class PersonRelationCreateView(RevealOfferMixin, BaseCreateView):
     form_class = PersonRelationForm
     context_object_name = "relation"
     object_type = gettext_noop("Gift Plan")
-    htmx_template_name = "gift_manager/includes/relation_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/relation_fields.html"
     form_css_class = "relation-form"
     form_type = "relation"
+    form_id = "relation-form"
 
     def get_success_url(self):
         return reverse("gift_manager:person_detail", kwargs={"pk": self.kwargs["pk"]})
@@ -194,10 +194,10 @@ class PersonGroupRelationCreateView(RevealOfferMixin, BaseCreateView):
     form_class = PersonGroupRelationForm
     context_object_name = "relation"
     object_type = gettext_noop("Gift Plan")
-    htmx_template_name = "gift_manager/includes/relation_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/relation_fields.html"
     form_css_class = "relation-form"
     form_type = "relation"
+    form_id = "relation-form"
 
     def get_success_url(self):
         url = reverse("gift_manager:person_group_detail", kwargs={"pk": self.kwargs["pk"]})
@@ -233,10 +233,10 @@ class GiftRelationCreateView(RevealOfferMixin, BaseCreateView):
     form_class = GiftRelationForm
     context_object_name = "relation"
     object_type = gettext_noop("Gift Plan")
-    htmx_template_name = "gift_manager/includes/relation_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/relation_fields.html"
     form_css_class = "relation-form"
     form_type = "relation"
+    form_id = "relation-form"
 
     def get_success_url(self):
         return reverse("gift_manager:gift_detail", kwargs={"pk": self.kwargs["pk"]})
@@ -803,10 +803,10 @@ class RelationCreateView(RevealOfferMixin, BaseCreateView):
     success_url = reverse_lazy("gift_manager:relations")
     context_object_name = "relation"
     object_type = gettext_noop("Gift Plan")
-    htmx_template_name = "gift_manager/includes/relation_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/relation_fields.html"
     form_css_class = "relation-form"
     form_type = "relation"
+    form_id = "relation-form"
 
     def get_initial(self):
         initial = super().get_initial()
@@ -879,10 +879,10 @@ class RelationUpdateView(RevealOfferMixin, BaseUpdateView):
     context_object_name = "relation"
     object_type = gettext_noop("Gift Plan")
     detail_url_name = "relation_detail"
-    htmx_template_name = "gift_manager/includes/relation_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/relation_fields.html"
     form_css_class = "relation-form"
     form_type = "relation"
+    form_id = "relation-form"
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()

@@ -383,6 +383,7 @@ class BaseCreateView(LoginRequiredMixin, CreatePermissionMixin, HTMXResponseMixi
     form_fields_template = "gift_manager/includes/forms/generic_fields.html"
     form_css_class = "entity-form"
     form_type = "entity"
+    form_id = ""
     show_sharing_section = True
     close_offcanvas = True
     login_url = "/accounts/login/"
@@ -396,6 +397,7 @@ class BaseCreateView(LoginRequiredMixin, CreatePermissionMixin, HTMXResponseMixi
         context["form_fields_template"] = self.form_fields_template
         context["form_css_class"] = self.form_css_class
         context["form_type"] = self.form_type
+        context["form_id"] = self.form_id
         context["form_surface"] = "offcanvas" if self.is_htmx else "page"
         context["sharing_mode"] = "create"
         context["show_sharing_section"] = self.show_sharing_section
@@ -567,6 +569,7 @@ class BaseUpdateView(
     form_fields_template = "gift_manager/includes/forms/generic_fields.html"
     form_css_class = "entity-form"
     form_type = "entity"
+    form_id = ""
     show_sharing_section = True
     close_offcanvas = True
     login_url = "/accounts/login/"
@@ -601,6 +604,7 @@ class BaseUpdateView(
         context["form_fields_template"] = self.form_fields_template
         context["form_css_class"] = self.form_css_class
         context["form_type"] = self.form_type
+        context["form_id"] = self.form_id
         context["form_surface"] = "offcanvas" if self.is_htmx else "page"
         context["sharing_mode"] = "edit"
         context["show_sharing_section"] = self.show_sharing_section

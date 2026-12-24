@@ -103,10 +103,10 @@ class EventCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreate
     success_url = reverse_lazy("gift_manager:events")
     context_object_name = "event"
     object_type = "Event"
-    htmx_template_name = "gift_manager/includes/event_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/event_fields.html"
     form_css_class = "event-form"
     form_type = "event-edit"
+    form_id = "event-form"
     close_offcanvas = True
     prefill_fields = {"name": "name"}
 
@@ -118,10 +118,10 @@ class EventUpdateView(FallbackModeFormMixin, BaseUpdateView):
     context_object_name = "event"
     object_type = "Event"
     detail_url_name = "event_detail"
-    htmx_template_name = "gift_manager/includes/event_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/event_fields.html"
     form_css_class = "event-form"
     form_type = "event-edit"
+    form_id = "event-form"
     close_offcanvas = True
 
 
