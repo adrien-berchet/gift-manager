@@ -139,7 +139,7 @@ def get_person_group_management_context(
     """Build the shared person-group management context."""
     all_groups = list(get_person_group_grid_queryset(user, member_queryset=member_queryset))
     accessible_group_ids = {group.pk for group in all_groups}
-    tree_data = _build_person_group_tree_data(all_groups, accessible_group_ids)
+    tree_data = _build_person_group_tree_data(all_groups)
     has_hierarchy = any(
         any(parent.pk in accessible_group_ids for parent in group.parent_groups.all())
         or any(child.pk in accessible_group_ids for child in group.child_groups.all())
@@ -150,7 +150,7 @@ def get_person_group_management_context(
         {
             "group_id": group.group_id,
             "name": group.name,
-            "member_count": len(_get_prefetched_group_members(group)),
+            "member_count": len(group.accessible_members),
         }
         for group in all_groups
     ]
@@ -189,8 +189,13 @@ def get_person_group_management_context(
     return context
 
 
-def _build_person_group_tree_data(all_groups, accessible_group_ids) -> list[dict]:
-    """Build flattened tree data for accessible groups."""
+def _build_person_group_tree_data(all_groups) -> list[dict]:
+    """Build flattened tree data for accessible groups.
+
+    Only the instances of ``all_groups`` carry ``accessible_members``: the related instances of
+    ``parent_groups`` and ``child_groups`` are looked up in them.
+    """
+    groups_by_pk = {group.pk: group for group in all_groups}
 
     def build_tree_node(group, depth=0, visited=None) -> dict | None:
         if visited is None:
@@ -200,12 +205,11 @@ def _build_person_group_tree_data(all_groups, accessible_group_ids) -> list[dict
             return None
         visited.add(group.pk)
 
-        prefetched_members = _get_prefetched_group_members(group)
         prefetched_parents = [
-            parent for parent in group.parent_groups.all() if parent.pk in accessible_group_ids
+            parent for parent in group.parent_groups.all() if parent.pk in groups_by_pk
         ]
         prefetched_children = [
-            child for child in group.child_groups.all() if child.pk in accessible_group_ids
+            groups_by_pk[child.pk] for child in group.child_groups.all() if child.pk in groups_by_pk
         ]
 
         node = {
@@ -213,7 +217,7 @@ def _build_person_group_tree_data(all_groups, accessible_group_ids) -> list[dict
             "group_id": str(group.group_id),
             "name": group.name,
             "depth": depth,
-            "member_count": len(prefetched_members),
+            "member_count": len(group.accessible_members),
             "has_children": len(prefetched_children) > 0,
             "parent_ids": [str(parent.group_id) for parent in prefetched_parents],
             "children": [],
@@ -238,7 +242,7 @@ def _build_person_group_tree_data(all_groups, accessible_group_ids) -> list[dict
     root_groups = [
         group
         for group in all_groups
-        if not any(parent.pk in accessible_group_ids for parent in group.parent_groups.all())
+        if not any(parent.pk in groups_by_pk for parent in group.parent_groups.all())
     ]
 
     tree_data = []
@@ -248,13 +252,6 @@ def _build_person_group_tree_data(all_groups, accessible_group_ids) -> list[dict
             tree_data.append(tree_node)
 
     return flatten_tree(tree_data)
-
-
-def _get_prefetched_group_members(group) -> list[Person]:
-    prefetched_members = getattr(group, "accessible_members", None)
-    if prefetched_members is not None:
-        return prefetched_members
-    return list(group.person_set.all())
 
 
 class PersonGroupCreateView(BaseCreateView):
