@@ -43,7 +43,6 @@ from gift_manager.plan_ordering import newest_first
 from gift_manager.services import PermissionLevel
 from gift_manager.services import PermissionService
 from gift_manager.statuses import is_abandoned_status
-from gift_manager.statuses import is_given_status
 from gift_manager.statuses import is_terminal_status
 from gift_manager.views.base import BaseCreateView
 from gift_manager.views.base import BaseDeleteView
@@ -72,7 +71,7 @@ class PersonGroupListView(PermissionContextMixin, BaseListView):
 
     def get_permission_context(self, objects=None) -> dict:  # noqa: ARG002 - mixin signature
         """Leave permissions to the group management context, which builds them once."""
-        return {"permission_levels": PermissionLevel.CHOICES}
+        return {}
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -543,7 +542,6 @@ class PersonGroupDetailView(BaseDetailView):
         context["abandoned_relations"] = [
             r for r in group_relations if is_abandoned_status(r.status)
         ]
-        context["given_count"] = sum(1 for r in group_relations if is_given_status(r.status))
         context["relation_statuses"] = RelationStatus.objects.all()
         context["gift_history_url"] = reverse(
             "gift_manager:person_group_gift_history", kwargs={"pk": self.object.group_id}

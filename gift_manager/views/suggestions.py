@@ -363,8 +363,6 @@ def _render_dismissed_panel(request, recipient: Person | PersonGroup) -> HttpRes
     service = GiftSuggestionService(request.user, recipient)
     items = service.dismissed_suggestions()
     context = {
-        "recipient": recipient,
-        "is_person": isinstance(recipient, Person),
         "items": items,
         "restore_url": restore_url_for(recipient),
         "purge_url": purge_url_for(recipient),

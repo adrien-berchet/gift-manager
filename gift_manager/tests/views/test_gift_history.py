@@ -474,11 +474,13 @@ class TestGroupDetailSplitsPlans:
 
         assert [r.pk for r in response.context["in_progress_relations"]] == [planned.pk]
         assert [r.pk for r in response.context["abandoned_relations"]] == [abandoned.pk]
-        assert response.context["given_count"] == 1
         html = response.content.decode()
         assert "In progress gift" in html
         assert "Dropped gift" in html
         assert "Given gift" not in html
-        assert (
-            reverse("gift_manager:person_group_gift_history", kwargs={"pk": group.group_id}) in html
+        history_url = reverse(
+            "gift_manager:person_group_gift_history", kwargs={"pk": group.group_id}
         )
+        assert history_url in html
+        history = client.get(history_url, HTTP_HX_REQUEST="true").content.decode()
+        assert history.count("Given gift") == 1

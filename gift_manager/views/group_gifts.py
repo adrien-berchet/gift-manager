@@ -45,7 +45,6 @@ def _render_group_gift_response(
     status: int = 200,
     error: str = "",
     contributor_form: GroupGiftContributorForm | None = None,
-    error_contribution_id: int | None = None,
 ) -> HttpResponse | HttpResponseRedirect:
     """Render the HTMX partial or redirect to relation detail for standard POST."""
     if request.headers.get("HX-Request") != "true":
@@ -65,7 +64,6 @@ def _render_group_gift_response(
             "group_gift": summary,
             "contributor_form": contributor_form,
             "error": error,
-            "error_contribution_id": error_contribution_id,
         },
         status=status,
     )
@@ -174,7 +172,6 @@ def relation_group_gift_contributor_toggle_paid(request, pk, contribution_id):
             relation,
             status=422,
             error=" ".join(exc.messages),
-            error_contribution_id=contribution_id,
         )
     return _render_group_gift_response(request, relation)
 
@@ -193,7 +190,6 @@ def relation_group_gift_contributor_amount(request, pk, contribution_id):
             relation,
             status=422,
             error=error,
-            error_contribution_id=contribution_id,
         )
     try:
         group_gifts.update_contribution_amount(contrib, request.user, form.cleaned_data["amount"])
@@ -203,6 +199,5 @@ def relation_group_gift_contributor_amount(request, pk, contribution_id):
             relation,
             status=422,
             error=" ".join(exc.messages),
-            error_contribution_id=contribution_id,
         )
     return _render_group_gift_response(request, relation)

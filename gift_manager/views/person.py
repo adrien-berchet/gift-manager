@@ -39,7 +39,6 @@ from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Profile
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.name_ordering import by_name
 from gift_manager.name_ordering import name_sort_key
 from gift_manager.plan_ordering import by_status_then_plan_date
@@ -389,7 +388,6 @@ class PersonDetailView(BaseDetailView):
         context["relations"] = [r for r in relations if not is_terminal_status(r.status)]
         context["abandoned_relations"] = [r for r in relations if is_abandoned_status(r.status)]
         context["given_count"] = sum(1 for r in relations if is_given_status(r.status))
-        context["relation_statuses"] = RelationStatus.objects.all()
         context["budget"] = BudgetService.for_person(self.request.user, self.object)
         context["gift_history_url"] = reverse(
             "gift_manager:person_gift_history", kwargs={"pk": self.object.person_id}

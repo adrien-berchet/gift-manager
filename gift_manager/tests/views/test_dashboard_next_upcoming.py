@@ -40,7 +40,8 @@ def test_yearly_event_started_years_ago_beats_later_gift_plan(client, user, days
 
     # Assert
     item = response.context["next_upcoming_item"]
-    assert response.context["dashboard_action_groups"] == []
+    assert response.context["dashboard_attention_groups"] == []
+    assert response.context["dashboard_reaction_group"] is None
     assert item["kind"] == "event"
     assert item["date"] == next_occurrence
     assert item["days_until"] == days_until_occurrence

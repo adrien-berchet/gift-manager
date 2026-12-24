@@ -314,7 +314,6 @@ def test_explorer_deduplicates_public_related_tags_with_multiple_permissions(
     )
 
     assert response.status_code == 200
-    assert list(response.context["parent_tags"]) == [parent_tag]
     assert list(response.context["child_tags"]) == [child_tag]
 
 

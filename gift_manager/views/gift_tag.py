@@ -59,7 +59,6 @@ class GiftTagExplorerView(LoginRequiredMixin, View):
         context = {
             "selected_tag": None,
             "root_tags": [],
-            "parent_tags": [],
             "child_tags": [],
             "gifts": [],
             "breadcrumbs": [],
@@ -118,13 +117,7 @@ class GiftTagExplorerView(LoginRequiredMixin, View):
                 context["breadcrumbs"] = breadcrumbs
 
                 # Rest of your existing code...
-                # Get parent tags, child tags, gifts, etc.
-                context["parent_tags"] = (
-                    GiftTag.objects.accessible_by(request.user)
-                    .filter(child_tags=selected_tag)
-                    .order_by(by_name("name"))
-                )
-
+                # Get child tags, gifts, etc.
                 context["child_tags"] = (
                     GiftTag.objects.accessible_by(request.user)
                     .filter(parent_tags=selected_tag)

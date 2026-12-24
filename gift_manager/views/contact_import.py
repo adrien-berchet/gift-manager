@@ -166,7 +166,6 @@ class ContactImportPreviewView(LoginRequiredMixin, View):
             )
         ]
         context = {
-            "import_id": import_id,
             "form": form,
             "rows": rows,
             "skipped": pending["skipped"],

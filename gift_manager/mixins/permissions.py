@@ -9,7 +9,6 @@ from django.http import Http404
 from django.http import HttpResponse
 from django.http import JsonResponse
 
-from gift_manager.models import PermissionLevel
 from gift_manager.plan_coordination import surprise_sharing_warning
 from gift_manager.services import PermissionService
 from gift_manager.sharing_service import SharingService
@@ -58,7 +57,6 @@ class PermissionContextMixin:
             return {
                 "user_permissions": {},
                 **delete_state_context({}),
-                "permission_levels": PermissionLevel.CHOICES,
             }
 
         # Get objects to check permissions for
@@ -80,7 +78,6 @@ class PermissionContextMixin:
         return {
             "user_permissions": permissions,
             **delete_state_context(self._build_delete_states(objects)),
-            "permission_levels": PermissionLevel.CHOICES,
         }
 
     def _build_delete_states(self, objects: list) -> dict[str, tuple[str, str | None]]:

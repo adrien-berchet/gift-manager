@@ -21,7 +21,6 @@ from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.name_ordering import by_name
 from gift_manager.name_ordering import name_sort_key
 from gift_manager.permissions import PERMISSION_LEVELS
@@ -230,7 +229,6 @@ class GiftCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreateV
         context = {
             "form": form,
             "object": None,
-            "type": gettext("Gift Plan"),
             "translated_type": gettext("Gift Plan"),
             "action": gettext("Create"),
             "cancel_url": reverse("gift_manager:gift_detail", kwargs={"pk": self.object.gift_id}),
@@ -305,7 +303,6 @@ class GiftDetailView(BaseDetailView):
         context["relations"] = PermissionService.with_delete_modes(
             self.request.user, relations, "relation_id"
         )
-        context["relation_statuses"] = RelationStatus.objects.all()
 
         # Add action buttons
         is_editor = context["is_editor"]

@@ -458,8 +458,7 @@ class TestReactionDashboardGroup:
     def _group(self):
         response = self.client.get(reverse("gift_manager:home"))
         assert response.status_code == 200
-        groups = {g["key"]: g for g in response.context["dashboard_action_groups"]}
-        return groups.get("reaction"), response
+        return response.context["dashboard_reaction_group"], response
 
     def test_recently_given_unrated_plan_is_listed(self):
         relation = self._make()

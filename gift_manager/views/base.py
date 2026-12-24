@@ -391,7 +391,6 @@ class BaseCreateView(LoginRequiredMixin, CreatePermissionMixin, HTMXResponseMixi
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)
-        context["type"] = self.object_type
         context["translated_type"] = gettext(self.object_type)
         context["action"] = gettext("Create")
         context["cancel_url"] = self.get_cancel_url()
@@ -733,7 +732,6 @@ class BaseUpdateView(
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)
-        context["type"] = self.object_type
         context["translated_type"] = gettext(self.object_type)
         context["action"] = gettext("Edit")
         context["cancel_url"] = self.get_cancel_url()

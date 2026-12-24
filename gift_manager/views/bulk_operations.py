@@ -425,10 +425,8 @@ class BulkDeleteConfirmationView(LoginRequiredMixin, TemplateView):
         context.update(
             {
                 "entity_type": entity_type,
-                "entity_ids": entity_ids,
                 "entities": entities,
                 "entity_count": count,
-                "selected_count": len(entity_ids),
                 "warning_message": warning_message,
             }
         )

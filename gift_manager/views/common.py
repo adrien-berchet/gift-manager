@@ -136,7 +136,6 @@ def home(request):
         unassigned_gift_count = (
             Gift.objects.accessible_by(user).not_in_visible_plans(user).distinct().count()
         )
-        context["dashboard_action_groups"] = action_groups
         # "Awaiting reaction" follows up on given plans: it gets its own section and stays out
         # of "Needs attention" and its counter
         attention_groups = [group for group in action_groups if group["key"] != "reaction"]
