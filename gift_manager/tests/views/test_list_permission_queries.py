@@ -2,12 +2,15 @@
 
 import pytest
 from django.db import connection
+from django.test import RequestFactory
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.models import PersonGroupPermission
+from gift_manager.models import RelationStatus
 from gift_manager.services import PermissionService
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import PersonGroupFactory
@@ -190,3 +193,27 @@ class TestGroupList:
             )
             for label, level in levels.items()
         }
+
+
+def _row_permissions(user, objects) -> dict:
+    mixin = PermissionContextMixin()
+    mixin.request = RequestFactory().get("/")
+    mixin.request.user = user
+    return mixin.get_permission_context(objects)["user_permissions"]
+
+
+def test_rows_of_a_model_without_sharing_get_no_permissions(user):
+    status = RelationStatus.objects.create(status="Unshared model")
+
+    assert _row_permissions(user, [status]) == {}
+
+
+@pytest.mark.parametrize("error", [AttributeError, TypeError])
+def test_a_failing_permission_lookup_is_not_hidden(user, monkeypatch, error):
+    def fail(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(PermissionService, "get_effective_permissions", fail)
+
+    with pytest.raises(error):
+        _row_permissions(user, [EventFactory()])

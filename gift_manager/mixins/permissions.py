@@ -136,9 +136,7 @@ class PermissionContextMixin:
 
         return permissions
 
-    def _build_permissions_from_dicts(  # noqa: PLR0911
-        self, objects: list, id_fields: list
-    ) -> dict[str, int]:
+    def _build_permissions_from_dicts(self, objects: list, id_fields: list) -> dict[str, int]:
         """Build permissions mapping from dictionary objects.
 
         When queryset uses .values(), we get dictionaries instead of model instances.
@@ -191,13 +189,6 @@ class PermissionContextMixin:
         if not object_ids:
             return permissions
 
-        if model.__name__ == "PersonGroup" and id_field == "group_id":
-            for group in model.objects.filter(group_id__in=object_ids):
-                permissions[str(group.group_id)] = PermissionService.get_effective_permission(
-                    group, self.request.user
-                )
-            return permissions
-
         # Query all permissions at once for better performance
         # Use FK traversal (e.g., person__person_id__in) because id_field (e.g., person_id)
         # is a UUID field on the model, not the actual primary key
@@ -230,11 +221,11 @@ class PermissionContextMixin:
         """
         permissions = {}
 
-        try:
-            levels = PermissionService.get_effective_permissions(objects, self.request.user)
-        except (AttributeError, TypeError):
+        if not hasattr(type(objects[0]), "shared_with"):
             # The model does not support permissions
             return permissions
+
+        levels = PermissionService.get_effective_permissions(objects, self.request.user)
 
         for obj in objects:
             # Prefer UUID id fields (e.g. group_id, person_id) over auto-generated pk,
