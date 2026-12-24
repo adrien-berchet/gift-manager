@@ -87,6 +87,14 @@ class TestEventManagerMethods:
 
         assert "recurrence" in exc_info.value.message_dict
 
+    def test_event_model_requires_the_fields_of_its_schedule(self):
+        event = Event(name="Dinner", schedule_type=Event.ScheduleType.RECURRING)
+
+        with pytest.raises(ValidationError) as exc_info:
+            event.full_clean()
+
+        assert {"date", "recurrence"} <= set(exc_info.value.message_dict)
+
     def test_yearly_event_next_occurrence_uses_next_matching_date(self):
         event = Event.objects.create(
             name="Birthday",

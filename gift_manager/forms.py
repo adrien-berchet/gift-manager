@@ -1166,31 +1166,21 @@ class EventForm(BaseFormMixin, forms.ModelForm):
         self.fields["recurrence"].required = False
 
     def clean(self):
-        """Validate and normalize event schedule fields."""
+        """Normalize event schedule fields.
+
+        Missing dates and recurrences are reported by ``Event.clean``, which model form
+        validation runs next.
+        """
         cleaned_data = super().clean()
         schedule_type = cleaned_data.get("schedule_type")
-        event_date = cleaned_data.get("date")
-        recurrence = cleaned_data.get("recurrence")
 
         if schedule_type == Event.ScheduleType.UNSCHEDULED:
             cleaned_data["date"] = None
             cleaned_data["recurrence"] = None
-            return cleaned_data
-
-        if schedule_type == Event.ScheduleType.ONE_TIME:
-            if not event_date:
-                self.add_error("date", gettext_lazy("Choose a date."))
+        elif schedule_type == Event.ScheduleType.ONE_TIME:
             cleaned_data["recurrence"] = None
-            return cleaned_data
-
-        if schedule_type == Event.ScheduleType.RECURRING:
-            if not event_date:
-                self.add_error("date", gettext_lazy("Choose a date."))
-            if not recurrence:
-                self.add_error("recurrence", gettext_lazy("Choose a recurrence."))
-            return cleaned_data
-
-        self.add_error("schedule_type", gettext_lazy("Choose a valid schedule."))
+        elif schedule_type != Event.ScheduleType.RECURRING:
+            self.add_error("schedule_type", gettext_lazy("Choose a valid schedule."))
         return cleaned_data
 
 
