@@ -260,8 +260,10 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeDetailViews();
 
     // Dispose tooltips before HTMX replaces #detailContent or a self-refreshing detail page
-    // shell (old elements leave orphan nodes)
+    // shell (old elements leave orphan nodes). A refused swap keeps the old elements: their
+    // tooltips stay, as only a swap creates them again.
     document.addEventListener('htmx:beforeSwap', function(e) {
+        if (!e.detail.shouldSwap) return;
         const target = e.detail.target;
         if (target && (target.id === 'detailContent' || target.classList.contains('detail-page-shell'))) {
             disposeAllTooltips();

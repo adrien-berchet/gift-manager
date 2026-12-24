@@ -257,6 +257,24 @@ def test_late_failure_does_not_hide_a_newer_plan(page: Page, live_server, plans,
     expect_no_error(panel)
 
 
+def test_refused_page_refresh_keeps_the_tooltips(page: Page, live_server, plans):
+    """A failed refresh leaves the page as it was, so its tooltips must stay."""
+    person = plans[0].person
+    login_as(page, live_server.url, "alice")
+    person_url = reverse("gift_manager:person_detail", kwargs={"pk": person.person_id})
+    open_page(page, f"{live_server.url}{person_url}")
+    button = page.locator('.detail-page-shell [data-bs-toggle="tooltip"]').first
+    has_tooltip = "el => Boolean(bootstrap.Tooltip.getInstance(el))"
+    assert button.evaluate(has_tooltip)
+    requests = fail_requests(page, person_url, 500, times=1)
+
+    with page.expect_console_message(lambda m: "Response Status Error" in m.text):
+        page.evaluate("document.body.dispatchEvent(new CustomEvent('list:update'))")
+
+    assert len(requests) == 1
+    assert button.evaluate(has_tooltip)
+
+
 @pytest.fixture
 def parties(seed_data_e2e):
     """Two of Alice's yearly events."""
