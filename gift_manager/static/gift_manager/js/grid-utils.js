@@ -1301,20 +1301,29 @@
     }
 
     /**
+     * Get the entity ID of a rendered grid row from its own selection checkbox.
+     * The position of a row says nothing about its entity: sorting, filtering and pagination
+     * show the rows in another order than the grid data.
+     * @param {Element} row - The table row
+     * @returns {string|null} The entity ID, or null when the row has no selection checkbox
+     */
+    function getRowEntityId(row) {
+        return row.querySelector('.bulk-select-item')?.value || null;
+    }
+
+    /**
      * Add entity ID data attributes to grid rows
      * @param {string} gridId - The grid container ID
      * @param {string} entityType - The entity type name (e.g., 'person', 'gift')
-     * @param {Array} data - The grid data array
-     * @param {number} idColumnIndex - The column index where the entity ID is stored
      */
-    function addEntityDataAttributes(gridId, entityType, data, idColumnIndex) {
+    function addEntityDataAttributes(gridId, entityType) {
         const gridContainer = document.getElementById(gridId);
         if (!gridContainer) return;
 
         const rows = gridContainer.querySelectorAll('tbody tr');
-        rows.forEach((row, index) => {
-            if (data[index] && data[index][idColumnIndex]) {
-                const entityId = data[index][idColumnIndex];
+        rows.forEach((row) => {
+            const entityId = getRowEntityId(row);
+            if (entityId) {
                 row.setAttribute('data-entity-id', entityId);
                 row.setAttribute(`data-${entityType}-id`, entityId);
             }
@@ -1424,16 +1433,14 @@
      * re-adds entity data attributes, and re-binds bulk operations if active
      * @param {string} gridId - The grid container ID
      * @param {string} entityType - The entity type name (capitalized, e.g., 'Event')
-     * @param {Array} data - The grid data array
-     * @param {number} idColumnIndex - The column index where the entity ID is stored
      */
-    function setupGridRefreshHandler(gridId, entityType, data, idColumnIndex) {
+    function setupGridRefreshHandler(gridId, entityType) {
         document.addEventListener('grid:refreshed', (event) => {
             if (event.detail?.containerId !== gridId) return;
 
             injectSelectAllCheckbox(gridId);
 
-            addEntityDataAttributes(gridId, entityType.toLowerCase(), data, idColumnIndex);
+            addEntityDataAttributes(gridId, entityType.toLowerCase());
 
             if (window.BulkOperations && window.BulkOperations.state?.selectionModeActive) {
                 window.BulkOperations.bindCheckboxEvents();
@@ -2077,16 +2084,9 @@
             }
         }
 
-        function getCurrentGridData() {
-            if (grid && grid.config && Array.isArray(grid.config.data)) {
-                return grid.config.data;
-            }
-            return data;
-        }
-
         function addAdvancedDataAttributes() {
             if (bulkOperations || inlineEditing) {
-                addEntityDataAttributes(gridId, entityType, getCurrentGridData(), idFieldIndex);
+                addEntityDataAttributes(gridId, entityType);
             }
         }
 
@@ -2170,7 +2170,7 @@
         );
 
         // Setup grid refresh handler
-        setupGridRefreshHandler(gridId, capitalizedEntity, data, idFieldIndex);
+        setupGridRefreshHandler(gridId, capitalizedEntity);
 
         if (inlineEditing) {
             setTimeout(function () {
@@ -2295,6 +2295,7 @@
         createCheckboxColumn: createCheckboxColumn,
         injectSelectAllCheckbox: injectSelectAllCheckbox,
         addEntityDataAttributes: addEntityDataAttributes,
+        getRowEntityId: getRowEntityId,
         setupRowStateMarkers: setupRowStateMarkers,
         setupGridRefreshHandler: setupGridRefreshHandler,
         setupInlineEditingFallback: setupInlineEditingFallback,
