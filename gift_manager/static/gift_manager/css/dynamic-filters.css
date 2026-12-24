@@ -148,7 +148,7 @@
 
 /* Dark theme */
 [data-theme="dark"] .filters-section .filter-section-label {
-    color: #adb5bd;
+    color: var(--text-muted);
 }
 
 /* High contrast mode */

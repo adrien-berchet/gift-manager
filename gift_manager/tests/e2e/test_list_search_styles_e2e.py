@@ -77,5 +77,5 @@ def test_application_dark_theme_styles_the_filters(page: Page, live_server, seed
 
     styles = _filter_styles(page)
 
-    assert styles[".search-result-count color"] == "rgb(173, 181, 189)"
-    assert styles[".filters-section .filter-section-label color"] == "rgb(173, 181, 189)"
+    assert styles[".search-result-count color"] == "rgb(148, 163, 184)"
+    assert styles[".filters-section .filter-section-label color"] == "rgb(148, 163, 184)"
