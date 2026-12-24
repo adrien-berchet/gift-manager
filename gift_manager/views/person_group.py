@@ -164,10 +164,8 @@ def get_person_group_management_context(
     }
 
     if include_permissions:
-        permissions = {
-            str(group.group_id): PermissionService.get_effective_permission(group, user)
-            for group in all_groups
-        }
+        levels = PermissionService.get_effective_permissions(all_groups, user)
+        permissions = {str(group.group_id): levels[group.pk] for group in all_groups}
         context["user_permissions"] = permissions
         context.update(
             delete_state_context(

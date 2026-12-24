@@ -15,6 +15,7 @@ from gift_manager.models import PersonGroup
 from gift_manager.permissions import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.permissions import get_permission
+from gift_manager.services import PermissionService
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import UserFactory
@@ -176,16 +177,26 @@ class TestPersonGroupListView:
         create_or_update_permission(self.user, group2, permission_level=PermissionLevel.VIEWER)
 
         url = reverse("gift_manager:person_groups")
-        with patch(
-            "gift_manager.services.PermissionService.get_effective_permission",
-            return_value=PermissionLevel.VIEWER,
-        ) as get_effective_permission:
+        with (
+            patch.object(
+                PermissionService,
+                "get_effective_permissions",
+                wraps=PermissionService.get_effective_permissions,
+            ) as get_effective_permissions,
+            patch.object(
+                PermissionService, "delete_states_for", wraps=PermissionService.delete_states_for
+            ) as delete_states_for,
+        ):
             response = self.client.get(url)
 
         assert response.status_code == 200
-        # Once per group for its permission level and once for its delete mode: the mixin
-        # does not compute them a second time
-        assert get_effective_permission.call_count == 4
+        assert response.context["user_permissions"] == {
+            str(group1.group_id): PermissionLevel.VIEWER,
+            str(group2.group_id): PermissionLevel.VIEWER,
+        }
+        # Once for the whole list: the mixin does not compute them a second time
+        get_effective_permissions.assert_called_once()
+        delete_states_for.assert_called_once()
 
     def test_list_view_requires_login(self):
         """Test list view requires authentication."""

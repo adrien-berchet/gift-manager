@@ -977,6 +977,32 @@ class HierarchicalDAGMixin:
         """  # noqa: S608 - identifiers come from model metadata, values are parameters
         return RawSQL(sql, start_params)  # noqa: S611 - see the comment on ``sql``
 
+    @classmethod
+    def ancestor_pks_by_node(cls, nodes) -> dict[int, set[int]]:
+        """Return the pks of all the ancestors of each of ``nodes``, in a single query.
+
+        On a cycle stored in the database, the ancestors of a node include the node itself.
+        """
+        field = cls._meta.get_field(cls._get_parent_rel_name())
+        lineage = cls.hierarchy_subquery(nodes, ancestors=True, include_start=True)
+        parents: dict[int, list[int]] = {}
+        for child_pk, parent_pk in field.remote_field.through.objects.filter(
+            **{f"{field.m2m_field_name()}__in": lineage}
+        ).values_list(f"{field.m2m_field_name()}_id", f"{field.m2m_reverse_field_name()}_id"):
+            parents.setdefault(child_pk, []).append(parent_pk)
+
+        ancestors = {}
+        for node in nodes:
+            found: set[int] = set()
+            to_visit = list(parents.get(node.pk, []))
+            while to_visit:
+                pk = to_visit.pop()
+                if pk not in found:
+                    found.add(pk)
+                    to_visit.extend(parents.get(pk, []))
+            ancestors[node.pk] = found
+        return ancestors
+
     def get_children(self):
         """Returns all direct child objects."""
         return getattr(self, self._get_child_rel_name()).all()

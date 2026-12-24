@@ -7,8 +7,10 @@ from django.urls import reverse
 
 from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
+from gift_manager.models import PersonGroupPermission
 from gift_manager.services import PermissionService
 from gift_manager.tests.factories import EventFactory
+from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -120,4 +122,71 @@ class TestEventList:
         assert _by_label(context["user_delete_reasons"], rows, "event_id") == {
             **EXPECTED_REASONS,
             "global": "This object is available to everyone and cannot be removed.",
+        }
+
+
+GROUP_PAGES = [("person_groups", ""), ("recipients", "?view=groups")]
+
+
+@pytest.mark.parametrize("url_name, query", GROUP_PAGES)
+class TestGroupList:
+    def test_queries_do_not_grow_with_the_number_of_groups(self, client, user, url_name, query):
+        _assert_same_queries_for_2_and_12_objects(
+            client,
+            reverse(f"gift_manager:{url_name}") + query,
+            lambda: _grant(user, PersonGroupFactory(), PermissionLevel.OWNER),
+        )
+
+    def test_queries_do_not_grow_with_the_depth_of_the_tree(self, client, user, url_name, query):
+        branch = [_grant(user, PersonGroupFactory(), PermissionLevel.OWNER)]
+
+        def add_nested_group():
+            group = _grant(user, PersonGroupFactory(), PermissionLevel.OWNER)
+            group.parent_groups.add(branch[-1])
+            branch.append(group)
+
+        _assert_same_queries_for_2_and_12_objects(
+            client, reverse(f"gift_manager:{url_name}") + query, add_nested_group
+        )
+
+    def test_each_row_gives_the_rights_of_the_user(self, client, user, stranger, url_name, query):
+        rows = _rows_per_level(PersonGroupFactory, user, stranger)
+        # The user sees the nested group only through the cascading permission on its parent
+        rows["parent"] = _grant(stranger, PersonGroupFactory(), PermissionLevel.OWNER)
+        rows["inherited"] = _grant(stranger, PersonGroupFactory(), PermissionLevel.OWNER)
+        rows["inherited"].parent_groups.add(rows["parent"])
+        PersonGroupPermission.objects.create(
+            user=user,
+            group=rows["parent"],
+            permission_type=PermissionLevel.EDITOR,
+            inherit_permissions=True,
+        )
+        _grant(stranger, PersonGroupFactory(), PermissionLevel.OWNER)  # not visible to the user
+        levels = {
+            **EXPECTED_LEVELS,
+            "parent": PermissionLevel.EDITOR,
+            "inherited": PermissionLevel.EDITOR,
+        }
+        delete_modes = {**EXPECTED_DELETE_MODES, "parent": "leave", "inherited": "none"}
+
+        context = client.get(reverse(f"gift_manager:{url_name}") + query).context
+
+        assert _by_label(context["user_permissions"], rows, "group_id") == levels
+        assert _by_label(context["user_delete_modes"], rows, "group_id") == delete_modes
+        assert _by_label(context["user_delete_reasons"], rows, "group_id") == {
+            **EXPECTED_REASONS,
+            "inherited": "This group access is inherited from a parent group.",
+        }
+        tree = context["tree_data" if url_name == "person_groups" else "person_group_tree_data"]
+        nodes = _by_label({node["group_id"]: node for node in tree}, rows, "group_id")
+        assert {
+            label: (node["can_edit"], node["can_share"], node["delete_mode"])
+            for label, node in nodes.items()
+        } == {
+            label: (
+                level >= PermissionLevel.EDITOR,
+                level == PermissionLevel.OWNER,
+                delete_modes[label],
+            )
+            for label, level in levels.items()
         }

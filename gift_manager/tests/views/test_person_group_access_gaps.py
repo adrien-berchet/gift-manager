@@ -429,7 +429,27 @@ class TestGroupTreeMemberCounts:
         assert tree_counts[str(child.group_id)] == 0
         assert tree_counts[str(grandchild.group_id)] == 1
 
-    def test_queries_do_not_grow_with_members_of_nested_groups(self, actor, client):
+    def test_recipient_groups_view_counts_only_accessible_members(self, actor, client):
+        _root, child, grandchild = _nested_groups(actor)
+        _add_members(child, visible_to=actor, hidden=3)
+        _add_members(grandchild, visible_to=actor, visible=1, hidden=2)
+
+        response = client.get(reverse("gift_manager:recipients"), {"view": "groups"})
+
+        assert response.status_code == 200
+        flat_counts = {
+            str(row["group_id"]): row["member_count"]
+            for row in response.context["person_group_grid_data"]
+        }
+        tree_counts = {
+            node["group_id"]: node["member_count"]
+            for node in response.context["person_group_tree_data"]
+        }
+        assert tree_counts == flat_counts
+        assert tree_counts[str(child.group_id)] == 0
+        assert tree_counts[str(grandchild.group_id)] == 1
+
+    def test_queries_do_not_grow_with_nested_groups_and_their_members(self, actor, client):
         def count_queries():
             with CaptureQueriesContext(connection) as queries:
                 response = client.get(reverse("gift_manager:person_groups"))
@@ -443,5 +463,9 @@ class TestGroupTreeMemberCounts:
 
         _add_members(child, visible_to=actor, visible=3, hidden=3)
         _add_members(grandchild, visible_to=actor, visible=3, hidden=3)
+        nested = PersonGroupFactory()
+        _grant(actor, nested)
+        nested.parent_groups.add(grandchild)
+        _add_members(nested, visible_to=actor, visible=3, hidden=3)
 
         assert count_queries() == before
