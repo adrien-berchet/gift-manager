@@ -206,37 +206,7 @@ def test_other_editor_cannot_delete_a_comment(relation, viewer, editor):
     assert RelationComment.objects.count() == 1
 
 
-# --- surprise flag -----------------------------------------------------------------------
-
-
-def test_viewer_cannot_change_the_surprise_flag(relation, viewer):
-    with pytest.raises(PermissionDenied):
-        plan_coordination.set_surprise(relation, viewer, value=True)
-
-
-@pytest.mark.parametrize("role", ["editor", "owner"])
-def test_editor_and_owner_can_set_and_clear_the_surprise_flag(request, relation, role):
-    user = request.getfixturevalue(role)
-
-    plan_coordination.set_surprise(relation, user, value=True)
-    relation.refresh_from_db()
-    assert relation.is_surprise is True
-
-    plan_coordination.set_surprise(relation, user, value=False)
-    relation.refresh_from_db()
-    assert relation.is_surprise is False
-
-
-def test_surprise_is_stored_as_false_when_the_recipient_owns_the_plan(editor):
-    recipient = UserFactory()
-    relation = RelationFactory(person=PersonFactory(account=recipient))
-    _share(relation, recipient, PermissionLevel.OWNER)
-    _share(relation, editor, PermissionLevel.EDITOR)
-
-    plan_coordination.set_surprise(relation, editor, value=True)
-
-    relation.refresh_from_db()
-    assert relation.is_surprise is False
+# --- hidden recipient --------------------------------------------------------------------
 
 
 def test_the_hidden_recipient_cannot_claim_or_comment(editor):

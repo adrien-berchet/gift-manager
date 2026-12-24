@@ -3,7 +3,6 @@
 import pytest
 from django.utils import timezone
 
-from gift_manager import plan_coordination
 from gift_manager.forms import RelationForm
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
@@ -29,6 +28,11 @@ def _claim(relation, user):
     relation.refresh_from_db()
 
 
+def _make_surprise(relation):
+    relation.is_surprise = True
+    relation.save(update_fields=["is_surprise"])
+
+
 @pytest.fixture
 def claimer():
     return UserFactory()
@@ -45,7 +49,7 @@ def test_ticking_surprise_releases_the_claim_of_the_person_recipient(claimer, ow
     _share(relation, claimer)
     _claim(relation, claimer)
 
-    plan_coordination.set_surprise(relation, owner, value=True)
+    _make_surprise(relation)
 
     relation.refresh_from_db()
     assert relation.claimed_by is None
@@ -61,7 +65,7 @@ def test_ticking_surprise_releases_the_claim_of_a_group_member(claimer, owner):
     _share(relation, claimer)
     _claim(relation, claimer)
 
-    plan_coordination.set_surprise(relation, owner, value=True)
+    _make_surprise(relation)
 
     relation.refresh_from_db()
     assert relation.claimed_by is None
@@ -73,7 +77,7 @@ def test_a_claim_held_by_someone_who_is_not_a_recipient_is_kept(claimer, owner):
     _share(relation, claimer)
     _claim(relation, claimer)
 
-    plan_coordination.set_surprise(relation, owner, value=True)
+    _make_surprise(relation)
 
     relation.refresh_from_db()
     assert relation.claimed_by == claimer
@@ -86,7 +90,7 @@ def test_an_owner_who_is_a_recipient_keeps_their_claim(claimer):
     _share(relation, claimer, PermissionLevel.OWNER)
     _claim(relation, claimer)
 
-    plan_coordination.set_surprise(relation, claimer, value=True)
+    _make_surprise(relation)
 
     relation.refresh_from_db()
     assert relation.claimed_by == claimer

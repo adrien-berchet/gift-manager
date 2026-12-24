@@ -34,9 +34,9 @@ def is_self_deactivated(user) -> bool:
 
 
 class CustomAuthenticationForm(AllAuthLoginForm):
-    """Custom login form which allows the connection of inactive accounts.
+    """Login form with the Bootstrap classes of the sign-in page.
 
-    We overload confirm_login_allowed to not block the connection.
+    Inactive accounts may submit it: CustomLoginView decides what happens to them.
     """
 
     def __init__(self, *args, **kwargs):
@@ -55,10 +55,6 @@ class CustomAuthenticationForm(AllAuthLoginForm):
         classes = field.widget.attrs.get("class", "").split()
         if css_class not in classes:
             field.widget.attrs["class"] = " ".join([*classes, css_class])
-
-    def confirm_login_allowed(self, user):
-        # Do not raise an exception even if the account is inactive
-        pass
 
 
 class CustomLoginView(LoginView):
