@@ -1,4 +1,5 @@
 import re
+from html import unescape
 
 import pytest
 from django.urls import reverse
@@ -306,6 +307,51 @@ def test_no_js_list_without_objects_says_so(client, list_name):
     content = response.content.decode()
     assert "No items found." in content
     assert "No results found for your search." not in content
+
+
+def _search_form_params(content):
+    """The hidden fields a browser sends with the search form of a no-JS list."""
+    (form,) = [
+        form
+        for form in re.findall(r"<form\b.*?</form>", content, re.DOTALL)
+        if 'name="search"' in form
+    ]
+    return dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', form))
+
+
+@pytest.mark.django_db
+def test_no_js_search_and_clear_keep_the_unassigned_filter(client):
+    user = UserFactory()
+    GiftFactory(shared_with=[user], name="Zebra free")
+    planned = GiftFactory(shared_with=[user], name="Zebra planned")
+    RelationFactory(shared_with=[user], gift=planned)
+    client.force_login(user)
+    url = reverse("gift_manager:gifts")
+
+    listing = client.get(url, {"no_js": "1", "unassigned": "1"})
+    params = _search_form_params(listing.content.decode())
+    searched = client.get(url, {**params, "search": "zebra"})
+
+    assert [row["name"] for row in searched.context["fallback_table_data"]["rows"]] == [
+        "Zebra free"
+    ]
+    (clear_query,) = re.findall(
+        r'<a href="(\?[^"]*)" class="btn[^"]*ms-2"', searched.content.decode()
+    )
+    cleared = client.get(url + unescape(clear_query))
+    assert cleared.context["is_fallback"] is True
+    assert [row["name"] for row in cleared.context["fallback_table_data"]["rows"]] == ["Zebra free"]
+
+
+@pytest.mark.django_db
+def test_no_js_search_of_the_whole_gift_list_does_not_filter_on_unassigned(client):
+    client.force_login(UserFactory())
+
+    response = client.get(reverse("gift_manager:gifts"), {"no_js": "1", "search": "zebra"})
+
+    content = response.content.decode()
+    assert _search_form_params(content) == {"no_js": "1"}
+    assert 'href="?no_js=1"' in content
 
 
 @pytest.mark.django_db

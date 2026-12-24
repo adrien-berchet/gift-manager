@@ -29,13 +29,14 @@ Provides simple table-based listing with a name search
                        class="form-control"
                        placeholder="{% trans 'Search...' %}">
                 <input type="hidden" name="no_js" value="1">
+                {% if show_unassigned %}<input type="hidden" name="unassigned" value="1">{% endif %}
             </div>
             <div class="col-md-4">
                 <button type="submit" class="btn btn-outline-primary">
                     <i class="fas fa-search me-2"></i>{% trans "Search" %}
                 </button>
                 {% if request.GET.search %}
-                    <a href="?no_js=1" class="btn btn-outline-secondary ms-2">
+                    <a href="?no_js=1{% if show_unassigned %}&amp;unassigned=1{% endif %}" class="btn btn-outline-secondary ms-2">
                         <i class="fas fa-times me-2"></i>{% trans "Clear" %}
                     </a>
                 {% endif %}
