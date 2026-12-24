@@ -5,6 +5,9 @@ from allauth.account.models import EmailAddress
 from django.contrib.auth.models import User
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
+
+from gift_manager.models import Profile
 
 PASSWORD = "TestPassword123!"
 
@@ -145,3 +148,26 @@ def test_saving_a_self_deactivated_user_keeps_the_flag():
 
     user.refresh_from_db()
     assert user.profile.self_deactivated_at is not None
+
+
+@pytest.mark.parametrize("is_active", [True, False])
+def test_saving_a_user_keeps_profile_changes_made_meanwhile(is_active):
+    user = _user(is_active=is_active)
+    assert user.profile.currency == "EUR"  # the profile is loaded before it changes
+    Profile.objects.filter(user=user).update(currency="CHF")
+
+    user.first_name = "Sam"
+    user.save()
+
+    assert Profile.objects.get(user=user).currency == "CHF"
+
+
+def test_saving_an_active_user_clears_a_marker_set_meanwhile():
+    user = _user()
+    assert user.profile.self_deactivated_at is None
+    Profile.objects.filter(user=user).update(self_deactivated_at=timezone.now())
+
+    user.save()
+
+    assert user.profile.self_deactivated_at is None
+    assert Profile.objects.get(user=user).self_deactivated_at is None

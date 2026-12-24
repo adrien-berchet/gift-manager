@@ -641,13 +641,15 @@ def create_user_profile(sender, instance, created, **kwargs):
 
 @receiver(post_save, sender=settings.AUTH_USER_MODEL)
 def save_user_profile(sender, instance, **kwargs):
-    if hasattr(instance, "profile"):
-        if instance.is_active and instance.profile.self_deactivated_at is not None:
-            # Reactivated by any path (e.g. the admin): a later deactivation is not the user's own
-            instance.profile.self_deactivated_at = None
-        instance.profile.save()
-    else:  # pragma: no branch
+    if not hasattr(instance, "profile"):
         Profile.objects.create(user=instance)
+    elif instance.is_active:
+        # Reactivated by any path (e.g. the admin): a later deactivation is not the user's own.
+        # Only this column is written: the loaded profile may be older than the stored one
+        Profile.objects.filter(user=instance, self_deactivated_at__isnull=False).update(
+            self_deactivated_at=None
+        )
+        instance.profile.self_deactivated_at = None
 
 
 class Invitation(models.Model):
