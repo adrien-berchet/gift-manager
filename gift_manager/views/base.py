@@ -243,7 +243,6 @@ class BaseListView(LoginRequiredMixin, ListView):
     template_name = None  # Will be defined in the subclasses
     context_object_name = "data"
     login_url = "/accounts/login/"
-    redirect_field_name = "redirect_to"
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -1096,7 +1095,6 @@ class BaseDetailView(
 
     htmx_template_name = "gift_manager/includes/detail_partial.html"
     login_url = "/accounts/login/"
-    redirect_field_name = "redirect_to"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
