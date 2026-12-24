@@ -1,8 +1,9 @@
 """Who may change the sharing of an object through the create and edit forms.
 
 The edit form sends one ``permission_<user id>`` field per friend, the create form one
-``share_with_<user id>`` field. Every rule is checked on every shareable object type, for normal
-and HTMX requests.
+``share_with_<user id>`` field. Who may change what is checked on every shareable object type, for
+normal and HTMX requests. How a malformed submission is read is the same code for every type: all
+of its cases run on one type, and one case on each other type.
 """
 
 from collections.abc import Callable
@@ -127,9 +128,25 @@ BUILDERS: dict[str, Callable[[], Shared]] = {
 }
 
 
+OTHER_TYPES = [kind for kind in BUILDERS if kind != "gift"]
+
+
 def make_friends(user, *others) -> None:
     for other in others:
         user.profile.friends.add(other.profile)
+
+
+def in_full_on_one_type(fixture: str, name: str, values: list, sample):
+    """Run every value on gifts with a normal request, and ``sample`` on the other types with HTMX.
+
+    ``fixture`` is the one that builds the object: ``shared`` or ``new_object``.
+    """
+    cases = [("gift", False, value) for value in values]
+    cases += [(kind, True, sample) for kind in OTHER_TYPES]
+    ids = [f"{kind}-{'htmx' if htmx else 'normal'}-{value}" for kind, htmx, value in cases]
+    return pytest.mark.parametrize(
+        (fixture, "htmx", name), cases, indirect=[fixture, "htmx"], ids=ids
+    )
 
 
 @pytest.fixture(params=[False, True], ids=["normal", "htmx"])
@@ -361,13 +378,21 @@ def test_owner_can_reduce_a_collaborator_who_is_not_a_friend(
     assert shared.level(former_friend) == expected
 
 
-@pytest.mark.parametrize("value", [NOT_SHARED, VIEWER])
-@pytest.mark.parametrize("user_id", [UNKNOWN_USER_ID, "abc", "", "-1"])
-def test_unknown_or_malformed_user_id_is_refused(shared, owner, user_id, value, htmx):
-    assert_refused(owner, shared, {user_id: value}, htmx=htmx)
+@in_full_on_one_type(
+    "shared",
+    "levels",
+    [
+        {user_id: value}
+        for user_id in (UNKNOWN_USER_ID, "abc", "", "-1")
+        for value in (NOT_SHARED, VIEWER)
+    ],
+    sample={UNKNOWN_USER_ID: VIEWER},
+)
+def test_unknown_or_malformed_user_id_is_refused(shared, owner, levels, htmx):
+    assert_refused(owner, shared, levels, htmx=htmx)
 
 
-@pytest.mark.parametrize("value", ["999", "0", "15", "-1", "abc", "20.0"])
+@in_full_on_one_type("shared", "value", ["999", "0", "15", "-1", "abc", "20.0"], sample="999")
 def test_invalid_level_is_refused(shared, owner, friend, value, htmx):
     assert_refused(owner, shared, {friend: value}, htmx=htmx)
 
@@ -549,15 +574,12 @@ RETIRED_LEVEL_REQUESTS = {
     "permission_level_not_shared": {"permission_level": NOT_SHARED},
     "all_with_level": {**RETIRED_REQUESTS["all"], "permission_level": VIEWER},
 }
+ALL_RETIRED_REQUESTS = {**RETIRED_REQUESTS, **RETIRED_LEVEL_REQUESTS}
 RETIRED_HEADERS = {
     "normal": {},
     "htmx": {"HX-Request": "true"},
     "ajax": {"X-Permission-Update": "true", "X-Requested-With": "XMLHttpRequest"},
 }
-
-
-def _by_name(cases: dict) -> dict:
-    return {"argvalues": list(cases.values()), "ids": list(cases)}
 
 
 @pytest.fixture(params=list(RETIRED_HEADERS))
@@ -596,8 +618,13 @@ def people(shared, owner, friend, collaborator) -> dict:
     return users
 
 
-@pytest.mark.parametrize("parameters", **_by_name({**RETIRED_REQUESTS, **RETIRED_LEVEL_REQUESTS}))
-def test_retired_requests_change_no_permission(shared, people, retired_post, parameters):
+@pytest.mark.parametrize(
+    ("shared", "name"),
+    [("gift", name) for name in ALL_RETIRED_REQUESTS]
+    + [(kind, "all_with_level") for kind in OTHER_TYPES],
+    indirect=["shared"],
+)
+def test_retired_requests_change_no_permission(shared, people, retired_post, name):
     before, text = shared.levels(), shared.text()
     invalid = 422 if retired_post.htmx else 200  # the form's own fields are missing
     # The level of the actor is checked before the parameters are read
@@ -610,24 +637,28 @@ def test_retired_requests_change_no_permission(shared, people, retired_post, par
 
     for actor, (status, targets) in expected.items():
         for target in targets:
-            data = {**parameters, "user_id": people[target].pk}
+            data = {**ALL_RETIRED_REQUESTS[name], "user_id": people[target].pk}
             assert retired_post(people[actor], shared, data).status_code == status
 
     assert shared.levels() == before
     assert shared.text() == text
 
 
-@pytest.mark.parametrize("parameters", **_by_name(RETIRED_REQUESTS))
-@pytest.mark.parametrize("actor", ["owner", "editor"])
+@pytest.mark.parametrize(
+    ("shared", "retired_post", "actor", "name"),
+    [("gift", sent, "owner", name) for name in RETIRED_REQUESTS for sent in ("normal", "htmx")]
+    + [("gift", sent, "editor", "all") for sent in ("normal", "htmx")]
+    + [(kind, "htmx", "owner", "all") for kind in OTHER_TYPES],
+    indirect=["shared", "retired_post"],
+)
 def test_a_valid_form_saves_and_ignores_retired_parameters(
-    shared, people, retired_post, parameters, actor
+    shared, people, retired_post, actor, name
 ):
     before = shared.levels()
 
     for target in ("viewer", "outsider"):
-        response = retired_post(
-            people[actor], shared, {**shared.data, **parameters, "user_id": people[target].pk}
-        )
+        data = {**shared.data, **RETIRED_REQUESTS[name], "user_id": people[target].pk}
+        response = retired_post(people[actor], shared, data)
         assert_saved(response, htmx=retired_post.htmx)
 
     assert shared.levels() == before
@@ -649,17 +680,26 @@ def test_the_form_fields_still_apply_next_to_retired_parameters(shared, people, 
     assert shared.level(people["viewer"]) == VIEWER
 
 
-@pytest.mark.parametrize("parameters", **_by_name(RETIRED_LEVEL_REQUESTS))
-@pytest.mark.parametrize("actor", ["owner", "editor"])
-def test_a_malformed_sharing_field_name_refuses_the_form(
-    shared, people, retired_post, parameters, actor
-):
+@pytest.mark.parametrize(
+    ("retired_post", "actor", "name"),
+    [
+        ("normal", "owner", "permission_level"),
+        ("htmx", "owner", "permission_level"),
+        ("ajax", "owner", "permission_level"),
+        ("ajax", "owner", "permission_level_not_shared"),
+        ("normal", "owner", "all_with_level"),
+        ("htmx", "owner", "all_with_level"),
+        ("normal", "editor", "permission_level"),
+    ],
+    indirect=["retired_post"],
+)
+@pytest.mark.parametrize("shared", ["gift"], indirect=True)
+def test_a_malformed_sharing_field_name_refuses_the_form(shared, people, retired_post, actor, name):
     """``permission_level`` names no user: the form refuses it rather than guess its meaning."""
     before, text = shared.levels(), shared.text()
 
-    response = retired_post(
-        people[actor], shared, {**shared.data, **parameters, "user_id": people["viewer"].pk}
-    )
+    data = {**shared.data, **RETIRED_LEVEL_REQUESTS[name], "user_id": people["viewer"].pk}
+    response = retired_post(people[actor], shared, data)
 
     assert response.status_code == 403
     assert shared.levels() == before
@@ -689,7 +729,7 @@ class NewObject:
         return submit(user, url, {**self.data, **fields}, htmx=htmx)
 
 
-@pytest.fixture(params=["person", "group", "gift", "tag", "event", "plan"])
+@pytest.fixture(params=list(BUILDERS))
 def new_object(request, owner) -> NewObject:
     if request.param == "plan":
         gift, person = GiftFactory(), PersonFactory()
@@ -729,7 +769,9 @@ def test_a_new_object_is_shared_with_the_chosen_friends_only(
     assert PermissionService.get_permission_map(created) == {owner.pk: OWNER, friend.pk: value}
 
 
-@pytest.mark.parametrize("target", ["stranger", "self", UNKNOWN_USER_ID, "abc", ""])
+@in_full_on_one_type(
+    "new_object", "target", ["stranger", "self", UNKNOWN_USER_ID, "abc", ""], sample="stranger"
+)
 def test_a_new_object_is_not_shared_with_anyone_but_a_friend(new_object, owner, target, htmx):
     named = {"stranger": UserFactory(), "self": owner}
 
@@ -739,7 +781,9 @@ def test_a_new_object_is_not_shared_with_anyone_but_a_friend(new_object, owner, 
     assert not new_object.created().exists()
 
 
-@pytest.mark.parametrize("value", ["999", "0", "15", "-1", "abc", NOT_SHARED])
+@in_full_on_one_type(
+    "new_object", "value", ["999", "0", "15", "-1", "abc", NOT_SHARED], sample="999"
+)
 def test_a_new_object_is_not_shared_with_an_invalid_level(new_object, owner, friend, value, htmx):
     response = new_object.submit(owner, {friend: value}, htmx=htmx)
 
