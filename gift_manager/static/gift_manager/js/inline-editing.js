@@ -181,8 +181,8 @@
      * Get entity ID from a table row
      */
     function getEntityIdFromRow(row, entityType) {
-        // Try data attributes first (most reliable)
-        const entityId = row.dataset.entityId || row.dataset.personId || row.dataset.id;
+        // The row's own checkbox first: it always holds the ID of the entity shown
+        const entityId = window.GridUtils?.getRowEntityId(row) || row.dataset.entityId || row.dataset.personId || row.dataset.id;
         if (entityId) {
             return entityId;
         }
@@ -317,7 +317,10 @@
 
         // Show saving state
         cell.classList.add(INLINE_EDITING_CONFIG.classes.saving);
-        cell.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>${newValue}`;
+        const spinner = document.createElement('span');
+        spinner.className = 'spinner-border spinner-border-sm me-2';
+        // A text node: the value may contain markup, which must never be parsed as HTML
+        cell.replaceChildren(spinner, newValue);
 
         // Prepare data
         const data = {

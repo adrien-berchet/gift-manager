@@ -1,7 +1,9 @@
+from datetime import date
 from datetime import timedelta
 
 import pytest
 from django.utils import timezone
+from django.utils import translation
 
 from gift_manager.forms import EventForm
 from gift_manager.models import Event
@@ -110,3 +112,19 @@ def test_event_form_switching_to_unscheduled_clears_stale_schedule_fields():
     assert event.schedule_type == Event.ScheduleType.UNSCHEDULED
     assert event.date is None
     assert event.recurrence is None
+
+
+@pytest.mark.parametrize("language", ["en", "fr"])
+def test_event_date_input_uses_the_iso_format_browsers_require(language):
+    """An <input type="date"> shows any other format as empty, which loses the saved date."""
+    event = Event(
+        name="Graduation party",
+        schedule_type=Event.ScheduleType.ONE_TIME,
+        date=date(2026, 6, 15),
+    )
+
+    with translation.override(language):
+        html = str(EventForm(instance=event)["date"])
+
+    assert 'type="date"' in html
+    assert 'value="2026-06-15"' in html

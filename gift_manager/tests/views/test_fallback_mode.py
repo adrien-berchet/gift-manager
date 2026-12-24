@@ -4,6 +4,8 @@ import pytest
 from django.urls import reverse
 from django.utils.translation import override
 
+from gift_manager.models import PermissionLevel
+from gift_manager.permissions import create_or_update_permission
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
@@ -156,3 +158,51 @@ def test_no_js_list_names_its_create_button_like_the_standard_list(
         button = re.search(rf'<a href="{re.escape(create_url)}".*?</a>', content, re.DOTALL)
         assert button is not None
         assert expected in button.group()
+
+
+FALLBACK_FORMS = [
+    ("person", PersonFactory, "person_id", "first_name", {}),
+    ("gift", GiftFactory, "gift_id", "name", {}),
+    ("event", EventFactory, "event_id", "name", {"schedule_type": "unscheduled"}),
+]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("route", "factory", "uuid_field", "field", "extra"), FALLBACK_FORMS)
+def test_fallback_create_form_opens_reports_errors_and_saves(
+    client, route, factory, uuid_field, field, extra
+):
+    """The "New ..." button of the no-JS lists must lead to a working form."""
+    client.force_login(UserFactory())
+    url = reverse(f"gift_manager:{route}_create") + "?no_js=1"
+    model = factory._meta.model
+
+    assert client.get(url).status_code == 200
+
+    invalid = client.post(url, {field: "", **extra})
+    assert invalid.status_code == 200
+    assert field in invalid.context["form"].errors
+
+    saved = client.post(url, {field: "Fallback name", **extra})
+    assert saved.status_code == 302
+    assert "no_js=1" in saved.url
+    assert model.objects.filter(**{field: "Fallback name"}).exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("route", "factory", "uuid_field", "field", "extra"), FALLBACK_FORMS)
+def test_fallback_edit_form_opens_and_saves(client, route, factory, uuid_field, field, extra):
+    """The "Edit" button of the no-JS lists must lead to a working form."""
+    user = UserFactory()
+    obj = factory()
+    create_or_update_permission(user, obj, permission_level=PermissionLevel.OWNER)
+    client.force_login(user)
+    kwargs = {"pk": getattr(obj, uuid_field)}
+    url = reverse(f"gift_manager:{route}_edit", kwargs=kwargs) + "?no_js=1"
+
+    assert client.get(url).status_code == 200
+
+    saved = client.post(url, {field: "Renamed", **extra})
+    assert saved.status_code == 302
+    obj.refresh_from_db()
+    assert getattr(obj, field) == "Renamed"

@@ -150,39 +150,6 @@ class HTMXResponseMixin:
 
         return response
 
-    def delete(self, request, *args, **kwargs):
-        """Handle DELETE requests with HTMX-specific responses."""
-        response = super().delete(request, *args, **kwargs)
-
-        if self.is_htmx:
-            # Build HX-Trigger events for delete operations
-            triggers = []
-
-            # Always trigger list update for delete operations
-            triggers.append("list:update")
-
-            # Add modal close trigger if specified
-            if getattr(self, "close_modal", False):
-                triggers.append("modal:close")
-
-            # Add success notification
-            if hasattr(self, "get_success_message"):
-                success_message = self.get_success_message()  # pylint: disable=assignment-from-none
-                if success_message:
-                    triggers.append(
-                        {"showNotification": {"message": success_message, "type": "success"}}
-                    )
-
-            # Set HX-Trigger header
-            if triggers:
-                response["HX-Trigger"] = self.build_hx_trigger_header(triggers)
-
-            # For HTMX requests, don't redirect - return empty response
-            if hasattr(response, "status_code") and response.status_code == 302:
-                return HttpResponse("")
-
-        return response
-
     def get_success_message(self):
         """Override in subclasses to provide success messages."""
         return
@@ -1030,6 +997,10 @@ class BaseDeleteView(
     DeleteView,
 ):
     """Base class for delete views."""
+
+    # Objects are deleted by POST, through PermissionService.delete_or_leave. Django's DeleteView
+    # also answers DELETE, deleting the object without that check: refuse it.
+    http_method_names = ["get", "head", "options", "post"]
 
     template_name = "gift_manager/confirm_delete.html"
     htmx_template_name = "gift_manager/includes/delete_confirmation_modal.html"
