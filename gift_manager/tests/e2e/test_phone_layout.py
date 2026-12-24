@@ -5,6 +5,10 @@ import re
 import pytest
 from playwright.sync_api import expect
 
+from gift_manager.models import Gift
+from gift_manager.models import PermissionLevel
+from gift_manager.services import PermissionService
+
 pytestmark = [pytest.mark.frontend, pytest.mark.mobile, pytest.mark.django_db(transaction=True)]
 
 
@@ -335,6 +339,49 @@ def test_edit_panel_validation_errors_still_receive_focus(phone_page, live_serve
     expect(errors).to_be_in_viewport()
     page.evaluate("() => new Promise(resolve => setTimeout(resolve, 1200))")
     expect(errors).to_be_focused()
+
+
+def test_phone_panel_and_delete_dialog_have_touch_sized_controls(
+    phone_page, live_server, seed_data_e2e
+):
+    # A second owner makes every gift deletable: the last owner cannot be removed
+    for gift in Gift.objects.all():
+        PermissionService.create_or_update_permission(
+            seed_data_e2e.bob, gift, permission_level=PermissionLevel.OWNER
+        )
+    page = phone_page
+    page.set_viewport_size({"width": 375, "height": 667})
+    page.goto(f"{live_server.url}/en/gifts/")
+    wait_for_list_idle(page)
+    page.locator('[data-action="edit"]:visible').first.click()
+    panel = page.locator("#editPanel")
+    expect(panel.locator("form")).to_be_visible()
+    assert_touch_sized(panel)
+
+    panel.locator(".btn-close").click()
+    expect(panel).to_be_hidden()
+
+    toggle = page.locator(".grid-action-menu-toggle:visible").first
+    toggle.evaluate("el => el.scrollIntoView({block: 'center', behavior: 'instant'})")
+    toggle.click()
+    page.locator('.grid-action-menu [data-action="delete"]:visible').click()
+    confirmation = page.locator("#confirmModal")
+    expect(confirmation.locator(".modal-footer button").first).to_be_visible()
+    assert_touch_sized(confirmation)
+
+
+def assert_touch_sized(container):
+    """Every visible button and field of the container is at least 36px high."""
+    controls = container.locator(
+        "button:visible:not(.btn-close), select:visible, textarea:visible, "
+        "input:visible:not([type='checkbox']):not([type='radio'])"
+    )
+    heights = controls.evaluate_all(
+        "elements => elements.map("
+        "el => [el.outerHTML.slice(0, 80), el.getBoundingClientRect().height])"
+    )
+    assert heights
+    assert [item for item in heights if item[1] < 36] == []
 
 
 def test_bottom_nav_on_phone(phone_page, live_server):
