@@ -1,6 +1,6 @@
 /**
  * Touch Gestures Implementation for Modern UX Interface
- * Provides swipe gestures for delete, archive, and other actions
+ * Provides swipe gestures for delete and other actions
  */
 
 (function () {
