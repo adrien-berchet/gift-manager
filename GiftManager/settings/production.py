@@ -26,11 +26,6 @@ def get_csv_env(var_name: str, *, required: bool) -> list[str]:
     return values
 
 
-def get_required_csv_env(var_name: str) -> list[str]:
-    """Return a non-empty comma-separated environment variable."""
-    return get_csv_env(var_name, required=True)
-
-
 def has_env_value(var_name: str) -> bool:
     """Return whether an environment variable contains a non-blank value."""
     return bool(os.environ.get(var_name, "").strip())
@@ -200,7 +195,6 @@ CSRF_TRUSTED_ORIGINS = validate_csrf_origins(
 
 # Content security
 SECURE_CONTENT_TYPE_NOSNIFF = True
-SECURE_BROWSER_XSS_FILTER = True
 X_FRAME_OPTIONS = "DENY"
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; "

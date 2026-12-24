@@ -115,24 +115,6 @@ WSGI_APPLICATION = "GiftManager.wsgi.app"
 MESSAGES_DISPLAY_LEVEL = parse_message_level(get_env_variable("MESSAGES_DISPLAY_LEVEL", "info"))
 
 
-# Database
-# https://docs.djangoproject.com/en/5.1/ref/settings/#databases
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": get_env_variable("DB_NAME", "gift_manager"),
-        "USER": get_env_variable("DB_USER", ""),
-        "PASSWORD": get_env_variable("DB_PASSWORD", ""),
-        "HOST": get_env_variable("DB_HOST", "localhost"),
-        "PORT": get_env_variable("DB_PORT", "5432"),
-        "CONN_MAX_AGE": 60,  # Persistent connections
-        "OPTIONS": {
-            "connect_timeout": 10,
-        },
-    }
-}
-
-
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators
 AUTH_PASSWORD_VALIDATORS = [
@@ -210,7 +192,6 @@ LOCALE_PATHS = [
 TIME_ZONE = "Europe/Paris"
 
 USE_I18N = True
-USE_L10N = True
 USE_TZ = True
 
 
@@ -219,11 +200,6 @@ USE_TZ = True
 STATIC_URL = "/staticfiles/"
 STATICFILES_DIRS = [
     BASE_DIR / "gift_manager" / "static",
-]
-STATICFILES_IGNORE_PATTERNS = [
-    ".venv/*",
-    ".vercel/*",
-    "build/*",
 ]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {
