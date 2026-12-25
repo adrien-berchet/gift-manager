@@ -342,8 +342,7 @@ a:focus {
     box-shadow: 0 0 0 var(--focus-shadow-size) rgba(var(--focus-color-rgb), 0.25) !important;
 }
 
-/* Keyboard Navigation Active State */
-
+/* The main content shows no focus ring unless the skip link moved the focus there */
 #main-content:focus:not(.skip-link-focus-visible),
 #main-content:focus-visible:not(.skip-link-focus-visible) {
     outline: none !important;

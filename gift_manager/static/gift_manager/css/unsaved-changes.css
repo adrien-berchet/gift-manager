@@ -2,10 +2,6 @@
  * Unsaved Changes Visual Indicators
  */
 
-.form-modified {
-    --unsaved-accent-rgb: 245, 158, 11;
-}
-
 .unsaved-changes-badge,
 .unsaved-changes-status {
     align-items: center;

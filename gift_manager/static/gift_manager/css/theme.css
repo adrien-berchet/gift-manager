@@ -55,7 +55,6 @@
     --surface-background: #f8fafc;
     --surface-card: #ffffff;
     --surface-elevated: #ffffff;
-    --surface-overlay: rgba(0, 0, 0, 0.5);
 
     /* Text Colors */
     --text-primary: #1f2937;
@@ -123,7 +122,6 @@
 
     /* Typography */
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-    --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
 
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
@@ -212,7 +210,6 @@
     --surface-background: #0f172a;
     --surface-card: #1e293b;
     --surface-elevated: #334155;
-    --surface-overlay: rgba(0, 0, 0, 0.7);
 
     --text-primary: #f8fafc;
     --text-secondary: #e2e8f0;
@@ -416,7 +413,7 @@
     color: #94a3b8;
 }
 
-/* The app's own form widget classes (forms.css) hard-code light colors */
+/* The app's own form widget classes (main.css) hard-code light colors */
 [data-theme="dark"] input[type="date"].form-date-input,
 [data-theme="dark"] input[type="date"].form-control {
     color-scheme: dark;

@@ -307,8 +307,8 @@
     overflow: hidden;
 }
 
-/* Hide content while loading */
-.is-loading > *:not(.loading-overlay):not(.loading-skeleton) {
+/* Hide content while loading. The class is repeated to weigh as much as three classes. */
+.is-loading.is-loading > *:not(.loading-skeleton) {
     opacity: 0.3;
     pointer-events: none;
 }

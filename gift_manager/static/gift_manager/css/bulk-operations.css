@@ -272,8 +272,8 @@
     outline-offset: 2px;
 }
 
-/* Loading state for bulk actions */
-
+/* This file loads after loading-states.css, so these frames replace its `spin` on grid
+   pages. The translate keeps a centred ::after spinner in place while it turns. */
 @keyframes spin {
     to {
         transform: translate(-50%, -50%) rotate(360deg);
