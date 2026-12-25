@@ -14,8 +14,13 @@ import os
 from datetime import date
 
 import pytest
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.test import Client
+from django.urls import get_resolver
+from django.utils import translation
+from django.utils.translation import trans_null
+from django.utils.translation import trans_real
 from hypothesis import Verbosity
 from hypothesis import settings as hypothesis_settings
 
@@ -87,6 +92,27 @@ def pytest_collection_modifyitems(items):
         test_func = getattr(item, "obj", None)
         if getattr(test_func, "hypothesis", None) is not None or "property" in item.nodeid:
             item.add_marker(pytest.mark.property_based)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _set_up_i18n_before_any_settings_override():
+    """Django settles two things on first use and keeps them for the whole process.
+
+    Under ``override_settings(USE_I18N=False)``, a first call of a translation function would
+    keep the no-op one, and a first import of the URLconf would drop the language prefixes:
+    every later /fr/ request would then be a 404 or be answered in English.
+    """
+    for name, function in vars(trans_null).items():
+        if callable(function) and hasattr(trans_real, name):
+            getattr(translation._trans, name)
+    _ = get_resolver().url_patterns
+
+
+@pytest.fixture(autouse=True)
+def _restore_active_language():
+    """A request to /fr/ leaves French active after the test; do not leak it into later tests."""
+    yield
+    translation.activate(settings.LANGUAGE_CODE)
 
 
 # =============================================================================
