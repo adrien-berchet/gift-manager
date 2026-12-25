@@ -4,6 +4,8 @@ These tests verify that the application works correctly on mobile devices
 with touch interactions, responsive design, and mobile-specific behaviors.
 """
 
+import re
+
 import pytest
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page
@@ -12,30 +14,14 @@ from playwright.sync_api import expect
 from gift_manager.tests.e2e.base_test import BaseE2ETest
 
 
-def tap_or_click(locator, **kwargs):
+def tap_or_click(locator):
     """Use touch tap when available, otherwise fall back to mouse click."""
-    click_count = kwargs.pop("click_count", 1)
-    if click_count != 1:
-        locator.click(click_count=click_count, **kwargs)
-        return
-
     try:
-        locator.tap(**kwargs)
+        locator.tap()
     except PlaywrightError as exc:
         if "does not support tap" not in str(exc):
             raise
-        locator.click(**kwargs)
-
-
-def first_visible_list_target(page: Page):
-    """Return a visible touch target from a responsive list/grid."""
-    target = page.locator(
-        ".list-container .list-item:visible, "
-        ".list-container .gridjs-tbody td:visible, "
-        ".list-container .gridjs-tbody tr:visible"
-    ).first
-    expect(target).to_be_visible()
-    return target
+        locator.click()
 
 
 @pytest.mark.frontend
@@ -117,67 +103,6 @@ class TestMobileDeviceInteractions(BaseE2ETest):
         # Close panel
         self.close_panel(page)
 
-    def test_touch_interactions(self, page: Page, live_server, test_user, sample_persons):
-        """Test touch-specific interactions like tap, swipe, and long press."""
-        # Set mobile viewport with touch support
-        page.set_viewport_size({"width": 375, "height": 667})
-
-        self.login_as_user(page, live_server, test_user)
-        self.navigate_to_entity_list(page, live_server, "persons")
-
-        # Test tap interaction
-        first_person_row = first_visible_list_target(page)
-
-        # Test tap to select/highlight
-        tap_or_click(first_person_row)
-
-        # Test double tap for inline editing (if implemented)
-        person_name = first_person_row.locator(".entity-name").first
-        if person_name.count() > 0:
-            tap_or_click(person_name, click_count=2)
-
-        # Check if inline editing activated
-        inline_edit_field = page.locator(".inline-edit-field")
-        if inline_edit_field.count() > 0:
-            expect(inline_edit_field).to_be_visible()
-            inline_edit_field.fill("Touch Edited Name")
-            inline_edit_field.press("Enter")
-
-            # Wait for save
-            self.wait_for_ajax_complete(page)
-
-        # Test tap on action buttons
-        edit_button = page.locator(".list-container [data-action='edit']:visible").first
-        if edit_button.count() > 0:
-            tap_or_click(edit_button)
-            self.wait_for_panel(page)
-
-            panel = page.locator("#editPanel")
-            expect(panel).to_be_visible()
-            self.close_panel(page)
-
-    def test_swipe_gestures(self, page: Page, live_server, test_user, sample_persons):
-        """Test swipe gestures for mobile interactions."""
-        # Set mobile viewport with touch support
-        page.set_viewport_size({"width": 375, "height": 667})
-
-        self.login_as_user(page, live_server, test_user)
-        self.navigate_to_entity_list(page, live_server, "persons")
-
-        # Test swipe to reveal actions (if implemented)
-        first_person_row = first_visible_list_target(page)
-
-        row_box = first_person_row.bounding_box()
-
-        # Perform swipe gesture (left to right)
-        page.mouse.move(row_box["x"] + 10, row_box["y"] + row_box["height"] / 2)
-        page.mouse.down()
-
-        page.mouse.move(row_box["x"] + 100, row_box["y"] + row_box["height"] / 2)
-        page.mouse.up()
-
-        page.wait_for_timeout(500)  # Allow for swipe animation
-
     def test_mobile_keyboard_handling(self, page: Page, live_server, test_user):
         """Test virtual keyboard handling on mobile devices."""
         # Set mobile viewport
@@ -221,155 +146,58 @@ class TestMobileDeviceInteractions(BaseE2ETest):
         expect(panel).not_to_be_visible()
 
     def test_mobile_navigation_menu(self, page: Page, live_server, test_user):
-        """Test mobile navigation menu behavior."""
-        # Set mobile viewport
+        """The menu button opens the navigation, whose links change the page."""
         page.set_viewport_size({"width": 375, "height": 667})
-
         self.login_as_user(page, live_server, test_user)
         page.goto(f"{live_server.url}/")
 
-        # Look for mobile menu toggle (hamburger menu)
-        menu_toggle = page.locator(".navbar-toggler, .menu-toggle, .hamburger")
-        if menu_toggle.count() > 0:
-            expect(menu_toggle).to_be_visible()
+        tap_or_click(page.locator(".navbar-toggler"))
+        tap_or_click(page.locator(".navbar-collapse.show #navbarMoreDropdown"))
+        tap_or_click(page.locator(".dropdown-menu.show a[href$='/events/']"))
 
-            # Test menu toggle
-            tap_or_click(menu_toggle)
-
-            # Wait for menu animation
-            page.wait_for_timeout(500)
-
-            # Check if navigation menu is visible
-            nav_menu = page.locator(".navbar-collapse, .mobile-menu, .nav-menu")
-            if nav_menu.count() > 0:
-                expect(nav_menu).to_be_visible()
-
-                # Test navigation link
-                persons_link = nav_menu.locator("a[href*='persons']")
-                if persons_link.count() > 0:
-                    tap_or_click(persons_link)
-
-                    # Verify navigation worked
-                    expect(page).to_have_url(f"{live_server.url}/persons/")
+        expect(page).to_have_url(re.compile(r"/events/$"))
 
     def test_mobile_list_interactions(self, page: Page, live_server, test_user, sample_persons):
-        """Test list interactions optimized for mobile."""
-        # Set mobile viewport
+        """Rows are tall enough to touch and can be searched."""
         page.set_viewport_size({"width": 375, "height": 667})
-
         self.login_as_user(page, live_server, test_user)
         self.navigate_to_entity_list(page, live_server, "persons")
+        rows = self.get_list_items(page)
+        expect(rows).to_have_count(len(sample_persons))
+        assert rows.first.bounding_box()["height"] >= 40
 
-        # Test mobile-optimized list layout
-        list_container = page.locator(".list-container")
-        expect(list_container).to_be_visible()
+        search_input = page.locator("#person-grid-search")
+        tap_or_click(search_input)
+        expect(search_input).to_be_focused()
+        search_input.fill("Alice")
 
-        # Verify list items are touch-friendly
-        list_items = page.locator(
-            ".list-container .list-item:visible, "
-            ".list-container .gridjs-tbody td:visible, "
-            ".list-container .gridjs-tbody tr:visible"
-        )
-        if list_items.count() > 0:
-            first_item = list_items.first
-            item_box = first_item.bounding_box()
-
-            # List items should be tall enough for touch interaction (minimum 44px)
-            assert item_box["height"] >= 40, (
-                f"List item height {item_box['height']} should be at least 40px for touch"
-            )
-
-        # Test mobile search functionality
-        search_input = page.locator("input[type='search'], .search-input")
-        if search_input.count() > 0:
-            tap_or_click(search_input)
-            expect(search_input).to_be_focused()
-
-            search_input.fill("Alice")
-
-            # Wait for search results
-            self.wait_for_list_update(page)
-
-            # Verify search worked
-            filtered_items = page.locator(
-                ".list-container .list-item:visible, "
-                ".list-container .gridjs-tbody td:visible, "
-                ".list-container .gridjs-tbody tr:visible"
-            )
-            if filtered_items.count() > 0:
-                # At least one result should contain "Alice"
-                alice_found = False
-                for i in range(filtered_items.count()):
-                    item_text = filtered_items.nth(i).text_content()
-                    if "Alice" in item_text:
-                        alice_found = True
-                        break
-                assert alice_found, "Search should find Alice"
+        expect(rows).to_have_count(1)
+        expect(rows).to_contain_text("Alice")
 
     def test_mobile_bulk_operations(self, page: Page, live_server, test_user, sample_persons):
-        """Test bulk operations on mobile devices."""
-        # Set mobile viewport
+        """The bulk toolbar fits the screen of a phone."""
         page.set_viewport_size({"width": 375, "height": 667})
-
         self.login_as_user(page, live_server, test_user)
         self.navigate_to_entity_list(page, live_server, "persons")
 
-        # Test mobile bulk selection
-        checkboxes = page.locator(".list-container input[type='checkbox']")
-        if checkboxes.count() > 0:
-            # Select multiple items via touch
-            row_checkboxes = self.show_bulk_selection_checkboxes(page)
-            for index in range(min(3, row_checkboxes.count())):
-                checkbox = row_checkboxes.nth(index)
-                self.click_bulk_checkbox(checkbox)
+        self.select_bulk_items(page, [0, 1, 2])
 
-            # Check if bulk actions toolbar appears
-            bulk_toolbar = self.get_bulk_toolbar(page)
-            if bulk_toolbar.count() > 0:
-                expect(bulk_toolbar).to_be_visible()
-                expect(bulk_toolbar.locator(".selected-count")).to_have_text("3")
+        toolbar = self.get_bulk_toolbar(page)
+        expect(toolbar).to_be_visible()
+        assert toolbar.bounding_box()["width"] <= 375
 
-                # Verify toolbar is mobile-friendly
-                toolbar_box = bulk_toolbar.bounding_box()
-                viewport_size = page.viewport_size
-
-                assert toolbar_box["width"] <= viewport_size["width"], (
-                    "Bulk toolbar should fit mobile width"
-                )
-
-    def test_mobile_accessibility(self, page: Page, live_server, test_user, sample_persons):
-        """Test mobile accessibility features."""
-        # Set mobile viewport
+    def test_mobile_touch_targets(self, page: Page, live_server, test_user, sample_persons):
+        """The buttons of a row are large enough to touch."""
         page.set_viewport_size({"width": 375, "height": 667})
-
         self.login_as_user(page, live_server, test_user)
         self.navigate_to_entity_list(page, live_server, "persons")
 
-        # Test touch target sizes
-        action_buttons = page.locator("[data-action], .btn")
-        if action_buttons.count() > 0:
-            for i in range(min(5, action_buttons.count())):
-                button = action_buttons.nth(i)
-                if button.is_visible():
-                    button_box = button.bounding_box()
-
-                    # Touch targets should be at least 44x44px
-                    assert button_box["width"] >= 40, (
-                        f"Button width {button_box['width']} should be at least 40px"
-                    )
-                    assert button_box["height"] >= 40, (
-                        f"Button height {button_box['height']} should be at least 40px"
-                    )
-
-        # Test focus indicators on mobile
-        first_button = page.locator("[data-action], .btn").first
-        if first_button.count() > 0:
-            first_button.focus()
-
-            # Check for visible focus indicator
-            focused_styles = first_button.evaluate("el => getComputedStyle(el)")
-            # Focus should be visible (outline, box-shadow, etc.)
-            assert focused_styles is not None, "Should have computed styles for focused element"
+        buttons = self.get_list_items(page).first.locator(".btn:visible")
+        expect(buttons.first).to_be_visible()
+        for button in buttons.all():
+            box = button.bounding_box()
+            assert box["width"] >= 40
+            assert box["height"] >= 40
 
     @pytest.mark.slow
     def test_mobile_performance(
@@ -496,20 +324,11 @@ class TestMobileDeviceInteractions(BaseE2ETest):
             self.login_as_user(page, live_server, test_user)
             self.navigate_to_entity_list(page, live_server, "persons")
 
-            # Test that loading indicators appear during slow requests
             self.click_quick_action(page, 0, "edit")
 
-            # Look for loading indicators
-            loading_indicator = page.locator(".loading, .spinner, [data-loading]")
-            if loading_indicator.count() > 0:
-                # Loading indicator should appear briefly
-                expect(loading_indicator.first).to_be_visible()
-
-            # Panel should eventually load
-            self.wait_for_panel(page, timeout=self.mobile_timeout)
-
-            panel = page.locator("#editPanel")
-            expect(panel).to_be_visible()
+            expect(page.locator("#editPanel [name='first_name']")).to_be_visible(
+                timeout=self.mobile_timeout
+            )
 
         finally:
             # Reset network conditions
@@ -560,47 +379,6 @@ class TestTabletInteractions(BaseE2ETest):
         assert 0.3 <= panel_width_ratio <= 0.7, (
             f"Panel width ratio {panel_width_ratio:.2f} should be between 0.3 and 0.7 on tablet"
         )
-
-    def test_tablet_touch_interactions(self, page: Page, live_server, test_user, sample_persons):
-        """Test touch interactions optimized for tablet use."""
-        # Set tablet viewport
-        page.set_viewport_size({"width": 820, "height": 1024})
-
-        self.login_as_user(page, live_server, test_user)
-        self.navigate_to_entity_list(page, live_server, "persons")
-
-        # Test tap interactions
-        first_person_row = first_visible_list_target(page)
-
-        # Test single tap
-        tap_or_click(first_person_row)
-
-        # Test double tap for details or editing
-        person_name = first_person_row.locator(".entity-name").first
-        if person_name.count() > 0:
-            tap_or_click(person_name, click_count=2)
-
-        # Check if action was triggered (inline edit or detail view)
-        page.wait_for_timeout(500)
-
-        # Test action button interactions
-        edit_button = page.locator(".list-container [data-action='edit']:visible").first
-        if edit_button.count() > 0:
-            tap_or_click(edit_button)
-            self.wait_for_panel(page)
-
-            panel = page.locator("#editPanel")
-            expect(panel).to_be_visible()
-
-            # Test form interaction on tablet
-            first_name_field = panel.locator("[name='first_name']")
-            tap_or_click(first_name_field)
-            expect(first_name_field).to_be_focused()
-
-            first_name_field.fill("Tablet Test User")
-            expect(first_name_field).to_have_value("Tablet Test User")
-
-            self.close_panel(page)
 
     def test_tablet_multitasking_behavior(self, page: Page, live_server, test_user, sample_persons):
         """Test behavior when tablet is in multitasking mode (split screen)."""

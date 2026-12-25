@@ -149,19 +149,14 @@ def _matrix(full_items, smoke_items):
     return full_items if os.environ.get("E2E_FULL_MATRIX") == "1" else smoke_items
 
 
+# The objects of the seed data that Alice sees, and one word of each list
 LIST_GRID_PAGES = [
-    ("/persons/", "person-grid"),
-    ("/events/", "event-grid"),
-    ("/relations/advanced/", "relation-grid"),
-    ("/person_groups/", "person-group-grid"),
-    ("/gifts/", "gift-grid"),
-    ("/relation_statuses/", "status-grid"),
-]
-
-SMOKE_LIST_GRID_PAGES = [
-    ("/persons/", "person-grid"),
-    ("/relations/advanced/", "relation-grid"),
-    ("/relation_statuses/", "status-grid"),
+    ("/persons/", "person-grid", 5, "Mom"),
+    ("/events/", "event-grid", 4, "Christmas"),
+    ("/relations/advanced/", "relation-grid", 4, "Novel"),
+    ("/person_groups/", "person-group-grid", 3, "Friends"),
+    ("/gifts/", "gift-grid", 4, "Novel"),
+    ("/relation_statuses/", "status-grid", 5, "Abandoned"),
 ]
 
 ACTION_GRID_PAGES = [
@@ -259,18 +254,6 @@ def console_errors(page: Page):
 class TestPersonListGridLoading:
     """Grid loading and rendering tests for person_list.html."""
 
-    def test_grid_loads_without_js_errors(
-        self, page: Page, live_server, seed_data_e2e, console_errors
-    ):
-        """Page loads, grid renders, and no JS console errors are emitted."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/persons/")
-        _wait_for_grid(page, "person-grid")
-
-        expect(page.locator("#person-grid .gridjs-wrapper")).to_be_visible()
-        assert _grid_row_count(page, "person-grid") > 0
-        assert _filter_js_errors(console_errors) == [], f"Console errors: {console_errors}"
-
     def test_correct_columns_rendered(self, page: Page, live_server, seed_data_e2e):
         """All expected columns (First Name, Family Name, Email, Groups, Actions)."""
         _login(page, live_server.url)
@@ -284,33 +267,6 @@ class TestPersonListGridLoading:
             f"Missing Family Name: {headers}"
         )
         assert any("action" in h for h in lower_headers), f"Missing Actions: {headers}"
-
-    def test_person_data_displayed(self, page: Page, live_server, seed_data_e2e):
-        """Seed data persons (Mom, Dad, Sister, Best Friend, Colleague) appear."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/persons/")
-        _wait_for_grid(page, "person-grid")
-
-        body = _grid_body_text(page, "person-grid")
-        assert "Mom" in body
-        assert "Dad" in body
-        assert "Sister" in body
-
-    def test_five_persons_visible(self, page: Page, live_server, seed_data_e2e):
-        """Alice (owner) sees all 5 seed persons."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/persons/")
-        _wait_for_grid(page, "person-grid")
-
-        assert _grid_row_count(page, "person-grid") == 5
-
-    def test_pagination_controls_attached(self, page: Page, live_server, seed_data_e2e):
-        """Pagination footer is attached to the DOM."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/persons/")
-        _wait_for_grid(page, "person-grid")
-
-        expect(page.locator("#person-grid .gridjs-pagination")).to_be_attached()
 
     def test_groups_column_displays_links(self, page: Page, live_server, seed_data_e2e):
         """Groups column shows linked group names for persons with groups."""
@@ -426,16 +382,6 @@ class TestRecipientListLiveUpdates:
 class TestPersonListBulkOperations:
     """Bulk operations tests for person_list.html."""
 
-    def test_select_button_present(self, page: Page, live_server, seed_data_e2e):
-        """Select button is visible after opening advanced tools."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/persons/")
-        _wait_for_grid(page, "person-grid")
-
-        btn = _get_select_button(page, "person-grid")
-        expect(btn).to_be_visible()
-        expect(btn).to_contain_text("Select")
-
     def test_checkboxes_appear_after_toggle(self, page: Page, live_server, seed_data_e2e):
         """Clicking Select reveals row checkboxes."""
         _login(page, live_server.url)
@@ -458,11 +404,10 @@ class TestPersonListBulkOperations:
         page.wait_for_timeout(600)
 
         cbs = page.locator("#person-grid .gridjs-tbody input[type='checkbox']")
-        if cbs.count() > 0:
-            cbs.first.check()
-            expect(cbs.first).to_be_checked()
-            cbs.first.uncheck()
-            expect(cbs.first).not_to_be_checked()
+        cbs.first.check()
+        expect(cbs.first).to_be_checked()
+        cbs.first.uncheck()
+        expect(cbs.first).not_to_be_checked()
 
     def test_select_all_checkbox(self, page: Page, live_server, seed_data_e2e):
         """Select-all checkbox in the header toggles all row checkboxes."""
@@ -474,18 +419,17 @@ class TestPersonListBulkOperations:
         page.wait_for_timeout(600)
 
         select_all = page.locator("#person-grid .bulk-select-all")
-        if select_all.count() > 0 and select_all.is_visible():
-            select_all.check()
-            page.wait_for_timeout(300)
+        select_all.check()
+        page.wait_for_timeout(300)
 
-            row_cbs = page.locator("#person-grid .gridjs-tbody input[type='checkbox']")
-            for i in range(row_cbs.count()):
-                expect(row_cbs.nth(i)).to_be_checked()
+        row_cbs = page.locator("#person-grid .gridjs-tbody input[type='checkbox']")
+        for i in range(row_cbs.count()):
+            expect(row_cbs.nth(i)).to_be_checked()
 
-            select_all.uncheck()
-            page.wait_for_timeout(300)
-            for i in range(row_cbs.count()):
-                expect(row_cbs.nth(i)).not_to_be_checked()
+        select_all.uncheck()
+        page.wait_for_timeout(300)
+        for i in range(row_cbs.count()):
+            expect(row_cbs.nth(i)).not_to_be_checked()
 
     def test_bulk_toolbar_appears_on_selection(self, page: Page, live_server, seed_data_e2e):
         """Selecting items shows the bulk actions toolbar."""
@@ -497,13 +441,11 @@ class TestPersonListBulkOperations:
         page.wait_for_timeout(600)
 
         cbs = page.locator("#person-grid .gridjs-tbody input[type='checkbox']")
-        if cbs.count() > 0:
-            cbs.first.check()
-            page.wait_for_timeout(400)
+        cbs.first.check()
+        page.wait_for_timeout(400)
 
-            toolbar = page.locator(".bulk-actions-toolbar")
-            if toolbar.count() > 0:
-                expect(toolbar).to_be_visible()
+        toolbar = page.locator(".bulk-actions-toolbar")
+        expect(toolbar).to_be_visible()
 
 
 @pytest.mark.frontend
@@ -547,57 +489,30 @@ class TestPersonListInlineEditing:
         inline_input = page.locator(
             "#person-grid .inline-edit-input, #person-grid .inline-editing-active input"
         )
-        if inline_input.count() > 0:
-            inline_input.first.fill("CANCELLED_VALUE")
-            page.keyboard.press("Escape")
-            page.wait_for_timeout(300)
+        inline_input.first.fill("CANCELLED_VALUE")
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(300)
 
-            # Cell should revert to original value
-            cell_text = cell.inner_text().strip()
-            assert cell_text == original, f"Expected '{original}' after cancel, got '{cell_text}'"
+        # Cell should revert to original value
+        cell_text = cell.inner_text().strip()
+        assert cell_text == original, f"Expected '{original}' after cancel, got '{cell_text}'"
 
     def test_enter_saves_edit(self, page: Page, live_server, seed_data_e2e):
         """Pressing Enter saves the inline edit (via AJAX)."""
         _login(page, live_server.url)
         page.goto(f"{live_server.url}/persons/")
         _wait_for_grid(page, "person-grid")
-        _open_advanced_tools(page, "person-grid")
 
         cell = page.locator("#person-grid .gridjs-tbody tr:first-child td:nth-child(2)")
-        original = cell.inner_text().strip()
-
+        expect(cell).to_have_class(re.compile(r"\binline-editable\b"))
+        new_value = f"{cell.inner_text().strip()} Edited"
         cell.dblclick()
-        page.wait_for_timeout(500)
+        cell.locator("input").fill(new_value)
+        with page.expect_response(lambda r: "inline-update" in r.url, timeout=5000) as response:
+            page.keyboard.press("Enter")
 
-        inline_input = page.locator(
-            "#person-grid .inline-edit-input, #person-grid .inline-editing-active input"
-        )
-        if inline_input.count() > 0:
-            new_value = f"{original} Edited"
-            inline_input.first.fill(new_value)
-
-            # Wait for network response after Enter
-            with page.expect_response(lambda r: "inline-update" in r.url, timeout=5000) as response:
-                page.keyboard.press("Enter")
-            assert response.value.status == 200
-
-            page.wait_for_timeout(800)
-
-            # Check for success indicator or updated cell value
-            updated_text = cell.inner_text().strip()
-            success_indicator = page.locator("#person-grid .inline-success")
-            # Either the cell updated or a success indicator appeared
-            if success_indicator.count() > 0 or updated_text == new_value:
-                # Restore original value
-                cell.dblclick()
-                page.wait_for_timeout(500)
-                restore_input = page.locator(
-                    "#person-grid .inline-edit-input, #person-grid .inline-editing-active input"
-                )
-                if restore_input.count() > 0:
-                    restore_input.first.fill(original)
-                    page.keyboard.press("Enter")
-                    page.wait_for_timeout(800)
+        assert response.value.status == 200
+        expect(cell).to_have_text(new_value)
 
     def test_inline_editing_linked_person_preserves_badge_and_value(
         self, page: Page, live_server, seed_data_e2e
@@ -661,38 +576,27 @@ class TestPersonListSearch:
         _login(page, live_server.url)
         page.goto(f"{live_server.url}/persons/")
         _wait_for_grid(page, "person-grid")
-        _open_filter_panel(page, "person-grid")
 
-        search_input = _get_search_input(page, "person-grid")
-        if search_input.is_visible():
-            initial = _grid_row_count(page, "person-grid")
-            search_input.fill("Mom")
-            page.wait_for_timeout(800)
+        _get_search_input(page, "person-grid").fill("Mom")
 
-            filtered = _grid_row_count(page, "person-grid")
-            assert filtered <= initial
-            assert filtered >= 1, "Search for 'Mom' should find at least 1"
+        rows = page.locator("#person-grid .gridjs-tbody tr")
+        expect(rows).to_have_count(1)
+        expect(rows).to_contain_text("Mom")
 
     def test_clear_search_restores_all_results(self, page: Page, live_server, seed_data_e2e):
         """Clearing search shows all results again."""
         _login(page, live_server.url)
         page.goto(f"{live_server.url}/persons/")
         _wait_for_grid(page, "person-grid")
-        _open_filter_panel(page, "person-grid")
-
+        rows = page.locator("#person-grid .gridjs-tbody tr")
+        initial = rows.count()
         search_input = _get_search_input(page, "person-grid")
-        if search_input.is_visible():
-            initial = _grid_row_count(page, "person-grid")
-            search_input.fill("Mom")
-            page.wait_for_timeout(800)
+        search_input.fill("Mom")
+        expect(rows).to_have_count(1)
 
-            search_input.clear()
-            page.wait_for_timeout(800)
+        search_input.clear()
 
-            restored = _grid_row_count(page, "person-grid")
-            assert restored == initial, (
-                f"Expected {initial} rows after clearing search, got {restored}"
-            )
+        expect(rows).to_have_count(initial)
 
     def test_search_no_results_shows_message(self, page: Page, live_server, seed_data_e2e):
         """Searching for nonexistent text shows 'no records' message."""
@@ -710,24 +614,17 @@ class TestPersonListSearch:
         expect(empty_message).to_contain_text("No results")
 
     def test_search_across_multiple_columns(self, page: Page, live_server, seed_data_e2e):
-        """Search works across first name and family name columns."""
+        """The search also reads the family name."""
         _login(page, live_server.url)
         page.goto(f"{live_server.url}/persons/")
         _wait_for_grid(page, "person-grid")
-        _open_filter_panel(page, "person-grid")
 
-        search_input = _get_search_input(page, "person-grid")
-        if search_input.is_visible():
-            # Search by family name
-            search_input.fill("Seed")
-            page.wait_for_timeout(800)
+        _get_search_input(page, "person-grid").fill("Seed")
 
-            # Mom, Dad, Sister all have family_name "Seed"
-            count = _grid_row_count(page, "person-grid")
-            assert count >= 3, f"'Seed' family name should match >= 3 rows, got {count}"
-
-            search_input.clear()
-            page.wait_for_timeout(800)
+        rows = page.locator("#person-grid .gridjs-tbody tr")
+        expect(rows).to_have_count(3)
+        for first_name in ("Mom", "Dad", "Sister"):
+            expect(rows.filter(has_text=first_name)).to_have_count(1)
 
 
 @pytest.mark.frontend
@@ -735,36 +632,6 @@ class TestPersonListSearch:
 @pytest.mark.django_db(transaction=True)
 class TestPersonListSort:
     """Sorting tests for person_list.html."""
-
-    def test_initial_sort_applied(self, page: Page, live_server, seed_data_e2e):
-        """Initial sort (Family Name, then First Name) applies on page load."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/persons/")
-        _wait_for_grid(page, "person-grid")
-        page.wait_for_timeout(600)
-
-        sorted_headers = page.locator(
-            "#person-grid .gridjs-th-sort-asc, #person-grid .gridjs-th-sort-desc"
-        )
-        if sorted_headers.count() > 0:
-            assert sorted_headers.count() >= 1, "At least one sorted column expected"
-
-    def test_shift_click_multi_column_sort(self, page: Page, live_server, seed_data_e2e):
-        """Shift+clicking a second column adds multi-column sort."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/persons/")
-        _wait_for_grid(page, "person-grid")
-        page.wait_for_timeout(300)
-
-        family_hdr = page.locator("#person-grid .gridjs-thead th:nth-child(3)")
-        family_hdr.click()
-        page.wait_for_timeout(300)
-
-        first_hdr = page.locator("#person-grid .gridjs-thead th:nth-child(2)")
-        first_hdr.click(modifiers=["Shift"])
-        page.wait_for_timeout(300)
-
-        assert _grid_row_count(page, "person-grid") > 0, "Grid should still show rows"
 
     def test_sort_toggle_ascending_descending(self, page: Page, live_server, seed_data_e2e):
         """Clicking a header toggles between ascending and descending sort."""
@@ -790,8 +657,7 @@ class TestPersonListSort:
             for i in range(_grid_row_count(page, "person-grid"))
         ]
 
-        if len(rows_asc) > 1:
-            assert rows_asc != rows_desc, "Sort order should change between clicks"
+        assert rows_asc != rows_desc, "Sort order should change between clicks"
 
 
 @pytest.mark.frontend
@@ -824,17 +690,6 @@ class TestPersonListDynamicPageSize:
 class TestPersonListPermissions:
     """Permission-aware UI tests for person_list.html."""
 
-    def test_owner_sees_all_action_buttons(self, page: Page, live_server, seed_data_e2e):
-        """Alice (owner) sees edit, delete, share buttons."""
-        _login(page, live_server.url, "alice", "alice_password")
-        page.goto(f"{live_server.url}/persons/")
-        _wait_for_grid(page, "person-grid")
-
-        action_cell = page.locator("#person-grid .gridjs-tbody tr:first-child td:last-child")
-        html = action_cell.inner_html()
-        assert "fa-pen" in html, "Owner: edit button missing"
-        assert "fa-trash" in html, "Owner: delete button missing"
-
     def test_viewer_has_limited_actions(self, page: Page, live_server, seed_data_e2e):
         """Bob (viewer on some) sees limited action buttons."""
         _login(page, live_server.url, "bob", "bob_password")
@@ -850,28 +705,13 @@ class TestPersonListPermissions:
         assert "fa-eye" in html, "Details button missing for viewer"
 
     def test_viewer_cannot_use_edit_on_viewer_items(self, page: Page, live_server, seed_data_e2e):
-        """Bob's edit button is disabled on items where he only has VIEWER permission.
-
-        The permission-aware UI renders all action buttons but disables those
-        the user lacks permission for (disabled attribute + opacity: 0.5).
-        """
+        """Bob's edit button is disabled on items where he only has VIEWER permission."""
         _login(page, live_server.url, "bob", "bob_password")
         page.goto(f"{live_server.url}/persons/")
         _wait_for_grid(page, "person-grid")
 
-        # Find a row for "Mom" (Bob has VIEWER on Mom)
-        rows = page.locator("#person-grid .gridjs-tbody tr")
-        for i in range(rows.count()):
-            row_text = rows.nth(i).inner_text()
-            if "Mom" in row_text:
-                edit_btn = rows.nth(i).locator("td:last-child [data-action-type='edit']")
-                if edit_btn.count() > 0:
-                    # Viewer's edit button should be disabled
-                    assert (
-                        edit_btn.first.is_disabled()
-                        or edit_btn.first.get_attribute("disabled") is not None
-                    ), "Viewer edit button should be disabled on VIEWER-permission items"
-                break
+        row = page.locator("#person-grid .gridjs-tbody tr").filter(has_text="Mom")
+        expect(row.locator("[data-action-type='edit']")).to_be_disabled()
 
 
 # ===========================================================================
@@ -884,17 +724,6 @@ class TestPersonListPermissions:
 @pytest.mark.django_db(transaction=True)
 class TestEventListGridLoading:
     """Grid loading and rendering tests for event_list.html."""
-
-    def test_grid_loads_without_errors(
-        self, page: Page, live_server, seed_data_e2e, console_errors
-    ):
-        """Event list loads and grid renders correctly."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/events/")
-        _wait_for_grid(page, "event-grid")
-
-        assert _grid_row_count(page, "event-grid") > 0
-        assert _filter_js_errors(console_errors) == []
 
     def test_correct_columns_rendered(self, page: Page, live_server, seed_data_e2e):
         """Event grid shows name, comment, schedule, and actions columns."""
@@ -923,36 +752,12 @@ class TestEventListGridLoading:
         assert "Repeats yearly, on the recipient's birthday" in body
         assert "No date yet" not in body
 
-    def test_three_events_visible(self, page: Page, live_server, seed_data_e2e):
-        """Alice sees the 3 seed events plus the global Birthday event."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/events/")
-        _wait_for_grid(page, "event-grid")
-
-        assert _grid_row_count(page, "event-grid") == 4
-
-    def test_pagination_present(self, page: Page, live_server, seed_data_e2e):
-        """Pagination footer is attached."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/events/")
-        _wait_for_grid(page, "event-grid")
-
-        expect(page.locator("#event-grid .gridjs-pagination")).to_be_attached()
-
 
 @pytest.mark.frontend
 @pytest.mark.e2e
 @pytest.mark.django_db(transaction=True)
 class TestEventListFeatures:
     """Feature tests for event_list.html."""
-
-    def test_select_button_present(self, page: Page, live_server, seed_data_e2e):
-        """Select button for bulk operations is present."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/events/")
-        _wait_for_grid(page, "event-grid")
-
-        expect(_get_select_button(page, "event-grid")).to_be_visible()
 
     def test_create_button_navigates(self, page: Page, live_server, seed_data_e2e):
         """Create new event button has a proper href."""
@@ -969,24 +774,6 @@ class TestEventListFeatures:
         href = create_btn.get_attribute("href")
         assert "create" in href.lower()
 
-    def test_inline_editing_comment(self, page: Page, live_server, seed_data_e2e):
-        """Double-clicking the comment cell enables inline editing."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/events/")
-        _wait_for_grid(page, "event-grid")
-        _open_advanced_tools(page, "event-grid")
-
-        cell = page.locator("#event-grid .gridjs-tbody tr:first-child td:nth-child(3)")
-        if cell.is_visible():
-            cell.dblclick()
-            page.wait_for_timeout(500)
-
-            inline = page.locator(
-                "#event-grid .inline-edit-input, #event-grid .inline-editing-active input"
-            )
-            if inline.count() > 0:
-                page.keyboard.press("Escape")
-
     def test_initial_sort_by_name(self, page: Page, live_server, seed_data_e2e):
         """Initial sort by Name applies; Birthday < Christmas < Graduation < Mom Birthday."""
         _login(page, live_server.url)
@@ -995,27 +782,22 @@ class TestEventListFeatures:
         page.wait_for_timeout(600)
 
         rows = page.locator("#event-grid .gridjs-tbody tr")
-        if rows.count() >= 4:
-            second = rows.nth(1).inner_text()
-            third = rows.nth(2).inner_text()
-            assert "Christmas" in second, f"Expected Christmas second, got: {second}"
-            assert "Graduation" in third, f"Expected Graduation third, got: {third}"
+        second = rows.nth(1).inner_text()
+        third = rows.nth(2).inner_text()
+        assert "Christmas" in second, f"Expected Christmas second, got: {second}"
+        assert "Graduation" in third, f"Expected Graduation third, got: {third}"
 
     def test_search_filters_events(self, page: Page, live_server, seed_data_e2e):
         """Search filters event results."""
         _login(page, live_server.url)
         page.goto(f"{live_server.url}/events/")
         _wait_for_grid(page, "event-grid")
-        _open_filter_panel(page, "event-grid")
 
-        search = _get_search_input(page, "event-grid")
-        if search.is_visible():
-            search.fill("Christmas")
-            page.wait_for_timeout(800)
-            assert _grid_row_count(page, "event-grid") >= 1
+        _get_search_input(page, "event-grid").fill("Christmas")
 
-            search.clear()
-            page.wait_for_timeout(800)
+        rows = page.locator("#event-grid .gridjs-tbody tr")
+        expect(rows).to_have_count(1)
+        expect(rows).to_contain_text("Christmas")
 
     def test_bob_sees_limited_events(self, page: Page, live_server, seed_data_e2e):
         """Bob only sees events he has permissions on, plus the global Birthday event.
@@ -1050,17 +832,6 @@ class TestEventListFeatures:
 class TestRelationListGridLoading:
     """Grid loading and rendering tests for relation_list.html."""
 
-    def test_grid_loads_without_errors(
-        self, page: Page, live_server, seed_data_e2e, console_errors
-    ):
-        """Relation list loads and grid renders correctly."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/relations/advanced/")
-        _wait_for_grid(page, "relation-grid")
-
-        assert _grid_row_count(page, "relation-grid") > 0
-        assert _filter_js_errors(console_errors) == []
-
     def test_correct_columns_rendered(self, page: Page, live_server, seed_data_e2e):
         """Relation grid has gift, related object, event, comment, status, due date, actions."""
         _login(page, live_server.url)
@@ -1071,23 +842,6 @@ class TestRelationListGridLoading:
         lower_headers = [h.lower() for h in headers]
         assert any("gift" in h for h in lower_headers), f"Gift column missing: {headers}"
         assert any("action" in h for h in lower_headers), f"Actions missing: {headers}"
-
-    def test_relation_data_displayed(self, page: Page, live_server, seed_data_e2e):
-        """Seed relation data (gifts, persons) appears."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/relations/advanced/")
-        _wait_for_grid(page, "relation-grid")
-
-        body = _grid_body_text(page, "relation-grid")
-        assert "Smartphone" in body or "Novel" in body or "Watch" in body
-
-    def test_four_relations_visible(self, page: Page, live_server, seed_data_e2e):
-        """Alice sees all 4 seed relations."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/relations/advanced/")
-        _wait_for_grid(page, "relation-grid")
-
-        assert _grid_row_count(page, "relation-grid") == 4
 
     def test_workspace_recipient_filter_hides_enhanced_native_select(
         self, page: Page, live_server, seed_data_e2e
@@ -1577,30 +1331,25 @@ class TestRelationListStatusSelector:
         assert "Abandoned" in option_texts
         assert len(option_texts) >= 5, f"Expected >= 5 options, got: {option_texts}"
 
-    def test_status_change_sends_request(self, page: Page, live_server, seed_data_e2e):
-        """Changing the status selector fires an AJAX POST request."""
+    def test_status_change_is_saved(self, page: Page, live_server, seed_data_e2e):
+        """Changing the status selector saves the new status."""
         _login(page, live_server.url)
         page.goto(f"{live_server.url}/relations/advanced/")
         _wait_for_grid(page, "relation-grid")
+        abandoned = seed_data_e2e.statuses["abandoned"]
+        before = Relation.objects.filter(status=abandoned).count()
 
         selector = page.locator("#relation-grid .status-selector").first
-        current = selector.input_value()
+        with page.expect_response(
+            lambda r: "relation_status_update" in r.url, timeout=5000
+        ) as response:
+            selector.select_option(label="Abandoned")
+        # Let follow-up requests finish so none is still running on the live server
+        # while the transactional test database is flushed (deadlock on teardown).
+        page.wait_for_load_state("networkidle")
 
-        # Find a different option
-        options = selector.locator("option")
-        new_value = None
-        for opt in options.all():
-            val = opt.get_attribute("value")
-            if val != current:
-                new_value = val
-                break
-
-        if new_value:
-            with page.expect_response(lambda r: "relation_status_update" in r.url, timeout=5000):
-                selector.select_option(new_value)
-            # Let follow-up requests finish so none is still running on the live server
-            # while the transactional test database is flushed (deadlock on teardown).
-            page.wait_for_load_state("networkidle")
+        assert response.value.ok
+        assert Relation.objects.filter(status=abandoned).count() == before + 1
 
     def test_gift_links_navigate(self, page: Page, live_server, seed_data_e2e):
         """Gift name links point to gift detail pages."""
@@ -1609,33 +1358,8 @@ class TestRelationListStatusSelector:
         _wait_for_grid(page, "relation-grid")
 
         links = page.locator("#relation-grid .gridjs-tbody a[href*='gifts/']")
-        if links.count() > 0:
-            href = links.first.get_attribute("href")
-            assert "/gifts/" in href
-
-
-@pytest.mark.frontend
-@pytest.mark.e2e
-@pytest.mark.django_db(transaction=True)
-class TestRelationListSort:
-    """Sort tests for relation_list.html."""
-
-    def test_three_column_initial_sort(self, page: Page, live_server, seed_data_e2e):
-        """Three-column initial sort (Status, Related Object, Gift) applies."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/relations/advanced/")
-        _wait_for_grid(page, "relation-grid")
-        page.wait_for_timeout(600)
-
-        assert _grid_row_count(page, "relation-grid") > 0
-
-    def test_select_button_present(self, page: Page, live_server, seed_data_e2e):
-        """Select button for bulk operations is present."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/relations/advanced/")
-        _wait_for_grid(page, "relation-grid")
-
-        expect(_get_select_button(page, "relation-grid")).to_be_visible()
+        href = links.first.get_attribute("href")
+        assert "/gifts/" in href
 
 
 # ===========================================================================
@@ -1648,27 +1372,6 @@ class TestRelationListSort:
 @pytest.mark.django_db(transaction=True)
 class TestPersonGroupListGridLoading:
     """Grid loading tests for person_group_list.html."""
-
-    def test_grid_loads_without_errors(
-        self, page: Page, live_server, seed_data_e2e, console_errors
-    ):
-        """Person group list loads and grid renders correctly."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/person_groups/")
-        _wait_for_grid(page, "person-group-grid")
-
-        assert _grid_row_count(page, "person-group-grid") > 0
-        assert _filter_js_errors(console_errors) == []
-
-    def test_group_data_displayed(self, page: Page, live_server, seed_data_e2e):
-        """Seed groups (Family, Close Family, Friends) appear."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/person_groups/")
-        _wait_for_grid(page, "person-group-grid")
-
-        body = _grid_body_text(page, "person-group-grid")
-        assert "Family" in body
-        assert "Friends" in body
 
     def test_recipients_groups_view_reuses_group_grid(
         self, page: Page, live_server, seed_data_e2e, console_errors
@@ -1690,14 +1393,6 @@ class TestPersonGroupListGridLoading:
         assert "Family" in _grid_body_text(page, "person-group-grid")
         assert _filter_js_errors(console_errors) == [], f"Console errors: {console_errors}"
 
-    def test_three_groups_visible(self, page: Page, live_server, seed_data_e2e):
-        """Alice sees all 3 seed groups."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/person_groups/")
-        _wait_for_grid(page, "person-group-grid")
-
-        assert _grid_row_count(page, "person-group-grid") == 3
-
 
 @pytest.mark.frontend
 @pytest.mark.e2e
@@ -1713,9 +1408,8 @@ class TestPersonGroupListTreeView:
 
         grid_btn = page.locator("#grid-view-btn")
         tree_btn = page.locator("#tree-view-btn")
-        if grid_btn.count() > 0:
-            expect(grid_btn).to_be_visible()
-            expect(tree_btn).to_be_visible()
+        expect(grid_btn).to_be_visible()
+        expect(tree_btn).to_be_visible()
 
     def test_switch_to_tree_view(self, page: Page, live_server, seed_data_e2e):
         """Clicking Tree View shows tree and hides grid."""
@@ -1724,13 +1418,12 @@ class TestPersonGroupListTreeView:
         _wait_for_grid(page, "person-group-grid")
 
         tree_btn = page.locator("#tree-view-btn")
-        if tree_btn.count() > 0 and tree_btn.is_visible():
-            tree_btn.click()
-            page.wait_for_timeout(500)
+        tree_btn.click()
+        page.wait_for_timeout(500)
 
-            expect(page.locator(".tree-view-container")).to_have_class(re.compile(r"active"))
-            expect(page.locator(".grid-view-container")).not_to_have_class(re.compile(r"active"))
-            assert page.locator(".tree-node").count() > 0
+        expect(page.locator(".tree-view-container")).to_have_class(re.compile(r"active"))
+        expect(page.locator(".grid-view-container")).not_to_have_class(re.compile(r"active"))
+        assert page.locator(".tree-node").count() > 0
 
     def test_switch_back_to_grid_view(self, page: Page, live_server, seed_data_e2e):
         """Toggling back to grid shows grid and hides tree."""
@@ -1741,13 +1434,12 @@ class TestPersonGroupListTreeView:
         tree_btn = page.locator("#tree-view-btn")
         grid_btn = page.locator("#grid-view-btn")
 
-        if tree_btn.count() > 0 and tree_btn.is_visible():
-            tree_btn.click()
-            page.wait_for_timeout(300)
-            grid_btn.click()
-            page.wait_for_timeout(300)
+        tree_btn.click()
+        page.wait_for_timeout(300)
+        grid_btn.click()
+        page.wait_for_timeout(300)
 
-            expect(page.locator(".grid-view-container")).to_have_class(re.compile(r"active"))
+        expect(page.locator(".grid-view-container")).to_have_class(re.compile(r"active"))
 
     def test_tree_nodes_are_draggable(self, page: Page, live_server, seed_data_e2e):
         """Tree view nodes have draggable='true' attribute."""
@@ -1755,34 +1447,47 @@ class TestPersonGroupListTreeView:
         page.goto(f"{live_server.url}/person_groups/")
 
         tree_btn = page.locator("#tree-view-btn")
-        if tree_btn.count() > 0 and tree_btn.is_visible():
-            tree_btn.click()
-            page.wait_for_timeout(500)
+        tree_btn.click()
+        page.wait_for_timeout(500)
 
-            draggable = page.locator(".tree-node[draggable='true']")
-            assert draggable.count() > 0
+        draggable = page.locator(".tree-node[draggable='true']")
+        assert draggable.count() > 0
 
     def test_tree_node_collapse_expand(self, page: Page, live_server, seed_data_e2e):
         """Nodes with children can be collapsed and expanded."""
         _login(page, live_server.url)
         page.goto(f"{live_server.url}/person_groups/")
+        page.locator("#tree-view-btn").click()
+        child = page.locator(".tree-node").filter(has_text="Close Family").last
+        toggle = page.locator(".tree-node .toggle-icon").first
+        expect(child).to_be_visible()
 
-        tree_btn = page.locator("#tree-view-btn")
-        if tree_btn.count() > 0 and tree_btn.is_visible():
-            tree_btn.click()
-            page.wait_for_timeout(500)
+        toggle.click()
+        expect(child).to_be_hidden()
 
-            toggles = page.locator(".tree-node .toggle-icon")
-            if toggles.count() > 0:
-                initial_visible = page.locator(".tree-node:visible").count()
-                toggles.first.click()
-                page.wait_for_timeout(300)
+        toggle.click()
+        expect(child).to_be_visible()
 
-                after_collapse = page.locator(".tree-node:visible").count()
-                assert after_collapse <= initial_visible
+    def test_move_dialog_changes_the_parent_of_a_group(
+        self, page: Page, live_server, seed_data_e2e
+    ):
+        """The move dialog does without a mouse what drag and drop does."""
+        groups = seed_data_e2e.groups
+        _login(page, live_server.url)
+        page.goto(f"{live_server.url}/person_groups/")
+        page.locator("#tree-view-btn").click()
+        page.locator(f".tree-move-btn[data-group-id='{groups['friends'].group_id}']").click()
+        dialog = page.locator("#groupMoveModal")
+        expect(dialog.locator("#groupMoveModalLabel")).to_have_text("Move Friends")
+        parents = dialog.locator("#group-move-parent")
+        # A group cannot move under itself
+        expect(parents.locator(f"option[value='{groups['friends'].group_id}']")).to_have_count(0)
 
-                toggles.first.click()
-                page.wait_for_timeout(300)
+        parents.select_option(str(groups["family"].group_id))
+        with page.expect_navigation():
+            dialog.locator("#group-move-submit").click()
+
+        assert list(groups["friends"].parent_groups.all()) == [groups["family"]]
 
     def test_tree_node_member_count(self, page: Page, live_server, seed_data_e2e):
         """Tree nodes show member count badges."""
@@ -1790,12 +1495,11 @@ class TestPersonGroupListTreeView:
         page.goto(f"{live_server.url}/person_groups/")
 
         tree_btn = page.locator("#tree-view-btn")
-        if tree_btn.count() > 0 and tree_btn.is_visible():
-            tree_btn.click()
-            page.wait_for_timeout(500)
+        tree_btn.click()
+        page.wait_for_timeout(500)
 
-            badges = page.locator(".tree-node .badge-count")
-            assert badges.count() > 0, "Tree nodes should show member count"
+        badges = page.locator(".tree-node .badge-count")
+        assert badges.count() > 0, "Tree nodes should show member count"
 
     def test_view_preference_persists(self, page: Page, live_server, seed_data_e2e):
         """View preference (grid/tree) persists via localStorage."""
@@ -1804,25 +1508,23 @@ class TestPersonGroupListTreeView:
         _wait_for_grid(page, "person-group-grid")
 
         tree_btn = page.locator("#tree-view-btn")
-        if tree_btn.count() > 0 and tree_btn.is_visible():
-            tree_btn.click()
-            page.wait_for_timeout(500)
+        tree_btn.click()
+        page.wait_for_timeout(500)
 
-            stored = page.evaluate("localStorage.getItem('personGroupView')")
-            assert stored == "tree", f"Expected 'tree' in localStorage, got {stored}"
+        stored = page.evaluate("localStorage.getItem('personGroupView')")
+        assert stored == "tree", f"Expected 'tree' in localStorage, got {stored}"
 
-            # Navigate away and back
-            page.goto(f"{live_server.url}/person_groups/")
-            page.wait_for_load_state("networkidle")
-            page.wait_for_timeout(500)
+        # Navigate away and back
+        page.goto(f"{live_server.url}/person_groups/")
+        page.wait_for_load_state("networkidle")
+        page.wait_for_timeout(500)
 
-            # Tree view should still be active
-            tree_container = page.locator(".tree-view-container")
-            if tree_container.count() > 0:
-                expect(tree_container).to_have_class(re.compile(r"active"))
+        # Tree view should still be active
+        tree_container = page.locator(".tree-view-container")
+        expect(tree_container).to_have_class(re.compile(r"active"))
 
-            # Clean up
-            page.evaluate("localStorage.removeItem('personGroupView')")
+        # Clean up
+        page.evaluate("localStorage.removeItem('personGroupView')")
 
 
 @pytest.mark.frontend
@@ -1831,32 +1533,6 @@ class TestPersonGroupListTreeView:
 class TestPersonGroupListFeatures:
     """Feature tests for person_group_list.html."""
 
-    def test_inline_editing_group_name(self, page: Page, live_server, seed_data_e2e):
-        """Double-clicking group name enables inline editing."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/person_groups/")
-        _wait_for_grid(page, "person-group-grid")
-        _open_advanced_tools(page, "person-group-grid")
-
-        cell = page.locator("#person-group-grid .gridjs-tbody tr:first-child td:nth-child(2)")
-        if cell.is_visible():
-            cell.dblclick()
-            page.wait_for_timeout(500)
-            inline = page.locator(
-                "#person-group-grid .inline-edit-input, "
-                "#person-group-grid .inline-editing-active input"
-            )
-            if inline.count() > 0:
-                page.keyboard.press("Escape")
-
-    def test_select_button_present(self, page: Page, live_server, seed_data_e2e):
-        """Select button for bulk operations is present."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/person_groups/")
-        _wait_for_grid(page, "person-group-grid")
-
-        expect(_get_select_button(page, "person-group-grid")).to_be_visible()
-
     def test_explorer_view_link(self, page: Page, live_server, seed_data_e2e):
         """Explorer View button links correctly."""
         _login(page, live_server.url)
@@ -1864,9 +1540,8 @@ class TestPersonGroupListFeatures:
         _wait_for_grid(page, "person-group-grid")
 
         link = page.locator("a[href*='explore']")
-        if link.count() > 0:
-            href = link.first.get_attribute("href")
-            assert "explore" in href.lower()
+        href = link.first.get_attribute("href")
+        assert "explore" in href.lower()
 
 
 # ===========================================================================
@@ -1879,17 +1554,6 @@ class TestPersonGroupListFeatures:
 @pytest.mark.django_db(transaction=True)
 class TestGiftListGridLoading:
     """Grid loading and rendering tests for gift_list.html."""
-
-    def test_grid_loads_without_errors(
-        self, page: Page, live_server, seed_data_e2e, console_errors
-    ):
-        """Gift list loads and grid renders correctly."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/gifts/")
-        _wait_for_grid(page, "gift-grid")
-
-        assert _grid_row_count(page, "gift-grid") > 0
-        assert _filter_js_errors(console_errors) == []
 
     def test_correct_columns_rendered(self, page: Page, live_server, seed_data_e2e):
         """Gift grid shows name, comment, tags, and actions columns."""
@@ -1917,9 +1581,8 @@ class TestGiftListGridLoading:
         _wait_for_grid(page, "gift-grid")
 
         search = _get_search_input(page, "gift-grid")
-        if search.is_visible():
-            search.fill("Wrapping Probe Gift")
-            page.wait_for_timeout(800)
+        search.fill("Wrapping Probe Gift")
+        page.wait_for_timeout(800)
 
         comment_cell = page.locator(
             '#gift-grid .gridjs-td[data-column-id="comment"]',
@@ -1946,24 +1609,6 @@ class TestGiftListGridLoading:
         assert metrics["height"] > 60
         assert metrics["scrollWidth"] <= metrics["clientWidth"] + 1
 
-    def test_gift_data_displayed(self, page: Page, live_server, seed_data_e2e):
-        """Seed gifts (Smartphone, Novel, Watch, Scarf) appear."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/gifts/")
-        _wait_for_grid(page, "gift-grid")
-
-        body = _grid_body_text(page, "gift-grid")
-        assert "Smartphone" in body
-        assert "Novel" in body
-
-    def test_four_gifts_visible(self, page: Page, live_server, seed_data_e2e):
-        """Alice sees all 4 seed gifts."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/gifts/")
-        _wait_for_grid(page, "gift-grid")
-
-        assert _grid_row_count(page, "gift-grid") == 4
-
     def test_tags_column_renders_badges(self, page: Page, live_server, seed_data_e2e):
         """Tags column displays tags for gifts that have them.
 
@@ -1983,48 +1628,6 @@ class TestGiftListGridLoading:
 class TestGiftListFeatures:
     """Feature tests for gift_list.html."""
 
-    def test_select_button_present(self, page: Page, live_server, seed_data_e2e):
-        """Select button for bulk operations is present."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/gifts/")
-        _wait_for_grid(page, "gift-grid")
-
-        expect(_get_select_button(page, "gift-grid")).to_be_visible()
-
-    def test_inline_editing_name(self, page: Page, live_server, seed_data_e2e):
-        """Double-clicking name cell enables inline editing."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/gifts/")
-        _wait_for_grid(page, "gift-grid")
-        _open_advanced_tools(page, "gift-grid")
-
-        cell = page.locator("#gift-grid .gridjs-tbody tr:first-child td:nth-child(2)")
-        if cell.is_visible():
-            cell.dblclick()
-            page.wait_for_timeout(500)
-            inline = page.locator(
-                "#gift-grid .inline-edit-input, #gift-grid .inline-editing-active input"
-            )
-            if inline.count() > 0:
-                page.keyboard.press("Escape")
-
-    def test_inline_editing_comment(self, page: Page, live_server, seed_data_e2e):
-        """Double-clicking comment cell enables inline editing."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/gifts/")
-        _wait_for_grid(page, "gift-grid")
-        _open_advanced_tools(page, "gift-grid")
-
-        cell = page.locator("#gift-grid .gridjs-tbody tr:first-child td:nth-child(3)")
-        if cell.is_visible():
-            cell.dblclick()
-            page.wait_for_timeout(500)
-            inline = page.locator(
-                "#gift-grid .inline-edit-input, #gift-grid .inline-editing-active input"
-            )
-            if inline.count() > 0:
-                page.keyboard.press("Escape")
-
     def test_initial_sort_by_name(self, page: Page, live_server, seed_data_e2e):
         """Initial sort by Name - Novel < Scarf < Smartphone < Watch."""
         _login(page, live_server.url)
@@ -2033,25 +1636,20 @@ class TestGiftListFeatures:
         page.wait_for_timeout(600)
 
         rows = page.locator("#gift-grid .gridjs-tbody tr")
-        if rows.count() >= 4:
-            first = rows.nth(0).inner_text()
-            assert "Novel" in first, f"Expected Novel first (alphabetical), got: {first}"
+        first = rows.nth(0).inner_text()
+        assert "Novel" in first, f"Expected Novel first (alphabetical), got: {first}"
 
     def test_search_filters_gifts(self, page: Page, live_server, seed_data_e2e):
         """Search filters gift results."""
         _login(page, live_server.url)
         page.goto(f"{live_server.url}/gifts/")
         _wait_for_grid(page, "gift-grid")
-        _open_filter_panel(page, "gift-grid")
 
-        search = _get_search_input(page, "gift-grid")
-        if search.is_visible():
-            search.fill("Smartphone")
-            page.wait_for_timeout(800)
-            assert _grid_row_count(page, "gift-grid") >= 1
+        _get_search_input(page, "gift-grid").fill("Smartphone")
 
-            search.clear()
-            page.wait_for_timeout(800)
+        rows = page.locator("#gift-grid .gridjs-tbody tr")
+        expect(rows).to_have_count(1)
+        expect(rows).to_contain_text("Smartphone")
 
     def test_owner_gift_actions(self, page: Page, live_server, seed_data_e2e):
         """Alice sees edit and delete on gift list."""
@@ -2068,43 +1666,6 @@ class TestGiftListFeatures:
 # ===========================================================================
 # 6. STATUS LIST TESTS
 # ===========================================================================
-
-
-@pytest.mark.frontend
-@pytest.mark.e2e
-@pytest.mark.django_db(transaction=True)
-class TestStatusListGridLoading:
-    """Grid loading and rendering tests for status_list.html."""
-
-    def test_grid_loads_without_errors(
-        self, page: Page, live_server, seed_data_e2e, console_errors
-    ):
-        """Status list loads and grid renders correctly."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/relation_statuses/")
-        _wait_for_grid(page, "status-grid")
-
-        assert _grid_row_count(page, "status-grid") > 0
-        assert _filter_js_errors(console_errors) == []
-
-    def test_status_data_displayed(self, page: Page, live_server, seed_data_e2e):
-        """Seed statuses appear."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/relation_statuses/")
-        _wait_for_grid(page, "status-grid")
-
-        body = _grid_body_text(page, "status-grid")
-        assert "Idea" in body
-        assert "Abandoned" in body
-        assert "Given" in body
-
-    def test_seed_statuses_visible(self, page: Page, live_server, seed_data_e2e):
-        """All 5 seed statuses are visible."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/relation_statuses/")
-        _wait_for_grid(page, "status-grid")
-
-        assert _grid_row_count(page, "status-grid") == 5
 
 
 @pytest.mark.frontend
@@ -2140,13 +1701,12 @@ class TestStatusListMinimalFeatures:
         _wait_for_grid(page, "status-grid")
 
         cell = page.locator("#status-grid .gridjs-tbody tr:first-child td:first-child")
-        if cell.is_visible():
-            cell.dblclick()
-            page.wait_for_timeout(500)
-            inline = page.locator(
-                "#status-grid .inline-edit-input, #status-grid .inline-editing-active input"
-            )
-            assert inline.count() == 0
+        cell.dblclick()
+        page.wait_for_timeout(500)
+        inline = page.locator(
+            "#status-grid .inline-edit-input, #status-grid .inline-editing-active input"
+        )
+        assert inline.count() == 0
 
     def test_action_buttons_only_details(self, page: Page, live_server, seed_data_e2e):
         """Only a details button is shown (no edit/delete/share)."""
@@ -2155,25 +1715,8 @@ class TestStatusListMinimalFeatures:
         _wait_for_grid(page, "status-grid")
 
         action = page.locator("#status-grid .gridjs-tbody tr:first-child td:last-child")
-        if action.is_visible():
-            html = action.inner_html()
-            assert "fa-eye" in html or "detail" in html.lower()
-
-    def test_pagination_present(self, page: Page, live_server, seed_data_e2e):
-        """Pagination footer is attached."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/relation_statuses/")
-        _wait_for_grid(page, "status-grid")
-
-        expect(page.locator("#status-grid .gridjs-pagination")).to_be_attached()
-
-    def test_dynamic_page_sizing_works(self, page: Page, live_server, seed_data_e2e):
-        """Dynamic page sizing does not break the grid."""
-        _login(page, live_server.url)
-        page.goto(f"{live_server.url}/relation_statuses/")
-        _wait_for_grid(page, "status-grid")
-
-        assert _grid_row_count(page, "status-grid") > 0
+        html = action.inner_html()
+        assert "fa-eye" in html or "detail" in html.lower()
 
 
 # ===========================================================================
@@ -2187,32 +1730,36 @@ class TestStatusListMinimalFeatures:
 class TestCrossTemplateGridLoading:
     """Verify shared features work consistently across all list templates."""
 
-    @pytest.mark.parametrize(
-        "path,grid_id",
-        _matrix(LIST_GRID_PAGES, SMOKE_LIST_GRID_PAGES),
-    )
+    @pytest.mark.parametrize("path,grid_id,row_count,text", LIST_GRID_PAGES)
     def test_all_grids_load(
-        self, page: Page, live_server, seed_data_e2e, console_errors, path, grid_id
+        self,
+        page: Page,
+        live_server,
+        seed_data_e2e,
+        console_errors,
+        path,
+        grid_id,
+        row_count,
+        text,
     ):
-        """Every list template loads its grid without JS errors."""
+        """Every list template shows its rows and pages without JS errors."""
         _login(page, live_server.url)
         page.goto(f"{live_server.url}{path}")
         _wait_for_grid(page, grid_id)
 
-        assert _grid_row_count(page, grid_id) > 0
+        assert _grid_row_count(page, grid_id) == row_count
+        assert text in _grid_body_text(page, grid_id)
+        expect(page.locator(f"#{grid_id} .gridjs-pagination")).to_be_attached()
         assert _filter_js_errors(console_errors) == [], f"JS errors on {path}: {console_errors}"
 
-    @pytest.mark.parametrize(
-        "path,grid_id",
-        _matrix(LIST_GRID_PAGES, SMOKE_LIST_GRID_PAGES),
-    )
-    def test_all_grids_have_pagination(self, page: Page, live_server, seed_data_e2e, path, grid_id):
-        """Every grid has pagination controls attached."""
+    @pytest.mark.parametrize("path,grid_id", ACTION_GRID_PAGES)
+    def test_bulk_selection_is_offered(self, page: Page, live_server, seed_data_e2e, path, grid_id):
+        """The advanced tools of every list of objects can start a bulk selection."""
         _login(page, live_server.url)
         page.goto(f"{live_server.url}{path}")
         _wait_for_grid(page, grid_id)
 
-        expect(page.locator(f"#{grid_id} .gridjs-pagination")).to_be_attached()
+        expect(_get_select_button(page, grid_id)).to_be_visible()
 
     @pytest.mark.parametrize(
         "path,grid_id",
@@ -2319,7 +1866,7 @@ class TestPermissionAwareUI:
     """
 
     def test_owner_sees_all_person_actions(self, page: Page, live_server, seed_data_e2e):
-        """Alice sees edit, delete, share on persons."""
+        """Alice sees edit, share and delete on persons."""
         _login(page, live_server.url, "alice", "alice_password")
         page.goto(f"{live_server.url}/persons/")
         _wait_for_grid(page, "person-grid")
@@ -2328,16 +1875,7 @@ class TestPermissionAwareUI:
         html = action.inner_html()
         assert "fa-pen" in html
         assert "fa-trash" in html
-
-    def test_owner_sees_share_button(self, page: Page, live_server, seed_data_e2e):
-        """Alice sees the share button on persons."""
-        _login(page, live_server.url, "alice", "alice_password")
-        page.goto(f"{live_server.url}/persons/")
-        _wait_for_grid(page, "person-grid")
-
-        action = page.locator("#person-grid .gridjs-tbody tr:first-child td:last-child")
-        html = action.inner_html()
-        assert "fa-share" in html, "Owner should see share btn"
+        assert "fa-share" in html
 
     def test_bob_sees_fewer_persons(self, page: Page, live_server, seed_data_e2e):
         """Bob sees only persons he has permissions on (Mom, Dad, Best Friend)."""
@@ -2366,21 +1904,14 @@ class TestPermissionAwareUI:
         count = _grid_row_count(page, "relation-grid")
         assert count == 2, f"Bob should see 2 relations, got {count}"
 
-    def test_bob_editor_sees_edit_button(self, page: Page, live_server, seed_data_e2e):
-        """Bob (EDITOR on Best Friend) sees edit button for Best Friend."""
+    def test_bob_editor_can_edit(self, page: Page, live_server, seed_data_e2e):
+        """Bob (EDITOR on Best Friend) can use the edit button of Best Friend."""
         _login(page, live_server.url, "bob", "bob_password")
         page.goto(f"{live_server.url}/persons/")
         _wait_for_grid(page, "person-grid")
 
-        rows = page.locator("#person-grid .gridjs-tbody tr")
-        for i in range(rows.count()):
-            row_text = rows.nth(i).inner_text()
-            if "Best Friend" in row_text:
-                action_html = rows.nth(i).locator("td:last-child").inner_html()
-                assert "fa-pen" in action_html, (
-                    "Editor should see edit button on EDITOR-permission items"
-                )
-                break
+        row = page.locator("#person-grid .gridjs-tbody tr").filter(has_text="Best")
+        expect(row.locator("[data-action='edit']")).to_be_enabled()
 
 
 # ===========================================================================
@@ -2490,8 +2021,7 @@ class TestFilterPanel:
         _open_advanced_tools(page, grid_id)
 
         toggle = page.locator(f"#{grid_id}-filter-toggle")
-        if toggle.count() > 0:
-            expect(toggle).not_to_be_visible()
+        expect(toggle).not_to_be_visible()
 
         content = page.locator(f"#{grid_id}-filter-content")
         expect(content).to_be_visible()
@@ -2500,24 +2030,18 @@ class TestFilterPanel:
         filters_section = content.locator(".filters-section")
         sort_section = content.locator(".sort-section")
         view_section = content.locator(".view-section")
-        if (
-            selection_section.count() > 0
-            and filters_section.count() > 0
-            and sort_section.count() > 0
-            and view_section.count() > 0
-        ):
-            selection_box = selection_section.bounding_box()
-            filters_box = filters_section.bounding_box()
-            sort_box = sort_section.bounding_box()
-            view_box = view_section.bounding_box()
+        selection_box = selection_section.bounding_box()
+        filters_box = filters_section.bounding_box()
+        sort_box = sort_section.bounding_box()
+        view_box = view_section.bounding_box()
 
-            assert selection_box is not None
-            assert filters_box is not None
-            assert sort_box is not None
-            assert view_box is not None
-            assert selection_box["y"] + selection_box["height"] <= filters_box["y"] + 16
-            assert abs(selection_box["y"] - sort_box["y"]) < 12
-            assert abs(selection_box["y"] - view_box["y"]) < 12
+        assert selection_box is not None
+        assert filters_box is not None
+        assert sort_box is not None
+        assert view_box is not None
+        assert selection_box["y"] + selection_box["height"] <= filters_box["y"] + 16
+        assert abs(selection_box["y"] - sort_box["y"]) < 12
+        assert abs(selection_box["y"] - view_box["y"]) < 12
 
     @pytest.mark.parametrize(
         "path,grid_id",
@@ -2533,8 +2057,7 @@ class TestFilterPanel:
         _open_filter_panel(page, grid_id)
 
         search = page.locator(f"#{grid_id}-search")
-        if search.count() > 0:
-            expect(search).to_be_visible()
+        expect(search).to_be_visible()
 
 
 # ===========================================================================
@@ -2549,72 +2072,51 @@ class TestFeatureInteractions:
     """Tests verifying multiple features work together correctly."""
 
     def test_search_and_sort_together(self, page: Page, live_server, seed_data_e2e):
-        """Searching then sorting does not break the grid."""
+        """Sorting keeps the search."""
         _login(page, live_server.url)
         page.goto(f"{live_server.url}/persons/")
         _wait_for_grid(page, "person-grid")
-        _open_filter_panel(page, "person-grid")
+        rows = page.locator("#person-grid .gridjs-tbody tr")
+        _get_search_input(page, "person-grid").fill("Seed")
+        expect(rows).to_have_count(3)
 
-        search = _get_search_input(page, "person-grid")
-        if search.is_visible():
-            search.fill("Seed")
-            page.wait_for_timeout(800)
+        header = page.locator("#person-grid .gridjs-thead th:nth-child(2)")
+        first_name = rows.first.inner_text()
+        header.click()
 
-            hdr = page.locator("#person-grid .gridjs-thead th:nth-child(2)")
-            hdr.click()
-            page.wait_for_timeout(400)
-
-            assert _grid_row_count(page, "person-grid") > 0
-
-            search.clear()
-            page.wait_for_timeout(800)
+        expect(rows.first).not_to_have_text(first_name)
+        expect(rows).to_have_count(3)
 
     def test_inline_editing_then_search(self, page: Page, live_server, seed_data_e2e):
         """Starting inline edit, cancelling, then searching works."""
         _login(page, live_server.url)
         page.goto(f"{live_server.url}/persons/")
         _wait_for_grid(page, "person-grid")
-        _open_advanced_tools(page, "person-grid")
-
         cell = page.locator("#person-grid .gridjs-tbody tr:first-child td:nth-child(2)")
+        expect(cell).to_have_class(re.compile(r"\binline-editable\b"))
         cell.dblclick()
-        page.wait_for_timeout(500)
+        expect(cell.locator("input")).to_be_visible()
         page.keyboard.press("Escape")
-        page.wait_for_timeout(300)
 
-        _open_filter_panel(page, "person-grid")
-        search = _get_search_input(page, "person-grid")
-        if search.is_visible():
-            search.fill("Dad")
-            page.wait_for_timeout(800)
-            assert _grid_row_count(page, "person-grid") >= 1
+        _get_search_input(page, "person-grid").fill("Dad")
 
-            search.clear()
-            page.wait_for_timeout(800)
+        rows = page.locator("#person-grid .gridjs-tbody tr")
+        expect(rows).to_have_count(1)
+        expect(rows).to_contain_text("Dad")
 
     def test_bulk_selection_then_search(self, page: Page, live_server, seed_data_e2e):
-        """Selecting items then searching preserves grid stability."""
+        """The search still works after selecting items."""
         _login(page, live_server.url)
         page.goto(f"{live_server.url}/gifts/")
         _wait_for_grid(page, "gift-grid")
-
         _get_select_button(page, "gift-grid").click()
-        page.wait_for_timeout(600)
+        page.locator("#gift-grid .gridjs-tbody input[type='checkbox']").first.check()
 
-        cbs = page.locator("#gift-grid .gridjs-tbody input[type='checkbox']")
-        if cbs.count() > 0:
-            cbs.first.check()
-            page.wait_for_timeout(300)
+        _get_search_input(page, "gift-grid").fill("Novel")
 
-        _open_filter_panel(page, "gift-grid")
-        search = _get_search_input(page, "gift-grid")
-        if search.is_visible():
-            search.fill("Novel")
-            page.wait_for_timeout(800)
-            assert _grid_row_count(page, "gift-grid") >= 1
-
-            search.clear()
-            page.wait_for_timeout(800)
+        rows = page.locator("#gift-grid .gridjs-tbody tr")
+        expect(rows).to_have_count(1)
+        expect(rows).to_contain_text("Novel")
 
     def test_grid_refresh_via_list_update_event(self, page: Page, live_server, seed_data_e2e):
         """Dispatching a 'list:update' event triggers grid refresh."""

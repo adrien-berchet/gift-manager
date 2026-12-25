@@ -17,9 +17,6 @@ from gift_manager.permissions import create_or_update_permission
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
-from gift_manager.tests.factories import PersonGroupFactory
-from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 # =============================================================================
@@ -140,22 +137,6 @@ def sample_persons(transactional_db, test_user):
 
 
 @pytest.fixture
-def sample_groups(transactional_db):
-    """Create sample person groups with hierarchy."""
-    family = PersonGroupFactory(name="Family")
-    friends = PersonGroupFactory(name="Friends")
-    work = PersonGroupFactory(name="Work Colleagues")
-    close_friends = PersonGroupFactory(name="Close Friends")
-    close_friends.parent_groups.add(friends)
-    return {
-        "family": family,
-        "friends": friends,
-        "work": work,
-        "close_friends": close_friends,
-    }
-
-
-@pytest.fixture
 def sample_gifts(transactional_db, test_user):
     """Create sample gifts for testing."""
     gifts = [
@@ -181,36 +162,6 @@ def sample_events(transactional_db, test_user):
     for event in events:
         create_or_update_permission(test_user, event, permission_level=PermissionLevel.OWNER)
     return events
-
-
-@pytest.fixture
-def complete_test_data(
-    transactional_db, sample_persons, sample_groups, sample_gifts, sample_events
-):
-    """Create a complete set of test data with relations."""
-    status = RelationStatusFactory(status="Idea")
-
-    # Create some relations
-    relations = []
-    for i, person in enumerate(sample_persons[:3]):
-        gift = sample_gifts[i % len(sample_gifts)]
-        event = sample_events[i % len(sample_events)]
-        relation = RelationFactory(
-            person=person,
-            gift=gift,
-            event=event,
-            status=status,
-        )
-        relations.append(relation)
-
-    return {
-        "persons": sample_persons,
-        "groups": sample_groups,
-        "gifts": sample_gifts,
-        "events": sample_events,
-        "relations": relations,
-        "status": status,
-    }
 
 
 # =============================================================================

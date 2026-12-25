@@ -24,6 +24,7 @@ class TestPerformanceBenchmarks(BaseE2ETest):
         self.performance_thresholds = {
             "page_load": 5000,  # 5 seconds max
             "modal_open": 2000,  # 2 seconds max
+            "modal_close": 2000,  # 2 seconds max
             "panel_open": 2000,  # 2 seconds max
             "panel_close": 750,  # Includes the 300ms close animation and CI scheduling
             "form_submit": 3000,  # 3 seconds max
@@ -122,6 +123,13 @@ class TestPerformanceBenchmarks(BaseE2ETest):
             expect(modal).not_to_be_visible()
             return not modal.is_visible()
 
+        metrics = self.measure_operation(page, "close_delete_modal", close_modal)
+
+        assert metrics["duration_ms"] < self.performance_thresholds["modal_close"], (
+            f"Modal close took {metrics['duration_ms']:.0f}ms, "
+            f"should be under {self.performance_thresholds['modal_close']}ms"
+        )
+
     def test_slide_panel_performance(self, page, live_server, test_user, sample_persons):
         """Test slide panel performance."""
         self.login_as_user(page, live_server, test_user)
@@ -218,47 +226,23 @@ class TestPerformanceBenchmarks(BaseE2ETest):
 
         print(f"Form Submission Performance: {metrics['duration_ms']:.0f}ms")
 
-        # Clean up - delete the created person
-        self.wait_for_list_update(page)
-        perf_test_row = (
-            page.locator(".list-container tbody tr.gridjs-tr")
-            .filter(has_text="Performance Test")
-            .first
-        )
-        if perf_test_row.count() > 0:
-            if perf_test_row.locator("[data-action='delete']").count() == 0:
-                return
-            self.click_row_action(perf_test_row, "delete")
-            self.wait_for_modal(page)
-            self.confirm_modal_action(page)
-            self.wait_for_ajax_complete(page)
-
     def test_search_performance(self, page: Page, live_server, test_user, sample_persons):
         """Test search functionality performance."""
         self.login_as_user(page, live_server, test_user)
         self.navigate_to_entity_list(page, live_server, "persons")
+        rows = self.get_list_items(page)
+        expect(rows).to_have_count(len(sample_persons))
 
-        search_input = page.locator("input[type='search'], .search-input")
-        if search_input.count() > 0:
+        def perform_search():
+            page.locator("#person-grid-search").fill("Alice")
+            expect(rows).to_have_count(1)
 
-            def perform_search():
-                search_input.fill("Alice")
-                self.wait_for_list_update(page)
-                return self.get_list_item_count(page)
+        metrics = self.measure_operation(page, "search_persons", perform_search)
 
-            metrics = self.measure_operation(page, "search_persons", perform_search)
-
-            assert metrics["duration_ms"] < self.performance_thresholds["search_response"], (
-                f"Search took {metrics['duration_ms']:.0f}ms, "
-                f"should be under {self.performance_thresholds['search_response']}ms"
-            )
-
-            print(f"Search Performance: {metrics['duration_ms']:.0f}ms")
-            print(f"Results Found: {metrics['result']}")
-
-            # Clear search
-            search_input.fill("")
-            self.wait_for_list_update(page)
+        assert metrics["duration_ms"] < self.performance_thresholds["search_response"], (
+            f"Search took {metrics['duration_ms']:.0f}ms, "
+            f"should be under {self.performance_thresholds['search_response']}ms"
+        )
 
     def test_bulk_operations_performance(self, page: Page, live_server, test_user, sample_persons):
         """Test bulk operations performance."""
@@ -286,51 +270,44 @@ class TestPerformanceBenchmarks(BaseE2ETest):
         self.wait_for_list_update(page)
 
         # Test bulk selection performance
-        checkboxes = page.locator(".list-container input[type='checkbox']")
-        if checkboxes.count() >= 3:
+        def select_bulk_items():
+            self.select_bulk_items(page, [0, 1, 2])
+            return 3
 
-            def select_bulk_items():
-                self.select_bulk_items(page, [0, 1, 2])
-                return 3
+        select_metrics = self.measure_operation(page, "bulk_select", select_bulk_items)
 
-            select_metrics = self.measure_operation(page, "bulk_select", select_bulk_items)
+        assert select_metrics["duration_ms"] < 2000, (
+            f"Bulk selection took {select_metrics['duration_ms']:.0f}ms, should be under 2000ms"
+        )
 
-            assert select_metrics["duration_ms"] < 2000, (
-                f"Bulk selection took {select_metrics['duration_ms']:.0f}ms, should be under 2000ms"
-            )
+        # Test bulk delete performance
+        bulk_toolbar = self.get_bulk_toolbar(page)
+        bulk_delete_btn = bulk_toolbar.locator("[data-action='bulk-delete'], .bulk-delete")
 
-            # Test bulk delete performance (if available)
-            bulk_toolbar = self.get_bulk_toolbar(page)
-            if bulk_toolbar.count() > 0:
-                bulk_delete_btn = bulk_toolbar.locator("[data-action='bulk-delete'], .bulk-delete")
-                if bulk_delete_btn.count() > 0:
+        def perform_bulk_delete():
+            bulk_delete_btn.click()
+            modal_id = self.wait_for_bulk_delete_modal(page)
+            # The delete is a plain fetch() that wait_for_ajax_complete (HTMX only)
+            # does not track. Wait for its response so the test cannot finish, and
+            # the DB flush start, while the server is still deleting rows.
+            with page.expect_response(
+                lambda r: "/api/bulk-operations/" in r.url and r.request.method == "POST",
+                timeout=self.page_load_timeout,
+            ) as response_info:
+                self.confirm_modal_action(page, modal_id)
+            assert response_info.value.ok
+            self.wait_for_ajax_complete(page)
+            return True
 
-                    def perform_bulk_delete():
-                        bulk_delete_btn.click()
-                        modal_id = self.wait_for_bulk_delete_modal(page)
-                        # The delete is a plain fetch() that wait_for_ajax_complete (HTMX only)
-                        # does not track. Wait for its response so the test cannot finish, and
-                        # the DB flush start, while the server is still deleting rows.
-                        with page.expect_response(
-                            lambda r: (
-                                "/api/bulk-operations/" in r.url and r.request.method == "POST"
-                            ),
-                            timeout=self.page_load_timeout,
-                        ) as response_info:
-                            self.confirm_modal_action(page, modal_id)
-                        assert response_info.value.ok
-                        self.wait_for_ajax_complete(page)
-                        return True
+        bulk_metrics = self.measure_operation(page, "bulk_delete", perform_bulk_delete)
 
-                    bulk_metrics = self.measure_operation(page, "bulk_delete", perform_bulk_delete)
+        assert bulk_metrics["duration_ms"] < 5000, (
+            f"Bulk delete took {bulk_metrics['duration_ms']:.0f}ms, should be under 5000ms"
+        )
 
-                    assert bulk_metrics["duration_ms"] < 5000, (
-                        f"Bulk delete took {bulk_metrics['duration_ms']:.0f}ms, should be under 5000ms"
-                    )
-
-                    print("Bulk Operations Performance:")
-                    print(f"  Selection: {select_metrics['duration_ms']:.0f}ms")
-                    print(f"  Bulk Delete: {bulk_metrics['duration_ms']:.0f}ms")
+        print("Bulk Operations Performance:")
+        print(f"  Selection: {select_metrics['duration_ms']:.0f}ms")
+        print(f"  Bulk Delete: {bulk_metrics['duration_ms']:.0f}ms")
 
     def test_memory_usage(self, page: Page, live_server, test_user, sample_persons):
         """Test memory usage during operations."""
