@@ -33,6 +33,29 @@ Useful references:
 - Use `apply_patch` for manual file edits.
 - Ask clarification only when a safe, reasonable assumption is not possible.
 
+## Clean Code
+
+- Write the simplest code that does what was asked. Do not add options, parameters,
+  fallbacks or abstractions for needs nobody has stated.
+- Before writing a helper, template, script or style, look for an existing one to reuse or
+  extend. Do not copy a block to change one detail of it.
+- When a change replaces something, remove the old version in the same change, with
+  everything only it used: code, templates, scripts, styles, tests, translations, settings
+  and docs. Leave no unused path "just in case", commented-out code or backup file.
+- Before deleting, search the whole repository for the name, including names built from
+  parts (`"prefix-" + x`, `getattr`, `{% include variable %}`). If a test of the deleted code
+  checks a rule that still matters, move that check to the code that applies the rule now.
+- Fix the cause, not the example. Do not write code that only works for the reported case,
+  one screen or one test.
+- Do not hardcode a value that has a source: use model constants, settings, `{% url %}`,
+  theme variables and translations. Name a constant that is used more than once.
+- Comments explain why the code is the way it is. They do not tell what changed, or mention
+  the task, the review or the pull request.
+- Tests check behavior that a user or a caller can see, not how the code is written.
+- Before finishing, read the whole diff again and remove what the change does not need.
+- Report unrelated dead or duplicated code that you find instead of cleaning it up in the
+  same change.
+
 ## Commits And Pull Requests
 
 - Do not add AI attribution to commit messages or pull request descriptions: no
