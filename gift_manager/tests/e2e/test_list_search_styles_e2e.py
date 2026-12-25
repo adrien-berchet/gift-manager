@@ -80,6 +80,7 @@ def test_application_dark_theme_styles_the_filters(page: Page, live_server, seed
 
     assert styles[".search-result-count color"] == "rgb(148, 163, 184)"
     assert styles[".filters-section .filter-section-label color"] == "rgb(148, 163, 184)"
+    assert styles[".column-filter-label color"] == "rgb(148, 163, 184)"
 
 
 def test_empty_search_is_explained_in_french(page: Page, live_server, seed_data_e2e):

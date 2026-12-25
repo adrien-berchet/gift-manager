@@ -27,7 +27,7 @@
 .column-filter-label {
     font-size: 0.75rem;
     font-weight: 500;
-    color: #6c757d;
+    color: var(--text-muted);
     margin-bottom: 0.25rem;
     text-transform: uppercase;
     letter-spacing: 0.025em;
