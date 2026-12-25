@@ -94,9 +94,9 @@
   a person from a group, removing a friend, cancelling an invitation, Undo and its result,
   settings saved without a page change (reminder and display preferences), calendar feed link
   regeneration, archiving and sharing from touch gestures, and a completed sharing wizard.
-  Removed because visible: create and update confirmations, sharing row changes, inline edits,
-  bulk status updates (unless items were skipped), invitations sent, gift plans repeated for an
-  event, a friendship accepted and a disabled calendar feed.
+  Removed because visible: create and update confirmations, inline edits, bulk status updates
+  (unless items were skipped), invitations sent, gift plans repeated for an event, a friendship
+  accepted and a disabled calendar feed.
 - Secret Santa: `gift_manager/secret_santa/` holds its own models (`Exchange`,
   `ExchangeParticipant`, `ExclusionSet`), a pure draw engine (`draw.py`, no Django), the business
   rules (`service.py`) and the emails (`emails.py`). An exchange belongs to its organizer only and
