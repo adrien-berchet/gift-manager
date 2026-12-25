@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Implemented
 
 ## Summary
 
@@ -81,3 +81,14 @@ leftovers, and to `0025`, which plans to clean up the static asset folders.
 ## Open Questions
 
 None identified.
+
+## Implementation Notes
+
+- The test is `gift_manager/tests/test_unused_frontend_files.py`. It found no unused file.
+- It searches for the full name (`gift_manager/includes/list.html`), not only the file name: a new
+  `list.html` would otherwise count as used because of `grid_list.html`.
+- It also searches the `GiftManager/` package, whose views use the pages that confirm the
+  deactivation and the deletion of an account.
+- No folder is excluded as a whole, except the vendor files. Help pages are checked against
+  `HELP_TOPICS`, Secret Santa emails against the kinds of email, and the templates of
+  django-allauth against those of the installed version.
