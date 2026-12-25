@@ -4,7 +4,6 @@ import uuid
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
@@ -20,11 +19,8 @@ from gift_manager.expected_recipients.service import OCCURRENCE_PARAM
 from gift_manager.expected_recipients.service import parse_occurrence
 from gift_manager.expected_recipients.status import build_event_recipient_status
 from gift_manager.forms import EventForm
-from gift_manager.mixins.fallback_mode import FallbackModeFormMixin
-from gift_manager.mixins.fallback_mode import FallbackModeListMixin
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.models import Event
-from gift_manager.models import birthday_event_name_q
 from gift_manager.name_ordering import by_name
 from gift_manager.plan_repeat import find_repeat_candidates
 from gift_manager.plan_repeat import repeat_plans
@@ -40,18 +36,10 @@ from gift_manager.views.base import delete_action_button
 from gift_manager.views.expected_recipients import manage_forms
 
 
-class EventListView(
-    FallbackModeListMixin,
-    PermissionContextMixin,
-    BaseListView,
-):
+class EventListView(PermissionContextMixin, BaseListView):
     model = Event
     template_name = "gift_manager/event_list.html"
-    fallback_template_name = "gift_manager/fallback/list_fallback.html"
-    no_js_template_name = "gift_manager/fallback/list_fallback.html"
     object_type = "Events"
-    fallback_create_name = "event_create"
-    fallback_create_label = _("New event")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -89,21 +77,8 @@ class EventListView(
         context["grid_data"] = self.get_grid_data(context.get("data", []))
         return context
 
-    def get_fallback_columns(self):
-        """Get column definitions for fallback table."""
-        return [
-            {"field": "name", "label": _("Event name"), "type": "text"},
-            {"field": "comment", "label": _("Comment"), "type": "text"},
-            {"field": "schedule_type", "label": _("Schedule type"), "type": "text"},
-            {"field": "date", "label": _("Date"), "type": "date"},
-        ]
 
-    def filter_fallback_by_name(self, queryset, term: str):
-        """Also match the Birthday event by the translated name that the list shows."""
-        return queryset.filter(Q(name__icontains=term) | birthday_event_name_q(term))
-
-
-class EventCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreateView):
+class EventCreateView(QueryStringPrefillMixin, BaseCreateView):
     model = Event
     form_class = EventForm
     success_url = reverse_lazy("gift_manager:events")
@@ -117,7 +92,7 @@ class EventCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreate
     prefill_fields = {"name": "name"}
 
 
-class EventUpdateView(FallbackModeFormMixin, BaseUpdateView):
+class EventUpdateView(BaseUpdateView):
     model = Event
     form_class = EventForm
     pk_name = "event_id"

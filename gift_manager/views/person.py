@@ -8,9 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import F
 from django.db.models import Func
 from django.db.models import Q
-from django.db.models import TextField
 from django.db.models import Value
-from django.db.models.functions import Concat
 from django.urls import reverse
 from django.urls import reverse_lazy
 from django.utils import timezone
@@ -30,8 +28,6 @@ from gift_manager.invitations import best_email_for_account
 from gift_manager.invitations import user_has_email
 from gift_manager.invitations import user_is_friends_with_email
 from gift_manager.metadata_visibility import VisibleMetadata
-from gift_manager.mixins.fallback_mode import FallbackModeFormMixin
-from gift_manager.mixins.fallback_mode import FallbackModeListMixin
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
@@ -168,18 +164,10 @@ def get_person_grid_data(items, viewer=None) -> list:
     return rows
 
 
-class PersonListView(
-    FallbackModeListMixin,
-    PermissionContextMixin,
-    BaseListView,
-):
+class PersonListView(PermissionContextMixin, BaseListView):
     model = Person
     template_name = "gift_manager/person_list.html"
-    fallback_template_name = "gift_manager/fallback/list_fallback.html"
-    no_js_template_name = "gift_manager/fallback/list_fallback.html"
     object_type = "Persons"
-    fallback_create_name = "person_create"
-    fallback_create_label = _("New person")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -201,29 +189,8 @@ class PersonListView(
         """Return Persons for the current user or shared with the user."""
         return get_person_grid_queryset(self.request.user, self.column_names)
 
-    def get_fallback_columns(self):
-        """Get column definitions for fallback table."""
-        return [
-            {"field": "first_name", "label": _("First Name"), "type": "text"},
-            {"field": "family_name", "label": _("Family Name"), "type": "text"},
-            {"field": "email_address", "label": _("Email"), "type": "text"},
-            {"field": "created_at", "label": _("Created"), "type": "date"},
-        ]
 
-    def filter_fallback_by_name(self, queryset, term: str):
-        """Match the full name, as ``Person.__str__`` writes it."""
-        full_name = Concat("first_name", Value(" "), "family_name", output_field=TextField())
-        return queryset.alias(full_name=full_name).filter(full_name__icontains=term)
-
-    def get_fallback_field_value(self, obj, field_name: str) -> object:
-        """Return fallback cell values, decoding the stored (encrypted) email."""
-        value = super().get_fallback_field_value(obj, field_name)
-        if field_name == "email_address":
-            return decode_email(value) or ""
-        return value
-
-
-class PersonCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreateView):
+class PersonCreateView(QueryStringPrefillMixin, BaseCreateView):
     model = Person
     form_class = PersonForm
     success_url = reverse_lazy("gift_manager:persons")
@@ -317,7 +284,7 @@ class PersonCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreat
         return form
 
 
-class PersonUpdateView(FallbackModeFormMixin, BaseUpdateView):
+class PersonUpdateView(BaseUpdateView):
     model = Person
     form_class = PersonForm
     pk_name = "person_id"

@@ -1,6 +1,7 @@
 {% load i18n %}
 {# Advanced list controls wrapper. Pass grid_id and optional show_bulk_select. #}
 
+{% include "gift_manager/includes/grid_noscript.html" %}
 <div class="list-tools-shell" id="{{ grid_id }}-list-tools" data-grid-id="{{ grid_id }}">
     {% include "gift_manager/includes/list_search_control.html" with grid_id=grid_id %}
 
