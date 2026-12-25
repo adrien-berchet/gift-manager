@@ -596,7 +596,8 @@ class AccessibilityManager {
             liveRegion.textContent = message;
 
             // Clear after announcement to allow repeated messages
-            setTimeout(() => {
+            clearTimeout(this.announcementTimer);
+            this.announcementTimer = setTimeout(() => {
                 liveRegion.textContent = '';
             }, 1000);
         }

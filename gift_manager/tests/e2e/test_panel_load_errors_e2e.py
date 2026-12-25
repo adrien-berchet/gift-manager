@@ -504,6 +504,23 @@ def test_screen_reader_announcements_are_translated(page: Page, live_server, pla
     assert failed not in page.evaluate("window.announcements")
 
 
+def test_an_announcement_is_not_cleared_by_the_one_before(page: Page, live_server, plans):
+    open_gift_page(page, live_server, plans[0])
+
+    # Each message stays for one second: read the second one after the time of the first is over
+    announced = page.evaluate("""async () => {
+        const wait = (delay) => new Promise(resolve => setTimeout(resolve, delay));
+        const manager = window.accessibilityManager;
+        manager.announceToScreenReader('First');
+        await wait(600);
+        manager.announceToScreenReader('Second');
+        await wait(600);
+        return document.getElementById('sr-live-region').textContent;
+    }""")
+
+    assert announced == "Second"
+
+
 def test_a_panel_without_a_title_yet_is_announced_by_its_kind(page: Page, live_server, plans):
     open_gift_page(page, live_server, plans[0])
     page.evaluate(RECORD_ANNOUNCEMENTS_JS)
