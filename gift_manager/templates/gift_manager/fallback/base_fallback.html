@@ -20,6 +20,11 @@ Provides basic functionality with traditional page-based navigation
             color: #0c5460;
         }
 
+        /* The h5 class would make the title inherit the color of the notice */
+        .fallback-notice h2 {
+            color: var(--text-primary);
+        }
+
         .fallback-form {
             border: 1px solid #dee2e6;
             border-radius: 0.375rem;
@@ -123,7 +128,7 @@ Provides basic functionality with traditional page-based navigation
 {% block content %}
     {% if no_js or is_fallback %}
         <div class="fallback-notice">
-            <h5><i class="fas fa-info-circle me-2"></i>{% trans "Compatibility Mode" %}</h5>
+            <h2 class="h5 fw-semibold"><i class="fas fa-info-circle me-2"></i>{% trans "Compatibility Mode" %}</h2>
             <p class="mb-0">
                 {% trans "The application is running in compatibility mode. All features are available, but some may require page refreshes." %}
                 {% if no_js %}
@@ -135,7 +140,7 @@ Provides basic functionality with traditional page-based navigation
 
     {% block fallback_navigation %}
         <div class="fallback-navigation">
-            <h6>{% trans "Navigation" %}</h6>
+            <h2 class="h6 fw-semibold">{% trans "Navigation" %}</h2>
             <ul>
                 <li><a href="{% url 'gift_manager:home' %}">{% trans "Home" %}</a></li>
                 <li><a href="{% url 'gift_manager:recipients' %}">{% trans "Recipients" %}</a></li>

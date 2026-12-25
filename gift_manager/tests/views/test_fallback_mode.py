@@ -1,5 +1,6 @@
 import re
 from html import unescape
+from itertools import pairwise
 
 import pytest
 from django.urls import reverse
@@ -322,14 +323,44 @@ def test_no_js_list_without_objects_says_so(client, list_name):
     assert "No results found for your search." not in content
 
 
-def _search_form_params(content):
-    """The hidden fields a browser sends with the search form of a no-JS list."""
+@pytest.mark.django_db
+def test_no_js_list_headings_have_no_gap_between_levels(client):
+    client.force_login(UserFactory())
+
+    response = client.get(reverse("gift_manager:gifts"), {"no_js": "1"})
+
+    main = re.search(r"<main\b.*?</main>", response.content.decode(), re.DOTALL).group()
+    levels = [int(level) for level in re.findall(r"<h([1-6])\b", main)]
+    assert len(levels) > 1
+    assert all(after <= before + 1 for before, after in pairwise(levels)), levels
+
+
+@pytest.mark.django_db
+def test_no_js_search_form_hides_its_icons_from_screen_readers(client):
+    client.force_login(UserFactory())
+
+    response = client.get(reverse("gift_manager:gifts"), {"no_js": "1", "search": "zebra"})
+
+    form = _search_form(response.content.decode())
+    icons = re.findall(r"<i\b[^>]*>", form)
+    assert len(icons) == 2  # Search and Clear
+    assert all('aria-hidden="true"' in icon for icon in icons)
+
+
+def _search_form(content):
     (form,) = [
         form
         for form in re.findall(r"<form\b.*?</form>", content, re.DOTALL)
         if 'name="search"' in form
     ]
-    return dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', form))
+    return form
+
+
+def _search_form_params(content):
+    """The hidden fields a browser sends with the search form of a no-JS list."""
+    return dict(
+        re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', _search_form(content))
+    )
 
 
 @pytest.mark.django_db
