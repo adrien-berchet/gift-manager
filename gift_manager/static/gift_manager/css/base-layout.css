@@ -74,6 +74,7 @@ body {
 }
 
 .search-input-wrapper {
+    position: relative;
     border-bottom: 1px solid var(--border-color);
 }
 
