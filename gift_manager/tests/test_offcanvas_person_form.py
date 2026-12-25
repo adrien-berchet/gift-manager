@@ -13,6 +13,7 @@ from django.urls import reverse
 
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
+from gift_manager.tests.factories import UserFactory
 
 from .utils import assert_text_in_rendered
 
@@ -75,7 +76,7 @@ class TestOffcanvasPersonForm:
 
         assert response.status_code == 200
         # Should return partial template for HTMX
-        assert_text_in_rendered("person-form", response.content.decode())
+        assert_text_in_rendered('id="person-form"', response.content.decode())
         assert_text_in_rendered("data-form-type", response.content.decode())
 
     def test_person_edit_form_has_htmx_attributes(self, client_logged_in, person):
@@ -88,7 +89,7 @@ class TestOffcanvasPersonForm:
         assert_text_in_rendered("hx-post=", content)
         assert_text_in_rendered("hx-target=", content)
         assert_text_in_rendered("hx-swap=", content)
-        assert 'hx-on::after-request="handleFormResponse(event)"' not in content
+        assert "hx-on::after-request" not in content
 
     def test_person_edit_form_has_group_buttons(self, client_logged_in, person, groups):
         """Test that form has Select All/Clear All buttons with correct data attributes."""
@@ -224,3 +225,14 @@ class TestOffcanvasPersonForm:
         # Check for Cancel and Save buttons
         assert_text_in_rendered('data-bs-dismiss="offcanvas"', content)
         assert_text_in_rendered('type="submit"', content)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("model", ["person", "event", "relation"])
+def test_panel_create_form_has_its_id(client, model):
+    """Scripts and styles find each panel form by its id."""
+    client.force_login(UserFactory())
+
+    response = client.get(reverse(f"gift_manager:{model}_create"), HTTP_HX_REQUEST="true")
+
+    assert f'id="{model}-form"' in response.content.decode()

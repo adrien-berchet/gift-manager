@@ -5,6 +5,7 @@ import pytest
 from django.urls import reverse
 from django.utils.translation import override
 
+from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.tests.factories import EventFactory
@@ -297,8 +298,9 @@ def test_no_js_person_search_matches_the_full_name(client, term, expected):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("list_name", ["gifts", "persons"])
+@pytest.mark.parametrize("list_name", ["gifts", "persons", "events"])
 def test_no_js_list_without_objects_says_so(client, list_name):
+    Event.objects.filter(is_global=True).delete()  # the Birthday event shows in everyone's list
     client.force_login(UserFactory())
 
     response = client.get(reverse(f"gift_manager:{list_name}"), {"no_js": "1"})

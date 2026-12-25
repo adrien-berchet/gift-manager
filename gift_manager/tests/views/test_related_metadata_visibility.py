@@ -83,7 +83,10 @@ def test_person_list_hides_private_groups(client, person):
     body = response.content.decode()
     assert response.status_code == 200
     assert PRIVATE_GROUP not in body
-    assert VISIBLE_GROUP in body
+    # The name must be in the person's own row, not only somewhere on the page
+    (row,) = response.context["grid_data"]
+    groups = row[4]  # the columns are: checkbox, first name, family name, email, groups
+    assert [group["name"] for group in groups] == [VISIBLE_GROUP]
 
 
 def test_person_detail_hides_private_groups(client, person):

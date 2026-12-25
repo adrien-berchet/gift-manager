@@ -56,6 +56,10 @@ def test_person_searches_do_not_match_the_stored_ciphertext(client, owner, perso
     assert listing.context["fallback_table_data"]["rows"] == []
     assert found.json()["results"] == []
 
+    # Control: the same search does find this person by name
+    by_name = client.get(reverse("gift_manager:global_search"), {"q": "Lovelace"})
+    assert [result["title"] for result in by_name.json()["results"]] == ["Ada Lovelace"]
+
 
 def test_fallback_person_list_renders_blank_for_missing_email(client, owner):
     person = PersonFactory(email_address=None)

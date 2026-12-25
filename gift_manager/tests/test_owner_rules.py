@@ -1,7 +1,7 @@
 """Who counts as an owner, on each path that asks for the owners of a person or a plan.
 
 Every owner counts, not only the first one, and deactivating an account does not remove its
-ownership. Editors never count. Each test below therefore gives the deciding role to a
+ownership. Editors never count. Most tests below therefore give the deciding role to a
 deactivated co-owner, then to an editor.
 """
 
@@ -133,7 +133,9 @@ def _abandon(plan):
 
 
 @pytest.mark.parametrize(
-    "end_plan", [_abandon, lambda plan: plan.delete(), lambda plan: wishlist.detach_plans([plan])]
+    "end_plan",
+    [_abandon, lambda plan: plan.delete(), lambda plan: wishlist.detach_plans([plan])],
+    ids=["abandon", "delete", "detach"],
 )
 def test_ending_a_plan_releases_the_wish_claimed_by_any_of_its_owners(
     share, inactive_owner, editor, end_plan
@@ -185,6 +187,8 @@ def test_reveal_names_the_active_owners_and_links_the_contacts_of_every_owner(
     assert set(page.context["co_owners"]) == {owner, second_owner}
     assert set(gift.giver_accounts.all()) == {owner, second_owner}
     assert "Ines" not in gift.source_givers_text
+    # Records the current behaviour: the contact of the deactivated owner is linked as a giver,
+    # although their account is not.
     assert set(gift.giver_persons.all()) == set(contacts[:2])
 
 

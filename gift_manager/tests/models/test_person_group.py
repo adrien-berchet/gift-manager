@@ -112,6 +112,22 @@ class TestPersonGroupHierarchy:
         ancestors = group.get_ancestors()
         assert ancestors == []
 
+    def test_ancestor_pks_by_node(self, django_assert_num_queries):
+        """Each node gets its own ancestors, shared and repeated ones once, in one query."""
+        root, left, right, child, lonely = PersonGroupFactory.create_batch(5)
+        left.parent_groups.add(root)
+        right.parent_groups.add(root)
+        child.parent_groups.add(left, right)
+
+        with django_assert_num_queries(1):
+            ancestors = PersonGroup.ancestor_pks_by_node([child, left, lonely])
+
+        assert ancestors == {
+            child.pk: {left.pk, right.pk, root.pk},
+            left.pk: {root.pk},
+            lonely.pk: set(),
+        }
+
     def test_get_ancestors_single_parent(self):
         """Test get_ancestors with single parent."""
         parent = PersonGroupFactory(name="Parent")
