@@ -39,7 +39,6 @@ class _RevealSnapshot:
     received_on: date
     occasion_text: str
     giver_note: str
-    owner_ids: set[int]
     owner_users: list[User]
     source_givers_text: str
 
@@ -205,8 +204,9 @@ def _build_reveal_snapshot(
     snap_date = _resolve_reveal_date(locked, received_on)
     snap_occasion = (occasion_text or (locked.event.name[:100] if locked.event else ""))[:100]
 
-    owner_ids = PermissionService.owner_user_ids(locked)
-    owner_users = list(User.objects.filter(pk__in=owner_ids, is_active=True))
+    owner_users = list(
+        User.objects.filter(pk__in=PermissionService.owner_user_ids(locked), is_active=True)
+    )
     owner_names = [u.get_full_name() or u.username for u in owner_users]
     source_givers_text = ", ".join(owner_names)[:255]
 
@@ -216,7 +216,6 @@ def _build_reveal_snapshot(
         received_on=snap_date,
         occasion_text=snap_occasion,
         giver_note=giver_note,
-        owner_ids=owner_ids,
         owner_users=owner_users,
         source_givers_text=source_givers_text,
     )
@@ -235,7 +234,7 @@ def _create_revealed_gift_for_target(
     # in giver_accounts: annotate_snapshot_givers names the target's friends and only counts the
     # rest, so co-owners the target does not know are never named to them.
     giver_persons = list(
-        Person.objects.accessible_by(target).filter(account__in=snapshot.owner_ids)
+        Person.objects.accessible_by(target).filter(account__in=snapshot.owner_users)
     )
     linked_wish = (
         locked.wish

@@ -162,7 +162,7 @@ def test_undoing_an_abandon_needs_the_wish_free_or_claimed_by_an_owner(
         assert restore_relation_from_undo(plan, payload) is restored
 
 
-def test_reveal_names_the_active_owners_and_links_the_contacts_of_every_owner(
+def test_reveal_names_the_active_owners_and_links_their_contacts(
     client, share, owner, inactive_owner, editor
 ):
     recipient = UserFactory()
@@ -185,9 +185,7 @@ def test_reveal_names_the_active_owners_and_links_the_contacts_of_every_owner(
     assert set(page.context["co_owners"]) == {owner, second_owner}
     assert set(gift.giver_accounts.all()) == {owner, second_owner}
     assert "Ivy" not in gift.source_givers_text
-    # Records the current behaviour: the contact of the deactivated owner is linked as a giver,
-    # although their account is not.
-    assert set(gift.giver_persons.all()) == set(contacts[:2])
+    assert set(gift.giver_persons.all()) == {contacts[0]}
 
 
 def test_a_reaction_is_shared_with_a_plan_while_any_owner_is_a_friend(

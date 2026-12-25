@@ -15,6 +15,7 @@ from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
 from gift_manager.services import PermissionService
+from gift_manager.tests.e2e.test_panel_load_errors_e2e import RECORD_ANNOUNCEMENTS_JS
 
 pytestmark = [pytest.mark.frontend, pytest.mark.e2e, pytest.mark.django_db(transaction=True)]
 
@@ -231,6 +232,7 @@ def test_editing_in_the_panel_with_the_mouse(desk, live_server, seed_data_e2e, t
 def test_accents_no_match_and_highlighting(desk, live_server):
     page = desk
     go(page, live_server, "relation_create")
+    page.evaluate(RECORD_ANNOUNCEMENTS_JS)
     recipient = field(page, "Recipient")
 
     recipient.click()
@@ -241,7 +243,7 @@ def test_accents_no_match_and_highlighting(desk, live_server):
     type_text(page, "xyz")
     expect(page.locator(".type-filter-empty")).to_be_visible()
     expect(page.locator(".type-filter-empty")).to_have_text("No match")
-    expect(page.locator("#sr-live-region")).to_have_text("No match")
+    page.wait_for_function("window.announcements.includes('No match')")
     expect(options(page)).to_have_count(0)
     page.keyboard.press("Enter")
     expect(recipient).to_have_attribute("aria-expanded", "true")
