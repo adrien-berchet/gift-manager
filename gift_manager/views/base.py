@@ -483,10 +483,6 @@ class EditPermissionMixin:
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)
-        if hasattr(self, "shared_users"):
-            context["shared_users"] = self.shared_users
-        if hasattr(self, "unshared_friends"):
-            context["unshared_friends"] = self.unshared_friends
         if hasattr(self, "friends_list"):
             context["friends_list"] = self.friends_list
 
