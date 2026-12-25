@@ -2354,11 +2354,9 @@ def release_claim_of_hidden_recipient(sender, instance, created, **kwargs):
 def remember_wish_owners_before_plan_deletion(sender, instance, **kwargs):
     """Snapshot the plan's owners: their permissions may be gone by ``post_delete``."""
     if instance.wish_id is not None:
-        instance._wish_owner_ids = set(  # noqa: SLF001
-            RelationPermission.objects.filter(
-                relation_id=instance.pk, permission_type=PermissionLevel.OWNER
-            ).values_list("user_id", flat=True)
-        )
+        from gift_manager.services import PermissionService
+
+        instance._wish_owner_ids = PermissionService.owner_user_ids(instance)  # noqa: SLF001
 
 
 @receiver(post_save, sender=Relation)

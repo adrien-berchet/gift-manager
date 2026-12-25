@@ -789,11 +789,7 @@ class SurpriseFieldMixin:
     def _surprise_owner_ids(self) -> set[int]:
         """Return the users who own the plan: the creator while the plan is new."""
         if self.instance.pk:
-            return {
-                user_id
-                for user_id, level in PermissionService.get_permission_map(self.instance).items()
-                if level == PermissionLevel.OWNER
-            }
+            return PermissionService.owner_user_ids(self.instance)
         return {self.user.id} if self.user and self.user.is_authenticated else set()
 
     def _post_clean(self) -> None:

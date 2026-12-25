@@ -198,7 +198,7 @@ class PermissionService:
             target_effective_permission == PermissionLevel.OWNER
             and permission_level != PermissionLevel.OWNER
         )
-        if is_demoting_or_removing_owner and len(cls._owner_user_ids(obj)) <= 1:
+        if is_demoting_or_removing_owner and len(cls.owner_user_ids(obj)) <= 1:
             raise PermissionDenied(gettext("At least one owner is required."))
 
     @classmethod
@@ -405,7 +405,7 @@ class PermissionService:
         if cls.get_permission(obj, user) != PermissionLevel.OWNER:
             return False
         active_owner_ids = set(
-            User.objects.filter(pk__in=cls._owner_user_ids(obj), is_active=True).values_list(
+            User.objects.filter(pk__in=cls.owner_user_ids(obj), is_active=True).values_list(
                 "pk", flat=True
             )
         )
@@ -516,8 +516,12 @@ class PermissionService:
             return False
 
     @classmethod
-    def _owner_user_ids(cls, obj) -> set[int]:
-        """Return users who currently have effective owner permission on obj."""
+    def owner_user_ids(cls, obj) -> set[int]:
+        """Return the ids of the users who own obj, whether their account is active or not.
+
+        A group is also owned by the owners of its ancestors that pass their permissions on.
+        Superusers, who may do anything without owning the object, are not included.
+        """
         model = cls.get_permission_model(obj)
         object_attr = cls._get_permission_object_attr(obj, model)
         owner_ids = set(

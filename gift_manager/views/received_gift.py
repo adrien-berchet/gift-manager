@@ -30,7 +30,6 @@ from django.views.generic import View
 from gift_manager.forms import ReceivedGiftForm
 from gift_manager.forms import RelationRevealForm
 from gift_manager.forms import person_group_choices
-from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import ReceivedGift
@@ -548,11 +547,7 @@ def build_relation_reveal_context(
 ) -> dict[str, Any]:
     """Build template context shared by Reveal GET/POST and reaction chaining."""
     targets = get_reveal_targets(relation, user)
-    owner_ids = [
-        u_id
-        for u_id, lvl in PermissionService.get_permission_map(relation).items()
-        if lvl == PermissionLevel.OWNER
-    ]
+    owner_ids = PermissionService.owner_user_ids(relation)
     co_owners = list(User.objects.filter(pk__in=owner_ids, is_active=True))
     defaults = reveal_initial_data(relation)
     expand_details = bool(

@@ -84,11 +84,7 @@ def _require_group_gift_access(
 
 def _resolve_currency(relation: Relation, viewer: User | None = None) -> str:
     """Resolve the display currency for the plan, using the first owner's currency."""
-    owner_ids = [
-        uid
-        for uid, lvl in PermissionService.get_permission_map(relation).items()
-        if lvl == PermissionLevel.OWNER
-    ]
+    owner_ids = PermissionService.owner_user_ids(relation)
     owner = User.objects.filter(pk__in=owner_ids).select_related("profile").order_by("pk").first()
     if owner and getattr(owner, "profile", None) and owner.profile.currency:
         return owner.profile.currency

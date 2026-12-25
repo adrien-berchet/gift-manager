@@ -151,12 +151,9 @@ def can_be_surprise_for_owners(
 
 def can_be_surprise(relation: Relation) -> bool:
     """Return whether the surprise flag can be set on an existing plan."""
-    owner_ids = {
-        user_id
-        for user_id, level in PermissionService.get_permission_map(relation).items()
-        if level == PermissionLevel.OWNER
-    }
-    return can_be_surprise_for_owners(relation.recipient, owner_ids)
+    return can_be_surprise_for_owners(
+        relation.recipient, PermissionService.owner_user_ids(relation)
+    )
 
 
 def default_surprise_for(recipient: Person | PersonGroup | None, creator: User) -> bool:
@@ -208,12 +205,7 @@ def plan_recipient_account_ids(relation: Relation) -> set[int]:
         )
     if not candidates:
         return set()
-    owner_ids = {
-        user_id
-        for user_id, level in PermissionService.get_permission_map(relation).items()
-        if level == PermissionLevel.OWNER
-    }
-    return candidates - owner_ids
+    return candidates - PermissionService.owner_user_ids(relation)
 
 
 def hidden_recipient_ids(relation: Relation) -> set[int]:

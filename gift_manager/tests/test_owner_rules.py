@@ -20,6 +20,7 @@ from gift_manager.forms import RelationForm
 from gift_manager.gift_plan_actions import relation_undo_state
 from gift_manager.gift_plan_actions import restore_relation_from_undo
 from gift_manager.models import PermissionLevel
+from gift_manager.models import PersonGroupPermission
 from gift_manager.models import Wish
 from gift_manager.services import PermissionService
 from gift_manager.tests.factories import GroupRelationFactory
@@ -67,16 +68,46 @@ def share(owner, inactive_owner, editor):
     return _share
 
 
+def test_the_owners_of_a_group_include_those_of_the_ancestors_it_inherits_from(
+    share, owner, inactive_owner
+):
+    group, parent, grandparent, closed_parent = PersonGroupFactory.create_batch(4)
+    group.parent_groups.add(parent, closed_parent)
+    parent.parent_groups.add(grandparent)
+    grandparent_owner = UserFactory()
+    for ancestor, user, inherits in (
+        (grandparent, grandparent_owner, True),
+        (closed_parent, UserFactory(), False),
+    ):
+        PersonGroupPermission.objects.create(
+            group=ancestor,
+            user=user,
+            permission_type=PermissionLevel.OWNER,
+            inherit_permissions=inherits,
+        )
+
+    assert PermissionService.owner_user_ids(share(group)) == {
+        owner.pk,
+        inactive_owner.pk,
+        grandparent_owner.pk,
+    }
+
+
 def test_person_links_follow_the_friends_and_records_of_every_owner(share, inactive_owner, editor):
     friend = UserFactory()
     EmailAddress.objects.create(user=friend, email="f@example.com", verified=True, primary=True)
-    friend.profile.friends.add(inactive_owner.profile, editor.profile)
+    friend.profile.friends.add(editor.profile)
     person = share(PersonFactory(email_address=encode_email("f@example.com")))
 
     def offered():
         choices = {choice.account: choice for choice in account_links.link_choices(person, editor)}
         return friend in choices and not choices[friend].disabled
 
+    # Being a friend of an editor is not enough
+    assert not offered()
+    assert account_links.link_suggestion(person, editor) is None
+
+    friend.profile.friends.add(inactive_owner.profile)
     assert offered()
     assert account_links.link_suggestion(person, editor) == friend
 
