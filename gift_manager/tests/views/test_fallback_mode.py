@@ -402,6 +402,7 @@ def test_fallback_list_is_translated(client):
 
     (row,) = response.context["fallback_table_data"]["rows"]
     assert [action["label"] for action in row["actions"]] == ["Voir", "Modifier", "Supprimer"]
+    assert 'aria-label="Rechercher"' in response.content.decode()
 
 
 @pytest.mark.parametrize(("value", "expected"), [(True, "Oui"), (False, "Non")])

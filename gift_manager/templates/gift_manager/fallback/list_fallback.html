@@ -27,7 +27,8 @@ Provides simple table-based listing with a name search
                        name="search"
                        value="{{ request.GET.search }}"
                        class="form-control"
-                       placeholder="{% trans 'Search...' %}">
+                       placeholder="{% trans 'Search...' %}"
+                       aria-label="{% trans 'Search' %}">
                 <input type="hidden" name="no_js" value="1">
                 {% if show_unassigned %}<input type="hidden" name="unassigned" value="1">{% endif %}
             </div>
