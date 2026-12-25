@@ -136,6 +136,12 @@ def make_friends(user, *others) -> None:
         user.profile.friends.add(other.profile)
 
 
+def deactivate(user):
+    user.is_active = False
+    user.save(update_fields=["is_active"])
+    return user
+
+
 def in_full_on_one_type(fixture: str, name: str, values: list, sample):
     """Run every value on gifts with a normal request, and ``sample`` on the other types with HTMX.
 
@@ -352,6 +358,29 @@ def test_one_submission_cannot_remove_every_owner(shared, owner, collaborator, v
 
     assert_refused(owner, shared, {other: value, owner: value}, htmx=htmx)
     assert_refused(owner, shared, {owner: value, other: value}, htmx=htmx)
+
+
+@pytest.mark.parametrize("value", [NOT_SHARED, EDITOR])
+def test_a_deactivated_owner_does_not_let_the_last_active_one_step_down(
+    shared, owner, friend, collaborator, value, htmx
+):
+    deactivate(collaborator(OWNER))
+
+    assert_refused(owner, shared, {owner: value}, htmx=htmx)
+
+    # Another active owner makes it possible
+    assert_saved(save(owner, shared, {friend: OWNER}, htmx=htmx), htmx=htmx)
+    assert_saved(save(owner, shared, {owner: value}, htmx=htmx), htmx=htmx)
+    assert shared.level(owner) == (PermissionLevel.NONE if value == NOT_SHARED else value)
+
+
+def test_a_deactivated_owner_can_be_removed(shared, owner, collaborator, htmx):
+    former_owner = deactivate(collaborator(OWNER))
+
+    assert_saved(save(owner, shared, {former_owner: NOT_SHARED}, htmx=htmx), htmx=htmx)
+
+    assert shared.level(former_owner) == PermissionLevel.NONE
+    assert shared.level(owner) == OWNER
 
 
 # --- whom an object can be shared with -------------------------------------------------------

@@ -198,7 +198,7 @@ class PermissionService:
             target_effective_permission == PermissionLevel.OWNER
             and permission_level != PermissionLevel.OWNER
         )
-        if is_demoting_or_removing_owner and len(cls.owner_user_ids(obj)) <= 1:
+        if is_demoting_or_removing_owner and not cls._has_other_active_owner(target_user, obj):
             raise PermissionDenied(gettext("At least one owner is required."))
 
     @classmethod
@@ -404,12 +404,13 @@ class PermissionService:
             return False
         if cls.get_permission(obj, user) != PermissionLevel.OWNER:
             return False
-        active_owner_ids = set(
-            User.objects.filter(pk__in=cls.owner_user_ids(obj), is_active=True).values_list(
-                "pk", flat=True
-            )
-        )
-        return active_owner_ids <= {user.pk}
+        return not cls._has_other_active_owner(user, obj)
+
+    @classmethod
+    def _has_other_active_owner(cls, user, obj) -> bool:
+        """Whether ``obj`` keeps an owner with an active account without ``user``."""
+        other_owner_ids = cls.owner_user_ids(obj) - {user.pk}
+        return User.objects.filter(pk__in=other_owner_ids, is_active=True).exists()
 
     @classmethod
     def handover_candidates(cls, user, obj) -> list:
