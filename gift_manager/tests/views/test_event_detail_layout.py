@@ -1,5 +1,6 @@
 """Event detail layout: the event's own details come first, then the recipients and plans."""
 
+import re
 from datetime import date
 from decimal import Decimal
 
@@ -107,3 +108,13 @@ def test_birthday_event_shows_its_plans_in_full_width(client, owner):
     assert "expected-recipients-card" not in content
     assert "col-lg-8" not in content
     assert "next birthday." in content
+
+
+@pytest.mark.parametrize("headers", SURFACES)
+def test_shared_with_section_hides_its_icons_from_screen_readers(client, christmas, headers):
+    content = get_content(client, christmas, headers)
+
+    section = content[content.index("<!-- Shared With -->") :]
+    for icon in ("fa-share-nodes", "fa-user "):
+        tag = re.search(rf'<i class="fas {icon}[^>]*>', section).group()
+        assert 'aria-hidden="true"' in tag

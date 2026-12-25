@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Implemented
 
 ## Summary
 
@@ -68,3 +68,10 @@ None identified.
 ## Open Questions
 
 None identified.
+
+## Implementation Notes
+
+- Only the two French translations change: "Réessayer de charger le contenu" and "Réessayer de
+  charger les détails".
+- The "Compatibility Mode" and "Navigation" titles, in `fallback/base_fallback.html`, come before
+  the main heading and are now `<h2>` like it. "Search" is an `<h3>`.

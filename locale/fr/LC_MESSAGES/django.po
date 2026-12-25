@@ -5576,7 +5576,7 @@ msgstr "Le chargement du contenu a échoué. Veuillez réessayer."
 
 #: gift_manager/templates/gift_manager/includes/offcanvas_base.html:62
 msgid "Retry loading content"
-msgstr "Recharger le contenu"
+msgstr "Réessayer de charger le contenu"
 
 #: gift_manager/templates/gift_manager/includes/offcanvas_base.html:63
 #: gift_manager/templates/gift_manager/includes/offcanvas_base.html:116
@@ -5593,7 +5593,7 @@ msgstr "Chargement des détails..."
 
 #: gift_manager/templates/gift_manager/includes/offcanvas_base.html:115
 msgid "Retry loading details"
-msgstr "Recharger les détails"
+msgstr "Réessayer de charger les détails"
 
 #: gift_manager/templates/gift_manager/includes/person_detail_partial.html:32
 #: gift_manager/views/person.py:207

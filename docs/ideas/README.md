@@ -98,7 +98,7 @@ status and notes to reflect the move.
 | 0044 | Align The Group And Tag Detail Pages | Proposed | Interaction | Give both pages the header, back link and in-place refresh of the other detail pages. |
 | 0045 | Warn When A Restarted Plan's Wish Is Already Reserved | Implemented | Gift Plans | Restarting an abandoned plan from the form, the list or a bulk update warns when someone who does not own the plan has reserved its wish meanwhile. Follow-up of #110. Moved to `implemented/`. |
 | 0046 | Readable Active Link In The Dark Bottom Navigation | Implemented | Navigation | The active link is light blue in the dark theme, with a contrast of about 9.9:1 instead of 3.97:1, and links keep their color on hover. Moved to `implemented/`. |
-| 0047 | Small Accessibility Fixes For Labels, Icons And Headings | Proposed | Frontend | French name of the Retry buttons, decorative icons and heading levels of the list page without JavaScript. |
+| 0047 | Small Accessibility Fixes For Labels, Icons And Headings | Implemented | Frontend | French name of the Retry buttons, decorative icons and heading levels of the list page without JavaScript. Moved to `implemented/`. |
 | 0048 | Remove The Leftover Settings Backup And Unused Button Styles | Proposed | Platform | `settings_legacy.py.bak` and the `btn-outline-info` styles. Follow-up of #109. |
 | 0049 | Complete The Log Of Sharing Changes | Proposed | Sharing | Also log the access given through a shared plan, the share page and the creation forms, with ids only. Follow-up of #113. |
 | 0050 | Detect Unused Templates And Static Files | Proposed | Platform | A test that fails when nothing mentions a template, script or stylesheet any more. Follow-up of #109 and #116. |
