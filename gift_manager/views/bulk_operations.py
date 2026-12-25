@@ -287,7 +287,7 @@ class BulkOperationView(LoginRequiredMixin, View):
             results["error"] = _("An error occurred during bulk status update")
 
         updated = Relation.objects.filter(relation_id__in=results["updated"])
-        results["warning"] = wishlist.unreserved_wish_warning(updated, request.user)
+        results["warning"] = wishlist.wish_reservation_warning(updated, request.user)
         return JsonResponse(results)
 
     def _handle_bulk_update_status_item(

@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Implemented
 
 ## Summary
 
@@ -76,4 +76,13 @@ Follow-up of #110. Related to `0028` (wishlists) and `0011` (Undo).
 
 ## Open Questions
 
-- Should the warning appear only on a restart, or on any status change of a plan whose wish is reserved by someone else? The warning added in #110 does the latter.
+None identified.
+
+## Implementation Notes
+
+- `unreserved_wish_warning` became `wish_reservation_warning` in `gift_manager/wishlist.py` and
+  returns both warnings, so every place that showed the first one shows the second one too.
+- The warning appears on any change to a status that keeps the plan active, not only on a restart,
+  like the one added in #110.
+- It says "someone who does not own the gift plan", not "someone else": an editor of the plan may be
+  the one who reserved the wish.

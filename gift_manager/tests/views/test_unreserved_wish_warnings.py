@@ -1,4 +1,4 @@
-"""Restarting an abandoned plan warns the user when its wish cannot be reserved again."""
+"""Restarting an abandoned plan warns the user when no owner of the plan gets its wish back."""
 
 import json
 
@@ -17,6 +17,7 @@ from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 from gift_manager.tests.factories import WishFactory
+from gift_manager.wishlist import claim_wish
 
 pytestmark = pytest.mark.django_db
 
@@ -50,6 +51,15 @@ def plan(user):
     for obj in (plan, person, plan.gift):
         _own(user, obj)
     return plan
+
+
+@pytest.fixture
+def claimer(plan):
+    """A friend of the wisher who reserved the wish while the plan was abandoned."""
+    claimer = UserFactory()
+    claimer.profile.friends.add(plan.wish.wisher.profile)
+    claim_wish(plan.wish, claimer)
+    return claimer
 
 
 def _edit(client, plan, status, headers=HX, **extra):
@@ -114,6 +124,37 @@ def test_restarting_a_plan_warns_only_when_its_wish_stays_free(
         assert _warning(response).startswith(f"Wish not reserved: {plan.gift.name}.")
 
 
+@pytest.mark.parametrize("restart", [_edit, _select_in_list, _bulk_update])
+def test_restarting_a_plan_warns_when_someone_else_reserved_its_wish(
+    client, plan, claimer, idea, restart
+):
+    response = restart(client, plan, idea)
+
+    assert response.status_code == 200
+    plan.refresh_from_db()
+    assert plan.status == idea
+    assert plan.wish.claimed_by == claimer
+    warning = _warning(response)
+    assert warning.startswith(f"Wish already reserved: {plan.gift.name}.")
+    assert claimer.username not in warning
+
+
+@pytest.mark.parametrize("restart", [_edit, _select_in_list, _bulk_update])
+def test_the_wisher_is_never_told_that_their_wish_is_reserved(client, plan, claimer, idea, restart):
+    wisher = plan.wish.wisher
+    for obj in (plan, plan.person, plan.gift):
+        PermissionService.create_or_update_permission(
+            wisher, obj, permission_level=PermissionLevel.EDITOR
+        )
+    client.force_login(wisher)
+
+    response = restart(client, plan, idea)
+
+    plan.refresh_from_db()
+    assert plan.status == idea
+    assert _warning(response) == ""
+
+
 def test_an_owner_added_in_the_same_save_reserves_the_wish(client, user, plan, idea):
     friend = UserFactory()
     friend.profile.friends.add(user.profile, plan.wish.wisher.profile)
@@ -131,6 +172,14 @@ def test_the_warning_follows_the_redirect_without_htmx(client, plan, idea):
     assert response.status_code == 302
     [message] = [m for m in get_messages(response.wsgi_request) if m.level == WARNING]
     assert str(message).startswith("Wish not reserved")
+
+
+def test_the_reserved_wish_warning_follows_the_redirect_without_htmx(client, plan, claimer, idea):
+    response = _edit(client, plan, idea, headers={})
+
+    assert response.status_code == 302
+    [message] = [m for m in get_messages(response.wsgi_request) if m.level == WARNING]
+    assert str(message).startswith("Wish already reserved")
 
 
 def test_editing_something_else_does_not_repeat_the_warning(client, plan, idea):
@@ -158,3 +207,10 @@ def test_the_warning_is_translated(client, plan, idea):
         response = _select_in_list(client, plan, idea)
 
     assert _warning(response).startswith(f"Souhait non réservé : {plan.gift.name}.")
+
+
+def test_the_reserved_wish_warning_is_translated(client, plan, claimer, idea):
+    with override("fr"):
+        response = _select_in_list(client, plan, idea)
+
+    assert _warning(response).startswith(f"Souhait déjà réservé : {plan.gift.name}.")

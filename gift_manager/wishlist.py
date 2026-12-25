@@ -12,6 +12,8 @@ from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Exists
+from django.db.models import OuterRef
 from django.db.models import QuerySet
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -360,29 +362,55 @@ def _first_owner_able_to_claim(relation: Relation, wish: Wish) -> int | None:
     )
 
 
-def unreserved_wish_warning(plans: Iterable[Relation], user: User) -> str:
-    """Return a warning naming the gifts of active *plans* whose wish nobody has reserved.
+def wish_reservation_warning(plans: Iterable[Relation], user: User) -> str:
+    """Return a warning naming the gifts of active *plans* whose owners do not hold the wish.
 
-    A restarted plan is left so when none of its owners can claim the wish. The wisher gets no
-    warning: it would reveal the state of their wish. Empty when there is nothing to warn about.
+    A restarted plan is left so when none of its owners can claim the wish, or when someone else
+    claimed it meanwhile. The message never says who. The wisher gets no warning: it would reveal
+    the state of their wish. Empty when there is nothing to warn about.
     """
-    unreserved = (
-        Relation.objects.filter(
-            pk__in=[plan.pk for plan in plans],
-            wish__claimed_by=None,
-            wish__is_fulfilled=False,
-            wish__is_archived=False,
-        )
-        .exclude(wish__wisher=user)
-        .select_related("gift", "status")
+    claimed_by_owner = RelationPermission.objects.filter(
+        relation=OuterRef("pk"),
+        permission_type=PermissionLevel.OWNER,
+        user=OuterRef("wish__claimed_by"),
     )
-    gifts = {plan.gift.name for plan in unreserved if reserves_wish(plan)}
-    if not gifts:
-        return ""
-    return _(
-        "Wish not reserved: %(gifts)s. No active owner of the gift plan is a friend of the person "
-        "who made the wish, so someone else could give the same gift."
-    ) % {"gifts": ", ".join(sorted(gifts, key=name_sort_key))}
+    not_held = (
+        Relation.objects.filter(pk__in=[plan.pk for plan in plans], wish__isnull=False)
+        .exclude(wish__wisher=user)
+        .exclude(Exists(claimed_by_owner))
+        .select_related("gift", "status", "wish")
+    )
+    unreserved, reserved_by_other = set(), set()
+    for plan in not_held:
+        if not reserves_wish(plan):
+            continue
+        if plan.wish.claimed_by_id is not None:
+            reserved_by_other.add(plan.gift.name)
+        elif not (plan.wish.is_fulfilled or plan.wish.is_archived):
+            unreserved.add(plan.gift.name)
+
+    warnings = []
+    if unreserved:
+        warnings.append(
+            _(
+                "Wish not reserved: %(gifts)s. No active owner of the gift plan is a friend of the "
+                "person who made the wish, so someone else could give the same gift."
+            )
+            % {"gifts": _joined_names(unreserved)}
+        )
+    if reserved_by_other:
+        warnings.append(
+            _(
+                "Wish already reserved: %(gifts)s. Someone who does not own the gift plan has "
+                "reserved the wish and could give the same gift."
+            )
+            % {"gifts": _joined_names(reserved_by_other)}
+        )
+    return " ".join(warnings)
+
+
+def _joined_names(names: set[str]) -> str:
+    return ", ".join(sorted(names, key=name_sort_key))
 
 
 def release_claims_after_unfriending(user: User, former_friend: User) -> None:
