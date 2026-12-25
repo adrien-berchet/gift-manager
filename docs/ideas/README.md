@@ -102,6 +102,7 @@ status and notes to reflect the move.
 | 0048 | Remove The Leftover Settings Backup And Unused Button Styles | Implemented | Platform | `settings_legacy.py.bak` and the `btn-outline-info` styles. Follow-up of #109. Moved to `implemented/`. |
 | 0049 | Complete The Log Of Sharing Changes | Proposed | Sharing | Also log the access given through a shared plan, the share page and the creation forms, with ids only. Follow-up of #113. |
 | 0050 | Detect Unused Templates And Static Files | Proposed | Platform | A test that fails when nothing mentions a template, script or stylesheet any more. Follow-up of #109 and #116. |
+| 0051 | Finish The Accessibility Of The List Page Without JavaScript | Proposed | Frontend | Unreadable texts in the dark theme, no `<h1>` and two icons not hidden from screen readers. Follow-up of `0047`. |
 
 
 ## Working With Ideas
