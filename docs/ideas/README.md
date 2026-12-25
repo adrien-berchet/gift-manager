@@ -101,6 +101,7 @@ status and notes to reflect the move.
 | 0047 | Small Accessibility Fixes For Labels, Icons And Headings | Proposed | Frontend | French name of the Retry buttons, decorative icons and heading levels of the list page without JavaScript. |
 | 0048 | Remove The Leftover Settings Backup And Unused Button Styles | Proposed | Platform | `settings_legacy.py.bak` and the `btn-outline-info` styles. Follow-up of #109. |
 | 0049 | Complete The Log Of Sharing Changes | Proposed | Sharing | Also log the access given through a shared plan, the share page and the creation forms, with ids only. Follow-up of #113. |
+| 0050 | Detect Unused Templates And Static Files | Proposed | Platform | A test that fails when nothing mentions a template, script or stylesheet any more. Follow-up of #109 and #116. |
 
 
 ## Working With Ideas
