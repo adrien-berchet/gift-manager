@@ -40,7 +40,6 @@ test-results/
 .coverage
 .coverage.*
 htmlcov/
-pytest_pbt.ini
 bandit-report.json
 pip-audit-report.json
 
