@@ -300,6 +300,10 @@ LOGGING = {
             "class": "logging.StreamHandler",
             "formatter": "json",
         },
+        "sharing_console": {
+            "class": "logging.StreamHandler",
+            "formatter": "json",
+        },
         "mail_admins": {
             "level": "ERROR",
             "filters": ["require_debug_false"],
@@ -330,6 +334,12 @@ LOGGING = {
         "gift_manager": {
             "handlers": ["console"],
             "level": LOG_LEVEL,
+            "propagate": False,
+        },
+        # Who changed whose access: always kept, whatever LOG_LEVEL is
+        "gift_manager.sharing": {
+            "handlers": ["sharing_console"],
+            "level": "INFO",
             "propagate": False,
         },
     },

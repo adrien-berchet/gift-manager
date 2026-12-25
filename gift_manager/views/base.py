@@ -34,6 +34,7 @@ from gift_manager.sharing_service import SharingService
 from gift_manager.templatetags.custom_filters import format_price
 
 logger = logging.getLogger(__name__)
+sharing_logger = logging.getLogger("gift_manager.sharing")
 
 
 def report_warning(request, response, warning: str) -> None:
@@ -525,6 +526,7 @@ class EditPermissionMixin:
                         None,
                     )
                     PermissionService.delete_permission(user, self.object)
+                    self._log_sharing_change(user, current_permission, PermissionLevel.NONE)
                 elif value:
                     permission_level = int(value)
                     PermissionService.validate_permission_level(permission_level)
@@ -537,6 +539,7 @@ class EditPermissionMixin:
                         permission_level,
                     )
                     SharingService.grant(self.request.user, self.object, user, permission_level)
+                    self._log_sharing_change(user, current_permission, permission_level)
                     granted_users.append(user)
             except PermissionDenied:
                 raise
@@ -548,6 +551,20 @@ class EditPermissionMixin:
                 raise PermissionDenied(gettext("Invalid permission value.")) from e
 
         return surprise_sharing_warning(self.object, granted_users)
+
+    def _log_sharing_change(self, user, previous_level: int, new_level: int) -> None:
+        """Log a sharing change once it is saved, with ids only: no name or email address."""
+        transaction.on_commit(
+            lambda: sharing_logger.info(
+                "Sharing change: user %s set user %s on %s %s from %s to %s",
+                self.request.user.pk,
+                user.pk,
+                type(self.object).__name__,
+                self.object.pk,
+                previous_level,
+                new_level,
+            )
+        )
 
 
 class BaseUpdateView(
