@@ -421,8 +421,18 @@ def test_errors_are_translated_and_fit_a_phone(page: Page, live_server, plans):
     page.set_viewport_size({"width": 375, "height": 800})
     open_gift_page(page, live_server, plans[0], language="fr")
     for action, panel_id, message, label in (
-        ("detail", "#detailPanel", "Le chargement des détails a échoué.", "Recharger les détails"),
-        ("edit", "#editPanel", "Erreur lors du chargement du formulaire.", "Recharger le contenu"),
+        (
+            "detail",
+            "#detailPanel",
+            "Le chargement des détails a échoué.",
+            "Réessayer de charger les détails",
+        ),
+        (
+            "edit",
+            "#editPanel",
+            "Erreur lors du chargement du formulaire.",
+            "Réessayer de charger le contenu",
+        ),
     ):
         button = plan_button(page, plans[0], action)
         fail_requests(page, request_path(button), 500, times=1)

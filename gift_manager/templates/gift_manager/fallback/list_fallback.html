@@ -20,7 +20,7 @@ Provides simple table-based listing with a name search
 
     <!-- Search Form -->
     <div class="fallback-form">
-        <h5>{% trans "Search" %}</h5>
+        <h3 class="h5 fw-semibold">{% trans "Search" %}</h3>
         <form method="get" class="row g-3">
             <div class="col-md-8">
                 <input type="text"
@@ -34,11 +34,11 @@ Provides simple table-based listing with a name search
             </div>
             <div class="col-md-4">
                 <button type="submit" class="btn btn-outline-primary">
-                    <i class="fas fa-search me-2"></i>{% trans "Search" %}
+                    <i class="fas fa-search me-2" aria-hidden="true"></i>{% trans "Search" %}
                 </button>
                 {% if request.GET.search %}
                     <a href="?no_js=1{% if show_unassigned %}&amp;unassigned=1{% endif %}" class="btn btn-outline-secondary ms-2">
-                        <i class="fas fa-times me-2"></i>{% trans "Clear" %}
+                        <i class="fas fa-times me-2" aria-hidden="true"></i>{% trans "Clear" %}
                     </a>
                 {% endif %}
             </div>
