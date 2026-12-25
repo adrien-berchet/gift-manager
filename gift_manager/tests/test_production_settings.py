@@ -29,6 +29,7 @@ def _isolated_env() -> dict[str, str]:
         "EMAIL_PORT",
         "EMAIL_HOST_USER",
         "EMAIL_HOST_PASSWORD",
+        "LOG_LEVEL",
         "EMAIL_USE_TLS",
         "EMAIL_USE_SSL",
         "DJANGO_ADMINS",
@@ -91,6 +92,25 @@ def test_required_env_variable_rejects_blank(monkeypatch):
 
     with pytest.raises(ImproperlyConfigured):
         get_env_variable("REQUIRED_SETTING", required=True)
+
+
+def test_sharing_changes_are_logged_at_the_default_log_level():
+    """LOG_LEVEL is WARNING by default, which would drop these information lines."""
+    script = """
+import logging, logging.config
+from django.conf import settings
+logging.config.dictConfig(settings.LOGGING)
+logging.getLogger("gift_manager.sharing").info("a sharing change")
+logging.getLogger("gift_manager.views").info("another line")
+"""
+    env = _production_env()
+    env["DJANGO_SETTINGS_MODULE"] = "GiftManager.settings"
+
+    result = _run_python(script, env)
+
+    assert result.returncode == 0, result.stderr
+    assert result.stderr.count("a sharing change") == 1
+    assert "another line" not in result.stderr
 
 
 def test_unknown_django_env_fails_closed():

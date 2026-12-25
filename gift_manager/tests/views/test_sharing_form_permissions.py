@@ -221,6 +221,42 @@ def assert_refused(user, shared: Shared, levels: dict, *, htmx: bool) -> None:
     assert shared.text() == text
 
 
+# --- the sharing log -------------------------------------------------------------------------
+
+
+def test_each_sharing_change_is_logged_with_ids_only(
+    shared, owner, friend, collaborator, htmx, caplog, django_capture_on_commit_callbacks
+):
+    removed, unchanged = collaborator(EDITOR), collaborator(VIEWER)
+    levels = {friend: VIEWER, removed: NOT_SHARED, unchanged: VIEWER}
+
+    with (
+        caplog.at_level("INFO", "gift_manager.sharing"),
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        assert_saved(save(owner, shared, levels, htmx=htmx), htmx=htmx)
+
+    item = f"{type(shared.obj).__name__} {shared.obj.pk}"
+    assert [record.getMessage() for record in caplog.records] == [
+        f"Sharing change: user {owner.pk} set user {friend.pk} on {item} from 0 to 10",
+        f"Sharing change: user {owner.pk} set user {removed.pk} on {item} from 20 to 0",
+    ]
+
+
+def test_a_refused_submission_logs_no_sharing_change(
+    shared, owner, friend, htmx, caplog, django_capture_on_commit_callbacks
+):
+    levels = {friend: VIEWER, UserFactory(): VIEWER}
+
+    with (
+        caplog.at_level("INFO", "gift_manager.sharing"),
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        assert_refused(owner, shared, levels, htmx=htmx)
+
+    assert not caplog.records
+
+
 # --- who may change the sharing --------------------------------------------------------------
 
 
