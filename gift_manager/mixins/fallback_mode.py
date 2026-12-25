@@ -10,6 +10,7 @@ from django.shortcuts import redirect
 from django.urls import NoReverseMatch
 from django.urls import reverse
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext
 from django.views.decorators.vary import vary_on_headers
 
 # Models routed by public UUID: model name -> (URL name prefix, UUID field).
@@ -209,7 +210,7 @@ class FallbackListMixin:
         if column_type == "datetime" and hasattr(value, "strftime"):
             return value.strftime("%Y-%m-%d %H:%M")
         if column_type == "boolean":
-            return "Yes" if value else "No"
+            return gettext("Yes") if value else gettext("No")
         return str(value)
 
     def get_fallback_actions(self, obj) -> list:
@@ -236,18 +237,18 @@ class FallbackListMixin:
             actions.extend(
                 [
                     {
-                        "label": "View",
+                        "label": gettext("View"),
                         "url": reverse(f"gift_manager:{model_name}_detail", kwargs={"pk": pk}),
                         "class": "btn btn-sm btn-outline-primary",
                     },
                     {
-                        "label": "Edit",
+                        "label": gettext("Edit"),
                         "url": reverse(f"gift_manager:{model_name}_edit", kwargs={"pk": pk})
                         + "?no_js=1",
                         "class": "btn btn-sm btn-outline-warning",
                     },
                     {
-                        "label": "Delete",
+                        "label": gettext("Delete"),
                         "url": reverse(f"gift_manager:{model_name}_delete", kwargs={"pk": pk})
                         + "?no_js=1",
                         "class": "btn btn-sm btn-outline-danger",

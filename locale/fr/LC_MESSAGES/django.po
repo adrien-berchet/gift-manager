@@ -2405,7 +2405,7 @@ msgstr "Réactiver le compte"
 #: gift_manager/templates/gift_manager/includes/forms/actions.html:31
 #: gift_manager/templates/gift_manager/includes/forms/actions.html:33
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html:228
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:43
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:44
 #: gift_manager/templates/gift_manager/includes/modal_base.html:20
 #: gift_manager/templates/gift_manager/includes/person_group_management_grid.html:90
 #: gift_manager/templates/gift_manager/includes/person_link_form_partial.html:70
@@ -2568,7 +2568,7 @@ msgstr "Statuts"
 
 #: gift_manager/templates/gift_manager/base.html:142
 #: gift_manager/templates/gift_manager/base.html:490
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:23
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:24
 #: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html:55
 msgid "Share"
 msgstr "Partager"
@@ -2788,7 +2788,7 @@ msgid "Confirm"
 msgstr "Confirmer"
 
 #: gift_manager/templates/gift_manager/base.html:460
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:14
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:15
 #: gift_manager/templates/gift_manager/includes/offcanvas_base.html:51
 msgid "Loading..."
 msgstr "Chargement..."
@@ -2809,7 +2809,7 @@ msgid "Submitting..."
 msgstr "Envoi..."
 
 #: gift_manager/templates/gift_manager/includes/bulk_delete_confirmation_modal.html:101
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:44
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:45
 msgid "Processing..."
 msgstr "Traitement en cours..."
 
@@ -2818,7 +2818,7 @@ msgid "Saved"
 msgstr "Enregistré"
 
 #: gift_manager/templates/gift_manager/base.html:464
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:29
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:30
 #: gift_manager/templates/gift_manager/includes/offcanvas_base.html:396
 msgid "You do not have permission to perform this action."
 msgstr "Vous n'avez pas la permission d'effectuer cette action."
@@ -2930,7 +2930,7 @@ msgstr "Enregistrer comme cadeau"
 #: gift_manager/templates/gift_manager/includes/event_plan_item.html:59
 #: gift_manager/templates/gift_manager/includes/event_plan_item.html:60
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html:170
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:25
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:26
 #: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html:45
 #: gift_manager/views/base.py:198 gift_manager/views/base.py:618
 msgid "Remove my access"
@@ -2950,7 +2950,7 @@ msgstr "Confirmer la suppression"
 #: gift_manager/templates/gift_manager/includes/event_plan_item.html:59
 #: gift_manager/templates/gift_manager/includes/event_plan_item.html:60
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html:170
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:26
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:27
 #: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html:45
 #: gift_manager/views/base.py:205 gift_manager/views/base.py:623
 msgid "Hand over and remove my access"
@@ -2976,6 +2976,7 @@ msgstr ""
 msgid "Are you sure you want to delete this item?"
 msgstr "Êtes-vous sûr de vouloir supprimer cet élément ?"
 
+#: gift_manager/mixins/fallback_mode.py:251
 #: gift_manager/templates/gift_manager/base.html:483
 #: gift_manager/templates/gift_manager/confirm_delete.html:21
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_actions.html:22
@@ -2987,7 +2988,7 @@ msgstr "Êtes-vous sûr de vouloir supprimer cet élément ?"
 #: gift_manager/templates/gift_manager/includes/detail_partial.html:75
 #: gift_manager/templates/gift_manager/includes/forms/actions.html:11
 #: gift_manager/templates/gift_manager/includes/forms/actions.html:18
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:24
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:25
 #: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html:36
 #: gift_manager/templates/gift_manager/received_gift_confirm_delete.html:32
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html:28
@@ -3251,7 +3252,7 @@ msgstr "Détails de l'événement"
 #: gift_manager/templates/gift_manager/event_list.html:83
 #: gift_manager/templates/gift_manager/fallback/list_fallback.html:55
 #: gift_manager/templates/gift_manager/gift_list.html:143
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:16
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:17
 #: gift_manager/templates/gift_manager/includes/person_group_management_grid_script.html:56
 #: gift_manager/templates/gift_manager/includes/person_management_grid_script.html:63
 #: gift_manager/templates/gift_manager/includes/relation_group_gift_partial.html:166
@@ -3401,7 +3402,7 @@ msgstr "Activez JavaScript pour une expérience optimisée."
 #: gift_manager/templates/gift_manager/includes/action_buttons.html:47
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html:256
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html:257
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:20
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:21
 #: gift_manager/templates/gift_manager/includes/offcanvas_base.html:88
 #: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html:17
 #: gift_manager/templates/gift_manager/includes/received_gift_card.html:81
@@ -3412,6 +3413,7 @@ msgstr "Activez JavaScript pour une expérience optimisée."
 msgid "Details"
 msgstr "Détails"
 
+#: gift_manager/mixins/fallback_mode.py:245
 #: gift_manager/templates/gift_manager/base.html:482
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_actions.html:14
 #: gift_manager/templates/gift_manager/includes/action_buttons.html:56
@@ -3422,7 +3424,7 @@ msgstr "Détails"
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html:274
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html:275
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html:283
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:22
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:23
 #: gift_manager/templates/gift_manager/includes/offcanvas_base.html:26
 #: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html:26
 #: gift_manager/templates/gift_manager/includes/received_gift_card.html:89
@@ -3499,7 +3501,7 @@ msgstr "Entrez des mots-clés pour rechercher des éléments"
 
 #: gift_manager/templates/gift_manager/fallback/includes/fallback_search.html:26
 #: gift_manager/templates/gift_manager/fallback/list_fallback.html:40
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:31
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:32
 #: gift_manager/templates/gift_manager/includes/list_search_control.html:12
 msgid "Clear"
 msgstr "Effacer"
@@ -4466,7 +4468,7 @@ msgid "Abandoned ideas"
 msgstr "Idées abandonnées"
 
 #: gift_manager/templates/gift_manager/includes/action_buttons.html:39
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:19
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:20
 #: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html:8
 msgid "Give"
 msgstr "Offrir"
@@ -4501,7 +4503,7 @@ msgstr[0] "%(counter)s plan sans prix"
 msgstr[1] "%(counter)s plans sans prix"
 
 #: gift_manager/templates/gift_manager/includes/bulk_delete_confirmation_modal.html:6
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:51
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:52
 msgid "Confirm Bulk Delete"
 msgstr "Confirmer la suppression"
 
@@ -4610,7 +4612,7 @@ msgstr "Êtes-vous sûr de vouloir supprimer cet objet de type"
 
 #: gift_manager/templates/gift_manager/includes/delete_confirmation.html:9
 #: gift_manager/templates/gift_manager/includes/delete_confirmation_modal.html:34
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:46
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:47
 msgid "This action cannot be undone."
 msgstr "Cette action ne peut pas être annulée."
 
@@ -4918,7 +4920,7 @@ msgid "Select multiple items"
 msgstr "Sélectionner plusieurs éléments"
 
 #: gift_manager/templates/gift_manager/includes/filter_panel.html:21
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:42
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:43
 msgid "Select"
 msgstr "Sélectionner"
 
@@ -5222,7 +5224,7 @@ msgstr "Choisir un événement"
 
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html:264
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html:265
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:21
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:22
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:12
 msgid "Duplicate"
 msgstr "Dupliquer"
@@ -5468,15 +5470,19 @@ msgstr "Aucune entrée trouvée"
 msgid "No data available"
 msgstr "Aucune donnée disponible"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:15
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:14
+msgid "No results match your current search"
+msgstr "Aucun résultat ne correspond à votre recherche"
+
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:16
 msgid "An error occurred"
 msgstr "Une erreur s'est produite"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:17
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:18
 msgid "Select all rows"
 msgstr "Sélectionner toutes les lignes"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:18
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:19
 msgid "Select row"
 msgstr "Sélectionner la ligne"
 
@@ -5484,89 +5490,91 @@ msgstr "Sélectionner la ligne"
 msgid "Expand"
 msgstr "Déplier"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:27
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:28
 msgid "More actions"
 msgstr "Plus d'actions"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:28
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:29
 msgid "You do not have permission to edit this item"
 msgstr "Vous n'avez pas la permission de modifier cet élément"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:30
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:31
 msgid "Filters"
 msgstr "Filtres"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:32
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:33
 #: gift_manager/templates/gift_manager/includes/received_gift_list_partial.html:68
 #: gift_manager/templates/gift_manager/recipient_list.html:116
 msgid "All"
 msgstr "Tous"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:33
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:34
 msgid "Filter…"
 msgstr "Filtrer…"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:34
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:35
 msgid "From"
 msgstr "Du"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:35
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:36
 msgid "To"
 msgstr "Au"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:36
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:37
 msgid "Min"
 msgstr "Min"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:37
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:38
 msgid "Max"
 msgstr "Max"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:38
+#: gift_manager/mixins/fallback_mode.py:213
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:39
 msgid "Yes"
 msgstr "Oui"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:39
+#: gift_manager/mixins/fallback_mode.py:213
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:40
 msgid "No"
 msgstr "Non"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:40
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:41
 msgid "No results match your current filters"
 msgstr "Aucun résultat ne correspond à vos filtres"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:41
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:42
 msgid "Shift+click or enable Multi mode to add as secondary sort"
 msgstr "Maj+clic ou mode Multi pour ajouter un tri secondaire"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:45
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:46
 msgid "Try again"
 msgstr "Réessayer"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:47
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:48
 msgid "items selected"
 msgstr "élément(s) sélectionné(s)"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:48
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:49
 msgid "No items selected"
 msgstr "Aucun élément sélectionné"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:49
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:50
 msgid "Delete selected"
 msgstr "Supprimer la sélection"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:50
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:51
 msgid "Share selected"
 msgstr "Partager la sélection"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:52
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:53
 msgid "Are you sure you want to delete the selected items?"
 msgstr "Êtes-vous sûr de vouloir supprimer les éléments sélectionnés ?"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:53
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:54
 msgid "Bulk operation completed"
 msgstr "Opération groupée terminée"
 
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:54
+#: gift_manager/templates/gift_manager/includes/grid-translations.html:55
 msgid "Bulk delete failed"
 msgstr "Échec de la suppression groupée"
 
@@ -8922,6 +8930,7 @@ msgstr "Double-cliquez pour modifier"
 msgid "Sort"
 msgstr "Trier"
 
+#: gift_manager/mixins/fallback_mode.py:240
 #: gift_manager/templates/gift_manager/base.html:489
 msgid "View"
 msgstr "Voir"

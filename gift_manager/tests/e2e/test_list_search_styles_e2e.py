@@ -2,6 +2,7 @@
 
 import pytest
 from django.urls import reverse
+from django.utils import translation
 from playwright.sync_api import Page
 from playwright.sync_api import expect
 
@@ -79,3 +80,16 @@ def test_application_dark_theme_styles_the_filters(page: Page, live_server, seed
 
     assert styles[".search-result-count color"] == "rgb(148, 163, 184)"
     assert styles[".filters-section .filter-section-label color"] == "rgb(148, 163, 184)"
+
+
+def test_empty_search_is_explained_in_french(page: Page, live_server, seed_data_e2e):
+    _open_gift_list(page, live_server, "light", "light")
+    with translation.override("fr"):
+        french_gifts = reverse("gift_manager:gifts")
+    page.goto(f"{live_server.url}{french_gifts}")
+
+    page.locator("input[id$='-search']").first.fill("no gift has this name")
+
+    expect(page.locator(".empty-state-message")).to_have_text(
+        "Aucun résultat ne correspond à votre recherche"
+    )

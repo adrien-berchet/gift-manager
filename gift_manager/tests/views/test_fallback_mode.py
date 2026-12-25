@@ -378,3 +378,24 @@ def test_standard_lists_ignore_the_search_parameter(client, list_name, factory, 
 
     assert unfiltered
     assert searched == unfiltered
+
+
+@pytest.mark.django_db
+def test_fallback_list_is_translated(client):
+    user = UserFactory()
+    GiftFactory(name="Warm socks", shared_with=[user])
+    client.force_login(user)
+
+    with override("fr"):
+        response = client.get(reverse("gift_manager:gifts"), {"no_js": "1"})
+
+    (row,) = response.context["fallback_table_data"]["rows"]
+    assert [action["label"] for action in row["actions"]] == ["Voir", "Modifier", "Supprimer"]
+
+
+@pytest.mark.parametrize(("value", "expected"), [(True, "Oui"), (False, "Non")])
+def test_fallback_boolean_values_are_translated(value, expected):
+    from gift_manager.mixins.fallback_mode import FallbackModeListMixin
+
+    with override("fr"):
+        assert FallbackModeListMixin().format_fallback_value(value, {"type": "boolean"}) == expected
