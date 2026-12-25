@@ -41,6 +41,7 @@ from django.views.generic import DetailView
 
 from gift_manager import group_gifts
 from gift_manager import plan_coordination
+from gift_manager import wishlist
 from gift_manager.birthdays import BIRTHDAY_FOR_PARAM
 from gift_manager.expected_recipients.service import EXPECTED_FOR_PARAM
 from gift_manager.expected_recipients.service import FOR_EVENT_PARAM
@@ -102,6 +103,7 @@ from gift_manager.views.base import BaseListView
 from gift_manager.views.base import BaseUpdateView
 from gift_manager.views.base import HTMXResponseMixin
 from gift_manager.views.base import delete_action_button
+from gift_manager.views.base import report_warning
 from gift_manager.views.received_gift import ALREADY_REVEALED_PARAM
 from gift_manager.views.received_gift import render_relation_reveal_form
 
@@ -860,6 +862,16 @@ class RelationUpdateView(RevealOfferMixin, BaseUpdateView):
             url = "person_group_detail"
         return reverse(f"gift_manager:{url}", kwargs={"pk": pk})
 
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        # Not form.changed_data: it trusts the initial status that the browser sends back
+        if form.initial["status"] != self.object.status_id:
+            # The owners added in this form were not known yet when the plan was saved
+            wishlist.sync_wish_on_plan_change(self.object)
+            warning = wishlist.unreserved_wish_warning([self.object], self.request.user)
+            report_warning(self.request, response, warning)
+        return response
+
 
 class RelationDeleteView(BaseDeleteView):
     model = Relation
@@ -1033,6 +1045,9 @@ def relation_quick_action_undo(request, pk):
             {"showNotification": {"message": gettext("Change undone."), "type": "success"}},
         ]
     )
+    if payload["field"] == "status":
+        warning = wishlist.unreserved_wish_warning([relation], request.user)
+        report_warning(request, response, warning)
     return response
 
 
@@ -1241,9 +1256,12 @@ def update_relation_status(request):
             </select>
         </form>"""
 
-        return HttpResponse(html)
+        response = HttpResponse(html)
+        warning = wishlist.unreserved_wish_warning([relation], request.user)
+        report_warning(request, response, warning)
 
     except Relation.DoesNotExist:
         return JsonResponse({"error": gettext("Gift Plan not found")}, status=404)
     except RelationStatus.DoesNotExist:
         return JsonResponse({"error": gettext("Choose a valid status.")}, status=400)
+    return response

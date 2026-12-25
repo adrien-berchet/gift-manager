@@ -24,6 +24,7 @@ from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
 from gift_manager.models import RelationPermission
 from gift_manager.models import Wish
+from gift_manager.name_ordering import name_sort_key
 from gift_manager.services import PermissionService
 from gift_manager.statuses import is_abandoned_status
 from gift_manager.statuses import is_given_status
@@ -330,9 +331,9 @@ def sync_wish_on_plan_change(relation: Relation, *, is_deleted: bool = False) ->
                 _release(wish)
                 update_fields += CLAIM_FIELDS
         elif wish.claimed_by_id is None and not is_deleted:
-            # The plan came back to life: hand the wish back to its first owner if still a friend.
-            owner_id = _first_owner_id(relation)
-            if owner_id is not None and _is_friend_of_wisher(owner_id, wish):
+            # The plan came back to life: hand the wish back to one of its owners.
+            owner_id = _first_owner_able_to_claim(relation, wish)
+            if owner_id is not None:
                 wish.claimed_by_id = owner_id
                 wish.claimed_at = timezone.now()
                 update_fields += CLAIM_FIELDS
@@ -344,10 +345,14 @@ def sync_wish_on_plan_change(relation: Relation, *, is_deleted: bool = False) ->
             relation.wish_id = None
 
 
-def _first_owner_id(relation: Relation) -> int | None:
+def _first_owner_able_to_claim(relation: Relation, wish: Wish) -> int | None:
+    """Return the first owner of the plan who is active and a friend of the wisher."""
     return (
         RelationPermission.objects.filter(
-            relation_id=relation.pk, permission_type=PermissionLevel.OWNER
+            relation_id=relation.pk,
+            permission_type=PermissionLevel.OWNER,
+            user__is_active=True,
+            user__profile__friends__user=wish.wisher_id,
         )
         .order_by("pk")
         .values_list("user_id", flat=True)
@@ -355,9 +360,29 @@ def _first_owner_id(relation: Relation) -> int | None:
     )
 
 
-def _is_friend_of_wisher(user_id: int, wish: Wish) -> bool:
-    owner = User.objects.filter(pk=user_id, is_active=True).first()
-    return owner is not None and PermissionService.users_are_friends(owner, wish.wisher)
+def unreserved_wish_warning(plans: Iterable[Relation], user: User) -> str:
+    """Return a warning naming the gifts of active *plans* whose wish nobody has reserved.
+
+    A restarted plan is left so when none of its owners can claim the wish. The wisher gets no
+    warning: it would reveal the state of their wish. Empty when there is nothing to warn about.
+    """
+    unreserved = (
+        Relation.objects.filter(
+            pk__in=[plan.pk for plan in plans],
+            wish__claimed_by=None,
+            wish__is_fulfilled=False,
+            wish__is_archived=False,
+        )
+        .exclude(wish__wisher=user)
+        .select_related("gift", "status")
+    )
+    gifts = {plan.gift.name for plan in unreserved if reserves_wish(plan)}
+    if not gifts:
+        return ""
+    return _(
+        "Wish not reserved: %(gifts)s. No active owner of the gift plan is a friend of the person "
+        "who made the wish, so someone else could give the same gift."
+    ) % {"gifts": ", ".join(sorted(gifts, key=name_sort_key))}
 
 
 def release_claims_after_unfriending(user: User, former_friend: User) -> None:

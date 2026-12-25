@@ -36,8 +36,8 @@ from gift_manager.templatetags.custom_filters import format_price
 logger = logging.getLogger(__name__)
 
 
-def report_sharing_warning(request, response, warning: str) -> None:
-    """Show a sharing warning to the sharer: a toast for HTMX saves, a flash message otherwise.
+def report_warning(request, response, warning: str) -> None:
+    """Show a warning about a change that was saved: a toast for HTMX, a flash message otherwise.
 
     It travels in its own ``showWarning`` event, next to the success notification the response
     already carries, so the two do not overwrite each other.
@@ -52,6 +52,8 @@ def report_sharing_warning(request, response, warning: str) -> None:
         triggers = json.loads(raw) if raw else {}
     except ValueError:
         triggers = {raw: {}}  # a plain event name
+    if "showWarning" in triggers:
+        warning = f"{triggers['showWarning']['message']} {warning}"
     triggers["showWarning"] = {"message": warning}
     response["HX-Trigger"] = json.dumps(triggers)
 
@@ -369,9 +371,7 @@ class CreatePermissionMixin:
                 SharingService.grant(self.request.user, self.object, user, permission)
                 granted_users.append(user)
 
-        report_sharing_warning(
-            self.request, response, surprise_sharing_warning(self.object, granted_users)
-        )
+        report_warning(self.request, response, surprise_sharing_warning(self.object, granted_users))
         return response
 
 
@@ -496,7 +496,7 @@ class EditPermissionMixin:
             response = super().form_valid(form)
             with PermissionService.locked_for_permission_change(self.object):
                 warning = self._process_main_form_permission_fields()
-        report_sharing_warning(self.request, response, warning)
+        report_warning(self.request, response, warning)
         return response
 
     def _process_main_form_permission_fields(self) -> str:

@@ -942,6 +942,9 @@
                 if (skippedCount > 0) {
                     this.showNotification(result.message || labels.completed, "warning");
                 }
+                if (result.warning) {
+                    this.showNotification(result.warning, "warning");
+                }
             } catch (error) {
                 console.error("[BulkOperations] Bulk status update error:", error);
                 this.showNotification(`${labels.failure} ${error.message}`, "error");

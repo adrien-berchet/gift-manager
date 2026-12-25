@@ -145,6 +145,7 @@
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded',
+                    'HX-Request': 'true',
                     'X-CSRFToken': getCookie('csrftoken') || ''
                 },
                 body: body.toString()
@@ -157,6 +158,9 @@
             const html = await response.text();
             form.outerHTML = html;
             document.dispatchEvent(new CustomEvent('list:update'));
+            // htmx is not involved here, so show the warning of the response ourselves
+            const { showWarning } = JSON.parse(response.headers.get('HX-Trigger') || '{}');
+            if (showWarning) showNotification(showWarning.message, 'warning');
             return true;
         } catch (error) {
             select.value = previousValue;

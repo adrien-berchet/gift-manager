@@ -24,6 +24,9 @@ from gift_manager.models import Person
 from gift_manager.models import Wish
 from gift_manager.models import WishPriority
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.tests.factories import PersonFactory
+from gift_manager.tests.factories import RelationFactory
+from gift_manager.tests.factories import WishFactory
 
 
 def login_as(page: Page, base_url: str, username: str) -> None:
@@ -383,3 +386,41 @@ class TestWishlistE2E:
 
         finally:
             context.close()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.frontend
+@pytest.mark.e2e
+@pytest.mark.parametrize("control", ["row", "bulk"])
+def test_the_list_warns_when_a_restarted_plan_leaves_its_wish_free(
+    page: Page, live_server, seed_data_e2e, control
+):
+    """Alice restarts a plan for a wish of someone who is not her friend."""
+    alice, statuses = seed_data_e2e.alice, seed_data_e2e.statuses
+    wish = WishFactory()
+    plan = RelationFactory(
+        person=PersonFactory(account=wish.wisher),
+        gift__name="Telescope",
+        event=None,
+        wish=wish,
+        status=statuses["abandoned"],
+    )
+    for obj in (plan, plan.person, plan.gift):
+        create_or_update_permission(alice, obj, permission_level=PermissionLevel.OWNER)
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}/en/relations/advanced/")
+    row = page.locator("#relation-grid .gridjs-tr", has_text="Telescope")
+    idea = str(statuses["idea"].pk)
+
+    if control == "row":
+        row.locator(".status-selector").select_option(idea)
+    else:
+        page.locator("details[id$='-advanced-tools'] > summary").click()
+        page.get_by_role("button", name="Select", exact=True).click()
+        row.locator("input[type='checkbox']").check()
+        page.locator(".bulk-status-select").select_option(idea)
+        page.locator("[data-action='bulk-update-status']").click()
+
+    expect(page.locator("#toastContainer .toast")).to_contain_text("Wish not reserved: Telescope.")
+    expect(row.locator(".status-selector")).to_have_value(idea)
+    page.wait_for_load_state("networkidle")
