@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -21,6 +22,8 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import PersonGroupPermission
 from gift_manager.models import Relation
 from gift_manager.name_ordering import by_name
+
+sharing_logger = logging.getLogger("gift_manager.sharing")
 
 GLOBAL_OBJECT_REMOVAL_ERROR = gettext_lazy(
     "This object is available to everyone and cannot be removed."
@@ -442,7 +445,7 @@ class PermissionService:
         """Make ``new_owner`` an owner of ``obj`` so its only owner ``actor`` can leave it."""
         if new_owner is None or new_owner not in cls.handover_candidates(actor, obj):
             raise PermissionDenied(gettext("Choose who becomes the new owner."))
-        cls.create_or_update_permission(new_owner, obj, permission_level=PermissionLevel.OWNER)
+        cls.change_access(actor, obj, new_owner, PermissionLevel.OWNER)
 
     @classmethod
     def delete_or_leave(cls, actor, obj, *, is_leave_request: bool = False, new_owner=None) -> str:
@@ -470,7 +473,7 @@ class PermissionService:
 
         if is_leave_request:
             cls.assert_can_leave_object(actor, obj)
-            cls.delete_permission(actor, obj)
+            cls.change_access(actor, obj, actor, PermissionLevel.NONE)
             return cls.DELETE_RESULT_UNSHARED
 
         if cls.has_other_access_holder(obj, actor):
@@ -480,7 +483,7 @@ class PermissionService:
                     gettext("Use the leave access action to remove your own access.")
                 )
             cls.assert_can_leave_object(actor, obj)
-            cls.delete_permission(actor, obj)
+            cls.change_access(actor, obj, actor, PermissionLevel.NONE)
             return cls.DELETE_RESULT_UNSHARED
 
         permission = cls.get_effective_permission(obj, actor)
@@ -608,6 +611,44 @@ class PermissionService:
             obj.shared_with.add(user)
 
         return permission_obj
+
+    @classmethod
+    def change_access(cls, actor, obj, user, permission_level: int) -> None:
+        """Set user's direct permission on obj on behalf of actor, and log the change.
+
+        Every way to share an object, or to stop, goes through here so that the log is
+        complete. The ownership a user gets by creating an object is not a sharing change: it
+        uses ``create_or_update_permission``. Callers check that actor may make the change.
+
+        Args:
+            actor: The user who makes the change.
+            obj: The object whose access changes.
+            user: The user whose access changes, possibly actor.
+            permission_level: The new level, ``PermissionLevel.NONE`` to remove the access.
+        """
+        previous_level = cls.get_permission(obj, user)
+        if permission_level == previous_level:
+            return
+        if permission_level == PermissionLevel.NONE:
+            cls.delete_permission(user, obj)
+        else:
+            cls.create_or_update_permission(user, obj, permission_level=permission_level)
+        cls._log_sharing_change(actor, obj, user, previous_level, permission_level)
+
+    @staticmethod
+    def _log_sharing_change(actor, obj, user, previous_level: int, new_level: int) -> None:
+        """Log a sharing change once it is saved, with ids only: no name or email address."""
+        transaction.on_commit(
+            lambda: sharing_logger.info(
+                "Sharing change: user %s set user %s on %s %s from %s to %s",
+                actor.pk,
+                user.pk,
+                type(obj).__name__,
+                obj.pk,
+                previous_level,
+                new_level,
+            )
+        )
 
     @classmethod
     def grant_owner_to_new_objects(cls, user, objs) -> None:

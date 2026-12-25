@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Implemented
 
 ## Summary
 
@@ -75,3 +75,11 @@ Follow-up of #113.
 
 - Is a complete record needed? If the current log is enough in practice, archive this idea.
 - Should changes made by an AI suggestion that the user accepts, or by a copied plan, be logged too?
+
+## Implementation Notes
+
+- The log covers every way to share in the application. Accepted AI suggestions and copied plans
+  need nothing: they only give the user who creates the plan its ownership.
+- The logged levels are those of the direct permission. The access to a group that comes from its
+  parent group is not logged, nor is a permission edited in the Django admin, which keeps its own
+  history.

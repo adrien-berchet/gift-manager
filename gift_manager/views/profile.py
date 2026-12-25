@@ -348,15 +348,15 @@ class RemoveFriendView(LoginRequiredMixin, View):
         friend_permission = PermissionService.get_effective_permission(obj, friend)
 
         if user_permission == PermissionLevel.OWNER and friend_permission < PermissionLevel.OWNER:
-            self._delete_direct_non_owner_permission(friend, obj)
+            self._delete_direct_non_owner_permission(user, friend, obj)
         elif friend_permission == PermissionLevel.OWNER and user_permission < PermissionLevel.OWNER:
-            self._delete_direct_non_owner_permission(user, obj)
+            self._delete_direct_non_owner_permission(user, user, obj)
 
-    def _delete_direct_non_owner_permission(self, user, obj) -> None:
+    def _delete_direct_non_owner_permission(self, actor, user, obj) -> None:
         """Delete a direct permission row only when it is not an owner row."""
         permission = PermissionService.get_permission(obj, user)
         if PermissionLevel.NONE < permission < PermissionLevel.OWNER:
-            PermissionService.delete_permission(user, obj)
+            PermissionService.change_access(actor, obj, user, PermissionLevel.NONE)
 
     def get(self, *args, **kwargs):
         # Redirect to the profile detail page

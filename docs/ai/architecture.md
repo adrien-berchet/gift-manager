@@ -13,6 +13,10 @@
 ## Patterns
 
 - Use `PermissionService` and the permission facade for object access decisions.
+- Change the access of a user to an existing object with `SharingService.grant` or
+  `PermissionService.change_access`: they write the sharing log (logger `gift_manager.sharing`, one
+  line per change once it is saved, ids only). `create_or_update_permission` logs nothing; it is
+  for the ownership of new objects, seed data and tests.
 - Keep permission inheritance logic centralized.
 - Preserve group and tag hierarchy cycle protection.
 - Prefer model/query helpers for reusable data access.

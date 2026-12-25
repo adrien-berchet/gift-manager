@@ -29,7 +29,6 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
 from gift_manager.name_ordering import by_name
 from gift_manager.permissions import PERMISSION_LEVELS
-from gift_manager.permissions import create_or_update_permission
 from gift_manager.plan_coordination import surprise_sharing_warning
 from gift_manager.services import PermissionService
 from gift_manager.sharing_service import INSUFFICIENT_SHARE_PERMISSION_ERROR
@@ -387,7 +386,7 @@ class ShareObjectsView(LoginRequiredMixin, View):
 
         for obj in objects:
             for friend in friends:
-                self._share_object_with_friend(friend, obj, permission_level)
+                self._share_object_with_friend(actor, friend, obj, permission_level)
 
         return len(objects)
 
@@ -461,12 +460,12 @@ class ShareObjectsView(LoginRequiredMixin, View):
         for group in all_groups_to_share:
             for friend in friends:
                 with transaction.atomic():
-                    self._share_object_with_friend(friend, group, permission_level)
+                    self._share_object_with_friend(actor, friend, group, permission_level)
 
                     # If requested, also share the persons in the group
                     if share_members:
                         for person in group.person_set.order_by("pk"):
-                            self._share_object_with_friend(friend, person, permission_level)
+                            self._share_object_with_friend(actor, friend, person, permission_level)
 
         return len(all_groups_to_share)
 
@@ -571,7 +570,7 @@ class ShareObjectsView(LoginRequiredMixin, View):
             for related in related_objects:
                 if SharingService.needs_cascade_grant(related, friend, permission_level):
                     SharingService.assert_can_share(actor, related, permission_level)
-                    self._share_object_with_friend(friend, related, permission_level)
+                    self._share_object_with_friend(actor, friend, related, permission_level)
 
     def _get_shareable_objects(
         self,
@@ -640,7 +639,9 @@ class ShareObjectsView(LoginRequiredMixin, View):
         """Return actor permission, treating legacy linked Person owners as owners."""
         return PermissionService.get_effective_permission(obj, actor)
 
-    def _share_object_with_friend(self, friend: User, obj, permission_level: int) -> bool:
+    def _share_object_with_friend(
+        self, actor: User, friend: User, obj, permission_level: int
+    ) -> bool:
         """Grant a friend at least permission_level on obj, never lowering their access.
 
         The share page only adds access: an equal or higher direct permission is kept, so
@@ -656,11 +657,5 @@ class ShareObjectsView(LoginRequiredMixin, View):
                 self.kept_permission_count += 1
                 return False
 
-            object_attr = "group" if isinstance(obj, PersonGroup) else None
-            create_or_update_permission(
-                friend,
-                obj,
-                permission_level=permission_level,
-                object_attr=object_attr,
-            )
+            PermissionService.change_access(actor, obj, friend, permission_level)
         return True

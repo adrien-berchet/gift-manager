@@ -242,10 +242,14 @@ def test_each_sharing_change_is_logged_with_ids_only(
     ):
         assert_saved(save(owner, shared, levels, htmx=htmx), htmx=htmx)
 
-    item = f"{type(shared.obj).__name__} {shared.obj.pk}"
+    # Sharing a plan also shares what it shows, but ending it leaves the access to these items
+    items = [f"{type(obj).__name__} {obj.pk}" for obj in shared.objects]
     assert [record.getMessage() for record in caplog.records] == [
-        f"Sharing change: user {owner.pk} set user {friend.pk} on {item} from 0 to 10",
-        f"Sharing change: user {owner.pk} set user {removed.pk} on {item} from 20 to 0",
+        *(
+            f"Sharing change: user {owner.pk} set user {friend.pk} on {item} from 0 to 10"
+            for item in items
+        ),
+        f"Sharing change: user {owner.pk} set user {removed.pk} on {items[0]} from 20 to 0",
     ]
 
 
