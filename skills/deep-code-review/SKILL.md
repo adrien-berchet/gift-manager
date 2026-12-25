@@ -106,6 +106,10 @@ Examine the diff across each of the following dimensions:
   - Keep business logic in services or model helpers, not in templates.
 - **Consistency:**
   - Follow existing patterns in the codebase rather than introducing conflicting architectural styles.
+- **Leftovers & Simplicity:**
+  - Check the diff against the repository's clean code rules (e.g. "Clean Code" in `AGENTS.md`).
+  - For everything the diff replaces or stops using, search the repository for what only it used: functions, templates, scripts, CSS classes, translations, settings, tests.
+  - Look for hardcoded values that have a source, code written for a single example, and options or abstractions that nothing uses.
 
 ### 6. Repository Documentation & Contribution Conventions
 - **Process & Lifecycle Tracking:**
@@ -142,7 +146,7 @@ Issues that prevent a safe merge:
 - Incomplete route/state matching.
 - Missing keyboard/accessibility attributes or focus indicators.
 - Repository convention gaps (e.g. RFC/idea lifecycle moves).
-- Duplicate logic that should be unified.
+- Duplicate logic that should be unified, and code the change leaves unused.
 
 ### 4. Minor Improvements & Polish
 - Print stylesheet exclusions.
