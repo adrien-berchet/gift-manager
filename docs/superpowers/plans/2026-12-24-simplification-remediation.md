@@ -26,14 +26,14 @@
 - Commit messages follow `commitlint.config.js`: `Type: Sentence-case subject` with no full stop, at most 100 characters per line, types such as `Fix`, `Refactor`, `Perf`, `Test`, `Chore`, `Docs`. **No AI attribution of any kind**: no co-author trailer, no session link, no "Generated with". Do not bypass git hooks. Do not push.
 - One logical change per commit. A task may have several commits.
 
-**Test tools** (in `/tmp/claude-0/s/170672844911/scratchpad/tools/`, call them by absolute path):
+**Test tools:**
 
-- `t [pytest args]`: non-browser tests, for example `t gift_manager/tests/test_x.py -k word`. Full suite: `t -n 3` (about 2 minutes).
-- `e [pytest args]`: browser tests in Chromium, for example `e gift_manager/tests/e2e/test_x.py`. Run only the files that matter for the task.
-- `m <command>`: `manage.py`, for example `m compilemessages -l fr` or `m makemigrations --check --dry-run`.
-- `lint`: Ruff check and format check. `/tmp/claude-0/s/170672844911/scratchpad/venv/bin/ruff format <file>` formats.
+- `tox run -e py312 -- [pytest args]`: non-browser tests, for example `tox run -e py312 -- gift_manager/tests/test_x.py -k word`.
+- `tox run -e e2e -- [pytest args]`: browser tests, for example `tox run -e e2e -- gift_manager/tests/e2e/test_x.py`. Run only the files that matter for the task.
+- `python manage.py <command>`, for example `python manage.py compilemessages -l fr` or `python manage.py makemigrations --check --dry-run`.
+- `tox run -e lint`: lint and format checks.
 
-Each task ends with `t -n 3` and `lint` passing, and with a clean `git status`.
+Each task ends with `tox run -e py312` and `tox run -e lint` passing, and with a clean `git status`.
 
 ---
 
@@ -129,7 +129,7 @@ One commit for each, with a test for each:
 - [ ] **Views:** `GiftTagListView`, `GiftRelationDeleteView`, `_populate_group_info_fallback`, context keys that no template or script reads, and delete-view hooks that nobody overrides.
 - [ ] **Forms:** options that restate model defaults, error messages that cannot appear, and the unused `hide_person` and `hide_group` options. **Keep** the access checks that the report lists at `forms.py:1853-1871` and `forms.py:1599-1605`: they are a second barrier. **Keep** the cycle checks of `PersonGroupForm`.
 - [ ] **Services:** `set_surprise`, `can_comment`, `_require_level`, `is_encoded_email`, `confirm_login_allowed`.
-- [ ] `m makemigrations --check --dry-run` reports no change. One commit per layer.
+- [ ] `python manage.py makemigrations --check --dry-run` reports no change. One commit per layer.
 
 ### Task 11: Delete the settings without effect, the obsolete tooling and the unused dependencies (2.8, 2.10)
 
@@ -172,7 +172,7 @@ One commit per point:
 - [ ] Apply groups A, B, C and D of `dead-selectors.md`, plus its keyframes, variables and vendor prefixes. Since that list was made, only Task 7 changed the CSS; check each range against the selector it names before deleting. **Keep** the duplicate animations `shimmer` (`theme.css`) and `spin` (`bulk-operations.css`): they override another version.
 - [ ] Group B depends on the JavaScript of Tasks 13 and 14 being gone: confirm each class has no user left. The `.permission-select` rules belong to Task 16.
 - [ ] Remove `custom-dropdowns.css` and its `<link>` tags. Merge the two rules that `forms.css` adds into `main.css` and remove its `<link>` tags, keeping the resulting cascade order.
-- [ ] Prove that nothing visible changed: compare computed styles before and after on the main pages, in light and dark, at widths 1400 and 390. `/tmp/claude-0/s/170672844911/scratchpad/css_check.py` did this for groups A to D; adapt a copy of it. Also compare animations and transitions of elements that use the touched keyframes. Report the number of snapshots and differences.
+- [ ] Prove that nothing visible changed: compare computed styles before and after on the main pages, in light and dark, at widths 1400 and 390. Also compare animations and transitions of elements that use the touched keyframes. Report the number of snapshots and differences.
 - [ ] Run the browser tests about layout, theme and mobile. One commit per group.
 
 ### Task 16: Delete the old immediate-permission path (2.1)
