@@ -15,6 +15,7 @@ from gift_manager.tests.e2e.test_received_gift_e2e import login_as
 from gift_manager.tests.e2e.test_received_gift_e2e import open_page
 
 MIN_CONTRAST = 4.5
+MIN_ICON_CONTRAST = 3
 
 # Colour and first opaque background behind every visible element matching the selector
 COLORS_JS = """(selector) => [...document.querySelectorAll(selector)]
@@ -226,3 +227,17 @@ def test_outlined_buttons_are_outlined_and_readable(page: Page, live_server, see
             fg, bg, _ = page.locator(selector).first.evaluate(OWN_COLORS_JS)
             assert _contrast(fg, bg) >= MIN_CONTRAST, (theme, selector, "hover", fg, bg)
             page.mouse.move(0, 0)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_bottom_navigation_create_icon_is_visible(page: Page, live_server, seed_data_e2e):
+    page.set_viewport_size({"width": 390, "height": 812})
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse('gift_manager:gifts')}")
+    icon = "#bottom-nav-create i"
+    for theme in ("light", "dark"):
+        page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
+        _wait_for_transitions(page, icon)
+        fg, bg, _ = page.locator(icon).evaluate(OWN_COLORS_JS)
+        assert _contrast(fg, bg) >= MIN_ICON_CONTRAST, (theme, fg, bg)
