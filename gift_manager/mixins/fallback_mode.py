@@ -65,10 +65,6 @@ class FallbackModeMixin:
 
         return OLD_BROWSER_PATTERN.search(user_agent) is None
 
-    def supports_enhanced_features(self, request: HttpRequest) -> bool:
-        """Compatibility alias for older callers."""
-        return self.supports_standard_mode(request)
-
     def get_template_names(self) -> list:
         """Return appropriate template based on request type."""
         templates = []

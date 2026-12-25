@@ -574,7 +574,6 @@ def test_delete_confirmation_uses_a_single_shared_flow():
 
 def test_native_confirm_dialogs_are_limited_to_fallback_and_group_move():
     allowed = {
-        "templates/gift_manager/fallback/includes/fallback_actions.html",
         "templates/gift_manager/fallback/base_fallback.html",
         # Confirms a drag-and-drop move, not a deletion
         "templates/gift_manager/includes/person_group_management_grid_script.html",

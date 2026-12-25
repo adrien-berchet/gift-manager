@@ -1,7 +1,6 @@
 """Template tags for progressive enhancement fallbacks."""
 
 from django import template
-from django.urls import reverse
 
 register = template.Library()
 
@@ -17,11 +16,3 @@ def lookup(dictionary, key):
         return getattr(dictionary, key)
 
     return ""
-
-
-@register.simple_tag
-def fallback_url(view_name, *args, **kwargs):
-    """Generate URL with no_js parameter."""
-    url = reverse(view_name, args=args, kwargs=kwargs)
-    separator = "&" if "?" in url else "?"
-    return f"{url}{separator}no_js=1"
