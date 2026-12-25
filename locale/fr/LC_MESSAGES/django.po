@@ -2282,7 +2282,7 @@ msgid "Could not determine filter name for this object type"
 msgstr "Impossible de déterminer le nom du filtre pour ce type d'objet"
 
 #: gift_manager/services.py:162 gift_manager/views/base.py:360
-#: gift_manager/views/base.py:517 gift_manager/views/base.py:552
+#: gift_manager/views/base.py:513 gift_manager/views/base.py:548
 msgid "Invalid permission value."
 msgstr "Niveau de permission invalide."
 
@@ -2301,7 +2301,7 @@ msgid "At least one owner is required."
 msgstr "Au moins un propriétaire est requis."
 
 #: gift_manager/services.py:209 gift_manager/services.py:389
-#: gift_manager/views/base.py:871 gift_manager/views/base.py:886
+#: gift_manager/views/base.py:867 gift_manager/views/base.py:882
 msgid "You do not have access to this object."
 msgstr "Vous n'avez pas accès à cet élément."
 
@@ -2314,7 +2314,7 @@ msgid "A public tag cannot be deleted or left."
 msgstr "Une étiquette publique ne peut être ni supprimée ni quittée."
 
 #: gift_manager/services.py:238 gift_manager/services.py:372
-#: gift_manager/services.py:487 gift_manager/views/base.py:889
+#: gift_manager/services.py:487 gift_manager/views/base.py:885
 msgid "You do not have permission to delete this object."
 msgstr "Vous n'avez pas la permission de supprimer cet élément."
 
@@ -2932,7 +2932,7 @@ msgstr "Enregistrer comme cadeau"
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html:170
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:25
 #: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html:45
-#: gift_manager/views/base.py:198 gift_manager/views/base.py:622
+#: gift_manager/views/base.py:198 gift_manager/views/base.py:618
 msgid "Remove my access"
 msgstr "Retirer mon accès"
 
@@ -2952,7 +2952,7 @@ msgstr "Confirmer la suppression"
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html:170
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:26
 #: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html:45
-#: gift_manager/views/base.py:205 gift_manager/views/base.py:627
+#: gift_manager/views/base.py:205 gift_manager/views/base.py:623
 msgid "Hand over and remove my access"
 msgstr "Transmettre et retirer mon accès"
 
@@ -3432,7 +3432,7 @@ msgstr "Détails"
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html:21
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html:198
 #: gift_manager/tests/e2e/test_dashboard_layout.py:580
-#: gift_manager/views/base.py:601 gift_manager/views/received_gift.py:391
+#: gift_manager/views/base.py:597 gift_manager/views/received_gift.py:391
 #: gift_manager/views/wishlist.py:161
 msgid "Edit"
 msgstr "Modifier"
@@ -7927,41 +7927,41 @@ msgstr "Associé à %(username)s."
 msgid "This person is already linked."
 msgstr "Cette personne est déjà associée."
 
-#: gift_manager/views/base.py:363 gift_manager/views/base.py:549
+#: gift_manager/views/base.py:363 gift_manager/views/base.py:545
 msgid "User not found."
 msgstr "Utilisateur non trouvé."
 
-#: gift_manager/views/base.py:596
+#: gift_manager/views/base.py:592
 msgid "You do not have permission to edit this object."
 msgstr "Vous n'avez pas la permission de modifier cet élément."
 
-#: gift_manager/views/base.py:704
+#: gift_manager/views/base.py:700
 msgid ""
 "You no longer have access to this {}, but it remains shared with other users"
 msgstr ""
 "Vous n'avez plus accès à cet élément ({}), mais il reste partagé avec "
 "d'autres utilisateurs"
 
-#: gift_manager/views/base.py:707
+#: gift_manager/views/base.py:703
 msgid "{} successfully deleted"
 msgstr "{} supprimé avec succès"
 
-#: gift_manager/views/base.py:772
+#: gift_manager/views/base.py:768
 #, python-brace-format
 msgid "Email: {email}"
 msgstr "Email : {email}"
 
-#: gift_manager/views/base.py:776
+#: gift_manager/views/base.py:772
 #, python-brace-format
 msgid "Created: {date}"
 msgstr "Créé le : {date}"
 
-#: gift_manager/views/base.py:781
+#: gift_manager/views/base.py:777
 #, python-brace-format
 msgid "Schedule: {schedule}"
 msgstr "Planification : {schedule}"
 
-#: gift_manager/views/base.py:786
+#: gift_manager/views/base.py:782
 #, python-brace-format
 msgid "Price: {price}"
 msgstr "Prix : {price}"
