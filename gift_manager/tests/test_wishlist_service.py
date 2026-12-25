@@ -426,6 +426,55 @@ def test_reviving_an_abandoned_plan_reclaims_the_wish_for_its_owner(wish, bob, w
     assert wish.claimed_by == bob
 
 
+def _revive_owned_by(wish, person, *owners):
+    """Abandon then revive a plan for *wish* owned by *owners*, in this order."""
+    relation = RelationFactory(person=person, wish=wish)
+    for owner in owners:
+        _own(owner, relation)
+    _set_status(relation, "Abandoned")
+    _set_status(relation, "Idea")
+    wish.refresh_from_db()
+    return relation
+
+
+def test_reviving_reserves_the_wish_for_the_first_active_owner_who_is_a_friend(
+    wish, wisher, stranger, bob, carol, wisher_person
+):
+    deactivated = UserFactory(is_active=False)
+    _befriend(wisher, deactivated)
+
+    relation = _revive_owned_by(wish, wisher_person, stranger, deactivated, bob, carol)
+
+    assert wish.claimed_by == bob
+    assert wishlist.unreserved_wish_warning([relation], bob) == ""
+
+
+def test_reviving_without_an_active_friend_among_the_owners_leaves_the_wish_free(
+    wish, wisher, stranger, wisher_person
+):
+    relation = _revive_owned_by(wish, wisher_person, stranger)
+
+    assert wish.claimed_by is None
+    assert relation.gift.name in wishlist.unreserved_wish_warning([relation], stranger)
+    # The wisher must not learn anything about the state of their wish
+    assert wishlist.unreserved_wish_warning([relation], wisher) == ""
+
+
+@pytest.mark.parametrize("change", [{"is_fulfilled": True}, {"is_archived": True}])
+def test_no_warning_about_a_wish_that_nobody_can_reserve(wish, stranger, wisher_person, change):
+    relation = _revive_owned_by(wish, wisher_person, stranger)
+    Wish.objects.filter(pk=wish.pk).update(**change)
+
+    assert wishlist.unreserved_wish_warning([relation], stranger) == ""
+
+
+def test_no_warning_about_an_abandoned_plan_or_one_without_a_wish(wish, stranger, wisher_person):
+    abandoned = _revive_owned_by(wish, wisher_person, stranger)
+    _set_status(abandoned, "Abandoned")
+
+    assert wishlist.unreserved_wish_warning([abandoned, RelationFactory()], stranger) == ""
+
+
 def test_reviving_does_not_steal_a_claim_taken_by_another_friend(wish, bob, carol, wisher_person):
     relation = wishlist.plan_wish(wish, bob, wisher_person)
     _set_status(relation, "Abandoned")

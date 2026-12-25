@@ -19,6 +19,7 @@ from django.utils.translation import ngettext
 from django.views import View
 from django.views.generic import TemplateView
 
+from gift_manager import wishlist
 from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
@@ -285,6 +286,8 @@ class BulkOperationView(LoginRequiredMixin, View):
             results["success"] = False
             results["error"] = _("An error occurred during bulk status update")
 
+        updated = Relation.objects.filter(relation_id__in=results["updated"])
+        results["warning"] = wishlist.unreserved_wish_warning(updated, request.user)
         return JsonResponse(results)
 
     def _handle_bulk_update_status_item(
