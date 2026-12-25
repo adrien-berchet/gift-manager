@@ -504,6 +504,18 @@ def test_screen_reader_announcements_are_translated(page: Page, live_server, pla
     assert failed not in page.evaluate("window.announcements")
 
 
+def test_a_panel_without_a_title_yet_is_announced_by_its_kind(page: Page, live_server, plans):
+    open_gift_page(page, live_server, plans[0])
+    page.evaluate(RECORD_ANNOUNCEMENTS_JS)
+    button = plan_button(page, plans[0], "edit")
+    hold_requests(page, request_path(button))
+
+    button.click()
+    page.wait_for_function("window.announcements.some(text => text.endsWith('opened'))")
+
+    assert "Panel opened" in page.evaluate("window.announcements")
+
+
 @pytest.mark.parametrize(
     ("outcome", "region", "alerts"),
     [

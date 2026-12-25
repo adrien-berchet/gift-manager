@@ -548,12 +548,12 @@ class AccessibilityManager {
         // Monitor Bootstrap events
         document.addEventListener('shown.bs.modal', (e) => {
             const title = e.target.querySelector('.modal-title')?.textContent;
-            this.announceOpened(title || accessibilityLabel('dialog', 'Dialog'));
+            this.announceOpened(title, accessibilityLabel('dialog', 'Dialog'));
         });
 
         document.addEventListener('shown.bs.offcanvas', (e) => {
             const title = e.target.querySelector('.offcanvas-title')?.textContent;
-            this.announceOpened(title || accessibilityLabel('panel', 'Panel'));
+            this.announceOpened(title, accessibilityLabel('panel', 'Panel'));
         });
     }
 
@@ -566,11 +566,11 @@ class AccessibilityManager {
     }
 
     /**
-     * Announce that a modal or panel opened
+     * Announce that a modal or panel opened, by its kind while its title is still blank
      */
-    announceOpened(title) {
+    announceOpened(title, kind) {
         const template = accessibilityLabel('titleOpened', '{title} opened');
-        this.announceToScreenReader(template.replace('{title}', () => title.trim()));
+        this.announceToScreenReader(template.replace('{title}', () => title?.trim() || kind));
     }
 
     /**
