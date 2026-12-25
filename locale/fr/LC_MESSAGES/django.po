@@ -4534,7 +4534,6 @@ msgstr "Vue entière"
 msgid "Related Items"
 msgstr "Éléments liés"
 
-#: gift_manager/templates/gift_manager/includes/event_detail_extras.html:6
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:287
 #: gift_manager/templates/gift_manager/includes/shared_with_section.html:6
 msgid "Shared With"
