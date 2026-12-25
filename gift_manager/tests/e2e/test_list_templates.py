@@ -2443,6 +2443,38 @@ class TestFilterPanel:
         expect_sort(first, "down", priority="1")
         expect_sort(second, "up", priority="2")
 
+    def test_sort_buttons_follow_a_click_on_a_column_header(
+        self, page: Page, live_server, seed_data_e2e
+    ):
+        """Sorting from the table header updates the panel's sort buttons too."""
+        _login(page, live_server.url)
+        page.goto(f"{live_server.url}/gifts/")
+        _wait_for_grid(page, "gift-grid")
+        _open_advanced_tools(page, "gift-grid")
+        direction = page.locator("#gift-grid-sort-options .sort-option").first.locator(
+            ".sort-direction i"
+        )
+        expect(direction).to_have_class(re.compile(r"\bfa-sort-up\b"))
+
+        page.locator("#gift-grid .gridjs-th .gridjs-sort").first.click()
+
+        expect(direction).to_have_class(re.compile(r"\bfa-sort-down\b"))
+
+    def test_sort_buttons_show_the_sort_of_a_slow_list(
+        self, page: Page, live_server, seed_data_e2e
+    ):
+        """The sort buttons do not depend on how fast the list appears."""
+        if page.context.browser.browser_type.name != "chromium":
+            pytest.skip("Only Chromium can slow the page down")
+        _login(page, live_server.url)
+        page.context.new_cdp_session(page).send("Emulation.setCPUThrottlingRate", {"rate": 12})
+        page.goto(f"{live_server.url}/gifts/")
+        _wait_for_grid(page, "gift-grid")
+
+        expect(page.locator("#gift-grid-sort-options .sort-option").first).to_have_attribute(
+            "aria-pressed", "true"
+        )
+
     @pytest.mark.parametrize(
         "path,grid_id",
         _matrix(FILTER_INTERACTIVE_GRID_PAGES, [("/persons/", "person-grid")]),
