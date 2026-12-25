@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Implemented
 
 ## Summary
 
@@ -60,3 +60,9 @@ Follow-up of #109.
 ## Open Questions
 
 None identified.
+
+## Implementation Notes
+
+- The current settings cover everything that the backup held. Its `EMAIL_*` settings are now the
+  `MAILERS` setting of each environment, and `USE_L10N` no longer exists in Django.
+- The `--color-info*` variables stay: other styles use them.

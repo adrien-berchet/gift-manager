@@ -1109,7 +1109,7 @@ html .navbar-nav .nav-link.active {
     color: var(--color-warning-text);
 }
 
-/* Green, blue and dark outlined buttons follow the same pattern: theme text colour, theme
+/* Green and dark outlined buttons follow the same pattern: theme text colour, theme
    border, a light tint on hover. The dark theme redefines the variables, so they need no
    dark rules. */
 .btn-outline-success {
@@ -1132,28 +1132,6 @@ html .navbar-nav .nav-link.active {
     background-color: var(--color-success-light);
     border-color: var(--color-success-hover);
     color: var(--color-success-text);
-}
-
-.btn-outline-info {
-    --bs-btn-color: var(--color-info-text);
-    --bs-btn-border-color: var(--color-info);
-    --bs-btn-hover-color: var(--color-info-text);
-    --bs-btn-hover-bg: var(--color-info-light);
-    --bs-btn-hover-border-color: var(--color-info-hover);
-    --bs-btn-active-color: var(--color-info-text);
-    --bs-btn-active-bg: var(--color-info-light);
-    --bs-btn-active-border-color: var(--color-info-hover);
-    background-color: transparent;
-    border: 2px solid var(--color-info);
-    color: var(--color-info-text);
-}
-
-.btn-outline-info:hover,
-.btn-outline-info.active,
-.btn-outline-info:active {
-    background-color: var(--color-info-light);
-    border-color: var(--color-info-hover);
-    color: var(--color-info-text);
 }
 
 /* "Dark" means strong text, so it turns light in the dark theme (the gray scale is inverted) */

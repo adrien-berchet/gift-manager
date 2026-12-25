@@ -188,12 +188,11 @@ OWN_COLORS_JS = """(el) => {
 @pytest.mark.frontend
 @pytest.mark.e2e
 def test_outlined_buttons_are_outlined_and_readable(page: Page, live_server, seed_data_e2e):
-    """QA 2026-11-15: yellow, green, blue and dark outlined buttons had no border (and the
+    """QA 2026-11-15: yellow, green and dark outlined buttons had no border (and the
     yellow one faint text); the dark red hover had white text on pale red.
 
-    The green and blue variants are used once each on pages that are slow to set up
-    (expired invitation, relation cards), so they are added to this page with the classes
-    those pages use.
+    The green variant is used once, on a page that is slow to set up (expired invitation), so
+    it is added to this page with the classes that page uses.
     """
     exchange = secret_santa_service.create_exchange(
         seed_data_e2e.alice, name="Office", exchange_date=timezone.localdate()
@@ -206,18 +205,16 @@ def test_outlined_buttons_are_outlined_and_readable(page: Page, live_server, see
     redraw = "button.btn-outline-warning[data-bs-target='#redrawModal']"
     remove = ".secret-santa-remove > summary"
     close = ".secret-santa-close-button"
-    success = "#outline-probe .btn-outline-success"
-    info = "#outline-probe .btn-outline-info"
+    success = "#outline-probe"
     for theme in ("light", "dark"):
         open_page(page, url)
         page.evaluate(
             """() => document.querySelector('.secret-santa-close-button').insertAdjacentHTML(
                 'afterend',
-                '<span id="outline-probe"><a href="#" class="btn btn-outline-success">Sign Up</a>'
-                + '<a href="#" class="btn btn-outline-info btn-sm">Plan</a></span>')"""
+                '<a href="#" id="outline-probe" class="btn btn-outline-success">Sign Up</a>')"""
         )
         page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
-        for selector in (redraw, remove, close, success, info):
+        for selector in (redraw, remove, close, success):
             _wait_for_transitions(page, selector)
             fg, bg, border = page.locator(selector).first.evaluate(OWN_COLORS_JS)
             assert border == "solid", (theme, selector)
