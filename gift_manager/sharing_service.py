@@ -13,7 +13,6 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy
 
 from gift_manager.models import PermissionLevel
-from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
 from gift_manager.services import PermissionService
 
@@ -95,16 +94,8 @@ class SharingService:
             for related in expanded:
                 cls.assert_can_share(actor, related, permission_level)
 
-            PermissionService.create_or_update_permission(
-                user, obj, permission_level=permission_level
-            )
-            for related in expanded:
-                PermissionService.create_or_update_permission(
-                    user,
-                    related,
-                    permission_level=permission_level,
-                    object_attr="group" if isinstance(related, PersonGroup) else None,
-                )
+            for item in (obj, *expanded):
+                PermissionService.change_access(actor, item, user, permission_level)
 
     @classmethod
     def relation_reassignment_grants(cls, actor, relation, previous_ids: dict) -> list[tuple]:
@@ -156,9 +147,4 @@ class SharingService:
             for user, related, level in cls.relation_reassignment_grants(
                 actor, relation, previous_ids
             ):
-                PermissionService.create_or_update_permission(
-                    user,
-                    related,
-                    permission_level=level,
-                    object_attr="group" if isinstance(related, PersonGroup) else None,
-                )
+                PermissionService.change_access(actor, related, user, level)
