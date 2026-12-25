@@ -79,7 +79,7 @@ def test_grid_card_matches_gift_plan_card(logged_in_page: Page, live_server, see
     _set_theme(page, theme)
     page.wait_for_selector(".gridjs-tbody .gridjs-tr")
     page.evaluate(
-        "document.querySelectorAll('[data-view]:not(.view-toggle-btn)')"
+        "document.querySelectorAll('[data-view]')"
         ".forEach(el => el.setAttribute('data-view', 'card'))"
     )
     grid_card = page.locator('[data-view="card"] .gridjs-tbody .gridjs-tr').first
@@ -124,7 +124,7 @@ def test_grid_card_rows_and_actions_are_compact(
     _set_theme(page, theme)
     page.wait_for_selector(".gridjs-tbody .gridjs-tr")
     page.evaluate(
-        "document.querySelectorAll('[data-view]:not(.view-toggle-btn)')"
+        "document.querySelectorAll('[data-view]')"
         ".forEach(el => el.setAttribute('data-view', 'card'))"
     )
     page.wait_for_timeout(400)
