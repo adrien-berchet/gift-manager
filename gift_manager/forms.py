@@ -885,11 +885,15 @@ class BaseRelationScopedForm(
         self.user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         if "gift" in self.fields:
-            self.fields["gift"].queryset = _accessible_or_none(Gift, self.user)
+            self.fields["gift"].queryset = _accessible_or_none(Gift, self.user).order_by(
+                by_name("name")
+            )
             if not self.instance.pk:
                 self._offer_new_gift()
         if "event" in self.fields:
-            self.fields["event"].queryset = _accessible_or_none(Event, self.user)
+            self.fields["event"].queryset = _accessible_or_none(Event, self.user).order_by(
+                by_name("name")
+            )
 
     def _offer_new_gift(self) -> None:
         """Let a new plan name a gift that does not exist yet, instead of choosing one."""

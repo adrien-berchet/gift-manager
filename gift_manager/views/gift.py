@@ -16,7 +16,6 @@ from gift_manager.forms import GiftRelationForm
 from gift_manager.mixins.fallback_mode import FallbackModeFormMixin
 from gift_manager.mixins.fallback_mode import FallbackModeListMixin
 from gift_manager.mixins.permissions import PermissionContextMixin
-from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
 from gift_manager.models import Relation
@@ -219,9 +218,6 @@ class GiftCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreateV
 
     def render_gift_plan_form_after_create(self):
         form = GiftRelationForm(gift_id=self.object.gift_id, user=self.request.user)
-        form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
         self.get_initial()
 
         context = {

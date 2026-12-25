@@ -70,7 +70,6 @@ from gift_manager.gift_plan_cards import gift_plan_status_class
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.mixins.permissions import delete_state_context
 from gift_manager.models import Event
-from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import Relation
@@ -178,16 +177,6 @@ class PersonRelationCreateView(RevealOfferMixin, BaseCreateView):
         )
         return context
 
-    def get_form(self, form_class=None):
-        form = super().get_form(form_class)
-        form.fields["gift"].queryset = Gift.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        return form
-
 
 class PersonGroupRelationCreateView(RevealOfferMixin, BaseCreateView):
     model = Relation
@@ -217,16 +206,6 @@ class PersonGroupRelationCreateView(RevealOfferMixin, BaseCreateView):
         )
         return context
 
-    def get_form(self, form_class=None):
-        form = super().get_form(form_class)
-        form.fields["gift"].queryset = Gift.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        return form
-
 
 class GiftRelationCreateView(RevealOfferMixin, BaseCreateView):
     model = Relation
@@ -253,13 +232,6 @@ class GiftRelationCreateView(RevealOfferMixin, BaseCreateView):
             "gift_manager:gift_relation_create", kwargs={"pk": self.kwargs["pk"]}
         )
         return context
-
-    def get_form(self, form_class=None):
-        form = super().get_form(form_class)
-        form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        return form
 
 
 class RelationStatusListView(BaseListView):
@@ -856,16 +828,6 @@ class RelationCreateView(RevealOfferMixin, BaseCreateView):
         kwargs["user"] = self.request.user
         return kwargs
 
-    def get_form(self, form_class=None):
-        form = super().get_form(form_class)
-        form.fields["gift"].queryset = Gift.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        return form
-
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["form_action_url"] = reverse("gift_manager:relation_create")
@@ -888,16 +850,6 @@ class RelationUpdateView(RevealOfferMixin, BaseUpdateView):
         kwargs = super().get_form_kwargs()
         kwargs["user"] = self.request.user
         return kwargs
-
-    def get_form(self, form_class=None):
-        form = super().get_form(form_class)
-        form.fields["gift"].queryset = Gift.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        return form
 
     def get_success_url(self):
         if self.object.person_id is not None:
