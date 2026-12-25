@@ -83,20 +83,12 @@ class TestGetAbsoluteUrlMethods:
         # URL uses group_id (UUID), not pk
         assert url.endswith(f"/person_groups/{group.group_id}/")
 
-    @pytest.mark.xfail(
-        reason=(
-            "BUG: get_absolute_url uses self.pk instead of self.relation_id - "
-            "URL pattern expects UUID"
-        )
-    )
     def test_relation_get_absolute_url(self, person, gift, status):
         """Test Relation.get_absolute_url returns correct URL."""
         relation = Relation.objects.create(person=person, gift=gift, status=status)
         url = relation.get_absolute_url()
         # URL uses relation_id (UUID), not pk
-        assert "persons" in url
-        assert str(relation.relation_id) in url
-        assert "edit" in url
+        assert url.endswith(f"/relations/{relation.relation_id}/")
 
 
 @pytest.mark.django_db
