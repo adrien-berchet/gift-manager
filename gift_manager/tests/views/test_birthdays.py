@@ -365,11 +365,9 @@ class TestGlobalBirthdayEventAccess:
         return reverse(f"gift_manager:{name}", kwargs={"pk": event.event_id})
 
     def test_event_list_shows_it_to_every_user(self, client_user, birthday_event):
-        response = client_user.get(reverse("gift_manager:events"), {"no_js": "1"})
+        response = client_user.get(reverse("gift_manager:events"))
 
-        detail_urls = [
-            row["actions"][0]["url"] for row in response.context["fallback_table_data"]["rows"]
-        ]
+        detail_urls = [row[5] for row in response.context["grid_data"]]
         assert self._url("event_detail", birthday_event) in detail_urls
 
     def test_detail_page_is_read_only(self, client_user, birthday_event):

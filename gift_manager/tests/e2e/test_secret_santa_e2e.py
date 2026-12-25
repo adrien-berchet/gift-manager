@@ -422,3 +422,31 @@ class TestSecretSantaAfterTheDrawE2E:
         finally:
             guest_context.close()
             context.close()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_guest_page_offers_only_what_works_without_javascript(
+    browser: Browser, browser_context_args, live_server, seed_data_e2e
+):
+    exchange = service.create_exchange(
+        seed_data_e2e.alice, name="Office 2026", exchange_date=timezone.localdate()
+    )
+    guest = service.add_participant(exchange, name="Ann", email="ann@example.com")
+    url = reverse("gift_manager:secret_santa_participant", args=[guest.token])
+    context = browser.new_context(
+        **{**browser_context_args, "viewport": {"width": 390, "height": 844}},
+        java_script_enabled=False,
+    )
+    try:
+        page = context.new_page()
+        assert page.goto(f"{live_server.url}{url}").status == 200
+        expect(page.locator(".standalone-navbar")).to_be_visible()
+        page.locator("#language-select").select_option("fr")
+        page.get_by_role("button", name="OK").click()
+        expect(page.locator("html")).to_have_attribute("lang", "fr")
+        screenshot(page, "participant-page-no-javascript")
+        expect(page.locator("#theme-toggle")).to_be_hidden()
+    finally:
+        context.close()

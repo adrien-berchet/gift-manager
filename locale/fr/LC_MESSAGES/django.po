@@ -494,7 +494,6 @@ msgstr "Le groupe demandé n'existe pas."
 
 #: gift_manager/forms.py:1005 gift_manager/templates/gift_manager/base.html:121
 #: gift_manager/templates/gift_manager/base.html:452
-#: gift_manager/templates/gift_manager/fallback/base_fallback.html:145
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html:58
 #: gift_manager/views/gift.py:58
 msgid "Tags"
@@ -1281,6 +1280,10 @@ msgstr ""
 "destinataires, cadeaux et projets de cadeaux."
 
 #: gift_manager/help_topics.py:60
+#: gift_manager/templates/gift_manager/base.html:104
+msgid "Menu"
+msgstr "Menu"
+
 #: gift_manager/templates/gift_manager/base.html:136
 #: gift_manager/templates/gift_manager/email/secret_santa_assignment.html:3
 #: gift_manager/templates/gift_manager/email/secret_santa_invitation.html:3
@@ -1328,22 +1331,26 @@ msgstr ""
 "Recevez des e-mails de rappel avant les échéances et voyez vos projets de "
 "cadeaux dans votre agenda."
 
-#: gift_manager/mixins/fallback_mode.py:209
+#: gift_manager/templates/gift_manager/includes/grid_noscript.html:5
+msgid ""
+"JavaScript is needed to show this list. Enable it in your browser, then "
+"reload the page."
+msgstr ""
+"JavaScript est nécessaire pour afficher cette liste. Activez-le dans votre "
+"navigateur, puis rechargez la page."
+
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:39
 msgid "Yes"
 msgstr "Oui"
 
-#: gift_manager/mixins/fallback_mode.py:209
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:40
 msgid "No"
 msgstr "Non"
 
-#: gift_manager/mixins/fallback_mode.py:236
 #: gift_manager/templates/gift_manager/base.html:489
 msgid "View"
 msgstr "Voir"
 
-#: gift_manager/mixins/fallback_mode.py:241
 #: gift_manager/templates/gift_manager/base.html:482
 #: gift_manager/templates/gift_manager/includes/action_buttons.html:56
 #: gift_manager/templates/gift_manager/includes/action_buttons.html:64
@@ -1368,7 +1375,6 @@ msgstr "Voir"
 msgid "Edit"
 msgstr "Modifier"
 
-#: gift_manager/mixins/fallback_mode.py:247
 #: gift_manager/templates/gift_manager/base.html:483
 #: gift_manager/templates/gift_manager/confirm_delete.html:21
 #: gift_manager/templates/gift_manager/includes/action_buttons.html:76
@@ -1592,7 +1598,6 @@ msgstr "Prix estimé"
 #: gift_manager/templates/gift_manager/base.html:101
 #: gift_manager/templates/gift_manager/base.html:384
 #: gift_manager/templates/gift_manager/base.html:444
-#: gift_manager/templates/gift_manager/fallback/base_fallback.html:142
 #: gift_manager/templates/gift_manager/gift_detail.html:14
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:28
 #: gift_manager/templates/gift_manager/home.html:271
@@ -1638,7 +1643,6 @@ msgstr "Annuel"
 #: gift_manager/templates/gift_manager/base.html:116
 #: gift_manager/templates/gift_manager/base.html:451
 #: gift_manager/templates/gift_manager/event_detail.html:14
-#: gift_manager/templates/gift_manager/fallback/base_fallback.html:143
 #: gift_manager/templates/gift_manager/home.html:278
 #: gift_manager/templates/gift_manager/share_objects.html:215
 msgid "Events"
@@ -2568,7 +2572,6 @@ msgstr "Tableau de bord"
 #: gift_manager/templates/gift_manager/base.html:91
 #: gift_manager/templates/gift_manager/base.html:375
 #: gift_manager/templates/gift_manager/base.html:445
-#: gift_manager/templates/gift_manager/fallback/base_fallback.html:144
 #: gift_manager/templates/gift_manager/home.html:28
 #: gift_manager/templates/gift_manager/home.html:285
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html:79
@@ -2581,7 +2584,6 @@ msgstr "Projets de cadeaux"
 #: gift_manager/templates/gift_manager/base.html:96
 #: gift_manager/templates/gift_manager/base.html:381
 #: gift_manager/templates/gift_manager/base.html:450
-#: gift_manager/templates/gift_manager/fallback/base_fallback.html:141
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:16
 #: gift_manager/templates/gift_manager/home.html:257
 #: gift_manager/templates/gift_manager/includes/event_recipient_status.html:10
@@ -2611,9 +2613,6 @@ msgstr "Partager"
 #: gift_manager/templates/gift_manager/base.html:153
 #: gift_manager/templates/gift_manager/base.html:155
 #: gift_manager/templates/gift_manager/base.html:486
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:23
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:31
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:37
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:5
 #: gift_manager/templates/gift_manager/includes/list_search_control.html:6
 msgid "Search"
@@ -3101,7 +3100,6 @@ msgstr ""
 "vous le partager à nouveau."
 
 #: gift_manager/templates/gift_manager/confirm_delete.html:13
-#: gift_manager/templates/gift_manager/fallback/base_fallback.html:194
 msgid "Are you sure you want to delete this item?"
 msgstr "Êtes-vous sûr de vouloir supprimer cet élément ?"
 
@@ -3347,7 +3345,6 @@ msgid "Event details"
 msgstr "Détails de l'événement"
 
 #: gift_manager/templates/gift_manager/event_list.html:83
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:56
 #: gift_manager/templates/gift_manager/gift_list.html:143
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:17
 #: gift_manager/templates/gift_manager/includes/person_group_management_grid_script.html:56
@@ -3403,63 +3400,18 @@ msgstr ""
 "Rien à planifier à nouveau : aucun projet de cadeau de la dernière "
 "occurrence n'attend d'être répété."
 
-#: gift_manager/templates/gift_manager/fallback/base_fallback.html:126
-msgid "Compatibility Mode"
-msgstr "Mode de compatibilité"
-
-#: gift_manager/templates/gift_manager/fallback/base_fallback.html:128
-msgid ""
-"The application is running in compatibility mode. All features are "
-"available, but some may require page refreshes."
-msgstr ""
-"L'application fonctionne en mode compatibilité. Toutes les fonctionnalités "
-"sont disponibles, mais certaines peuvent nécessiter des actualisations de "
-"page."
-
-#: gift_manager/templates/gift_manager/fallback/base_fallback.html:130
-msgid "Enable JavaScript in your browser for the best experience."
-msgstr "Activez JavaScript dans votre navigateur pour une expérience optimale."
-
-#: gift_manager/templates/gift_manager/fallback/base_fallback.html:138
-msgid "Navigation"
-msgstr "Navigation"
-
-#: gift_manager/templates/gift_manager/fallback/base_fallback.html:140
 #: gift_manager/templates/gift_manager/home.html:5
 msgid "Home"
 msgstr "Accueil"
 
-#: gift_manager/templates/gift_manager/fallback/base_fallback.html:158
-msgid "This page is optimized for accessibility and works without JavaScript."
-msgstr ""
-"Cette page est optimisée pour l'accessibilité et fonctionne sans JavaScript."
-
-#: gift_manager/templates/gift_manager/fallback/base_fallback.html:185
-msgid "Submit"
-msgstr "Soumettre"
-
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:30
 #: gift_manager/templates/gift_manager/includes/list_search_control.html:11
 msgid "Search..."
 msgstr "Rechercher..."
 
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:41
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:32
 #: gift_manager/templates/gift_manager/includes/list_search_control.html:12
 msgid "Clear"
 msgstr "Effacer"
-
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:81
-msgid "No results found for your search."
-msgstr "Aucun résultat trouvé pour votre recherche."
-
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:83
-msgid "No items found."
-msgstr "Aucun élément trouvé."
-
-#: gift_manager/templates/gift_manager/fallback/list_fallback.html:104
-msgid "Click to sort"
-msgstr "Cliquez pour trier"
 
 #: gift_manager/templates/gift_manager/friend_link_person.html:5
 #: gift_manager/templates/gift_manager/friend_link_person.html:10
@@ -5543,6 +5495,10 @@ msgstr ""
 #: gift_manager/templates/gift_manager/includes/help_learn_more.html:1
 msgid "Learn more"
 msgstr "En savoir plus"
+
+#: gift_manager/templates/gift_manager/includes/language_select_form.html:17
+msgid "OK"
+msgstr "OK"
 
 #: gift_manager/templates/gift_manager/includes/language_menu_form.html:13
 #: gift_manager/templates/gift_manager/includes/language_select_form.html:5
@@ -8099,10 +8055,6 @@ msgstr "Certains contacts n'ont pas pu être importés. Rien n'a été importé.
 #, python-format
 msgid "Contacts imported: %(imported)d. Not imported: %(not_imported)d."
 msgstr "Contacts importés : %(imported)d. Non importés : %(not_imported)d."
-
-#: gift_manager/views/event.py:97
-msgid "Schedule type"
-msgstr "Type de planification"
 
 #: gift_manager/views/event.py:168
 msgid "Edit event"

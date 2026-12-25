@@ -160,8 +160,6 @@ def test_bulk_relation_status_updates_are_scoped_and_refresh_lists():
 def test_comment_columns_wrap_in_list_views():
     grid_utils = read(STATIC_ROOT / "js/grid-utils.js")
     theme_styles = read(STATIC_ROOT / "css/theme.css")
-    fallback_template = read(TEMPLATE_ROOT / "fallback/list_fallback.html")
-    fallback_styles = read(STATIC_ROOT / "css/fallback-mode.css")
     comment_templates = [
         TEMPLATE_ROOT / "gift_list.html",
         TEMPLATE_ROOT / "event_list.html",
@@ -182,10 +180,6 @@ def test_comment_columns_wrap_in_list_views():
     assert "white-space: normal;" in theme_styles
     assert "overflow-wrap: anywhere;" in theme_styles
     assert "max-width: clamp(12rem, 28vw, 26rem);" in theme_styles
-
-    assert 'data-column-field="{{ column.field }}"' in fallback_template
-    assert '.fallback-table td[data-column-field="comment"]' in fallback_styles
-    assert "overflow-wrap: anywhere;" in fallback_styles
 
 
 def test_group_detail_tables_reserve_action_columns_and_refresh_contextual_creates():
@@ -343,22 +337,12 @@ def test_root_scrollbar_gutter_prevents_main_content_shift():
 
 def test_runtime_compatibility_mode_banner_is_removed_from_app_shell():
     base = read(TEMPLATE_ROOT / "base.html")
-    fallback_base = read(TEMPLATE_ROOT / "fallback/base_fallback.html")
-    fallback_styles = read(STATIC_ROOT / "css/fallback-mode.css")
 
     assert not (STATIC_ROOT / "progressive-enhancement.js").exists()
     assert not (STATIC_ROOT / "css/progressive-enhancement.css").exists()
     assert "progressive-enhancement.js" not in base
-    assert "progressive-enhancement.js" not in fallback_base
     assert "css/progressive-enhancement.css" not in base
-    assert "css/progressive-enhancement.css" not in fallback_base
-    assert "css/fallback-mode.css" not in base
-    assert "css/fallback-mode.css" in fallback_base
     assert "Enhanced features temporarily unavailable" not in base
-    assert "fallback-message" not in fallback_styles
-    assert "ajax-disabled" not in fallback_styles
-    assert "css3-disabled" not in fallback_styles
-    assert "loading-states-disabled" not in fallback_styles
 
 
 def test_group_tree_has_keyboard_and_touch_move_workflow():
@@ -572,9 +556,8 @@ def test_delete_confirmation_uses_a_single_shared_flow():
     assert "confirmModal" not in detail
 
 
-def test_native_confirm_dialogs_are_limited_to_fallback_and_group_move():
+def test_native_confirm_dialogs_are_limited_to_group_move():
     allowed = {
-        "templates/gift_manager/fallback/base_fallback.html",
         # Confirms a drag-and-drop move, not a deletion
         "templates/gift_manager/includes/person_group_management_grid_script.html",
     }

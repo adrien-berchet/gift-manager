@@ -8,6 +8,7 @@
 
 <h2 class="my-4">{% trans "Gift Plans with this status" %}</h2>
 {% if relations %}
+{% include "gift_manager/includes/grid_noscript.html" %}
 <div id="relations-grid" class="mt-3"></div>
 {% else %}
 <p class="text-center text-muted">{% trans "No gift plans with this status" %}</p>

@@ -2,7 +2,10 @@
 
 ## Status
 
-Proposed
+Archived
+
+The page no longer exists: no page led to it. Lists drawn by Grid.js now tell visitors without
+JavaScript that they need it.
 
 ## Summary
 

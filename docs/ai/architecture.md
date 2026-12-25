@@ -76,6 +76,9 @@
 - Lists of names: sort with `gift_manager/name_ordering.py`, `order_by(by_name("name"))` in a query
   and `name_sort_key` for loaded objects. A plain `order_by("name")` follows the collation of the
   database, and some hosts put lowercase and accented names after "Z" (a test rejects it).
+- Tables drawn by Grid.js are empty without JavaScript. Include `includes/grid_noscript.html` above
+  the container of each one, so that the page says so; `includes/advanced_list_tools.html` already
+  does. Forms and other core flows must keep working without JavaScript.
 - Type-to-filter selectors: a single choice among the user's own objects (the recipient, gift and
   event of a gift plan) uses the `forms.type_filter_select()` widget; fixed lists keep a plain
   select. `js/type-filter-select.js` puts a combobox text field over each

@@ -13,8 +13,6 @@ from django.utils.translation import gettext_lazy as _
 
 from gift_manager.forms import GiftForm
 from gift_manager.forms import GiftRelationForm
-from gift_manager.mixins.fallback_mode import FallbackModeFormMixin
-from gift_manager.mixins.fallback_mode import FallbackModeListMixin
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
@@ -35,18 +33,10 @@ from gift_manager.views.base import QueryStringPrefillMixin
 from gift_manager.views.base import delete_action_button
 
 
-class GiftListView(
-    FallbackModeListMixin,
-    PermissionContextMixin,
-    BaseListView,
-):
+class GiftListView(PermissionContextMixin, BaseListView):
     model = Gift
     template_name = "gift_manager/gift_list.html"
-    fallback_template_name = "gift_manager/fallback/list_fallback.html"
-    no_js_template_name = "gift_manager/fallback/list_fallback.html"
     object_type = "Gifts"
-    fallback_create_name = "gift_create"
-    fallback_create_label = _("New gift")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -160,15 +150,8 @@ class GiftListView(
             "gift_id", "name", "comment", "url", "price"
         )
 
-    def get_fallback_columns(self):
-        """Get column definitions for fallback table."""
-        return [
-            {"field": "name", "label": _("Gift name"), "type": "text"},
-            {"field": "comment", "label": _("Comment"), "type": "text"},
-        ]
 
-
-class GiftCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreateView):
+class GiftCreateView(QueryStringPrefillMixin, BaseCreateView):
     model = Gift
     form_class = GiftForm
     success_url = reverse_lazy("gift_manager:gifts")
@@ -245,7 +228,7 @@ class GiftCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreateV
         return response
 
 
-class GiftUpdateView(FallbackModeFormMixin, BaseUpdateView):
+class GiftUpdateView(BaseUpdateView):
     model = Gift
     form_class = GiftForm
     pk_name = "gift_id"

@@ -112,7 +112,6 @@ def _plan_surfaces(scene):
         ("dashboard", reverse("gift_manager:home")),
         ("relations list", reverse("gift_manager:relations")),
         ("relations advanced list", reverse("gift_manager:relation_advanced_list")),
-        ("relations no-JS search", reverse("gift_manager:relations") + "?no_js=1&search=Surprise"),
         ("global search", reverse("gift_manager:global_search") + "?q=Surprise"),
         ("gift detail", reverse("gift_manager:gift_detail", kwargs={"pk": scene.gift.gift_id})),
         ("event detail", reverse("gift_manager:event_detail", kwargs={"pk": scene.event.event_id})),
