@@ -1280,7 +1280,7 @@ msgstr ""
 "destinataires, cadeaux et projets de cadeaux."
 
 #: gift_manager/help_topics.py:60
-#: gift_manager/templates/gift_manager/base.html:105
+#: gift_manager/templates/gift_manager/base.html:104
 msgid "Menu"
 msgstr "Menu"
 
