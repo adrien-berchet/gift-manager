@@ -468,11 +468,9 @@ def test_bottom_nav_active_tab_is_distinct_in_dark_mode(phone_page, live_server)
     page.goto(f"{live_server.url}/en/gifts/")
     page.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
 
-    colors = page.evaluate("""() => {
-        const color = selector => getComputedStyle(document.querySelector(selector)).color;
-        return [color('#bottom-nav a.active'), color('#bottom-nav a:not(.active)')];
-    }""")
-    assert colors[0] != colors[1], colors
+    expect(page.locator("#bottom-nav a.active")).to_have_css("color", "rgb(13, 110, 253)")
+    for link in page.locator("#bottom-nav a:not(.active)").all():
+        expect(link).to_have_css("color", "rgb(148, 163, 184)")
 
 
 @pytest.mark.parametrize("language", ["en", "fr"])
