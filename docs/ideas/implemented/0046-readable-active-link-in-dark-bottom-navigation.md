@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Implemented
 
 ## Summary
 
@@ -61,3 +61,10 @@ Related to `0015` (mobile bottom navigation).
 ## Open Questions
 
 None identified.
+
+## Implementation Notes
+
+- The active link uses `var(--color-info)`, the light blue of the other dark theme links, with a
+  contrast of about 9.9:1.
+- The links keep their color on hover, as in the light theme: a tapped link stays hovered on touch
+  screens and would look like the active one.

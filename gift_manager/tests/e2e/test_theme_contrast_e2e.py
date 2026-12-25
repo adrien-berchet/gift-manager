@@ -124,6 +124,15 @@ def test_gift_plan_workspace_badges_are_readable(page: Page, live_server, seed_d
 
 @pytest.mark.frontend
 @pytest.mark.e2e
+def test_bottom_navigation_links_are_readable(page: Page, live_server, seed_data_e2e):
+    page.set_viewport_size({"width": 390, "height": 812})
+    login_as(page, live_server.url, "alice")
+    url = f"{live_server.url}{reverse('gift_manager:gifts')}"
+    _assert_readable(page, url, ["#bottom-nav a.active", "#bottom-nav a:not(.active)"])
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
 def test_grid_filter_panel_buttons_are_readable(page: Page, live_server, seed_data_e2e):
     login_as(page, live_server.url, "alice")
     url = f"{live_server.url}{reverse('gift_manager:gifts')}"
