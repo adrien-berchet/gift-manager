@@ -1245,7 +1245,7 @@ html .navbar-nav .nav-link.active {
 
 /* The border of solid buttons only gives them the height of the outlined ones: keep it
    invisible in every state and theme */
-:root .btn:is(.btn-primary, .btn-secondary, .btn-success, .btn-danger, .btn-warning, .btn-info,
+:root .btn:is(.btn-primary, .btn-secondary, .btn-success, .btn-danger, .btn-warning,
     .btn-light, .btn-dark, .btn-link) {
     border-color: transparent;
 }
