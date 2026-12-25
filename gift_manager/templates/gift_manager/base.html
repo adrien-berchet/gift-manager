@@ -55,6 +55,8 @@
     <noscript>
         {# The search window cannot open: leave its room to the links of the account menu #}
         <style>.search-trigger { display: none !important; }</style>
+        {# app-shell.js leaves room for the fixed bar: a sticky one takes its own room #}
+        <style>#navigation { position: sticky; }</style>
     </noscript>
 
     {% block extra_css %}{% endblock %}

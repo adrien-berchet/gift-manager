@@ -316,6 +316,30 @@ def test_account_links_are_reachable_without_javascript(
         context.close()
 
 
+@pytest.mark.parametrize("width", [390, 800, 1280])
+def test_top_bar_does_not_cover_the_page_without_javascript(
+    browser, browser_context_args, live_server, session_cookie, width
+):
+    """No script measures the bar to leave room for it, and it still follows the scroll."""
+    options = {**browser_context_args, "viewport": {"width": width, "height": 500}}
+    context = browser.new_context(**options, java_script_enabled=False)
+    context.add_cookies([session_cookie])
+    page = context.new_page()
+    navbar = page.locator("#navigation")
+    try:
+        page.goto(f"{live_server.url}/en/gifts/")
+        bar = navbar.bounding_box()
+        assert bar["y"] == 0
+        assert page.locator("#main-content").bounding_box()["y"] >= bar["height"]
+
+        page.goto(f"{live_server.url}/en/")
+        page.locator("#main-content > :last-child").scroll_into_view_if_needed()
+        assert page.locator("#main-content").bounding_box()["y"] < 0
+        assert navbar.bounding_box()["y"] == 0
+    finally:
+        context.close()
+
+
 def test_account_menu_scrolls_in_very_short_windows(navbar_page, live_server):
     page = navbar_page
     page.set_viewport_size({"width": 1000, "height": 320})
