@@ -298,6 +298,17 @@ def test_no_js_person_search_matches_the_full_name(client, term, expected):
 
 
 @pytest.mark.django_db
+def test_no_js_event_search_finds_the_birthday_event_by_its_translated_name(client):
+    client.force_login(UserFactory())
+
+    with override("fr"):
+        response = _search_fallback_list(client, "events", "Anniversaire")
+
+    rows = response.context["fallback_table_data"]["rows"]
+    assert [row["name"] for row in rows] == ["Anniversaire"]
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize("list_name", ["gifts", "persons", "events"])
 def test_no_js_list_without_objects_says_so(client, list_name):
     Event.objects.filter(is_global=True).delete()  # the Birthday event shows in everyone's list

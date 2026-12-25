@@ -4,6 +4,7 @@ import uuid
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
@@ -23,6 +24,7 @@ from gift_manager.mixins.fallback_mode import FallbackModeFormMixin
 from gift_manager.mixins.fallback_mode import FallbackModeListMixin
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.models import Event
+from gift_manager.models import birthday_event_name_q
 from gift_manager.name_ordering import by_name
 from gift_manager.plan_repeat import find_repeat_candidates
 from gift_manager.plan_repeat import repeat_plans
@@ -95,6 +97,10 @@ class EventListView(
             {"field": "schedule_type", "label": _("Schedule type"), "type": "text"},
             {"field": "date", "label": _("Date"), "type": "date"},
         ]
+
+    def filter_fallback_by_name(self, queryset, term: str):
+        """Also match the Birthday event by the translated name that the list shows."""
+        return queryset.filter(Q(name__icontains=term) | birthday_event_name_q(term))
 
 
 class EventCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreateView):
