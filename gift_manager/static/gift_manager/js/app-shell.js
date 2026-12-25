@@ -31,11 +31,6 @@
         // Global event handlers for modal and offcanvas coordination
 
         // Modal event handlers
-        document.addEventListener('modal:show', function(e) {
-            const modal = new bootstrap.Modal(document.getElementById('confirmModal'));
-            modal.show();
-        });
-
         document.addEventListener('modal:close', function() {
             bootstrap.Modal.getInstance(document.getElementById('confirmModal'))?.hide();
         });
@@ -43,12 +38,6 @@
         // Offcanvas event handlers
         let lastOffcanvasCloseAt = 0;
         let lastListUpdateAt = 0;
-
-        document.addEventListener('offcanvas:show', function(e) {
-            const target = e.detail?.target || 'editPanel';
-            const offcanvas = bootstrap.Offcanvas.getOrCreateInstance(document.getElementById(target));
-            offcanvas.show();
-        });
 
         document.addEventListener('offcanvas:close', function(e) {
             lastOffcanvasCloseAt = Date.now();
@@ -364,20 +353,10 @@
 
         function resetPanelLoadingState(target) {
             const panel = document.getElementById(target);
-            const loadingId = target === 'detailPanel' ? 'detailLoading' : 'offcanvasLoading';
-            const contentId = target === 'detailPanel' ? 'detailContent' : 'offcanvasContent';
-            const loading = document.getElementById(loadingId);
-            const content = document.getElementById(contentId);
-
             if (panel) {
                 panel.classList.remove('is-saving');
             }
-            if (loading) {
-                loading.classList.add('d-none');
-            }
-            if (content) {
-                content.classList.remove('d-none');
-            }
+            hideOffcanvasLoading(target);
         }
 
         function parseHxTriggerEvents(headerValue) {
@@ -436,31 +415,6 @@
             }, 50);
         }
 
-        // Backwards-compatible entry point for older partials. Current form partials use HX-Trigger.
-        window.handleFormResponse = function(event) {
-            const xhr = event.detail.xhr;
-            const target = event.detail.target;
-
-            if (xhr.status >= 200 && xhr.status < 300) {
-                return;
-            }
-
-            if (xhr.status === 400 || xhr.status === 422) {
-                focusFirstFormError(target);
-            } else if (xhr.status === 403) {
-                // Permission denied
-                showNotification(i18n.permissionDenied, 'error');
-
-            } else if (xhr.status >= 500) {
-                // Server error
-                showNotification(i18n.serverError, 'error');
-
-            } else {
-                // Other error
-                showNotification(i18n.genericError, 'error');
-            }
-        };
-
         document.body.addEventListener('htmx:beforeSwap', function(e) {
             const xhr = e.detail.xhr;
             const elt = e.detail.elt;
@@ -515,16 +469,7 @@
             const xhr = e.detail.xhr;
             const elt = e.detail.elt;
 
-            // Check if this is a form submission (not a permission update)
-            const isFormSubmission = isManagedForm(elt);
-            const isPermissionUpdate = elt && elt.classList && elt.classList.contains('permission-select');
-
-            if (isPermissionUpdate) {
-                // Don't process as form submission
-                return;
-            }
-
-            if (isFormSubmission) {
+            if (isManagedForm(elt)) {
                 if (xhr.status >= 500) {
                     // Server error
                     showNotification(i18n.serverError, 'error');
@@ -780,11 +725,20 @@
             }
 
             if (target === 'editPanel') movePanelUndoToToast();
-            showOffcanvasLoading(target);
 
             const panel = document.getElementById(target);
             const offcanvas = bootstrap.Offcanvas.getOrCreateInstance(panel);
             offcanvas.show();
+
+            return requestPanelForm(formUrl, target);
+        }
+
+        let latestFormRequest = null;
+
+        function requestPanelForm(formUrl, target) {
+            const request = { formUrl: formUrl };
+            latestFormRequest = request;
+            showOffcanvasLoading(target);
 
             return fetch(formUrl, {
                 headers: {
@@ -799,19 +753,29 @@
                 return response.text();
             })
             .then(html => {
+                // The user has opened another form meanwhile
+                if (latestFormRequest !== request) return;
                 const targetBody = target === 'detailPanel' ? 'detailContent' : 'offcanvasContent';
                 const container = document.getElementById(targetBody);
                 container.innerHTML = html;
+                hideOffcanvasLoading(target);
                 processPanelForms(container);
             })
             .catch(error => {
                 console.error('Error loading form:', error);
+                if (latestFormRequest !== request) return;
                 const errorMessage = error.message.includes('403')
                     ? i18n.permissionDenied
                     : i18n.loadFormFailed;
                 showOffcanvasError(errorMessage, target);
             });
         }
+
+        document.addEventListener('offcanvas:retry', function(e) {
+            if (e.detail.panelId === 'editPanel' && latestFormRequest) {
+                requestPanelForm(latestFormRequest.formUrl, 'editPanel');
+            }
+        });
 
         // Ask for a reaction rating right after a gift plan is marked given or abandoned
         document.addEventListener('reaction:prompt', function(e) {
@@ -896,39 +860,6 @@
         // Detail view buttons are handled by detail-views.js, which loads the content through
         // HTMX so that the partial's own hx-* elements (such as the gift history) get processed.
 
-        // Helper functions for offcanvas loading states
-        function showOffcanvasLoading(target) {
-            const targetBody = target === 'detailPanel' ? 'detailContent' : 'offcanvasContent';
-            const content = document.getElementById(targetBody);
-            if (content) {
-                content.innerHTML = `
-                    <div class="loading-state">
-                        <div class="loading-spinner"></div>
-                        <p class="mt-3 text-muted">${escapeNotificationHtml(i18n.loading)}</p>
-                    </div>
-                `;
-            }
-        }
-
-        function hideOffcanvasLoading(target) {
-            // Loading is hidden when content is replaced
-        }
-
-        function showOffcanvasError(message, target) {
-            const targetBody = target === 'detailPanel' ? 'detailContent' : 'offcanvasContent';
-            const content = document.getElementById(targetBody);
-            if (content) {
-                content.innerHTML = `
-                    <div class="error-state">
-                        <div class="alert alert-danger" role="alert">
-                            <i class="fas fa-exclamation-triangle me-2"></i>
-                            ${message}
-                        </div>
-                    </div>
-                `;
-            }
-        }
-
     })();
 
     // The edit panel title follows the form it shows ("Create Person", "Edit Gift", ...). Forms
@@ -936,6 +867,7 @@
     (function setupEditPanelTitle() {
         const panel = document.getElementById('editPanel');
         const content = document.getElementById('offcanvasContent');
+        const loading = document.getElementById('offcanvasLoading');
         const titleText = panel && panel.querySelector('.offcanvas-title-text');
         if (!content || !titleText) return;
 
@@ -945,7 +877,7 @@
             const marker = content.querySelector('[data-panel-title]');
             if (marker) {
                 titleText.textContent = marker.dataset.panelTitle;
-            } else if (content.querySelector('.loading-state')) {
+            } else if (!loading.classList.contains('d-none')) {
                 // Do not flash the previous form's title while the next one loads
                 titleText.textContent = '';
             } else {
@@ -953,6 +885,8 @@
             }
         }
 
-        new MutationObserver(syncTitle).observe(content, { childList: true, subtree: true });
+        const observer = new MutationObserver(syncTitle);
+        observer.observe(content, { childList: true, subtree: true });
+        observer.observe(loading, { attributes: true, attributeFilter: ['class'] });
     })();
 })();

@@ -30,7 +30,6 @@ from gift_manager.forms import PersonGroupAddMultiplePersonsForm
 from gift_manager.forms import PersonGroupForm
 from gift_manager.group_hierarchy_service import GroupHierarchyService
 from gift_manager.mixins.permissions import PermissionContextMixin
-from gift_manager.mixins.permissions import PermissionUpdateMixin
 from gift_manager.mixins.permissions import delete_state_context
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
@@ -43,7 +42,6 @@ from gift_manager.plan_ordering import newest_first
 from gift_manager.services import PermissionLevel
 from gift_manager.services import PermissionService
 from gift_manager.statuses import is_abandoned_status
-from gift_manager.statuses import is_given_status
 from gift_manager.statuses import is_terminal_status
 from gift_manager.views.base import BaseCreateView
 from gift_manager.views.base import BaseDeleteView
@@ -72,7 +70,7 @@ class PersonGroupListView(PermissionContextMixin, BaseListView):
 
     def get_permission_context(self, objects=None) -> dict:  # noqa: ARG002 - mixin signature
         """Leave permissions to the group management context, which builds them once."""
-        return {"permission_levels": PermissionLevel.CHOICES}
+        return {}
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -139,7 +137,7 @@ def get_person_group_management_context(
     """Build the shared person-group management context."""
     all_groups = list(get_person_group_grid_queryset(user, member_queryset=member_queryset))
     accessible_group_ids = {group.pk for group in all_groups}
-    tree_data = _build_person_group_tree_data(all_groups, accessible_group_ids)
+    tree_data = _build_person_group_tree_data(all_groups)
     has_hierarchy = any(
         any(parent.pk in accessible_group_ids for parent in group.parent_groups.all())
         or any(child.pk in accessible_group_ids for child in group.child_groups.all())
@@ -150,7 +148,7 @@ def get_person_group_management_context(
         {
             "group_id": group.group_id,
             "name": group.name,
-            "member_count": len(_get_prefetched_group_members(group)),
+            "member_count": len(group.accessible_members),
         }
         for group in all_groups
     ]
@@ -164,10 +162,8 @@ def get_person_group_management_context(
     }
 
     if include_permissions:
-        permissions = {
-            str(group.group_id): PermissionService.get_effective_permission(group, user)
-            for group in all_groups
-        }
+        levels = PermissionService.get_effective_permissions(all_groups, user)
+        permissions = {str(group.group_id): levels[group.pk] for group in all_groups}
         context["user_permissions"] = permissions
         context.update(
             delete_state_context(
@@ -189,8 +185,13 @@ def get_person_group_management_context(
     return context
 
 
-def _build_person_group_tree_data(all_groups, accessible_group_ids) -> list[dict]:
-    """Build flattened tree data for accessible groups."""
+def _build_person_group_tree_data(all_groups) -> list[dict]:
+    """Build flattened tree data for accessible groups.
+
+    Only the instances of ``all_groups`` carry ``accessible_members``: the related instances of
+    ``parent_groups`` and ``child_groups`` are looked up in them.
+    """
+    groups_by_pk = {group.pk: group for group in all_groups}
 
     def build_tree_node(group, depth=0, visited=None) -> dict | None:
         if visited is None:
@@ -200,12 +201,11 @@ def _build_person_group_tree_data(all_groups, accessible_group_ids) -> list[dict
             return None
         visited.add(group.pk)
 
-        prefetched_members = _get_prefetched_group_members(group)
         prefetched_parents = [
-            parent for parent in group.parent_groups.all() if parent.pk in accessible_group_ids
+            parent for parent in group.parent_groups.all() if parent.pk in groups_by_pk
         ]
         prefetched_children = [
-            child for child in group.child_groups.all() if child.pk in accessible_group_ids
+            groups_by_pk[child.pk] for child in group.child_groups.all() if child.pk in groups_by_pk
         ]
 
         node = {
@@ -213,7 +213,7 @@ def _build_person_group_tree_data(all_groups, accessible_group_ids) -> list[dict
             "group_id": str(group.group_id),
             "name": group.name,
             "depth": depth,
-            "member_count": len(prefetched_members),
+            "member_count": len(group.accessible_members),
             "has_children": len(prefetched_children) > 0,
             "parent_ids": [str(parent.group_id) for parent in prefetched_parents],
             "children": [],
@@ -238,7 +238,7 @@ def _build_person_group_tree_data(all_groups, accessible_group_ids) -> list[dict
     root_groups = [
         group
         for group in all_groups
-        if not any(parent.pk in accessible_group_ids for parent in group.parent_groups.all())
+        if not any(parent.pk in groups_by_pk for parent in group.parent_groups.all())
     ]
 
     tree_data = []
@@ -250,20 +250,12 @@ def _build_person_group_tree_data(all_groups, accessible_group_ids) -> list[dict
     return flatten_tree(tree_data)
 
 
-def _get_prefetched_group_members(group) -> list[Person]:
-    prefetched_members = getattr(group, "accessible_members", None)
-    if prefetched_members is not None:
-        return prefetched_members
-    return list(group.person_set.all())
-
-
 class PersonGroupCreateView(BaseCreateView):
     model = PersonGroup
     form_class = PersonGroupForm
     success_url = reverse_lazy("gift_manager:person_groups")
     context_object_name = "group"
     object_type = "Person group"
-    htmx_template_name = "gift_manager/includes/person_group_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/person_group_fields.html"
     form_css_class = "person-group-form"
     form_type = "person_group"
@@ -275,14 +267,13 @@ class PersonGroupCreateView(BaseCreateView):
         return kwargs
 
 
-class PersonGroupUpdateView(PermissionUpdateMixin, BaseUpdateView):
+class PersonGroupUpdateView(BaseUpdateView):
     model = PersonGroup
     form_class = PersonGroupForm
     pk_name = "group_id"
     context_object_name = "group"
     object_type = "Person group"
     detail_url_name = "person_group_detail"
-    htmx_template_name = "gift_manager/includes/person_group_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/person_group_fields.html"
     form_css_class = "person-group-form"
     form_type = "person_group"
@@ -548,7 +539,6 @@ class PersonGroupDetailView(BaseDetailView):
         context["abandoned_relations"] = [
             r for r in group_relations if is_abandoned_status(r.status)
         ]
-        context["given_count"] = sum(1 for r in group_relations if is_given_status(r.status))
         context["relation_statuses"] = RelationStatus.objects.all()
         context["gift_history_url"] = reverse(
             "gift_manager:person_group_gift_history", kwargs={"pk": self.object.group_id}

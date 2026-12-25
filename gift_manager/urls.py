@@ -4,7 +4,6 @@ from django.urls import path
 
 from . import views
 from .views.bulk_operations import BulkDeleteConfirmationView
-from .views.bulk_operations import BulkOperationProgressView
 from .views.bulk_operations import BulkOperationView
 from .views.inline_editing import EventInlineUpdateView
 from .views.inline_editing import GiftInlineUpdateView
@@ -12,12 +11,6 @@ from .views.inline_editing import GiftTagInlineUpdateView
 from .views.inline_editing import PersonGroupInlineUpdateView
 from .views.inline_editing import PersonInlineUpdateView
 from .views.inline_editing import RelationInlineUpdateView
-from .views.search import EventSearchView
-from .views.search import GiftSearchView
-from .views.search import GiftTagSearchView
-from .views.search import PersonGroupSearchView
-from .views.search import PersonSearchView
-from .views.search import RelationSearchView
 
 app_name = "gift_manager"
 
@@ -382,37 +375,44 @@ urlpatterns = [
     ),
     path(
         "persons/<uuid:pk>/suggestions/",
-        views.person_suggestions,
+        views.recipient_suggestions,
+        {"is_person": True},
         name="person_suggestions",
     ),
     path(
         "persons/<uuid:pk>/suggestions/ideas/",
-        views.person_suggestion_ideas,
+        views.recipient_suggestion_ideas,
+        {"is_person": True},
         name="person_suggestion_ideas",
     ),
     path(
         "persons/<uuid:pk>/suggestions/accept/",
-        views.person_suggestion_accept,
+        views.recipient_suggestion_accept,
+        {"is_person": True},
         name="person_suggestion_accept",
     ),
     path(
         "persons/<uuid:pk>/suggestions/dismiss/",
-        views.person_suggestion_dismiss,
+        views.recipient_suggestion_dismiss,
+        {"is_person": True},
         name="person_suggestion_dismiss",
     ),
     path(
         "persons/<uuid:pk>/suggestions/dismissed/",
-        views.person_suggestions_dismissed,
+        views.recipient_suggestions_dismissed,
+        {"is_person": True},
         name="person_suggestions_dismissed",
     ),
     path(
         "persons/<uuid:pk>/suggestions/restore/",
-        views.person_suggestion_restore,
+        views.recipient_suggestion_restore,
+        {"is_person": True},
         name="person_suggestion_restore",
     ),
     path(
         "persons/<uuid:pk>/suggestions/purge/",
-        views.person_suggestion_purge,
+        views.recipient_suggestion_purge,
+        {"is_person": True},
         name="person_suggestion_purge",
     ),
     path(
@@ -438,37 +438,44 @@ urlpatterns = [
     ),
     path(
         "person_groups/<uuid:pk>/suggestions/",
-        views.person_group_suggestions,
+        views.recipient_suggestions,
+        {"is_person": False},
         name="person_group_suggestions",
     ),
     path(
         "person_groups/<uuid:pk>/suggestions/ideas/",
-        views.person_group_suggestion_ideas,
+        views.recipient_suggestion_ideas,
+        {"is_person": False},
         name="person_group_suggestion_ideas",
     ),
     path(
         "person_groups/<uuid:pk>/suggestions/accept/",
-        views.person_group_suggestion_accept,
+        views.recipient_suggestion_accept,
+        {"is_person": False},
         name="person_group_suggestion_accept",
     ),
     path(
         "person_groups/<uuid:pk>/suggestions/dismiss/",
-        views.person_group_suggestion_dismiss,
+        views.recipient_suggestion_dismiss,
+        {"is_person": False},
         name="person_group_suggestion_dismiss",
     ),
     path(
         "person_groups/<uuid:pk>/suggestions/dismissed/",
-        views.person_group_suggestions_dismissed,
+        views.recipient_suggestions_dismissed,
+        {"is_person": False},
         name="person_group_suggestions_dismissed",
     ),
     path(
         "person_groups/<uuid:pk>/suggestions/restore/",
-        views.person_group_suggestion_restore,
+        views.recipient_suggestion_restore,
+        {"is_person": False},
         name="person_group_suggestion_restore",
     ),
     path(
         "person_groups/<uuid:pk>/suggestions/purge/",
-        views.person_group_suggestion_purge,
+        views.recipient_suggestion_purge,
+        {"is_person": False},
         name="person_group_suggestion_purge",
     ),
     path(
@@ -732,18 +739,6 @@ urlpatterns = [
         BulkDeleteConfirmationView.as_view(),
         name="bulk_delete_confirmation",
     ),
-    path(
-        "api/bulk-operation-progress/",
-        BulkOperationProgressView.as_view(),
-        name="bulk_operation_progress",
-    ),
-    # HTMX search endpoints
-    path("api/search/persons/", PersonSearchView.as_view(), name="person_search"),
-    path("api/search/gifts/", GiftSearchView.as_view(), name="gift_search"),
-    path("api/search/events/", EventSearchView.as_view(), name="event_search"),
-    path("api/search/relations/", RelationSearchView.as_view(), name="relation_search"),
-    path("api/search/person-groups/", PersonGroupSearchView.as_view(), name="person_group_search"),
-    path("api/search/gift-tags/", GiftTagSearchView.as_view(), name="gift_tag_search"),
 ]
 
 if settings.DEBUG:

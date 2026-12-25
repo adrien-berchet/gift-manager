@@ -88,6 +88,25 @@ def test_recurring_event_form_rejects_missing_recurrence():
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("schedule_type", "expected"),
+    [
+        (Event.ScheduleType.ONE_TIME, {"date": ["Choose a date."]}),
+        (
+            Event.ScheduleType.RECURRING,
+            {"date": ["Choose a date."], "recurrence": ["Choose a recurrence."]},
+        ),
+    ],
+)
+def test_event_form_reports_each_missing_schedule_field_once(schedule_type, expected):
+    form = EventForm(data={"name": "Party", "schedule_type": schedule_type})
+
+    with translation.override("en"):
+        assert not form.is_valid()
+        assert form.errors == expected
+
+
+@pytest.mark.django_db
 def test_event_form_switching_to_unscheduled_clears_stale_schedule_fields():
     event = Event.objects.create(
         name="Birthday",

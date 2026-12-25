@@ -327,7 +327,7 @@ def test_query_count_bounded_with_many_friends(client, django_assert_max_num_que
 
     # link_suggestion on its own:
     # 1. Effective perm (PermissionService)
-    # 2. _owner_ids (PersonPermission)
+    # 2. Owners of the person (PersonPermission)
     # 3. Viewer owning email (EmailAddress)
     # 4. _friend_candidates (Profile.friends + friends__user subquery)
     # 5. Candidate EmailAddress batch

@@ -16,7 +16,6 @@ dependencies = [
     "cryptography>=50.0.0",
     "django-allauth>=65.14.1",
     "django-debug-toolbar>=4.2",
-    "django-grappelli>=4.0",
     "django-modeltranslation>=0.18",
     "django-redis>=5",
     "django>=6.1.4,<6.2",
@@ -28,9 +27,7 @@ dependencies = [
     "sentry-sdk>=3",
     "sqlparse>=0.6.0",
     "urllib3>=2.8.0",
-    "uvicorn>=0.24",
     "vobject>=0.9.9",
-    "werkzeug>=3.1.9",
     "whitenoise>=6.6",
 ]
 
@@ -45,7 +42,6 @@ test = [
     "faker>=24",
     "hypothesis>=6.0",
     "icalendar>=6",
-    "mock>=5",
     "pillow>=11",
     "pip-audit>=2.9",
     "playwright>=1.39",
@@ -216,7 +212,6 @@ ignore-variadic-names = true
     "PERF401",
     "SLF001",
 ]
-"gift_manager/mixins/performance.py" = ["G004", "PLR0911", "RET504", "RUF013", "TRY400"]
 "gift_manager/mixins/permissions.py" = [
     "C901",
     "E501",
@@ -239,18 +234,6 @@ ignore-variadic-names = true
 "gift_manager/models.py" = ["ANN206", "ARG001", "FBT002", "PLC0415", "PLW2901"]
 "GiftManager/settings/testing.py" = ["S105"]
 "gift_manager/services.py" = ["RUF059"]
-"gift_manager/templatetags/fallback_tags.py" = ["A002", "PLC0415", "SIM108", "SIM201"]
-"gift_manager/templatetags/grid_tags.py" = [
-    "ANN401",
-    "ARG001",
-    "FBT001",
-    "FBT002",
-    "PERF203",
-    "S112",
-    "S308",
-    "SIM108",
-    "SIM118",
-]
 "gift_manager/views/bulk_operations.py" = [
     "A001",
     "ANN401",
@@ -263,7 +246,6 @@ ignore-variadic-names = true
 "gift_manager/views/gift.py" = ["PLC0415"]
 "gift_manager/views/inline_editing.py" = ["C901", "F841", "PLC0415", "PLR0911", "PLR0912"]
 "gift_manager/views/person.py" = ["PLC0415"]
-"gift_manager/views/search.py" = ["PERF401"]
 
 [tool.ruff.lint.pylint]
 max-args = 10

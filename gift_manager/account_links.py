@@ -47,16 +47,6 @@ class FriendLinkRow:
     matching_count: int
 
 
-def _owner_ids(person: Person) -> set[int]:
-    """Return the set of user IDs who currently hold an OWNER permission on ``person``."""
-    return set(
-        PersonPermission.objects.filter(
-            person=person,
-            permission_type=PermissionLevel.OWNER,
-        ).values_list("user_id", flat=True)
-    )
-
-
 def owned_persons(user: User) -> QuerySet[Person]:
     """Return person records where ``user`` holds an OWNER permission row."""
     return Person.objects.filter(
@@ -70,7 +60,7 @@ def duplicate_conflicts(
 ) -> list[Person]:
     """Return other person records linked to ``account`` owned by any owner of ``person``."""
     if owner_ids is None:
-        owner_ids = _owner_ids(person)
+        owner_ids = PermissionService.owner_user_ids(person)
     if not owner_ids:
         return []
     return list(
@@ -115,7 +105,7 @@ def link(person: Person, account: User, actor: User) -> Person:
                     code="not_friend",
                 )
 
-            owner_ids = _owner_ids(person)
+            owner_ids = PermissionService.owner_user_ids(person)
             has_friend_owner = Profile.objects.filter(
                 user_id__in=owner_ids, friends__user=account
             ).exists()
@@ -368,7 +358,7 @@ def _friend_candidates(actor: User, owner_ids: set[int]) -> list[User]:
 
 def link_choices(person: Person, actor: User) -> list[LinkChoice]:
     """Return the ordered list of account choices for linking this person record."""
-    owner_ids = _owner_ids(person)
+    owner_ids = PermissionService.owner_user_ids(person)
     is_owner = actor.pk in owner_ids
 
     choices: list[LinkChoice] = [
@@ -467,7 +457,7 @@ def link_suggestion(person: Person, viewer: User) -> User | None:
     if viewer_perm < PermissionLevel.EDITOR:
         return None
 
-    owner_ids = _owner_ids(person)
+    owner_ids = PermissionService.owner_user_ids(person)
 
     is_viewer_match, self_user = _suggest_self_or_none(
         person, viewer, viewer_perm, clean_email, owner_ids

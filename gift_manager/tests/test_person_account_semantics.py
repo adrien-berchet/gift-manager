@@ -69,7 +69,7 @@ def test_linked_account_is_not_an_access_holder_or_owner():
     person = PersonFactory(owner=bob, account=alice)
 
     assert not PermissionService.has_other_access_holder(person, bob)
-    assert PermissionService._owner_user_ids(person) == {bob.id}
+    assert PermissionService.owner_user_ids(person) == {bob.id}
 
 
 def test_co_giver_sees_surprise_for_a_linked_record():

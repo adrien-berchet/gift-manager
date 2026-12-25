@@ -1,9 +1,11 @@
 import re
+from html import unescape
 
 import pytest
 from django.urls import reverse
 from django.utils.translation import override
 
+from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.tests.factories import EventFactory
@@ -202,7 +204,210 @@ def test_fallback_edit_form_opens_and_saves(client, route, factory, uuid_field, 
 
     assert client.get(url).status_code == 200
 
+    invalid = client.post(url, {field: "", **extra})
+    assert invalid.status_code == 200
+    assert field in invalid.context["form"].errors
+
     saved = client.post(url, {field: "Renamed", **extra})
     assert saved.status_code == 302
     obj.refresh_from_db()
     assert getattr(obj, field) == "Renamed"
+
+
+@pytest.mark.parametrize(
+    ("user_agent", "is_old"),
+    [
+        ("Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)", True),
+        ("Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.0)", True),
+        ("Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)", True),
+        ("Opera/9.80 (Windows NT 6.1) Presto/2.12.388 Version/12.16", True),
+        ("Mozilla/5.0 (Windows; U; rv:1.9.2) Gecko/20100115 Firefox/3.6", True),
+        ("Mozilla/5.0 (Windows NT 6.1; rv:30.0) Gecko/20100101 Firefox/30.0", False),
+        ("Mozilla/5.0 (Windows NT 10.0; rv:39.0) Gecko/20100101 Firefox/39.0", False),
+        ("Mozilla/5.0 (X11; Linux x86_64; rv:300.0) Gecko/20100101 Firefox/300.0", False),
+        ("Mozilla/5.0 (compatible; MSIE 60.0)", False),
+        ("Mozilla/5.0 (compatible; MSIE 70.0)", False),
+        ("Mozilla/5.0 (compatible; MSIE 80.0)", False),
+        ("Opera/90.0", False),
+    ],
+)
+def test_old_browsers_are_recognised_by_their_whole_major_version(rf, user_agent, is_old):
+    from gift_manager.mixins.fallback_mode import FallbackModeMixin
+
+    request = rf.get("/", HTTP_USER_AGENT=user_agent)
+
+    assert FallbackModeMixin().supports_standard_mode(request) is not is_old
+
+
+def _search_fallback_list(client, list_name, term):
+    response = client.get(reverse(f"gift_manager:{list_name}"), {"no_js": "1", "search": term})
+    assert response.status_code == 200
+    return response
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("list_name", "factory", "name_field"),
+    [
+        ("gifts", GiftFactory, "name"),
+        ("events", EventFactory, "name"),
+        ("persons", PersonFactory, "first_name"),
+    ],
+)
+def test_no_js_list_search_filters_accessible_objects_by_name(
+    client, list_name, factory, name_field
+):
+    user = UserFactory()
+    factory(shared_with=[user], **{name_field: "Zebra match"})
+    factory(shared_with=[user], **{name_field: "Unrelated"})
+    factory(shared_with=[UserFactory()], **{name_field: "Zebra hidden"})
+    client.force_login(user)
+
+    response = _search_fallback_list(client, list_name, " zEBRA ")
+
+    rows = response.context["fallback_table_data"]["rows"]
+    assert [row[name_field] for row in rows] == ["Zebra match"]
+    content = response.content.decode()
+    assert "Zebra hidden" not in content
+
+    response = _search_fallback_list(client, list_name, "Zebra hidden")
+
+    assert response.context["fallback_table_data"]["rows"] == []
+    assert "No results found for your search." in response.content.decode()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("term", "expected"),
+    [
+        ("ada love", ["Ada"]),
+        ("lovelace", ["Ada"]),
+        ("cher", ["Cher"]),
+    ],
+)
+def test_no_js_person_search_matches_the_full_name(client, term, expected):
+    user = UserFactory()
+    PersonFactory(shared_with=[user], first_name="Ada", family_name="Lovelace")
+    PersonFactory(shared_with=[user], first_name="Cher", family_name=None, email_address="")
+    client.force_login(user)
+
+    response = _search_fallback_list(client, "persons", term)
+
+    rows = response.context["fallback_table_data"]["rows"]
+    assert [row["first_name"] for row in rows] == expected
+
+
+@pytest.mark.django_db
+def test_no_js_event_search_finds_the_birthday_event_by_its_translated_name(client):
+    client.force_login(UserFactory())
+
+    with override("fr"):
+        response = _search_fallback_list(client, "events", "Anniversaire")
+
+    rows = response.context["fallback_table_data"]["rows"]
+    assert [row["name"] for row in rows] == ["Anniversaire"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("list_name", ["gifts", "persons", "events"])
+def test_no_js_list_without_objects_says_so(client, list_name):
+    Event.objects.filter(is_global=True).delete()  # the Birthday event shows in everyone's list
+    client.force_login(UserFactory())
+
+    response = client.get(reverse(f"gift_manager:{list_name}"), {"no_js": "1"})
+
+    assert response.context["fallback_table_data"]["rows"] == []
+    content = response.content.decode()
+    assert "No items found." in content
+    assert "No results found for your search." not in content
+
+
+def _search_form_params(content):
+    """The hidden fields a browser sends with the search form of a no-JS list."""
+    (form,) = [
+        form
+        for form in re.findall(r"<form\b.*?</form>", content, re.DOTALL)
+        if 'name="search"' in form
+    ]
+    return dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', form))
+
+
+@pytest.mark.django_db
+def test_no_js_search_and_clear_keep_the_unassigned_filter(client):
+    user = UserFactory()
+    GiftFactory(shared_with=[user], name="Zebra free")
+    planned = GiftFactory(shared_with=[user], name="Zebra planned")
+    RelationFactory(shared_with=[user], gift=planned)
+    client.force_login(user)
+    url = reverse("gift_manager:gifts")
+
+    listing = client.get(url, {"no_js": "1", "unassigned": "1"})
+    params = _search_form_params(listing.content.decode())
+    searched = client.get(url, {**params, "search": "zebra"})
+
+    assert [row["name"] for row in searched.context["fallback_table_data"]["rows"]] == [
+        "Zebra free"
+    ]
+    (clear_query,) = re.findall(
+        r'<a href="(\?[^"]*)" class="btn[^"]*ms-2"', searched.content.decode()
+    )
+    cleared = client.get(url + unescape(clear_query))
+    assert cleared.context["is_fallback"] is True
+    assert [row["name"] for row in cleared.context["fallback_table_data"]["rows"]] == ["Zebra free"]
+
+
+@pytest.mark.django_db
+def test_no_js_search_of_the_whole_gift_list_does_not_filter_on_unassigned(client):
+    client.force_login(UserFactory())
+
+    response = client.get(reverse("gift_manager:gifts"), {"no_js": "1", "search": "zebra"})
+
+    content = response.content.decode()
+    assert _search_form_params(content) == {"no_js": "1"}
+    assert 'href="?no_js=1"' in content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("list_name", "factory", "name_field"),
+    [
+        ("gifts", GiftFactory, "name"),
+        ("events", EventFactory, "name"),
+        ("persons", PersonFactory, "first_name"),
+        ("relation_advanced_list", RelationFactory, None),
+    ],
+)
+def test_standard_lists_ignore_the_search_parameter(client, list_name, factory, name_field):
+    """``?search=`` belongs to the no-JS form; the grids filter in the browser."""
+    user = UserFactory()
+    factory(shared_with=[user], **({name_field: "Unrelated"} if name_field else {}))
+    client.force_login(user)
+    url = reverse(f"gift_manager:{list_name}")
+
+    unfiltered = client.get(url).context["grid_data"]
+    searched = client.get(url, {"search": "zebra"}).context["grid_data"]
+
+    assert unfiltered
+    assert searched == unfiltered
+
+
+@pytest.mark.django_db
+def test_fallback_list_is_translated(client):
+    user = UserFactory()
+    GiftFactory(name="Warm socks", shared_with=[user])
+    client.force_login(user)
+
+    with override("fr"):
+        response = client.get(reverse("gift_manager:gifts"), {"no_js": "1"})
+
+    (row,) = response.context["fallback_table_data"]["rows"]
+    assert [action["label"] for action in row["actions"]] == ["Voir", "Modifier", "Supprimer"]
+    assert 'aria-label="Rechercher"' in response.content.decode()
+
+
+@pytest.mark.parametrize(("value", "expected"), [(True, "Oui"), (False, "Non")])
+def test_fallback_boolean_values_are_translated(value, expected):
+    from gift_manager.mixins.fallback_mode import FallbackModeListMixin
+
+    with override("fr"):
+        assert FallbackModeListMixin().format_fallback_value(value, {"type": "boolean"}) == expected

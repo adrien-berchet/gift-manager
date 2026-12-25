@@ -7,10 +7,9 @@
     'use strict';
 
     const GridTouchGestures = {
-        init: function(gridId, entityType, urls) {
+        init: function(gridId, entityType) {
             this.gridId = gridId;
             this.entityType = entityType;
-            this.urls = urls || {};
 
             // Wait for grid to be ready
             this.waitForGrid(() => {
@@ -73,10 +72,10 @@
 
             const rows = gridContainer.querySelectorAll('tbody tr');
 
-            rows.forEach((row, index) => {
+            rows.forEach((row) => {
                 if (row.dataset.touchEnhanced) return; // Already enhanced
 
-                const entityId = this.extractEntityId(row, index);
+                const entityId = this.extractEntityId(row);
                 if (!entityId) return;
 
                 // Add touch gesture data attributes
@@ -87,7 +86,7 @@
             });
         },
 
-        extractEntityId: function(row, index) {
+        extractEntityId: function(row) {
             // Try to get entity ID from existing data attributes
             let entityId = row.dataset.entityId || row.dataset[this.entityType + 'Id'];
 
@@ -152,50 +151,8 @@
             // Add touch-friendly styling
             row.style.minHeight = '60px';
             row.style.cursor = 'pointer';
-        },
-
-        // Static method to initialize for common entity types
-        initForEntityType: function(gridId, entityType) {
-            const urlPatterns = {
-                person: {
-                    edit: '/persons/{id}/edit/',
-                    delete: '/persons/{id}/delete/',
-                    detail: '/persons/{id}/',
-                    share: '/share/'
-                },
-                gift: {
-                    edit: '/gifts/{id}/edit/',
-                    delete: '/gifts/{id}/delete/',
-                    detail: '/gifts/{id}/',
-                    share: '/share/'
-                },
-                event: {
-                    edit: '/events/{id}/edit/',
-                    delete: '/events/{id}/delete/',
-                    detail: '/events/{id}/',
-                    share: '/share/'
-                },
-                relation: {
-                    edit: '/relations/{id}/edit/',
-                    delete: '/relations/{id}/delete/',
-                    detail: '/relations/{id}/',
-                    share: '/share/'
-                },
-                person_group: {
-                    edit: '/person-groups/{id}/edit/',
-                    delete: '/person-groups/{id}/delete/',
-                    detail: '/person-groups/{id}/',
-                    share: '/share/'
-                }
-            };
-
-            const urls = urlPatterns[entityType] || {};
-            this.init(gridId, entityType, urls);
         }
     };
-
-    // Expose to global scope
-    window.GridTouchGestures = GridTouchGestures;
 
     // Auto-initialize for known grids when DOM is ready
     document.addEventListener('DOMContentLoaded', function() {
@@ -211,7 +168,7 @@
         gridConfigs.forEach(config => {
             const gridElement = document.getElementById(config.id);
             if (gridElement) {
-                GridTouchGestures.initForEntityType(config.id, config.type);
+                GridTouchGestures.init(config.id, config.type);
             }
         });
     });
@@ -225,7 +182,7 @@
             const entityType = gridId.replace('-grid', '').replace('-', '_');
 
             setTimeout(() => {
-                GridTouchGestures.initForEntityType(gridId, entityType);
+                GridTouchGestures.init(gridId, entityType);
             }, 100);
         });
     });

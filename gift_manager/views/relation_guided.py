@@ -64,7 +64,6 @@ class RelationGuidedCreateView(RelationCreateView):
         context = super().get_context_data(**kwargs)
         context["form_action_url"] = reverse("gift_manager:relation_guided_create")
         context["full_form_url"] = reverse("gift_manager:relation_create")
-        context["translated_type"] = gettext("Gift Plan")
         return context
 
     @staticmethod

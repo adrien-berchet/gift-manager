@@ -13,14 +13,12 @@ from django.utils.translation import gettext
 from django.views.generic import View
 
 from gift_manager.forms import GiftTagForm
-from gift_manager.mixins.permissions import PermissionUpdateMixin
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
 from gift_manager.name_ordering import by_name
 from gift_manager.views.base import BaseCreateView
 from gift_manager.views.base import BaseDeleteView
 from gift_manager.views.base import BaseDetailView
-from gift_manager.views.base import BaseListView
 from gift_manager.views.base import BaseUpdateView
 from gift_manager.views.base import delete_action_button
 
@@ -60,7 +58,6 @@ class GiftTagExplorerView(LoginRequiredMixin, View):
         context = {
             "selected_tag": None,
             "root_tags": [],
-            "parent_tags": [],
             "child_tags": [],
             "gifts": [],
             "breadcrumbs": [],
@@ -119,16 +116,11 @@ class GiftTagExplorerView(LoginRequiredMixin, View):
                 context["breadcrumbs"] = breadcrumbs
 
                 # Rest of your existing code...
-                # Get parent tags, child tags, gifts, etc.
-                context["parent_tags"] = (
-                    GiftTag.objects.accessible_by(request.user)
-                    .filter(child_tags=selected_tag)
-                    .order_by(by_name("name"))
-                )
-
+                # Get child tags, gifts, etc.
                 context["child_tags"] = (
                     GiftTag.objects.accessible_by(request.user)
                     .filter(parent_tags=selected_tag)
+                    .with_gift_count(request.user)
                     .order_by(by_name("name"))
                 )
 
@@ -163,6 +155,7 @@ class GiftTagExplorerView(LoginRequiredMixin, View):
                 GiftTag.objects.accessible_by(request.user)
                 .filter(Q(parent_tags__isnull=True))
                 .distinct()
+                .with_gift_count(request.user)
                 .order_by(by_name("name"))
             )
 
@@ -176,31 +169,12 @@ class GiftTagExplorerView(LoginRequiredMixin, View):
         return render(request, self.template_name, context)
 
 
-class GiftTagListView(BaseListView):
-    model = GiftTag
-    template_name = "gift_manager/gift_tag_list.html"
-    object_type = "Gift Tags"
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.column_names = {
-            "name": gettext("Tag name"),
-            "parent_tag__name": gettext("Parent tag"),
-        }
-
-    def get_queryset(self):
-        return GiftTag.objects.accessible_by(self.request.user).values(
-            "tag_id", "name", "parent_tag__name"
-        )
-
-
 class GiftTagCreateView(BaseCreateView):
     model = GiftTag
     form_class = GiftTagForm
     success_url = reverse_lazy("gift_manager:gift_tag_explorer")
     context_object_name = "gift_tag"
     object_type = "Gift Tag"
-    htmx_template_name = "gift_manager/includes/gift_tag_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/gift_tag_fields.html"
     form_css_class = "gift-tag-form"
     form_type = "gift_tag"
@@ -213,14 +187,13 @@ class GiftTagCreateView(BaseCreateView):
         return form
 
 
-class GiftTagUpdateView(PermissionUpdateMixin, BaseUpdateView):
+class GiftTagUpdateView(BaseUpdateView):
     model = GiftTag
     fields = ["name", "parent_tags"]
     pk_name = "tag_id"
     context_object_name = "gift_tag"
     object_type = "Gift tag"
     detail_url_name = "gift_tag_detail"
-    htmx_template_name = "gift_manager/includes/gift_tag_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/gift_tag_fields.html"
     form_css_class = "gift-tag-form"
     form_type = "gift_tag"

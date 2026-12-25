@@ -11,6 +11,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Prefetch
 from django.db.models import Q
+from django.db.models import QuerySet
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -33,6 +34,7 @@ from gift_manager.suggestions.ai.client import get_ai_client
 from gift_manager.suggestions.ai.prompt import PROMPT_VERSION
 from gift_manager.suggestions.ai.strategy import AIStrategy
 from gift_manager.suggestions.catalogue import CatalogueStrategy
+from gift_manager.suggestions.history import RecipientHistory
 from gift_manager.suggestions.history import build_preference_profile
 from gift_manager.suggestions.history import build_recipient_history
 from gift_manager.suggestions.names import normalize_gift_name
@@ -104,6 +106,41 @@ class GiftSuggestionService:
             return {"person": self.recipient}
         return {"group": self.recipient}
 
+    def _excluded_gift_ids(self, history: RecipientHistory) -> frozenset[int]:
+        """Return the gifts planned for the recipient, or already accepted or dismissed."""
+        user_catalogue_gift_ids = set(
+            GiftSuggestion.objects.filter(
+                user=self.user,
+                source=GiftSuggestion.Source.CATALOGUE,
+                state__in=[GiftSuggestion.State.DISMISSED, GiftSuggestion.State.ACCEPTED],
+                **self._recipient_filter(),
+            ).values_list("gift_id", flat=True)
+        )
+        return frozenset(history.planned_gift_ids | user_catalogue_gift_ids)
+
+    def _locked_ai_suggestion(self, suggestion_uuid: uuid.UUID, **filters) -> GiftSuggestion:
+        """Return the user's AI suggestion for the recipient, locked until the transaction ends.
+
+        Raises a 404 when it does not exist or does not match ``filters``.
+        """
+        try:
+            return GiftSuggestion.objects.select_for_update().get(
+                suggestion_id=suggestion_uuid,
+                user=self.user,
+                source=GiftSuggestion.Source.AI,
+                **self._recipient_filter(),
+                **filters,
+            )
+        except GiftSuggestion.DoesNotExist:
+            raise Http404(_("Suggestion not found.")) from None
+
+    def _existing_plans(self, gift: Gift) -> QuerySet[Relation]:
+        """Return the accessible plans of the gift made directly for the recipient."""
+        plans = Relation.objects.accessible_by(self.user)
+        if isinstance(self.recipient, Person):
+            return plans.filter(person=self.recipient, gift=gift, group__isnull=True)
+        return plans.filter(group=self.recipient, gift=gift, person__isnull=True)
+
     def catalogue_page(self, offset: int = 0) -> CataloguePage:
         """Return a page of ranked catalogue suggestions."""
         page_size = (
@@ -114,16 +151,7 @@ class GiftSuggestionService:
 
         history = build_recipient_history(self.user, self.recipient)
         rec_filter = self._recipient_filter()
-
-        user_catalogue_gift_ids = set(
-            GiftSuggestion.objects.filter(
-                user=self.user,
-                source=GiftSuggestion.Source.CATALOGUE,
-                state__in=[GiftSuggestion.State.DISMISSED, GiftSuggestion.State.ACCEPTED],
-                **rec_filter,
-            ).values_list("gift_id", flat=True)
-        )
-        excluded_gift_ids = frozenset(history.planned_gift_ids | user_catalogue_gift_ids)
+        excluded_gift_ids = self._excluded_gift_ids(history)
 
         blocked_names = frozenset(
             GiftSuggestion.objects.filter(
@@ -156,16 +184,7 @@ class GiftSuggestionService:
     ) -> SuggestionContext:
         history = build_recipient_history(self.user, self.recipient)
         rec_filter = self._recipient_filter()
-
-        user_catalogue_gift_ids = set(
-            GiftSuggestion.objects.filter(
-                user=self.user,
-                source=GiftSuggestion.Source.CATALOGUE,
-                state__in=[GiftSuggestion.State.DISMISSED, GiftSuggestion.State.ACCEPTED],
-                **rec_filter,
-            ).values_list("gift_id", flat=True)
-        )
-        excluded_gift_ids = frozenset(history.planned_gift_ids | user_catalogue_gift_ids)
+        excluded_gift_ids = self._excluded_gift_ids(history)
 
         planned_gift_names = set(
             Gift.objects.filter(pk__in=history.planned_gift_ids).values_list("name", flat=True)
@@ -418,7 +437,7 @@ class GiftSuggestionService:
         """Restore a dismissed catalogue gift so it becomes eligible for suggestions again."""
         gift = get_object_or_404(Gift.objects.accessible_by(self.user), gift_id=gift_uuid)
         rec_filter = self._recipient_filter()
-        deleted, _ = GiftSuggestion.objects.filter(
+        deleted, _by_model = GiftSuggestion.objects.filter(
             user=self.user,
             gift=gift,
             source=GiftSuggestion.Source.CATALOGUE,
@@ -430,19 +449,10 @@ class GiftSuggestionService:
 
     def restore_suggestion(self, suggestion_uuid: uuid.UUID) -> None:
         """Restore a dismissed AI suggestion so it returns to pending ideas."""
-        rec_filter = self._recipient_filter()
         with transaction.atomic():
-            try:
-                suggestion = GiftSuggestion.objects.select_for_update().get(
-                    suggestion_id=suggestion_uuid,
-                    user=self.user,
-                    source=GiftSuggestion.Source.AI,
-                    state=GiftSuggestion.State.DISMISSED,
-                    **rec_filter,
-                )
-            except GiftSuggestion.DoesNotExist:
-                raise Http404(_("Suggestion not found.")) from None
-
+            suggestion = self._locked_ai_suggestion(
+                suggestion_uuid, state=GiftSuggestion.State.DISMISSED
+            )
             suggestion.state = GiftSuggestion.State.PENDING
             suggestion.dismiss_reason = ""
             suggestion.dismiss_comment = ""
@@ -456,19 +466,10 @@ class GiftSuggestionService:
 
     def purge_suggestion(self, suggestion_uuid: uuid.UUID) -> None:
         """Completely purge an AI suggestion record from history so the AI can suggest it again."""
-        rec_filter = self._recipient_filter()
         with transaction.atomic():
-            try:
-                suggestion = GiftSuggestion.objects.select_for_update().get(
-                    suggestion_id=suggestion_uuid,
-                    user=self.user,
-                    source=GiftSuggestion.Source.AI,
-                    state=GiftSuggestion.State.DISMISSED,
-                    **rec_filter,
-                )
-            except GiftSuggestion.DoesNotExist:
-                raise Http404(_("Suggestion not found.")) from None
-
+            suggestion = self._locked_ai_suggestion(
+                suggestion_uuid, state=GiftSuggestion.State.DISMISSED
+            )
             suggestion.delete()
 
     def _reconcile_existing_gift(self, name: str) -> Gift | None:
@@ -493,18 +494,8 @@ class GiftSuggestionService:
 
     def accept_suggestion(self, suggestion_uuid: uuid.UUID) -> Relation:
         """Accept an AI gift idea, create the Gift and Relation plan."""
-        rec_filter = self._recipient_filter()
         with transaction.atomic():
-            try:
-                suggestion = GiftSuggestion.objects.select_for_update().get(
-                    suggestion_id=suggestion_uuid,
-                    user=self.user,
-                    source=GiftSuggestion.Source.AI,
-                    **rec_filter,
-                )
-            except GiftSuggestion.DoesNotExist:
-                raise Http404(_("Suggestion not found.")) from None
-
+            suggestion = self._locked_ai_suggestion(suggestion_uuid)
             if suggestion.state == GiftSuggestion.State.DISMISSED:
                 raise Http404(_("Suggestion not found."))
 
@@ -552,18 +543,8 @@ class GiftSuggestionService:
     ) -> GiftSuggestion:
         """Dismiss an AI suggestion so it no longer appears."""
         reason, comment = normalize_dismiss_input(reason, comment)
-        rec_filter = self._recipient_filter()
         with transaction.atomic():
-            try:
-                suggestion = GiftSuggestion.objects.select_for_update().get(
-                    suggestion_id=suggestion_uuid,
-                    user=self.user,
-                    source=GiftSuggestion.Source.AI,
-                    **rec_filter,
-                )
-            except GiftSuggestion.DoesNotExist:
-                raise Http404(_("Suggestion not found.")) from None
-
+            suggestion = self._locked_ai_suggestion(suggestion_uuid)
             if suggestion.state == GiftSuggestion.State.ACCEPTED:
                 raise Http404(_("Suggestion not found."))
 
@@ -592,14 +573,7 @@ class GiftSuggestionService:
     def _get_existing_plan(self, gift: Gift | None) -> Relation | None:
         if gift is None:
             return None
-        if isinstance(self.recipient, Person):
-            existing_plans = Relation.objects.accessible_by(self.user).filter(
-                person=self.recipient, gift=gift, group__isnull=True
-            )
-        else:
-            existing_plans = Relation.objects.accessible_by(self.user).filter(
-                group=self.recipient, gift=gift, person__isnull=True
-            )
+        existing_plans = self._existing_plans(gift)
         for plan in existing_plans.select_related("status"):
             if not is_abandoned_status(plan.status):
                 return plan
@@ -611,16 +585,10 @@ class GiftSuggestionService:
         with transaction.atomic():
             if isinstance(self.recipient, Person):
                 Person.objects.select_for_update().filter(pk=self.recipient.pk).first()
-                existing_plans = Relation.objects.accessible_by(self.user).filter(
-                    person=self.recipient, gift=gift, group__isnull=True
-                )
             else:
                 PersonGroup.objects.select_for_update().filter(pk=self.recipient.pk).first()
-                existing_plans = Relation.objects.accessible_by(self.user).filter(
-                    group=self.recipient, gift=gift, person__isnull=True
-                )
 
-            for plan in existing_plans.select_related("status"):
+            for plan in self._existing_plans(gift).select_related("status"):
                 if not is_abandoned_status(plan.status):
                     if record_catalogue_acceptance:
                         self._upsert_accepted_suggestion(gift)

@@ -73,9 +73,6 @@ def require_level(relation: Relation, user: User, minimum: int) -> int:
     return level
 
 
-_require_level = require_level
-
-
 def claim(relation: Relation, user: User) -> Relation:
     """Claim the plan for ``user``: they are the one buying the gift.
 
@@ -154,19 +151,9 @@ def can_be_surprise_for_owners(
 
 def can_be_surprise(relation: Relation) -> bool:
     """Return whether the surprise flag can be set on an existing plan."""
-    owner_ids = {
-        user_id
-        for user_id, level in PermissionService.get_permission_map(relation).items()
-        if level == PermissionLevel.OWNER
-    }
-    return can_be_surprise_for_owners(relation.recipient, owner_ids)
-
-
-def set_surprise(relation: Relation, user: User, *, value: bool) -> None:
-    """Set or clear the surprise flag; it stays off where ``can_be_surprise`` is false."""
-    require_level(relation, user, PermissionLevel.EDITOR)
-    relation.is_surprise = bool(value) and can_be_surprise(relation)
-    relation.save(update_fields=["is_surprise"])
+    return can_be_surprise_for_owners(
+        relation.recipient, PermissionService.owner_user_ids(relation)
+    )
 
 
 def default_surprise_for(recipient: Person | PersonGroup | None, creator: User) -> bool:
@@ -198,12 +185,10 @@ def coordination_context(relation: Relation, user: User) -> dict:
         # Nothing is left to buy or give once the plan is given or abandoned
         "can_claim": claimed_by is None and not is_terminal_status(relation.status),
         "can_release": claimed_by is not None and (claimed_by.pk == user.pk or is_owner),
-        "can_comment": True,
         "comments": [
             {"obj": comment, "can_delete": comment.author_id == user.pk or is_owner}
             for comment in relation.comments.select_related("author")
         ],
-        "can_set_surprise": level >= PermissionLevel.EDITOR and can_be_surprise(relation),
     }
 
 
@@ -220,12 +205,7 @@ def plan_recipient_account_ids(relation: Relation) -> set[int]:
         )
     if not candidates:
         return set()
-    owner_ids = {
-        user_id
-        for user_id, level in PermissionService.get_permission_map(relation).items()
-        if level == PermissionLevel.OWNER
-    }
-    return candidates - owner_ids
+    return candidates - PermissionService.owner_user_ids(relation)
 
 
 def hidden_recipient_ids(relation: Relation) -> set[int]:

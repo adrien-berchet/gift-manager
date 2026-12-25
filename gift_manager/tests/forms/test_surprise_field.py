@@ -169,6 +169,22 @@ def test_editors_and_owners_see_the_field_on_edit(creator, level):
     assert "is_surprise" in form.fields
 
 
+@pytest.mark.parametrize("level", [PermissionLevel.EDITOR, PermissionLevel.OWNER])
+def test_editors_and_owners_can_set_and_clear_the_flag_on_edit(creator, gift, level):
+    person = PersonFactory(account=UserFactory(), shared_with=[creator])
+    relation = RelationFactory(person=person, gift=gift, is_surprise=False)
+    _share(relation, creator, level, "relation")
+    data = _data(gift, recipient=f"person:{person.person_id}", status=str(relation.status_id))
+
+    for posted, expected in (({"is_surprise": "on"}, True), ({}, False)):
+        form = RelationForm(instance=relation, data={**data, **posted}, user=creator)
+
+        assert form.is_valid(), form.errors
+        form.save()
+        relation.refresh_from_db()
+        assert relation.is_surprise is expected
+
+
 def test_viewers_do_not_get_the_field_and_cannot_change_the_flag(creator, gift):
     person = PersonFactory(account=UserFactory(), shared_with=[creator])
     relation = RelationFactory(person=person, gift=gift, is_surprise=True)

@@ -74,11 +74,9 @@
                                 <span class="explorer-item-main">
                                     <span class="explorer-item-title">{{ tag.name }}</span>
                                 </span>
-                                {% with gift_count=tag.gifts.count %}
                                 <span class="explorer-count-pill">
-                                    {% blocktrans count count=gift_count %}{{ count }} gift{% plural %}{{ count }} gifts{% endblocktrans %}
+                                    {% blocktrans count count=tag.gift_count %}{{ count }} gift{% plural %}{{ count }} gifts{% endblocktrans %}
                                 </span>
-                                {% endwith %}
                             </a>
                         </li>
                         {% endfor %}
@@ -108,11 +106,9 @@
                                 <span class="explorer-item-main">
                                     <span class="explorer-item-title">{{ tag.name }}</span>
                                 </span>
-                                {% with gift_count=tag.gifts.count %}
                                 <span class="explorer-count-pill">
-                                    {% blocktrans count count=gift_count %}{{ count }} gift{% plural %}{{ count }} gifts{% endblocktrans %}
+                                    {% blocktrans count count=tag.gift_count %}{{ count }} gift{% plural %}{{ count }} gifts{% endblocktrans %}
                                 </span>
-                                {% endwith %}
                             </a>
                         </li>
                         {% endfor %}

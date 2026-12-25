@@ -179,6 +179,35 @@
             });
         }
 
+        /**
+         * Keep the sort buttons in step with the grid, however long it takes to render and
+         * whether the sort comes from these buttons or from the column headers
+         */
+        function followGridSort(container) {
+            const gridContainer = document.getElementById(gridId);
+            if (!gridContainer) return;
+
+            let shownSort = null;
+            const syncSortButtons = function() {
+                const headers = gridContainer.querySelectorAll('.gridjs-th');
+                const currentSort = Array.from(headers, function(header) {
+                    const sortIndicator = header.querySelector('.gridjs-sort');
+                    return sortIndicator ? sortIndicator.className : '';
+                }).join('|');
+                if (currentSort === shownSort) return;
+
+                shownSort = currentSort;
+                updateSortButtonStates(container, headers);
+            };
+
+            new MutationObserver(syncSortButtons).observe(gridContainer, {
+                attributeFilter: ['class'],
+                childList: true,
+                subtree: true
+            });
+            syncSortButtons();
+        }
+
         // Multi-sort mode toggle
         const multiSortToggle = document.getElementById(gridId + '-multi-sort-toggle');
         let multiSortMode = false;
@@ -217,16 +246,7 @@
                 return name && name.length > 0;
             });
 
-            // Keep track of original column indices for sorting
-            let originalIndex = 0;
-            const columnIndices = [];
-            columns.forEach(function(col, idx) {
-                if (!col.hidden) {
-                    columnIndices.push(idx);
-                }
-            });
-
-            sortableColumns.forEach(function(col, btnIndex) {
+            sortableColumns.forEach(function(col) {
                 const colName = typeof col === 'object' ? (col.name || col.id) : col;
 
                 // Find the visible column index (for clicking header)
@@ -262,25 +282,13 @@
                             shiftKey: useMultiSort
                         });
                         allHeaders[visibleIndex].dispatchEvent(clickEvent);
-
-                        // After Grid.js updates, sync our button states with actual Grid.js state
-                        setTimeout(function() {
-                            updateSortButtonStates(sortOptionsContainer, allHeaders);
-                        }, 100);
                     }
                 });
 
                 sortOptionsContainer.appendChild(btn);
             });
 
-            // Sync with initial sort state after Grid.js renders
-            // Use 300ms to ensure this runs after the initial sort click (which happens at 100ms)
-            setTimeout(function() {
-                const allHeaders = document.querySelectorAll('#' + gridId + ' .gridjs-th');
-                if (allHeaders.length > 0) {
-                    updateSortButtonStates(sortOptionsContainer, allHeaders);
-                }
-            }, 300);
+            followGridSort(sortOptionsContainer);
         }
 
         // View toggle functionality

@@ -1,6 +1,10 @@
 """Tests for HTMXResponseMixin."""
 
+import json
+
 import pytest
+from django.urls import reverse
+from django.utils import translation
 
 from gift_manager.views.base import HTMXResponseMixin
 
@@ -84,3 +88,17 @@ class TestHTMXMixinIntegration:
         assert mixin.htmx_template_name == "test.html"
         assert mixin.close_modal is True
         assert mixin.get_success_message() == "Test success"
+
+
+@pytest.mark.django_db
+def test_invalid_htmx_form_toast_is_translated(client, user):
+    client.force_login(user)
+
+    # The override also restores the language that the request to a French URL activates
+    with translation.override("fr"):
+        url = reverse("gift_manager:event_create")
+        response = client.post(url, {}, headers={"HX-Request": "true"})
+
+    assert response.status_code == 422
+    notification = json.loads(response.headers["HX-Trigger"])["showNotification"]
+    assert notification["message"] == "Veuillez corriger les erreurs ci-dessous."

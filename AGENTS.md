@@ -9,7 +9,6 @@ groups, tags, and sharing permissions.
 
 Useful references:
 
-- Detailed historical Claude guide: `docs/ai/legacy-claude-guide.md`.
 - Assistant maintenance notes: `docs/ai/assistant-maintenance.md`.
 - Architecture notes: `docs/ai/architecture.md`.
 - Testing notes: `docs/ai/testing.md`.

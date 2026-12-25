@@ -1,15 +1,16 @@
 """Fallback-mode mixins for Django views."""
 
+import re
 from collections.abc import Mapping
 from contextlib import suppress
 
 from django.http import HttpRequest
 from django.http import HttpResponse
 from django.shortcuts import redirect
-from django.template.response import TemplateResponse
 from django.urls import NoReverseMatch
 from django.urls import reverse
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext
 from django.views.decorators.vary import vary_on_headers
 
 # Models routed by public UUID: model name -> (URL name prefix, UUID field).
@@ -22,6 +23,11 @@ FALLBACK_ROUTES = {
     "gifttag": ("gift_tag", "tag_id"),
     "relation": ("relation", "relation_id"),
 }
+
+
+# Matched against the lowercased User-Agent. The lookahead keeps the major version whole,
+# so that "firefox/3" does not also match Firefox 30 or 300.
+OLD_BROWSER_PATTERN = re.compile(r"(?:msie [678]|opera/9|firefox/3)(?!\d)")
 
 
 def fallback_route(model_meta) -> tuple[str, str] | None:
@@ -57,19 +63,7 @@ class FallbackModeMixin:
         """Check if the request can use the standard app templates."""
         user_agent = request.META.get("HTTP_USER_AGENT", "").lower()
 
-        old_browsers = [
-            "msie 6",
-            "msie 7",
-            "msie 8",
-            "opera/9",
-            "firefox/3",
-        ]
-
-        return all(old_browser not in user_agent for old_browser in old_browsers)
-
-    def supports_enhanced_features(self, request: HttpRequest) -> bool:
-        """Compatibility alias for older callers."""
-        return self.supports_standard_mode(request)
+        return OLD_BROWSER_PATTERN.search(user_agent) is None
 
     def get_template_names(self) -> list:
         """Return appropriate template based on request type."""
@@ -96,29 +90,9 @@ class FallbackModeMixin:
         """Add fallback-mode context."""
         context = super().get_context_data(**kwargs)
 
-        fallback_urls = {}
         context["no_js"] = self.no_js
         context["is_fallback"] = self.is_fallback
 
-        route = (
-            fallback_route(self.object._meta) if hasattr(self, "object") and self.object else None
-        )
-        if route:
-            model_name, uuid_field = route
-            pk = getattr(self.object, uuid_field)
-
-            with suppress(NoReverseMatch):
-                fallback_urls.update(
-                    {
-                        "edit": reverse(f"gift_manager:{model_name}_edit", kwargs={"pk": pk})
-                        + "?no_js=1",
-                        "delete": reverse(f"gift_manager:{model_name}_delete", kwargs={"pk": pk})
-                        + "?no_js=1",
-                        "detail": reverse(f"gift_manager:{model_name}_detail", kwargs={"pk": pk}),
-                    }
-                )
-
-        context["fallback_urls"] = fallback_urls
         return context
 
     def form_valid(self, form) -> HttpResponse:
@@ -131,20 +105,6 @@ class FallbackModeMixin:
         ):
             success_url = self.get_success_url()
             return redirect(success_url)
-
-        return response
-
-    def form_invalid(self, form) -> HttpResponse:
-        """Handle fallback-aware form validation errors."""
-        response = super().form_invalid(form)
-
-        # For fallback mode, ensure errors are clearly displayed
-        if self.is_fallback:
-            context = self.get_context_data(form=form)
-            context["form_errors"] = form.errors
-            context["non_field_errors"] = form.non_field_errors()
-
-            return self.render_to_response(context)
 
         return response
 
@@ -163,43 +123,6 @@ class NoJSRedirectMixin:
         return success_url
 
 
-class AccessibleErrorMixin:
-    """Mixin to provide accessible error handling."""
-
-    def form_invalid(self, form) -> HttpResponse:
-        """Provide accessible error messages."""
-        response = super().form_invalid(form)
-
-        # Add structured error information for screen readers
-        if isinstance(response, TemplateResponse):
-            context = response.context_data
-            context["accessible_errors"] = self.get_accessible_errors(form)
-
-        return response
-
-    def get_accessible_errors(self, form) -> dict[str, object]:
-        """Get structured error information for accessibility."""
-        accessible_errors = {
-            "has_errors": form.errors or form.non_field_errors(),
-            "error_count": len(form.errors) + len(form.non_field_errors()),
-            "field_errors": {},
-            "non_field_errors": list(form.non_field_errors()),
-        }
-
-        # Structure field errors with labels
-        for field_name, errors in form.errors.items():
-            field = form.fields.get(field_name)
-            field_label = field.label if field else field_name.replace("_", " ").title()
-
-            accessible_errors["field_errors"][field_name] = {
-                "label": field_label,
-                "errors": list(errors),
-                "error_id": f"{field_name}_errors",
-            }
-
-        return accessible_errors
-
-
 class FallbackListMixin:
     """Mixin to provide fallback list functionality."""
 
@@ -212,9 +135,6 @@ class FallbackListMixin:
         context = super().get_context_data(**kwargs)
 
         if getattr(self, "is_fallback", False):
-            # Provide simple pagination for fallback mode
-            context["simple_pagination"] = True
-
             # Add fallback table data
             context["fallback_table_data"] = self.get_fallback_table_data()
             context["fallback_create_url"] = (
@@ -227,6 +147,10 @@ class FallbackListMixin:
     def get_fallback_table_data(self) -> dict[str, object]:
         """Get data for fallback table rendering."""
         queryset = self.get_queryset()
+
+        search_term = self.request.GET.get("search", "").strip()
+        if search_term:
+            queryset = self.filter_fallback_by_name(queryset, search_term)
 
         # Get column information
         columns = self.get_fallback_columns()
@@ -249,6 +173,10 @@ class FallbackListMixin:
             table_data["rows"].append(row)
 
         return table_data
+
+    def filter_fallback_by_name(self, queryset, term: str):
+        """Keep the objects whose displayed name contains ``term``, ignoring case."""
+        return queryset.filter(name__icontains=term)
 
     def get_fallback_field_value(self, obj, field_name: str) -> object:
         """Return a table value from model instances or values-queryset dicts."""
@@ -278,7 +206,7 @@ class FallbackListMixin:
         if column_type == "datetime" and hasattr(value, "strftime"):
             return value.strftime("%Y-%m-%d %H:%M")
         if column_type == "boolean":
-            return "Yes" if value else "No"
+            return gettext("Yes") if value else gettext("No")
         return str(value)
 
     def get_fallback_actions(self, obj) -> list:
@@ -305,18 +233,18 @@ class FallbackListMixin:
             actions.extend(
                 [
                     {
-                        "label": "View",
+                        "label": gettext("View"),
                         "url": reverse(f"gift_manager:{model_name}_detail", kwargs={"pk": pk}),
                         "class": "btn btn-sm btn-outline-primary",
                     },
                     {
-                        "label": "Edit",
+                        "label": gettext("Edit"),
                         "url": reverse(f"gift_manager:{model_name}_edit", kwargs={"pk": pk})
                         + "?no_js=1",
                         "class": "btn btn-sm btn-outline-warning",
                     },
                     {
-                        "label": "Delete",
+                        "label": gettext("Delete"),
                         "url": reverse(f"gift_manager:{model_name}_delete", kwargs={"pk": pk})
                         + "?no_js=1",
                         "class": "btn btn-sm btn-outline-danger",
@@ -327,7 +255,7 @@ class FallbackListMixin:
         return actions
 
 
-class FallbackModeContextMixin(FallbackModeMixin, NoJSRedirectMixin, AccessibleErrorMixin):
+class FallbackModeContextMixin(FallbackModeMixin, NoJSRedirectMixin):
     """Combine fallback-mode helpers for form and list views."""
 
 

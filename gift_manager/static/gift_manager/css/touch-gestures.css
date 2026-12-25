@@ -98,11 +98,6 @@
     color: white;
 }
 
-.swipe-action-archive {
-    background: rgb(var(--bs-warning-rgb, 245, 158, 11));
-    color: #111827;
-}
-
 .swipe-action-edit {
     background: var(--color-info, #0dcaf0);
     color: white;
@@ -190,17 +185,6 @@
     background: var(--color-primary-light, rgba(13, 110, 253, 0.05));
 }
 
-/* Haptic feedback simulation with visual cues */
-.swipeable-item.haptic-feedback {
-    animation: haptic-pulse 0.1s ease;
-}
-
-@keyframes haptic-pulse {
-    0% { transform: scale(1); }
-    50% { transform: scale(1.02); }
-    100% { transform: scale(1); }
-}
-
 /* ========================================================================
    Mobile-Specific Adjustments
    ======================================================================== */
@@ -266,10 +250,6 @@
     .swipe-action-btn,
     .touch-context-menu {
         transition: none;
-    }
-
-    .haptic-feedback {
-        animation: none;
     }
 }
 

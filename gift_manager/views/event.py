@@ -4,6 +4,7 @@ import uuid
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
@@ -21,11 +22,9 @@ from gift_manager.expected_recipients.status import build_event_recipient_status
 from gift_manager.forms import EventForm
 from gift_manager.mixins.fallback_mode import FallbackModeFormMixin
 from gift_manager.mixins.fallback_mode import FallbackModeListMixin
-from gift_manager.mixins.performance import QueryOptimizationMixin
 from gift_manager.mixins.permissions import PermissionContextMixin
-from gift_manager.mixins.permissions import PermissionUpdateMixin
 from gift_manager.models import Event
-from gift_manager.models import RelationStatus
+from gift_manager.models import birthday_event_name_q
 from gift_manager.name_ordering import by_name
 from gift_manager.plan_repeat import find_repeat_candidates
 from gift_manager.plan_repeat import repeat_plans
@@ -43,7 +42,6 @@ from gift_manager.views.expected_recipients import manage_forms
 
 class EventListView(
     FallbackModeListMixin,
-    QueryOptimizationMixin,
     PermissionContextMixin,
     BaseListView,
 ):
@@ -100,36 +98,36 @@ class EventListView(
             {"field": "date", "label": _("Date"), "type": "date"},
         ]
 
+    def filter_fallback_by_name(self, queryset, term: str):
+        """Also match the Birthday event by the translated name that the list shows."""
+        return queryset.filter(Q(name__icontains=term) | birthday_event_name_q(term))
 
-class EventCreateView(
-    QueryStringPrefillMixin, FallbackModeFormMixin, QueryOptimizationMixin, BaseCreateView
-):
+
+class EventCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreateView):
     model = Event
     form_class = EventForm
     success_url = reverse_lazy("gift_manager:events")
     context_object_name = "event"
     object_type = "Event"
-    htmx_template_name = "gift_manager/includes/event_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/event_fields.html"
     form_css_class = "event-form"
     form_type = "event-edit"
+    form_id = "event-form"
     close_offcanvas = True
     prefill_fields = {"name": "name"}
 
 
-class EventUpdateView(
-    PermissionUpdateMixin, FallbackModeFormMixin, QueryOptimizationMixin, BaseUpdateView
-):
+class EventUpdateView(FallbackModeFormMixin, BaseUpdateView):
     model = Event
     form_class = EventForm
     pk_name = "event_id"
     context_object_name = "event"
     object_type = "Event"
     detail_url_name = "event_detail"
-    htmx_template_name = "gift_manager/includes/event_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/event_fields.html"
     form_css_class = "event-form"
     form_type = "event-edit"
+    form_id = "event-form"
     close_offcanvas = True
 
 
@@ -159,7 +157,6 @@ class EventDetailView(BaseDetailView):
         context["recipient_status"] = status
         if status.can_manage:
             context.update(manage_forms(self.request.user, status))
-        context["relation_statuses"] = RelationStatus.objects.all()
         context["budget"] = BudgetService.for_event(self.request.user, self.object)
 
         # Add action buttons

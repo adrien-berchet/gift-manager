@@ -174,10 +174,6 @@ body {
     color: var(--text-secondary);
 }
 
-[data-theme="dark"] .search-result-icon {
-    background: var(--surface-elevated);
-}
-
 .search-result-content {
     flex: 1;
     min-width: 0;

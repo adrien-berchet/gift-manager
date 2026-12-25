@@ -425,32 +425,10 @@ class BulkDeleteConfirmationView(LoginRequiredMixin, TemplateView):
         context.update(
             {
                 "entity_type": entity_type,
-                "entity_ids": entity_ids,
                 "entities": entities,
                 "entity_count": count,
-                "selected_count": len(entity_ids),
                 "warning_message": warning_message,
             }
         )
 
         return context
-
-
-class BulkOperationProgressView(LoginRequiredMixin, View):
-    """Handle bulk operation progress tracking."""
-
-    def get(self, request: HttpRequest) -> HttpResponse:
-        """Get progress of a bulk operation."""
-        operation_id = request.GET.get("operation_id")
-
-        if not operation_id:
-            return JsonResponse({"success": False, "error": _("Operation ID required")}, status=400)
-
-        # For now, return a simple progress response
-        # In a real implementation, you might use Redis or database to track progress
-        return JsonResponse(
-            {
-                "success": True,
-                "progress": {"completed": 0, "total": 0, "percentage": 0, "status": "pending"},
-            }
-        )

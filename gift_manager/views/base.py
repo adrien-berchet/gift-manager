@@ -13,7 +13,6 @@ from django.http import Http404
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
-from django.shortcuts import render
 from django.urls import reverse
 from django.urls import reverse_lazy
 from django.utils.translation import gettext
@@ -33,7 +32,6 @@ from gift_manager.plan_coordination import surprise_sharing_warning
 from gift_manager.services import PermissionService
 from gift_manager.sharing_service import SharingService
 from gift_manager.templatetags.custom_filters import format_price
-from gift_manager.views.common import get_user
 
 logger = logging.getLogger(__name__)
 
@@ -143,7 +141,7 @@ class HTMXResponseMixin:
         if self.is_htmx:
             response.status_code = 422
             # Add error notification trigger
-            error_message = "Please correct the errors below."
+            error_message = gettext("Please correct the errors below.")
             response["HX-Trigger"] = json.dumps(
                 {"showNotification": {"message": error_message, "type": "error"}}
             )
@@ -230,10 +228,6 @@ class ContextPermissionMixin:
         mode, reason = PermissionService.delete_mode_for(user, self.object)
         context["delete_mode"] = mode
         context["delete_disabled_reason"] = reason
-        context["can_leave_access"] = mode in {
-            PermissionService.DELETE_MODE_LEAVE,
-            PermissionService.DELETE_MODE_HANDOVER,
-        }
         return context
 
 
@@ -243,7 +237,6 @@ class BaseListView(LoginRequiredMixin, ListView):
     template_name = None  # Will be defined in the subclasses
     context_object_name = "data"
     login_url = "/accounts/login/"
-    redirect_field_name = "redirect_to"
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -390,13 +383,13 @@ class BaseCreateView(LoginRequiredMixin, CreatePermissionMixin, HTMXResponseMixi
     form_fields_template = "gift_manager/includes/forms/generic_fields.html"
     form_css_class = "entity-form"
     form_type = "entity"
+    form_id = ""
     show_sharing_section = True
     close_offcanvas = True
     login_url = "/accounts/login/"
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)
-        context["type"] = self.object_type
         context["translated_type"] = gettext(self.object_type)
         context["action"] = gettext("Create")
         context["cancel_url"] = self.get_cancel_url()
@@ -404,6 +397,7 @@ class BaseCreateView(LoginRequiredMixin, CreatePermissionMixin, HTMXResponseMixi
         context["form_fields_template"] = self.form_fields_template
         context["form_css_class"] = self.form_css_class
         context["form_type"] = self.form_type
+        context["form_id"] = self.form_id
         context["form_surface"] = "offcanvas" if self.is_htmx else "page"
         context["sharing_mode"] = "create"
         context["show_sharing_section"] = self.show_sharing_section
@@ -489,10 +483,6 @@ class EditPermissionMixin:
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)
-        if hasattr(self, "shared_users"):
-            context["shared_users"] = self.shared_users
-        if hasattr(self, "unshared_friends"):
-            context["unshared_friends"] = self.unshared_friends
         if hasattr(self, "friends_list"):
             context["friends_list"] = self.friends_list
 
@@ -510,7 +500,7 @@ class EditPermissionMixin:
         return response
 
     def _process_main_form_permission_fields(self) -> str:
-        """Apply non-JavaScript edit-time sharing changes from permission_<id> fields."""
+        """Apply the sharing changes submitted in the form's permission_<id> fields."""
         granted_users = []
         for key, value in self.request.POST.items():
             if not key.startswith("permission_"):
@@ -559,142 +549,6 @@ class EditPermissionMixin:
 
         return surprise_sharing_warning(self.object, granted_users)
 
-    def post(self, request, *args, **kwargs):
-        self.object = self.get_object()
-        self.is_htmx = request.headers.get("HX-Request") == "true"
-
-        # Case 1: Update an existing permission
-        if "update_permission" in request.POST:
-            return self._handle_update_permission(request)
-
-        # Case 2: Remove an existing sharing
-        if "remove_share" in request.POST:
-            return self._handle_remove_share(request)
-
-        # Case 3: Share the object with a new user
-        if "share_with" in request.POST:
-            return self._handle_share_with(request)
-
-        # HTMX permission change (no explicit action parameter)
-        if self.is_htmx and "permission" in request.POST:
-            return self._handle_update_permission(request)
-
-        # For other cases, call the parent post method
-        return super().post(request, *args, **kwargs)
-
-    def _handle_grant_permission(self, request, permission_level: int) -> HttpResponse:
-        """Grant or update sharing permission for a user."""
-        try:
-            user, _username = get_user(request.POST.get("user_id"))
-        except (User.DoesNotExist, ValueError, TypeError):
-            logger.warning("User not found for permission change: %s", request.POST.get("user_id"))
-            return self._handle_error(request, gettext("User not found."))
-
-        try:
-            with PermissionService.locked_for_permission_change(self.object):
-                PermissionService.assert_can_manage_permission(
-                    request.user,
-                    self.object,
-                    user,
-                    permission_level,
-                )
-                SharingService.grant(request.user, self.object, user, permission_level)
-            warning = surprise_sharing_warning(self.object, [user])
-
-            if self.is_htmx:
-                response = render(
-                    request,
-                    "gift_manager/includes/permission_row_partial.html",
-                    {
-                        "shared_user": user,
-                        "permission": permission_level,
-                        "permission_levels": PERMISSION_LEVELS,
-                        "is_shared": True,
-                        "update_url": request.path,
-                    },
-                )
-                if warning:
-                    response["HX-Trigger"] = json.dumps(
-                        {"showNotification": {"message": warning, "type": "warning"}}
-                    )
-                return response
-
-            if warning:
-                messages.warning(request, warning)
-            return self.get(request)
-
-        except (ValueError, TypeError) as e:
-            logger.warning("Invalid permission value: %s", e)
-            return self._handle_error(request, gettext("Invalid permission value."))
-
-    def _handle_update_permission(self, request) -> HttpResponse:
-        """Update an existing permission."""
-        permission_value = request.POST.get("permission")
-        if permission_value == "not_shared":
-            return self._handle_remove_share(request)
-
-        try:
-            new_permission = int(permission_value)
-        except (ValueError, TypeError) as e:
-            logger.warning("Invalid permission value: %s", e)
-            return self._handle_error(request, gettext("Invalid permission value."))
-
-        return self._handle_grant_permission(request, new_permission)
-
-    def _handle_remove_share(self, request) -> HttpResponse:
-        """Remove an existing sharing."""
-        try:
-            user, _username = get_user(request.POST.get("user_id"))
-        except (User.DoesNotExist, ValueError, TypeError):
-            logger.warning("User not found for share removal: %s", request.POST.get("user_id"))
-            return self._handle_error(request, gettext("User not found."))
-
-        with PermissionService.locked_for_permission_change(self.object):
-            PermissionService.assert_can_manage_permission(
-                request.user,
-                self.object,
-                user,
-                None,
-            )
-            PermissionService.delete_permission(user, self.object)
-
-        if self.is_htmx:
-            # The re-rendered row shows the removed sharing
-            return render(
-                request,
-                "gift_manager/includes/permission_row_partial.html",
-                {
-                    "shared_user": user,
-                    "permission": None,
-                    "permission_levels": PERMISSION_LEVELS,
-                    "is_shared": False,
-                    "update_url": request.path,
-                },
-            )
-
-        # Fallback for non-HTMX requests: the page shows the removed sharing
-        return self.get(request)
-
-    def _handle_share_with(self, request) -> HttpResponse:
-        """Share the object with a new user."""
-        try:
-            permission = int(request.POST.get("permission", PermissionLevel.VIEWER))
-        except (ValueError, TypeError) as e:
-            logger.warning("Invalid permission value for sharing: %s", e)
-            return self._handle_error(request, gettext("Invalid permission value."))
-
-        return self._handle_grant_permission(request, permission)
-
-    def _handle_error(self, request, error_message: str) -> HttpResponse:
-        """Handle errors by returning appropriate response.
-
-        Args:
-            request: The HTTP request.
-            error_message: The error message to display to the user.
-        """
-        messages.error(request, error_message)
-        return self.get(request)
-
 
 class BaseUpdateView(
     FilterByUserMixin,
@@ -706,11 +560,12 @@ class BaseUpdateView(
 ):
     """Base class for update views."""
 
-    template_name = "gift_manager/edit_form.html"
+    template_name = "gift_manager/create_form.html"
     htmx_template_name = "gift_manager/includes/form_partial.html"
     form_fields_template = "gift_manager/includes/forms/generic_fields.html"
     form_css_class = "entity-form"
     form_type = "entity"
+    form_id = ""
     show_sharing_section = True
     close_offcanvas = True
     login_url = "/accounts/login/"
@@ -738,7 +593,6 @@ class BaseUpdateView(
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)
-        context["type"] = self.object_type
         context["translated_type"] = gettext(self.object_type)
         context["action"] = gettext("Edit")
         context["cancel_url"] = self.get_cancel_url()
@@ -746,6 +600,7 @@ class BaseUpdateView(
         context["form_fields_template"] = self.form_fields_template
         context["form_css_class"] = self.form_css_class
         context["form_type"] = self.form_type
+        context["form_id"] = self.form_id
         context["form_surface"] = "offcanvas" if self.is_htmx else "page"
         context["sharing_mode"] = "edit"
         context["show_sharing_section"] = self.show_sharing_section
@@ -976,15 +831,6 @@ class DeleteConfirmationMixin:
 
         return related
 
-    def get_cascade_warning(self):
-        """Return a warning message about cascade deletions if applicable."""
-        # Override in subclasses for specific cascade warnings
-        return
-
-    def get_additional_fields(self):
-        """Return additional form fields needed for deletion."""
-        return {}
-
 
 class BaseDeleteView(
     FilterByUserMixin,
@@ -1038,12 +884,6 @@ class BaseDeleteView(
         if permission < self.required_delete_permission:
             raise PermissionDenied(gettext("You do not have permission to delete this object."))
 
-        if (
-            not PermissionService.has_other_access_holder(obj, self.request.user)
-            and permission < self.required_delete_permission
-        ):
-            raise PermissionDenied(gettext("You do not have permission to delete this object."))
-
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update(
@@ -1055,8 +895,6 @@ class BaseDeleteView(
                 "entity_details": self.get_entity_details(),
                 "delete_url": self.request.path,
                 "related_objects": self.get_related_objects(),
-                "cascade_warning": self.get_cascade_warning(),
-                "additional_fields": self.get_additional_fields(),
                 "is_leave_access": self.is_leave_access_request()
                 or PermissionService.has_other_access_holder(self.object, self.request.user),
             }
@@ -1071,16 +909,9 @@ class BaseDeleteView(
             )
         if context["is_leave_access"]:
             # Leaving only removes the user's own access: the templates then hide the related
-            # objects and cascade warnings, which only apply to an actual deletion
-            context["additional_fields"] = {
-                **context["additional_fields"],
-                "intent": "leave_access",
-            }
+            # objects, which are only affected by an actual deletion
+            context["additional_fields"] = {"intent": "leave_access"}
         return context
-
-    def get_success_message(self):
-        """Return success message for delete operations."""
-        return gettext("{} deleted successfully").format(gettext(self.get_display_object_type()))
 
 
 class BaseDetailView(
@@ -1096,7 +927,6 @@ class BaseDetailView(
 
     htmx_template_name = "gift_manager/includes/detail_partial.html"
     login_url = "/accounts/login/"
-    redirect_field_name = "redirect_to"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

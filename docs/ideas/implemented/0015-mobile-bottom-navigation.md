@@ -46,7 +46,7 @@ used on a phone while shopping, where thumb-reachable navigation matters.
   add bottom padding so content is not hidden.
 - Offcanvas panels and toasts must not be covered by the bar.
 - Keep active-state logic consistent with the `resolver_match.url_name` checks.
-- Mobile tests: `gift_manager/tests/test_mobile_responsiveness_property.py` and
+- Mobile tests: `gift_manager/tests/test_mobile_responsiveness.py` and
   e2e tests under `gift_manager/tests/e2e/`.
 
 Recommended starting context:

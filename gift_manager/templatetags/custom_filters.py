@@ -15,7 +15,6 @@ register = template.Library()
 _CURRENCY_SYMBOLS = {"EUR": "€", "USD": "$", "GBP": "£", "CHF": "CHF", "CAD": "CA$"}
 
 
-@register.filter
 def event_display_name(name, is_birthday):
     """Return an event name from a values() row, translated for the global Birthday event.
 
@@ -26,28 +25,8 @@ def event_display_name(name, is_birthday):
 
 
 @register.filter
-def attr(obj, attr_name):
-    return getattr(obj, attr_name)
-
-
-@register.filter
-def get_item(dictionary, key):
-    return dictionary.get(key)
-
-
-@register.filter
-def get_attr(obj, attr_name):
-    return getattr(obj, attr_name, "")
-
-
-@register.filter
 def replace_none(value, replacement="-"):
     return value if value is not None else replacement
-
-
-@register.filter
-def replace_empty(value, replacement="-"):
-    return value if value == 0 or value else replacement
 
 
 @register.filter
@@ -97,12 +76,6 @@ def status_border_class(status):
     return _STATUS_BORDER_MAP.get(relation_status_slug(status), "border-status-secondary")
 
 
-@register.filter
-def gift_plan_status_class(status):
-    """Map a RelationStatus to the shared gift-plan status badge class."""
-    return f"gift-plan-status--{relation_status_slug(status)}"
-
-
 RATING_VALUES = (5, 4, 3, 2, 1)
 
 
@@ -131,12 +104,6 @@ def rating_stars(rating):
 def visible_tags(gift, request):
     """Return the tags of a gift that the requesting user is allowed to see."""
     return VisibleMetadata.for_request(request).tags(gift)
-
-
-@register.filter
-def visible_groups(person, request):
-    """Return the groups of a person that the requesting user is allowed to see."""
-    return VisibleMetadata.for_request(request).groups(person)
 
 
 @register.filter

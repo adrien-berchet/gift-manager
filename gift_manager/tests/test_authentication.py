@@ -1,10 +1,66 @@
 """Tests for authentication and email verification."""
 
+import re
+from html import unescape
+from uuid import UUID
+
 import pytest
 from allauth.account.models import EmailAddress
 from django.contrib.auth.models import User
 from django.test import Client
 from django.urls import reverse
+
+
+@pytest.mark.django_db
+class TestReturnAfterLogin:
+    """A visitor sent to the login page gets back to the page they asked for."""
+
+    @pytest.fixture
+    def user(self):
+        user = User.objects.create_user(
+            username="returning", email="returning@example.com", password="TestPassword123!"
+        )
+        EmailAddress.objects.create(user=user, email=user.email, primary=True, verified=True)
+        return user
+
+    def submit_login_page(self, client, login_page_url):
+        """Open the login page and submit its form as a browser would."""
+        page = client.get(login_page_url).content.decode()
+        # The language switcher has its own "next" field, so only look inside the login form
+        form = re.search(r'<form[^>]*class="login-form".*?</form>', page, re.DOTALL).group(0)
+        data = {"login": "returning", "password": "TestPassword123!"}
+        # The form posts to the bare login URL, so only its hidden field carries the target
+        target = re.search(r'name="next"\s+value="([^"]*)"', form)
+        if target:
+            data["next"] = unescape(target.group(1))
+        return client.post(reverse("account_login"), data)
+
+    @pytest.mark.parametrize(
+        ("url_name", "args"),
+        [
+            ("gift_manager:gifts", []),
+            ("gift_manager:gift_create", []),
+            ("gift_manager:gift_detail", [UUID(int=1)]),
+        ],
+    )
+    def test_login_returns_to_requested_page(self, client, user, url_name, args):
+        requested = reverse(url_name, args=args)
+        login_redirect = client.get(requested)
+        assert login_redirect.status_code == 302
+
+        response = self.submit_login_page(client, login_redirect.url)
+
+        assert response.status_code == 302
+        assert response.url == requested
+
+    def test_external_next_url_is_not_followed(self, client, user):
+        login_page_url = f"{reverse('account_login')}?next=https://evil.example.com/"
+
+        response = self.submit_login_page(client, login_page_url)
+
+        assert response.status_code == 302
+        assert response.url == "/"
+        assert client.session["_auth_user_id"] == str(user.pk)
 
 
 @pytest.mark.django_db

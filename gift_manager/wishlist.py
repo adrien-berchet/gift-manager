@@ -41,11 +41,7 @@ def _owner_ids(relation: Relation) -> set[int]:
     stashed = getattr(relation, "_wish_owner_ids", None)
     if stashed is not None:
         return set(stashed)
-    return set(
-        RelationPermission.objects.filter(
-            relation_id=relation.pk, permission_type=PermissionLevel.OWNER
-        ).values_list("user_id", flat=True)
-    )
+    return PermissionService.owner_user_ids(relation)
 
 
 def reserves_wish(plan: Relation) -> bool:
@@ -390,15 +386,11 @@ def detach_plans(plans: Iterable[Relation]) -> None:
     if not plans_list:
         return
 
-    plan_data = []
-    for p in plans_list:
-        if p.wish_id is not None:
-            owner_ids = set(
-                RelationPermission.objects.filter(
-                    relation=p, permission_type=PermissionLevel.OWNER
-                ).values_list("user_id", flat=True)
-            )
-            plan_data.append((p.pk, p.wish_id, owner_ids))
+    plan_data = [
+        (p.pk, p.wish_id, PermissionService.owner_user_ids(p))
+        for p in plans_list
+        if p.wish_id is not None
+    ]
 
     if not plan_data:
         return

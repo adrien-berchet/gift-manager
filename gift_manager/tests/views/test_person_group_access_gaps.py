@@ -3,7 +3,7 @@
 Covers:
 - removing a person from a group only mutates on POST (CSRF-safe);
 - the reparent API does not reveal names or existence of inaccessible groups;
-- the group explorer member counts only include persons the viewer can access.
+- the group explorer and group tree member counts only include persons the viewer can access.
 """
 
 import json
@@ -393,3 +393,79 @@ class TestExplorerMemberCounts:
             add_child()
 
         assert count_queries() == baseline
+
+
+# ---------------------------------------------------------------------------
+# Gap D: nested groups of the tree must count like the flat list
+# ---------------------------------------------------------------------------
+
+
+def _nested_groups(actor):
+    """Return a root, a child and a grandchild group, all shared with ``actor``."""
+    root, child, grandchild = (PersonGroupFactory() for _ in range(3))
+    for group in (root, child, grandchild):
+        _grant(actor, group)
+    child.parent_groups.add(root)
+    grandchild.parent_groups.add(child)
+    return root, child, grandchild
+
+
+class TestGroupTreeMemberCounts:
+    def test_nested_groups_count_only_accessible_members(self, actor, client):
+        _root, child, grandchild = _nested_groups(actor)
+        _add_members(child, visible_to=actor, hidden=3)
+        _add_members(grandchild, visible_to=actor, visible=1, hidden=2)
+
+        response = client.get(reverse("gift_manager:person_groups"))
+
+        assert response.status_code == 200
+        flat_counts = {
+            str(row["group_id"]): row["member_count"] for row in response.context["data"]
+        }
+        tree_counts = {
+            node["group_id"]: node["member_count"] for node in response.context["tree_data"]
+        }
+        assert tree_counts == flat_counts
+        assert tree_counts[str(child.group_id)] == 0
+        assert tree_counts[str(grandchild.group_id)] == 1
+
+    def test_recipient_groups_view_counts_only_accessible_members(self, actor, client):
+        _root, child, grandchild = _nested_groups(actor)
+        _add_members(child, visible_to=actor, hidden=3)
+        _add_members(grandchild, visible_to=actor, visible=1, hidden=2)
+
+        response = client.get(reverse("gift_manager:recipients"), {"view": "groups"})
+
+        assert response.status_code == 200
+        flat_counts = {
+            str(row["group_id"]): row["member_count"]
+            for row in response.context["person_group_grid_data"]
+        }
+        tree_counts = {
+            node["group_id"]: node["member_count"]
+            for node in response.context["person_group_tree_data"]
+        }
+        assert tree_counts == flat_counts
+        assert tree_counts[str(child.group_id)] == 0
+        assert tree_counts[str(grandchild.group_id)] == 1
+
+    def test_queries_do_not_grow_with_nested_groups_and_their_members(self, actor, client):
+        def count_queries():
+            with CaptureQueriesContext(connection) as queries:
+                response = client.get(reverse("gift_manager:person_groups"))
+            assert response.status_code == 200
+            return len(queries)
+
+        _root, child, grandchild = _nested_groups(actor)
+        _add_members(child, visible_to=actor, visible=1, hidden=1)
+        count_queries()  # warm the session so both measured requests do the same work
+        before = count_queries()
+
+        _add_members(child, visible_to=actor, visible=3, hidden=3)
+        _add_members(grandchild, visible_to=actor, visible=3, hidden=3)
+        nested = PersonGroupFactory()
+        _grant(actor, nested)
+        nested.parent_groups.add(grandchild)
+        _add_members(nested, visible_to=actor, visible=3, hidden=3)
+
+        assert count_queries() == before

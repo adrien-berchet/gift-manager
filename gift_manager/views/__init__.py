@@ -19,7 +19,6 @@ from .base import FilterByUserMixin
 from .base import GetObjectByTokenMixin
 from .base import SharedUsersMixin
 from .capture import CaptureView
-from .common import get_user
 from .common import global_search
 from .common import home
 
@@ -56,7 +55,6 @@ from .gift_tag import GiftTagCreateView
 from .gift_tag import GiftTagDeleteView
 from .gift_tag import GiftTagDetailView
 from .gift_tag import GiftTagExplorerView
-from .gift_tag import GiftTagListView
 from .gift_tag import GiftTagUpdateView
 from .group_gifts import relation_group_gift_contributor_add
 from .group_gifts import relation_group_gift_contributor_amount
@@ -121,7 +119,6 @@ from .recipient import RecipientListView
 
 # Relation views
 from .relation import GiftRelationCreateView
-from .relation import GiftRelationDeleteView
 from .relation import PersonGroupRelationCreateView
 from .relation import PersonRelationCreateView
 from .relation import RelationAdvancedListView
@@ -186,21 +183,14 @@ from .sharing import ShareObjectsView
 # Suggestions views
 from .suggestions import dismissed_url_for
 from .suggestions import ideas_url_for
-from .suggestions import person_group_suggestion_accept
-from .suggestions import person_group_suggestion_dismiss
-from .suggestions import person_group_suggestion_ideas
-from .suggestions import person_group_suggestion_purge
-from .suggestions import person_group_suggestion_restore
-from .suggestions import person_group_suggestions
-from .suggestions import person_group_suggestions_dismissed
-from .suggestions import person_suggestion_accept
-from .suggestions import person_suggestion_dismiss
-from .suggestions import person_suggestion_ideas
-from .suggestions import person_suggestion_purge
-from .suggestions import person_suggestion_restore
-from .suggestions import person_suggestions
-from .suggestions import person_suggestions_dismissed
 from .suggestions import purge_url_for
+from .suggestions import recipient_suggestion_accept
+from .suggestions import recipient_suggestion_dismiss
+from .suggestions import recipient_suggestion_ideas
+from .suggestions import recipient_suggestion_purge
+from .suggestions import recipient_suggestion_restore
+from .suggestions import recipient_suggestions
+from .suggestions import recipient_suggestions_dismissed
 from .suggestions import restore_url_for
 from .suggestions import suggestions_url_for
 
@@ -248,12 +238,10 @@ __all__ = [
     "GiftDetailView",
     "GiftListView",
     "GiftRelationCreateView",
-    "GiftRelationDeleteView",
     "GiftTagCreateView",
     "GiftTagDeleteView",
     "GiftTagDetailView",
     "GiftTagExplorerView",
-    "GiftTagListView",
     "GiftTagUpdateView",
     "GiftUpdateView",
     "HelpIndexView",
@@ -325,27 +313,19 @@ __all__ = [
     "expected_recipients_remove",
     "expected_recipients_remove_group",
     "expected_recipients_window",
-    "get_user",
     "global_search",
     "home",
     "ideas_url_for",
     "person_gift_history",
     "person_group_gift_history",
-    "person_group_suggestion_accept",
-    "person_group_suggestion_dismiss",
-    "person_group_suggestion_ideas",
-    "person_group_suggestion_purge",
-    "person_group_suggestion_restore",
-    "person_group_suggestions",
-    "person_group_suggestions_dismissed",
-    "person_suggestion_accept",
-    "person_suggestion_dismiss",
-    "person_suggestion_ideas",
-    "person_suggestion_purge",
-    "person_suggestion_restore",
-    "person_suggestions",
-    "person_suggestions_dismissed",
     "purge_url_for",
+    "recipient_suggestion_accept",
+    "recipient_suggestion_dismiss",
+    "recipient_suggestion_ideas",
+    "recipient_suggestion_purge",
+    "recipient_suggestion_restore",
+    "recipient_suggestions",
+    "recipient_suggestions_dismissed",
     "relation_claim",
     "relation_comment_add",
     "relation_comment_delete",

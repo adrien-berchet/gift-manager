@@ -205,11 +205,7 @@ def _build_reveal_snapshot(
     snap_date = _resolve_reveal_date(locked, received_on)
     snap_occasion = (occasion_text or (locked.event.name[:100] if locked.event else ""))[:100]
 
-    owner_ids = {
-        user_id
-        for user_id, level in PermissionService.get_permission_map(locked).items()
-        if level == PermissionLevel.OWNER
-    }
+    owner_ids = PermissionService.owner_user_ids(locked)
     owner_users = list(User.objects.filter(pk__in=owner_ids, is_active=True))
     owner_names = [u.get_full_name() or u.username for u in owner_users]
     source_givers_text = ", ".join(owner_names)[:255]
@@ -493,12 +489,7 @@ def _actor_is_friends_with_plan_owner(plan: Relation, actor: User) -> bool:
         return False
     if not actor_friend_ids:
         return False
-    owner_ids = set(
-        RelationPermission.objects.filter(
-            relation=plan, permission_type=PermissionLevel.OWNER
-        ).values_list("user_id", flat=True)
-    )
-    return bool(owner_ids & actor_friend_ids)
+    return bool(PermissionService.owner_user_ids(plan) & actor_friend_ids)
 
 
 def can_share_reaction(received_gift: ReceivedGift, actor: User) -> bool:

@@ -32,7 +32,6 @@
     <!-- Theme & Custom Styles -->
     <link rel="stylesheet" href="{% static 'gift_manager/css/theme.css' %}">
     <link rel="stylesheet" href="{% static 'gift_manager/css/main.css' %}">
-    <link rel="stylesheet" href="{% static 'gift_manager/css/forms.css' %}">
     <link rel="stylesheet" href="{% static 'gift_manager/css/modern-ux.css' %}">
     <!-- Accessibility Styles -->
     <link rel="stylesheet" href="{% static 'gift_manager/css/accessibility.css' %}">
@@ -459,20 +458,47 @@
                 close: '{% trans "Close" as t %}{{ t|escapejs }}',
                 undo: '{% trans "Undo" as t %}{{ t|escapejs }}',
                 loading: '{% trans "Loading..." as t %}{{ t|escapejs }}',
-                saving: '{% trans "Saving..." as t %}{{ t|escapejs }}',
                 deleting: '{% trans "Deleting..." as t %}{{ t|escapejs }}',
                 submitting: '{% trans "Submitting..." as t %}{{ t|escapejs }}',
-                processing: '{% trans "Processing..." as t %}{{ t|escapejs }}',
                 saved: '{% trans "Saved" as t %}{{ t|escapejs }}',
                 permissionDenied: '{% trans "You do not have permission to perform this action." as t %}{{ t|escapejs }}',
                 serverError: '{% trans "A server error occurred. Please try again." as t %}{{ t|escapejs }}',
                 genericError: '{% trans "An error occurred. Please try again." as t %}{{ t|escapejs }}',
                 loadFormFailed: '{% trans "Error loading form. Please try again." as t %}{{ t|escapejs }}',
                 loadDetailsFailed: '{% trans "Failed to load details. Please try again." as t %}{{ t|escapejs }}',
-                permissionUpdateFailed: '{% trans "Error updating permission. Please try again." as t %}{{ t|escapejs }}',
                 deleteForbidden: '{% trans "You do not have permission to delete this item" as t %}{{ t|escapejs }}',
                 deleteFailed: '{% trans "An error occurred while deleting the item" as t %}{{ t|escapejs }}',
                 confirmationLoadFailed: '{% trans "Error loading confirmation dialog" as t %}{{ t|escapejs }}',
+                formSubmitted: '{% trans "Form submitted successfully" as t %}{{ t|escapejs }}',
+                actionCompleted: '{% trans "Action completed" as t %}{{ t|escapejs }}',
+                dialog: '{% trans "Dialog" as t %}{{ t|escapejs }}',
+                panel: '{% trans "Panel" as t %}{{ t|escapejs }}',
+                titleOpened: '{% trans "{title} opened" as t %}{{ t|escapejs }}',
+                listUpdated: '{% trans "List updated" as t %}{{ t|escapejs }}',
+                formUpdated: '{% trans "Form updated" as t %}{{ t|escapejs }}',
+                validationError: '{% trans "Validation error: {message}" as t %}{{ t|escapejs }}',
+                checkField: '{% trans "Please check this field" as t %}{{ t|escapejs }}',
+                doubleClickToEdit: '{% trans "Double-click to edit" as t %}{{ t|escapejs }}',
+                edit: '{% trans "Edit" as t %}{{ t|escapejs }}',
+                delete: '{% trans "Delete" as t %}{{ t|escapejs }}',
+                add: '{% trans "Add" as t %}{{ t|escapejs }}',
+                save: '{% trans "Save" as t %}{{ t|escapejs }}',
+                search: '{% trans "Search" as t %}{{ t|escapejs }}',
+                filter: '{% trans "Filter" as t %}{{ t|escapejs }}',
+                sort: '{% trans "Sort" as t %}{{ t|escapejs }}',
+                view: '{% trans "View" as t %}{{ t|escapejs }}',
+                share: '{% trans "Share" as t %}{{ t|escapejs }}',
+                download: '{% trans "Download" as t %}{{ t|escapejs }}',
+                upload: '{% trans "Upload" as t %}{{ t|escapejs }}',
+                print: '{% trans "Print" as t %}{{ t|escapejs }}',
+                copy: '{% trans "Copy" as t %}{{ t|escapejs }}',
+                goBack: '{% trans "Go back" as t %}{{ t|escapejs }}',
+                goForward: '{% trans "Go forward" as t %}{{ t|escapejs }}',
+                expand: '{% trans "Expand" as t %}{{ t|escapejs }}',
+                collapse: '{% trans "Collapse" as t %}{{ t|escapejs }}',
+                information: '{% trans "Information" as t %}{{ t|escapejs }}',
+                warning: '{% trans "Warning" as t %}{{ t|escapejs }}',
+                alert: '{% trans "Alert" as t %}{{ t|escapejs }}',
                 noMatch: '{% trans "No match" as t %}{{ t|escapejs }}',
                 clearSelection: '{% trans "Clear selection" as t %}{{ t|escapejs }}'
             }
@@ -482,13 +508,7 @@
             invalidEmail: '{% trans "Please enter a valid email address" as t %}{{ t|escapejs }}',
             minLength: '{% trans "Minimum {0} characters required" as t %}{{ t|escapejs }}',
             maxLength: '{% trans "Maximum {0} characters allowed" as t %}{{ t|escapejs }}',
-            invalidDate: '{% trans "Please enter a valid date" as t %}{{ t|escapejs }}',
-            loading: '{% trans "Loading..." as t %}{{ t|escapejs }}',
-            listView: '{% trans "List view" as t %}{{ t|escapejs }}',
-            list: '{% trans "List" as t %}{{ t|escapejs }}',
-            cardView: '{% trans "Card view" as t %}{{ t|escapejs }}',
-            cards: '{% trans "Cards" as t %}{{ t|escapejs }}',
-            keyboardShortcuts: '{% trans "Keyboard Shortcuts" as t %}{{ t|escapejs }}'
+            invalidDate: '{% trans "Please enter a valid date" as t %}{{ t|escapejs }}'
         };
         window.userViewPreferences = {
             {% if user.is_authenticated and user.profile %}

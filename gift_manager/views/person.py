@@ -8,7 +8,9 @@ from django.core.exceptions import ValidationError
 from django.db.models import F
 from django.db.models import Func
 from django.db.models import Q
+from django.db.models import TextField
 from django.db.models import Value
+from django.db.models.functions import Concat
 from django.urls import reverse
 from django.urls import reverse_lazy
 from django.utils import timezone
@@ -30,16 +32,12 @@ from gift_manager.invitations import user_is_friends_with_email
 from gift_manager.metadata_visibility import VisibleMetadata
 from gift_manager.mixins.fallback_mode import FallbackModeFormMixin
 from gift_manager.mixins.fallback_mode import FallbackModeListMixin
-from gift_manager.mixins.performance import QueryOptimizationMixin
 from gift_manager.mixins.permissions import PermissionContextMixin
-from gift_manager.mixins.permissions import PermissionUpdateMixin
-from gift_manager.mixins.permissions import SingleObjectPermissionMixin
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Profile
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.name_ordering import by_name
 from gift_manager.name_ordering import name_sort_key
 from gift_manager.plan_ordering import by_status_then_plan_date
@@ -172,7 +170,6 @@ def get_person_grid_data(items, viewer=None) -> list:
 
 class PersonListView(
     FallbackModeListMixin,
-    QueryOptimizationMixin,
     PermissionContextMixin,
     BaseListView,
 ):
@@ -197,18 +194,8 @@ class PersonListView(
         context = super().get_context_data(**kwargs)
         items = context.get("data", [])
         populate_person_grid_group_info(items, self.request.user)
-        context["unique_groups"] = (
-            PersonGroup.objects.accessible_by(self.request.user)
-            .values("name")
-            .distinct()
-            .order_by(by_name("name"))
-        )
         context["grid_data"] = self.get_grid_data(items)
         return context
-
-    def _populate_group_info_fallback(self, data) -> None:
-        """Populate group metadata when the database cannot annotate JSON rows."""
-        populate_person_grid_group_info(data, self.request.user)
 
     def get_queryset(self):
         """Return Persons for the current user or shared with the user."""
@@ -223,6 +210,11 @@ class PersonListView(
             {"field": "created_at", "label": _("Created"), "type": "date"},
         ]
 
+    def filter_fallback_by_name(self, queryset, term: str):
+        """Match the full name, as ``Person.__str__`` writes it."""
+        full_name = Concat("first_name", Value(" "), "family_name", output_field=TextField())
+        return queryset.alias(full_name=full_name).filter(full_name__icontains=term)
+
     def get_fallback_field_value(self, obj, field_name: str) -> object:
         """Return fallback cell values, decoding the stored (encrypted) email."""
         value = super().get_fallback_field_value(obj, field_name)
@@ -231,18 +223,16 @@ class PersonListView(
         return value
 
 
-class PersonCreateView(
-    QueryStringPrefillMixin, FallbackModeFormMixin, QueryOptimizationMixin, BaseCreateView
-):
+class PersonCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreateView):
     model = Person
     form_class = PersonForm
     success_url = reverse_lazy("gift_manager:persons")
     context_object_name = "person"
     object_type = "Person"
-    htmx_template_name = "gift_manager/includes/person_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/person_fields.html"
     form_css_class = "person-form"
     form_type = "person-edit"
+    form_id = "person-form"
     close_offcanvas = True
     prefill_fields = {"name": "first_name"}
 
@@ -327,19 +317,17 @@ class PersonCreateView(
         return form
 
 
-class PersonUpdateView(
-    PermissionUpdateMixin, FallbackModeFormMixin, QueryOptimizationMixin, BaseUpdateView
-):
+class PersonUpdateView(FallbackModeFormMixin, BaseUpdateView):
     model = Person
     form_class = PersonForm
     pk_name = "person_id"
     context_object_name = "person"
     object_type = "Person"
     detail_url_name = "person_detail"
-    htmx_template_name = "gift_manager/includes/person_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/person_fields.html"
     form_css_class = "person-form"
     form_type = "person-edit"
+    form_id = "person-form"
     close_offcanvas = True
 
     def get_form(self, form_class=None):
@@ -355,13 +343,15 @@ class PersonDeleteView(BaseDeleteView):
     object_type = "person"
 
 
-class PersonDetailView(QueryOptimizationMixin, SingleObjectPermissionMixin, BaseDetailView):
+class PersonDetailView(BaseDetailView):
     model = Person
     template_name = "gift_manager/person_detail.html"
     context_object_name = "person"
     pk_name = "person_id"
     htmx_template_name = "gift_manager/includes/person_detail_partial.html"
-    select_related_fields = ["account"]
+
+    def get_queryset(self):
+        return super().get_queryset().select_related("account")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -397,7 +387,6 @@ class PersonDetailView(QueryOptimizationMixin, SingleObjectPermissionMixin, Base
         context["relations"] = [r for r in relations if not is_terminal_status(r.status)]
         context["abandoned_relations"] = [r for r in relations if is_abandoned_status(r.status)]
         context["given_count"] = sum(1 for r in relations if is_given_status(r.status))
-        context["relation_statuses"] = RelationStatus.objects.all()
         context["budget"] = BudgetService.for_person(self.request.user, self.object)
         context["gift_history_url"] = reverse(
             "gift_manager:person_gift_history", kwargs={"pk": self.object.person_id}

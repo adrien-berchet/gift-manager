@@ -69,12 +69,6 @@ def type_filter_select() -> forms.Select:
     return forms.Select(attrs={"class": "form-select", "data-type-filter": ""})
 
 
-LINK_PRICE_LABELS = {
-    "url": gettext_lazy("Link"),
-    "price": gettext_lazy("Estimated price"),
-}
-
-
 def link_price_widgets() -> dict:
     """Return the widgets of the optional link and price fields."""
     return {
@@ -106,26 +100,17 @@ class GiftDefaultsPlaceholderMixin:
             self.fields["price"].widget.attrs["placeholder"] = _format_price_placeholder(gift.price)
 
 
-def build_recipient_choices(
-    user,
-    *,
-    include_persons: bool = True,
-    include_groups: bool = True,
-) -> list:
+def build_recipient_choices(user) -> list:
     """Build typed recipient choices for person/group backed gift plans."""
     choices = [("", gettext_lazy("Select a recipient"))]
 
     if not user or not user.is_authenticated:
         return choices
 
-    persons = (
-        Person.objects.accessible_by(user).order_by(by_name("family_name"), by_name("first_name"))
-        if include_persons
-        else []
+    persons = Person.objects.accessible_by(user).order_by(
+        by_name("family_name"), by_name("first_name")
     )
-    groups = (
-        PersonGroup.objects.accessible_by(user).order_by(by_name("name")) if include_groups else []
-    )
+    groups = PersonGroup.objects.accessible_by(user).order_by(by_name("name"))
     return [*choices, *person_group_choices(persons, groups)]
 
 
@@ -275,14 +260,6 @@ class PersonForm(BaseFormMixin, forms.ModelForm):
             "first_name": forms.TextInput(attrs={"rows": 1}),
             "family_name": forms.TextInput(attrs={"rows": 1}),
             "notes": forms.Textarea(attrs={"rows": 4}),
-        }
-        error_messages = {
-            "first_name": {
-                "max_length": gettext_lazy("This first name is too long."),
-            },
-            "family_name": {
-                "max_length": gettext_lazy("This family name is too long."),
-            },
         }
 
     def __init__(self, *args, **kwargs):
@@ -812,11 +789,7 @@ class SurpriseFieldMixin:
     def _surprise_owner_ids(self) -> set[int]:
         """Return the users who own the plan: the creator while the plan is new."""
         if self.instance.pk:
-            return {
-                user_id
-                for user_id, level in PermissionService.get_permission_map(self.instance).items()
-                if level == PermissionLevel.OWNER
-            }
+            return PermissionService.owner_user_ids(self.instance)
         return {self.user.id} if self.user and self.user.is_authenticated else set()
 
     def _post_clean(self) -> None:
@@ -898,7 +871,6 @@ class BaseRelationScopedForm(
         labels = {
             "gift": gettext_lazy("Gift"),
             "comment": gettext_lazy("Comment"),
-            **LINK_PRICE_LABELS,
             "event": gettext_lazy("Event"),
             "status": gettext_lazy("Status"),
             "due_date": gettext_lazy("Due date"),
@@ -909,12 +881,15 @@ class BaseRelationScopedForm(
         self.user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         if "gift" in self.fields:
-            self.fields["gift"].queryset = _accessible_or_none(Gift, self.user)
+            self.fields["gift"].queryset = _accessible_or_none(Gift, self.user).order_by(
+                by_name("name")
+            )
             if not self.instance.pk:
                 self._offer_new_gift()
         if "event" in self.fields:
-            self.fields["event"].required = False
-            self.fields["event"].queryset = _accessible_or_none(Event, self.user)
+            self.fields["event"].queryset = _accessible_or_none(Event, self.user).order_by(
+                by_name("name")
+            )
 
     def _offer_new_gift(self) -> None:
         """Let a new plan name a gift that does not exist yet, instead of choosing one."""
@@ -1027,21 +1002,12 @@ class GiftForm(BaseFormMixin, forms.ModelForm):
         labels = {
             "name": gettext_lazy("Name"),
             "comment": gettext_lazy("Comment"),
-            **LINK_PRICE_LABELS,
             "tags": gettext_lazy("Tags"),
         }
         widgets = {
             "name": forms.TextInput(attrs={"rows": 1}),
             "comment": forms.Textarea(attrs={"rows": 3}),
             **link_price_widgets(),
-        }
-        error_messages = {
-            "name": {
-                "max_length": gettext_lazy("This name is too long."),
-            },
-            "comment": {
-                "max_length": gettext_lazy("This comment is too long."),
-            },
         }
 
     def _save_m2m(self) -> None:
@@ -1160,37 +1126,22 @@ class EventForm(BaseFormMixin, forms.ModelForm):
             ),
         }
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["date"].required = False
-        self.fields["recurrence"].required = False
-
     def clean(self):
-        """Validate and normalize event schedule fields."""
+        """Normalize event schedule fields.
+
+        Missing dates and recurrences are reported by ``Event.clean``, which model form
+        validation runs next.
+        """
         cleaned_data = super().clean()
         schedule_type = cleaned_data.get("schedule_type")
-        event_date = cleaned_data.get("date")
-        recurrence = cleaned_data.get("recurrence")
 
         if schedule_type == Event.ScheduleType.UNSCHEDULED:
             cleaned_data["date"] = None
             cleaned_data["recurrence"] = None
-            return cleaned_data
-
-        if schedule_type == Event.ScheduleType.ONE_TIME:
-            if not event_date:
-                self.add_error("date", gettext_lazy("Choose a date."))
+        elif schedule_type == Event.ScheduleType.ONE_TIME:
             cleaned_data["recurrence"] = None
-            return cleaned_data
-
-        if schedule_type == Event.ScheduleType.RECURRING:
-            if not event_date:
-                self.add_error("date", gettext_lazy("Choose a date."))
-            if not recurrence:
-                self.add_error("recurrence", gettext_lazy("Choose a recurrence."))
-            return cleaned_data
-
-        self.add_error("schedule_type", gettext_lazy("Choose a valid schedule."))
+        elif schedule_type != Event.ScheduleType.RECURRING:
+            self.add_error("schedule_type", gettext_lazy("Choose a valid schedule."))
         return cleaned_data
 
 
@@ -1265,14 +1216,8 @@ class RelationForm(BaseRelationScopedForm):
         ]
 
     def __init__(self, *args, **kwargs):
-        hide_person = kwargs.pop("hide_person", False)
-        hide_group = kwargs.pop("hide_group", False)
         super().__init__(*args, **kwargs)
-        self.fields["recipient"].choices = build_recipient_choices(
-            self.user,
-            include_persons=not hide_person,
-            include_groups=not hide_group,
-        )
+        self.fields["recipient"].choices = build_recipient_choices(self.user)
         if self.instance and self.instance.pk:
             self.initial["recipient"] = self.instance.recipient_key
         self.rateable_status_ids = {
@@ -1374,7 +1319,6 @@ class ReminderPreferencesForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         # Forms posted without a currency keep the stored one
         self.fields["currency"].required = False
-        self.fields["ai_share_person_notes"].required = False
         # An empty language means "the site language"; say so instead of the default dashes
         language_field = self.fields["preferred_language"]
         language_field.choices = [("", gettext_lazy("Default")), *language_field.choices[1:]]
@@ -1445,12 +1389,6 @@ class ProfilePreferencesForm(forms.ModelForm):
             "ai_share_self_profile": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["preferences_notes"].required = False
-        self.fields["avoid_notes"].required = False
-        self.fields["ai_share_self_profile"].required = False
-
 
 class WishForm(forms.ModelForm):
     """Form to create or update a personal wish."""
@@ -1495,13 +1433,6 @@ class WishForm(forms.ModelForm):
                 }
             ),
         }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["title"].required = True
-        self.fields["url"].required = False
-        self.fields["price_hint"].required = False
-        self.fields["notes"].required = False
 
 
 def get_eligible_collaborators(relation: Relation) -> QuerySet[User]:
@@ -1722,7 +1653,6 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
             "giver_label": forms.TextInput(
                 attrs={"placeholder": gettext_lazy("e.g. Aunt Marie and Uncle Paul")}
             ),
-            "thank_you_sent": forms.CheckboxInput(),
             "fulfills_wish": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
         labels = {
@@ -1751,13 +1681,10 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
             self.fields["event"].queryset = Event.objects.none()
             self.fields["wish"].queryset = Wish.objects.none()
 
-        self.fields["event"].required = False
         # Required in "new gift" mode only (checked in clean). The asterisk is kept, but not the
         # HTML attribute: it would block submitting in wish mode, where the input is hidden.
         self.fields["title"].required = False
         self.title_required = True
-        self.fields["giver_label"].required = False
-        self.fields["wish"].required = False
         # The wishes are all the user's own: show their title without the owner's username
         self.fields["wish"].label_from_instance = lambda wish: wish.title
 
@@ -2010,10 +1937,3 @@ class RelationRevealForm(BaseFormMixin, forms.Form):
         if url:
             validate_http_url(url)
         return url
-
-    def clean_title(self) -> str:
-        """Reject whitespace-only reveal titles."""
-        title = (self.cleaned_data.get("title") or "").strip()
-        if not title:
-            raise DjangoValidationError(forms.Field.default_error_messages["required"])
-        return title

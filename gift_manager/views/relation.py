@@ -68,10 +68,8 @@ from gift_manager.gift_plan_actions import restore_relation_from_undo
 from gift_manager.gift_plan_cards import build_gift_plan_card
 from gift_manager.gift_plan_cards import gift_plan_status_class
 from gift_manager.mixins.permissions import PermissionContextMixin
-from gift_manager.mixins.permissions import PermissionUpdateMixin
 from gift_manager.mixins.permissions import delete_state_context
 from gift_manager.models import Event
-from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import Relation
@@ -158,10 +156,10 @@ class PersonRelationCreateView(RevealOfferMixin, BaseCreateView):
     form_class = PersonRelationForm
     context_object_name = "relation"
     object_type = gettext_noop("Gift Plan")
-    htmx_template_name = "gift_manager/includes/relation_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/relation_fields.html"
     form_css_class = "relation-form"
     form_type = "relation"
+    form_id = "relation-form"
 
     def get_success_url(self):
         return reverse("gift_manager:person_detail", kwargs={"pk": self.kwargs["pk"]})
@@ -179,26 +177,16 @@ class PersonRelationCreateView(RevealOfferMixin, BaseCreateView):
         )
         return context
 
-    def get_form(self, form_class=None):
-        form = super().get_form(form_class)
-        form.fields["gift"].queryset = Gift.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        return form
-
 
 class PersonGroupRelationCreateView(RevealOfferMixin, BaseCreateView):
     model = Relation
     form_class = PersonGroupRelationForm
     context_object_name = "relation"
     object_type = gettext_noop("Gift Plan")
-    htmx_template_name = "gift_manager/includes/relation_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/relation_fields.html"
     form_css_class = "relation-form"
     form_type = "relation"
+    form_id = "relation-form"
 
     def get_success_url(self):
         url = reverse("gift_manager:person_group_detail", kwargs={"pk": self.kwargs["pk"]})
@@ -218,26 +206,16 @@ class PersonGroupRelationCreateView(RevealOfferMixin, BaseCreateView):
         )
         return context
 
-    def get_form(self, form_class=None):
-        form = super().get_form(form_class)
-        form.fields["gift"].queryset = Gift.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        return form
-
 
 class GiftRelationCreateView(RevealOfferMixin, BaseCreateView):
     model = Relation
     form_class = GiftRelationForm
     context_object_name = "relation"
     object_type = gettext_noop("Gift Plan")
-    htmx_template_name = "gift_manager/includes/relation_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/relation_fields.html"
     form_css_class = "relation-form"
     form_type = "relation"
+    form_id = "relation-form"
 
     def get_success_url(self):
         return reverse("gift_manager:gift_detail", kwargs={"pk": self.kwargs["pk"]})
@@ -254,25 +232,6 @@ class GiftRelationCreateView(RevealOfferMixin, BaseCreateView):
             "gift_manager:gift_relation_create", kwargs={"pk": self.kwargs["pk"]}
         )
         return context
-
-    def get_form(self, form_class=None):
-        form = super().get_form(form_class)
-        form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        return form
-
-
-class GiftRelationDeleteView(BaseDeleteView):
-    model = Relation
-    pk_name = "relation_id"
-    object_type = "relation"
-    display_object_type = gettext_noop("gift plan")
-
-    def get_success_url(self):
-        url = reverse("gift_manager:person_group_detail", kwargs={"pk": self.kwargs["pk"]})
-        query = urlencode({"tab": "gifts"})
-        return f"{url}?{query}"
 
 
 class RelationStatusListView(BaseListView):
@@ -816,10 +775,10 @@ class RelationCreateView(RevealOfferMixin, BaseCreateView):
     success_url = reverse_lazy("gift_manager:relations")
     context_object_name = "relation"
     object_type = gettext_noop("Gift Plan")
-    htmx_template_name = "gift_manager/includes/relation_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/relation_fields.html"
     form_css_class = "relation-form"
     form_type = "relation"
+    form_id = "relation-form"
 
     def get_initial(self):
         initial = super().get_initial()
@@ -866,22 +825,8 @@ class RelationCreateView(RevealOfferMixin, BaseCreateView):
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
-        hide_person = self.request.GET.get("hide_person", "false") == "true"
-        kwargs["hide_person"] = hide_person
-        hide_group = self.request.GET.get("hide_group", "false") == "true"
-        kwargs["hide_group"] = hide_group
         kwargs["user"] = self.request.user
         return kwargs
-
-    def get_form(self, form_class=None):
-        form = super().get_form(form_class)
-        form.fields["gift"].queryset = Gift.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        return form
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -889,36 +834,22 @@ class RelationCreateView(RevealOfferMixin, BaseCreateView):
         return context
 
 
-class RelationUpdateView(RevealOfferMixin, PermissionUpdateMixin, BaseUpdateView):
+class RelationUpdateView(RevealOfferMixin, BaseUpdateView):
     model = Relation
     form_class = RelationForm
     pk_name = "relation_id"
     context_object_name = "relation"
     object_type = gettext_noop("Gift Plan")
     detail_url_name = "relation_detail"
-    htmx_template_name = "gift_manager/includes/relation_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/relation_fields.html"
     form_css_class = "relation-form"
     form_type = "relation"
+    form_id = "relation-form"
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
-        hide_person = self.request.GET.get("hide_person", "false") == "true"
-        kwargs["hide_person"] = hide_person
-        hide_group = self.request.GET.get("hide_group", "false") == "true"
-        kwargs["hide_group"] = hide_group
         kwargs["user"] = self.request.user
         return kwargs
-
-    def get_form(self, form_class=None):
-        form = super().get_form(form_class)
-        form.fields["gift"].queryset = Gift.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
-        return form
 
     def get_success_url(self):
         if self.object.person_id is not None:

@@ -91,78 +91,6 @@ def test_share_page_does_not_warn_for_a_friend_who_can_see_the_plan(client, surp
     assert _warnings(response) == []
 
 
-def test_sharing_from_the_plan_warns_in_a_notification(client, surprise, recipient):
-    response = client.post(
-        reverse("gift_manager:relation_edit", kwargs={"pk": surprise.relation_id}),
-        {"share_with": "1", "user_id": recipient.id, "permission": PermissionLevel.VIEWER},
-        **HX,
-    )
-
-    assert response.status_code == 204
-    notification = json.loads(response["HX-Trigger"])["showNotification"]
-    assert notification["type"] == "warning"
-    assert recipient.username in notification["message"]
-
-
-def test_changing_a_permission_warns_in_a_notification(client, surprise, recipient):
-    _grant(surprise, recipient, PermissionLevel.VIEWER, "relation")
-
-    response = client.post(
-        reverse("gift_manager:relation_edit", kwargs={"pk": surprise.relation_id}),
-        {
-            "update_permission": "1",
-            "user_id": recipient.id,
-            "permission": PermissionLevel.EDITOR,
-        },
-        **HX,
-    )
-
-    assert response.status_code == 204
-    assert recipient.username in json.loads(response["HX-Trigger"])["showNotification"]["message"]
-
-
-def test_sharing_with_the_page_form_warns_in_a_message(client, surprise, recipient):
-    response = client.post(
-        reverse("gift_manager:relation_edit", kwargs={"pk": surprise.relation_id}),
-        {"share_with": "1", "user_id": recipient.id, "permission": PermissionLevel.VIEWER},
-    )
-
-    (warning,) = _warnings(response)
-    assert recipient.username in warning
-
-
-def test_changing_a_permission_with_the_page_form_warns_in_a_message(client, surprise, recipient):
-    _grant(surprise, recipient, PermissionLevel.VIEWER, "relation")
-
-    response = client.post(
-        reverse("gift_manager:relation_edit", kwargs={"pk": surprise.relation_id}),
-        {
-            "update_permission": "1",
-            "user_id": recipient.id,
-            "permission": PermissionLevel.EDITOR,
-        },
-    )
-
-    (warning,) = _warnings(response)
-    assert recipient.username in warning
-
-
-def test_sharing_a_normal_plan_with_a_friend_does_not_warn(client, owner):
-    friend = UserFactory()
-    owner.profile.friends.add(friend.profile)
-    relation = RelationFactory(person=PersonFactory(owner=owner, account=friend), event=None)
-    _grant(relation, owner, PermissionLevel.OWNER, "relation")
-    _grant(relation.gift, owner, PermissionLevel.OWNER)
-
-    response = client.post(
-        reverse("gift_manager:relation_edit", kwargs={"pk": relation.relation_id}),
-        {"share_with": "1", "user_id": friend.id, "permission": PermissionLevel.VIEWER},
-        **HX,
-    )
-
-    assert "showNotification" not in response.headers.get("HX-Trigger", "")
-
-
 def test_shared_with_list_marks_the_people_who_cannot_see_the_plan(client, surprise, recipient):
     friend = UserFactory()
     _grant(surprise, recipient, PermissionLevel.VIEWER, "relation")
@@ -266,3 +194,67 @@ def test_saving_the_plan_form_through_htmx_warns_in_a_notification(client, surpr
     assert recipient.username in triggers["showWarning"]["message"]
     assert "showNotification" not in triggers  # a visible save has no success toast
     assert _warnings(response) == []  # nothing is left queued for a later page load
+
+
+@pytest.mark.parametrize("headers", [{}, HX], ids=["normal", "htmx"])
+class TestPlanFormWarnings:
+    """The plan forms warn the sharer about each change that concerns a hidden recipient."""
+
+    def _warning(self, response, headers) -> str:
+        """Return the warning, which HTMX saves carry in a notification instead of a message."""
+        if not headers:
+            return " ".join(_warnings(response))
+        assert _warnings(response) == []
+        triggers = json.loads(response["HX-Trigger"])
+        return triggers.get("showWarning", {}).get("message", "")
+
+    def _save(self, client, relation, headers, **extra):
+        data = _edit_form_data(relation, **extra)
+        if not relation.is_surprise:
+            del data["is_surprise"]
+        url = reverse("gift_manager:relation_edit", kwargs={"pk": relation.relation_id})
+        response = client.post(url, data, **headers)
+        assert response.status_code == (200 if headers else 302)
+        return response
+
+    def test_changing_the_level_of_the_recipient_warns(self, client, surprise, recipient, headers):
+        _grant(surprise, recipient, PermissionLevel.VIEWER, "relation")
+
+        response = self._save(
+            client, surprise, headers, **{f"permission_{recipient.id}": PermissionLevel.EDITOR}
+        )
+
+        assert PermissionService.get_permission(surprise, recipient) == PermissionLevel.EDITOR
+        assert recipient.username in self._warning(response, headers)
+
+    def test_an_unchanged_level_does_not_warn_again(self, client, surprise, recipient, headers):
+        _grant(surprise, recipient, PermissionLevel.VIEWER, "relation")
+
+        response = self._save(
+            client, surprise, headers, **{f"permission_{recipient.id}": PermissionLevel.VIEWER}
+        )
+
+        assert self._warning(response, headers) == ""
+
+    def test_a_plan_that_is_no_surprise_does_not_warn(self, client, surprise, recipient, headers):
+        surprise.is_surprise = False
+        surprise.save(update_fields=["is_surprise"])
+
+        response = self._save(
+            client, surprise, headers, **{f"permission_{recipient.id}": PermissionLevel.VIEWER}
+        )
+
+        assert PermissionService.get_permission(surprise, recipient) == PermissionLevel.VIEWER
+        assert self._warning(response, headers) == ""
+
+    def test_creating_a_surprise_shared_with_its_recipient_warns(
+        self, client, surprise, recipient, headers
+    ):
+        data = _edit_form_data(
+            surprise, **{f"share_with_{recipient.id}": str(PermissionLevel.VIEWER)}
+        )
+
+        response = client.post(reverse("gift_manager:relation_create"), data, **headers)
+
+        assert response.status_code == (200 if headers else 302)
+        assert recipient.username in self._warning(response, headers)

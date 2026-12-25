@@ -54,13 +54,63 @@ document.addEventListener('DOMContentLoaded', function() {
             headers: {
                 'HX-Request': 'true'
             }
-        }).then(function() {
-            hideOffcanvasLoading('detailPanel');
         }).catch(function(error) {
+            // The panel shows the error: see the htmx:sendError listener below
             console.error('Failed to load detail view:', error);
-            showOffcanvasError(i18n('loadDetailsFailed', 'Failed to load details. Please try again.'), 'detailPanel');
         });
     }
+
+    /**
+     * The URL of a request that loads the details, or null for any other request, such as
+     * saving a form of the panel. htmx 1.9 puts the URL in requestConfig.path
+     * (pathInfo.requestPath).
+     * @param {CustomEvent} e - An htmx request event
+     */
+    function detailRequestUrl(e) {
+        const config = e.detail.requestConfig || {};
+        if (!e.detail.target || e.detail.target.id !== 'detailContent' ||
+            (config.verb && config.verb.toLowerCase() !== 'get')) return null;
+        return (e.detail.pathInfo && e.detail.pathInfo.requestPath) || config.path || null;
+    }
+
+    /**
+     * Whether an htmx event is about the details the panel waits for: the user may have opened
+     * others while this request was running
+     * @param {CustomEvent} e - An htmx request event
+     */
+    function isCurrentDetailRequest(e) {
+        const url = detailRequestUrl(e);
+        return url !== null && url === document.getElementById('detailPanel')?.dataset.currentUrl;
+    }
+
+    // A late answer must not replace the details opened since: the date links of an event send
+    // their own request, which htmx does not queue with the one of the next opening. A
+    // date link becomes the current request as it is sent (htmx:beforeRequest listener below).
+    document.addEventListener('htmx:beforeSwap', function(e) {
+        if (detailRequestUrl(e) !== null && !isCurrentDetailRequest(e)) {
+            e.detail.shouldSwap = false;
+        }
+    });
+
+    // The promise of htmx.ajax does not reject on an HTTP error: rely on the events of htmx
+    document.addEventListener('htmx:afterRequest', function(e) {
+        if (e.detail.successful && isCurrentDetailRequest(e)) {
+            hideOffcanvasLoading('detailPanel');
+        }
+    });
+    ['htmx:responseError', 'htmx:sendError'].forEach(function(eventName) {
+        document.addEventListener(eventName, function(e) {
+            if (isCurrentDetailRequest(e)) {
+                showOffcanvasError(i18n('loadDetailsFailed', 'Failed to load details. Please try again.'), 'detailPanel');
+            }
+        });
+    });
+
+    document.addEventListener('offcanvas:retry', function(e) {
+        if (e.detail.panelId === 'detailPanel') {
+            openDetailView(document.getElementById('detailPanel').dataset.currentUrl);
+        }
+    });
 
     /**
      * Handle action buttons within detail views
@@ -112,69 +162,6 @@ document.addEventListener('DOMContentLoaded', function() {
     function hideDetailModal() {
         const detailPanel = document.getElementById('detailPanel');
         if (detailPanel) bootstrap.Modal.getInstance(detailPanel)?.hide();
-    }
-
-    /**
-     * Handle expandable row functionality
-     */
-    document.addEventListener('click', function(e) {
-        const expandButton = e.target.closest('[data-action="expand"]');
-        if (expandButton) {
-            e.preventDefault();
-            handleExpandableRow(expandButton);
-        }
-    });
-
-    /**
-     * Handle expandable row toggle
-     * @param {HTMLElement} button - The expand button that was clicked
-     */
-    function handleExpandableRow(button) {
-        const row = button.closest('.expandable-row');
-        if (!row) return;
-
-        const detailsContainer = row.querySelector('.expandable-details');
-        if (!detailsContainer) return;
-
-        const isExpanded = detailsContainer.style.display !== 'none';
-
-        if (isExpanded) {
-            // Collapse
-            detailsContainer.style.display = 'none';
-            button.innerHTML = '<i class="fas fa-chevron-down"></i>';
-            button.setAttribute('aria-expanded', 'false');
-            row.classList.remove('expanded');
-        } else {
-            // Expand
-            const detailUrl = button.dataset.detailUrl;
-            if (!detailUrl) {
-                console.error('Expand button missing data-detail-url attribute');
-                return;
-            }
-
-            // Check if content is already loaded
-            if (!detailsContainer.getAttribute('data-loaded')) {
-                detailsContainer.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> Loading...</div>';
-
-                htmx.ajax('GET', detailUrl, {
-                    target: detailsContainer,
-                    swap: 'innerHTML',
-                    headers: {
-                        'HX-Request': 'true'
-                    }
-                }).then(function() {
-                    detailsContainer.setAttribute('data-loaded', 'true');
-                }).catch(function(error) {
-                    console.error('Failed to load expandable content:', error);
-                    detailsContainer.innerHTML = '<div class="text-center p-3 text-danger"><i class="fas fa-exclamation-triangle"></i> Failed to load content</div>';
-                });
-            }
-
-            detailsContainer.style.display = 'block';
-            button.innerHTML = '<i class="fas fa-chevron-up"></i>';
-            button.setAttribute('aria-expanded', 'true');
-            row.classList.add('expanded');
-        }
     }
 
     /**
@@ -237,58 +224,12 @@ document.addEventListener('DOMContentLoaded', function() {
      * Store current detail URL for refresh purposes
      */
     document.addEventListener('htmx:beforeRequest', function(e) {
-        const config = e.detail.requestConfig || {};
-        // Only page loads (GET) can be reloaded on list:update; htmx 1.9 puts the URL in
-        // requestConfig.path (pathInfo.requestPath)
-        if (e.detail.target && e.detail.target.id === 'detailContent' &&
-            (!config.verb || config.verb.toLowerCase() === 'get')) {
-            const detailPanel = document.getElementById('detailPanel');
-            if (detailPanel) {
-                const url = (e.detail.pathInfo && e.detail.pathInfo.requestPath) || config.path;
-                if (url) {
-                    detailPanel.dataset.currentUrl = url;
-                }
-            }
+        const url = detailRequestUrl(e);
+        const detailPanel = document.getElementById('detailPanel');
+        if (url && detailPanel) {
+            detailPanel.dataset.currentUrl = url;
         }
     });
-
-    /**
-     * Handle smooth animations for expandable content
-     */
-    function animateExpand(element) {
-        element.style.height = '0px';
-        element.style.overflow = 'hidden';
-        element.style.transition = 'height 0.3s ease-out';
-
-        // Force reflow
-        element.offsetHeight;
-
-        element.style.height = element.scrollHeight + 'px';
-
-        element.addEventListener('transitionend', function handler() {
-            element.style.height = 'auto';
-            element.style.overflow = 'visible';
-            element.removeEventListener('transitionend', handler);
-        });
-    }
-
-    function animateCollapse(element) {
-        element.style.height = element.scrollHeight + 'px';
-        element.style.overflow = 'hidden';
-        element.style.transition = 'height 0.3s ease-out';
-
-        // Force reflow
-        element.offsetHeight;
-
-        element.style.height = '0px';
-
-        element.addEventListener('transitionend', function handler() {
-            element.style.display = 'none';
-            element.style.height = 'auto';
-            element.style.overflow = 'visible';
-            element.removeEventListener('transitionend', handler);
-        });
-    }
 
     /**
      * Dispose all active tooltip instances and remove any orphaned tooltip DOM nodes.
@@ -306,16 +247,6 @@ document.addEventListener('DOMContentLoaded', function() {
      * Initialize detail view enhancements
      */
     function initializeDetailViews() {
-        // Add expand buttons to expandable rows
-        const expandableRows = document.querySelectorAll('.expandable-row');
-        expandableRows.forEach(row => {
-            const expandButton = row.querySelector('[data-action="expand"]');
-            if (expandButton) {
-                expandButton.setAttribute('aria-expanded', 'false');
-                expandButton.setAttribute('title', 'Click to expand details');
-            }
-        });
-
         // Initialize tooltips for action buttons — dispose first to avoid duplicate instances
         const tooltipElements = document.querySelectorAll('[data-bs-toggle="tooltip"]');
         tooltipElements.forEach(element => {
@@ -329,8 +260,10 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeDetailViews();
 
     // Dispose tooltips before HTMX replaces #detailContent or a self-refreshing detail page
-    // shell (old elements leave orphan nodes)
+    // shell (old elements leave orphan nodes). A refused swap keeps the old elements: their
+    // tooltips stay, as only a swap creates them again.
     document.addEventListener('htmx:beforeSwap', function(e) {
+        if (!e.detail.shouldSwap) return;
         const target = e.detail.target;
         if (target && (target.id === 'detailContent' || target.classList.contains('detail-page-shell'))) {
             disposeAllTooltips();
@@ -341,6 +274,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // scrolled where it was instead of jumping back to the newest gifts.
     const historyScrollTops = new WeakMap();
     document.addEventListener('htmx:beforeSwap', function(e) {
+        if (!e.detail.shouldSwap) return;
         const target = e.detail.target;
         const history = target && target.querySelector('[data-gift-history]');
         if (history) {

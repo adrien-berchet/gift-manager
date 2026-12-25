@@ -94,7 +94,6 @@ CACHES = {
 STORAGES["staticfiles"] = {  # noqa: F405
     "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
 }
-STATICFILES_STORAGE = "django.contrib.staticfiles.storage.StaticFilesStorage"
 
 # Disable security features that slow down tests
 SESSION_COOKIE_SECURE = False
@@ -114,9 +113,6 @@ ACCOUNT_RATE_LIMITS = {
     "change_password": "1000/m",
     "manage_email": "1000/m",
 }
-
-# Disable any other potential rate limiting
-RATELIMIT_ENABLE = False
 
 # Enable email verification for testing authentication flows
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
@@ -168,10 +164,3 @@ LOGGING = {
         },
     },
 }
-
-# Speed up file handling in tests
-DEFAULT_FILE_STORAGE = "django.core.files.storage.InMemoryStorage"
-
-# Celery eager mode for testing (if using Celery)
-CELERY_TASK_ALWAYS_EAGER = True
-CELERY_TASK_EAGER_PROPAGATES = True

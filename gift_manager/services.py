@@ -100,20 +100,60 @@ class PermissionService:
             model.objects.filter(**{object_attr: obj}).values_list("user_id", "permission_type")
         )
 
-    @classmethod
-    def get_effective_permission(cls, obj, user) -> int:
-        """Get permission level for an object and user."""
+    @staticmethod
+    def _fixed_permission(obj, user) -> int | None:
+        """Return the level that no permission row can change, None when the rows decide."""
         if getattr(obj, "is_global", False):
             # Global objects (e.g. the Birthday event) are shared by every user and read-only
             # for everyone, superusers included: changing them would affect every account
             return PermissionLevel.VIEWER
         if user.is_superuser:
             return PermissionLevel.OWNER
+        return None
+
+    @classmethod
+    def get_effective_permission(cls, obj, user) -> int:
+        """Get permission level for an object and user."""
+        fixed_level = cls._fixed_permission(obj, user)
+        if fixed_level is not None:
+            return fixed_level
 
         if isinstance(obj, PersonGroup):
             return cls.get_effective_permission_for_group(obj, user)
 
         return cls.get_permission(obj, user)
+
+    @classmethod
+    def get_effective_permissions(cls, objects: list, user) -> dict[int, int]:
+        """Return ``get_effective_permission`` of each object of a list, keyed by its pk.
+
+        For lists: the permissions of the whole list are read at once instead of one query per
+        row. The objects must all be of the same model.
+        """
+        levels = {obj.pk: cls._fixed_permission(obj, user) for obj in objects}
+        by_rows = [obj for obj in objects if levels[obj.pk] is None]
+        if not by_rows:
+            return levels
+        if isinstance(by_rows[0], PersonGroup):
+            direct, inherited = cls._group_holders(by_rows, user=user)
+            granted = {
+                obj.pk: max(
+                    (level for _user_id, level, _active in direct[obj.pk] + inherited[obj.pk]),
+                    default=PermissionLevel.NONE,
+                )
+                for obj in by_rows
+            }
+        else:
+            model = cls.get_permission_model(by_rows[0])
+            object_attr = cls._get_permission_object_attr(by_rows[0], model)
+            granted = dict(
+                model.objects.filter(user=user, **{f"{object_attr}__in": by_rows}).values_list(
+                    f"{object_attr}_id", "permission_type"
+                )
+            )
+        for obj in by_rows:
+            levels[obj.pk] = granted.get(obj.pk, PermissionLevel.NONE)
+        return levels
 
     @classmethod
     def validate_permission_level(cls, permission_level: int) -> int:
@@ -158,7 +198,7 @@ class PermissionService:
             target_effective_permission == PermissionLevel.OWNER
             and permission_level != PermissionLevel.OWNER
         )
-        if is_demoting_or_removing_owner and len(cls._owner_user_ids(obj)) <= 1:
+        if is_demoting_or_removing_owner and len(cls.owner_user_ids(obj)) <= 1:
             raise PermissionDenied(gettext("At least one owner is required."))
 
     @classmethod
@@ -228,8 +268,7 @@ class PermissionService:
         """Return ``delete_mode_for`` of each object of a list, keyed by its public id.
 
         For grid rows: the permissions of the whole list are read at once instead of several
-        queries per row. Groups inherit access from their ancestors, so they keep the
-        per-object rule.
+        queries per row.
 
         Args:
             user: The user looking at the list.
@@ -241,23 +280,24 @@ class PermissionService:
         if not object_ids:
             return {}
         objects = list(model.objects.filter(**{f"{id_field}__in": object_ids}))
-        if model is PersonGroup:
-            return {str(getattr(obj, id_field)): cls.delete_mode_for(user, obj) for obj in objects}
-
-        permission_model = model.shared_with.through
-        object_attr = permission_model.filter_name
         holders: dict[int, list[tuple[int, int, bool]]] = {}
-        for object_pk, user_id, level, is_active in permission_model.objects.filter(
-            **{f"{object_attr}__in": objects}
-        ).values_list(f"{object_attr}_id", "user_id", "permission_type", "user__is_active"):
-            holders.setdefault(object_pk, []).append((user_id, level, is_active))
+        inherited: dict[int, list[tuple[int, int, bool]]] = {}
+        if model is PersonGroup:
+            holders, inherited = cls._group_holders(objects)
+        else:
+            permission_model = model.shared_with.through
+            object_attr = permission_model.filter_name
+            for object_pk, user_id, level, is_active in permission_model.objects.filter(
+                **{f"{object_attr}__in": objects}
+            ).values_list(f"{object_attr}_id", "user_id", "permission_type", "user__is_active"):
+                holders.setdefault(object_pk, []).append((user_id, level, is_active))
         try:
             friend_ids = set(user.profile.friends.values_list("user_id", flat=True))
         except ObjectDoesNotExist:
             friend_ids = set()
         return {
             str(getattr(obj, id_field)): cls._delete_state_from_holders(
-                user, obj, holders.get(obj.pk, []), friend_ids
+                user, obj, holders.get(obj.pk, []), inherited.get(obj.pk, []), friend_ids
             )
             for obj in objects
         }
@@ -275,10 +315,41 @@ class PermissionService:
         return objects
 
     @classmethod
+    def _group_holders(cls, groups: list, user=None) -> tuple[dict, dict]:
+        """Return the (user, level, active) holders of each group: direct, then inherited.
+
+        A group inherits the permissions of its ancestors that have ``inherit_permissions``.
+        Both dicts are keyed by the pk of the group. Only the permissions of ``user`` are read
+        when it is given.
+        """
+        lineage = PersonGroup.hierarchy_subquery(groups, ancestors=True, include_start=True)
+        permissions = PersonGroupPermission.objects.filter(group__in=lineage)
+        if user is not None:
+            permissions = permissions.filter(user=user)
+        granted: dict[int, list[tuple[int, int, bool]]] = {}
+        cascading: dict[int, list[tuple[int, int, bool]]] = {}
+        for group_pk, user_id, level, is_active, cascades in permissions.values_list(
+            "group_id", "user_id", "permission_type", "user__is_active", "inherit_permissions"
+        ):
+            granted.setdefault(group_pk, []).append((user_id, level, is_active))
+            if cascades:
+                cascading.setdefault(group_pk, []).append((user_id, level, is_active))
+        direct = {group.pk: granted.get(group.pk, []) for group in groups}
+        inherited = {
+            group_pk: [holder for pk in ancestor_pks for holder in cascading.get(pk, [])]
+            for group_pk, ancestor_pks in PersonGroup.ancestor_pks_by_node(groups).items()
+        }
+        return direct, inherited
+
+    @classmethod
     def _delete_state_from_holders(  # noqa: PLR0911 - one return per case of the rule
-        cls, user, obj, holders, friend_ids
+        cls, user, obj, holders, inherited_holders, friend_ids
     ) -> tuple[str, str | None]:
-        """Apply the rule of ``delete_mode_for`` to an object's (user, level, active) holders."""
+        """Apply the rule of ``delete_mode_for`` to an object's (user, level, active) holders.
+
+        ``inherited_holders`` are those of the ancestors of a group. Their access counts, but
+        only a direct permission can be left or handed over.
+        """
         if getattr(obj, "is_public", False):
             return cls.DELETE_MODE_NONE, gettext("A public tag cannot be deleted or left.")
         if getattr(obj, "is_global", False):
@@ -287,9 +358,14 @@ class PermissionService:
             (level for user_id, level, _active in holders if user_id == user.pk),
             PermissionLevel.NONE,
         )
-        effective = PermissionLevel.OWNER if user.is_superuser else direct
+        inherited = max(
+            (level for user_id, level, _active in inherited_holders if user_id == user.pk),
+            default=PermissionLevel.NONE,
+        )
+        effective = PermissionLevel.OWNER if user.is_superuser else max(direct, inherited)
         others = [holder for holder in holders if holder[0] != user.pk]
-        if not others:
+        inherited_others = [holder for holder in inherited_holders if holder[0] != user.pk]
+        if not others and not inherited_others:
             if effective >= PermissionLevel.EDITOR:
                 return cls.DELETE_MODE_DELETE, None
             return cls.DELETE_MODE_NONE, gettext(
@@ -297,7 +373,8 @@ class PermissionService:
             )
 
         other_active_owner = any(
-            level == PermissionLevel.OWNER and is_active for _user_id, level, is_active in others
+            level == PermissionLevel.OWNER and is_active
+            for _user_id, level, is_active in others + inherited_others
         )
         needs_handover = direct == PermissionLevel.OWNER and not other_active_owner
         if needs_handover:
@@ -310,6 +387,10 @@ class PermissionService:
             return cls.DELETE_MODE_NONE, gettext("At least one owner is required.")
         if effective < PermissionLevel.VIEWER:
             return cls.DELETE_MODE_NONE, gettext("You do not have access to this object.")
+        if isinstance(obj, PersonGroup) and direct == PermissionLevel.NONE:
+            return cls.DELETE_MODE_NONE, gettext(
+                "This group access is inherited from a parent group."
+            )
         return cls.DELETE_MODE_LEAVE, None
 
     @classmethod
@@ -324,7 +405,7 @@ class PermissionService:
         if cls.get_permission(obj, user) != PermissionLevel.OWNER:
             return False
         active_owner_ids = set(
-            User.objects.filter(pk__in=cls._owner_user_ids(obj), is_active=True).values_list(
+            User.objects.filter(pk__in=cls.owner_user_ids(obj), is_active=True).values_list(
                 "pk", flat=True
             )
         )
@@ -435,8 +516,12 @@ class PermissionService:
             return False
 
     @classmethod
-    def _owner_user_ids(cls, obj) -> set[int]:
-        """Return users who currently have effective owner permission on obj."""
+    def owner_user_ids(cls, obj) -> set[int]:
+        """Return the ids of the users who own obj, whether their account is active or not.
+
+        A group is also owned by the owners of its ancestors that pass their permissions on.
+        Superusers, who may do anything without owning the object, are not included.
+        """
         model = cls.get_permission_model(obj)
         object_attr = cls._get_permission_object_attr(obj, model)
         owner_ids = set(

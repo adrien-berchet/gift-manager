@@ -1,5 +1,7 @@
 """PermissionService.delete_modes_for gives lists the delete mode of each row in few queries."""
 
+import random
+
 import pytest
 
 from gift_manager.models import Event
@@ -174,6 +176,129 @@ def test_groups_follow_inherited_permissions(user):
     assert modes[str(parent.group_id)] == "leave"
     # Access to the child only comes from the parent: there is no permission of its own to remove
     assert modes[str(child.group_id)] == "none"
+
+
+def _child_of(*parents):
+    child = PersonGroupFactory()
+    child.parent_groups.add(*parents)
+    return child
+
+
+def _cascade(user, group, level):
+    PersonGroupPermission.objects.update_or_create(
+        user=user, group=group, defaults={"permission_type": level, "inherit_permissions": True}
+    )
+    return group
+
+
+@pytest.fixture
+def groups(user):
+    """One group per situation that inherited permissions add to those of ``persons``."""
+    friend = _friend(user, "friend")
+    stranger = UserFactory(username="stranger")
+    inactive = _friend(user, "inactive")
+    inactive.is_active = False
+    inactive.save()
+    viewer, editor, owner = PermissionLevel.VIEWER, PermissionLevel.EDITOR, PermissionLevel.OWNER
+
+    my_root = _cascade(user, PersonGroupFactory(), owner)
+    my_viewed_root = _cascade(user, PersonGroupFactory(), viewer)
+    friend_owned_root = _cascade(friend, PersonGroupFactory(), owner)
+    friend_viewed_root = _cascade(friend, PersonGroupFactory(), viewer)
+    inactive_owned_root = _cascade(inactive, PersonGroupFactory(), owner)
+    uncascaded_root = _grant(stranger, PersonGroupFactory(), owner)
+    return {
+        "alone_inherited_owner": _child_of(_child_of(my_root)),
+        "alone_inherited_viewer": _child_of(my_viewed_root),
+        "direct_viewer_inherited_owner": _grant(user, _child_of(my_root), viewer),
+        "shared_inherited_owner": _grant(stranger, _child_of(my_root), viewer),
+        "highest_of_two_parents": _child_of(my_viewed_root, my_root),
+        "other_owner_is_inherited": _grant(user, _child_of(_child_of(friend_owned_root)), owner),
+        # A friend whose access is only inherited cannot take the group over
+        "other_viewer_is_inherited": _grant(user, _child_of(friend_viewed_root), owner),
+        "handover_to_direct_friend": _grant(
+            friend, _grant(user, _child_of(friend_viewed_root), owner), viewer
+        ),
+        "inherited_owner_is_inactive": _grant(user, _child_of(inactive_owned_root), owner),
+        "parent_permission_not_cascading": _grant(user, _child_of(uncascaded_root), owner),
+        "editor_of_inherited_owner": _grant(user, _child_of(friend_owned_root), editor),
+        "no_access": _child_of(friend_owned_root),
+        "no_access_no_holder": PersonGroupFactory(),
+    }
+
+
+def test_modes_of_each_group_situation(user, groups):
+    states = _states(user, PersonGroup, groups.values(), "group_id")
+
+    inherited = ("none", "This group access is inherited from a parent group.")
+    last_owner = ("none", "At least one owner is required.")
+    not_allowed = ("none", "You do not have permission to delete this object.")
+    assert {name: states[str(group.group_id)] for name, group in groups.items()} == {
+        "alone_inherited_owner": ("delete", None),
+        "alone_inherited_viewer": not_allowed,
+        "direct_viewer_inherited_owner": ("delete", None),
+        "shared_inherited_owner": inherited,
+        "highest_of_two_parents": ("delete", None),
+        "other_owner_is_inherited": ("leave", None),
+        "other_viewer_is_inherited": last_owner,
+        "handover_to_direct_friend": ("handover", None),
+        "inherited_owner_is_inactive": last_owner,
+        "parent_permission_not_cascading": ("delete", None),
+        "editor_of_inherited_owner": ("leave", None),
+        "no_access": ("none", "You do not have access to this object."),
+        "no_access_no_holder": not_allowed,
+    }
+
+
+@pytest.mark.parametrize("is_superuser", [False, True])
+def test_group_batch_matches_the_per_object_rule_and_its_reason(user, groups, is_superuser):
+    user.is_superuser = is_superuser
+    user.save()
+
+    states = _states(user, PersonGroup, groups.values(), "group_id")
+
+    for name, group in groups.items():
+        assert states[str(group.group_id)] == PermissionService.delete_mode_for(user, group), name
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_group_batch_matches_the_per_object_rule_on_random_trees(seed):
+    """Any mix of permissions, several parents and stored cycles gives the per-object result."""
+    rng = random.Random(seed)  # noqa: S311 - reproducible test data
+    users = [UserFactory(is_active=index != 3, is_superuser=index == 4) for index in range(5)]
+    users[0].profile.friends.add(users[1].profile, users[3].profile)
+    groups = [PersonGroupFactory() for _ in range(10)]
+    for _ in range(12):
+        child, parent = rng.sample(groups, 2)
+        child.parent_groups.add(parent)
+    for group in groups:
+        for holder in rng.sample(users, rng.choice([0, 1, 1, 2])):
+            PersonGroupPermission.objects.create(
+                user=holder,
+                group=group,
+                permission_type=rng.choice(sorted(PermissionService.VALID_PERMISSION_LEVELS)),
+                inherit_permissions=rng.random() < 0.4,
+            )
+
+    for viewer in users:
+        assert _states(viewer, PersonGroup, groups, "group_id") == {
+            str(group.group_id): PermissionService.delete_mode_for(viewer, group)
+            for group in groups
+        }
+        assert PermissionService.get_effective_permissions(groups, viewer) == {
+            group.pk: PermissionService.get_effective_permission(group, viewer) for group in groups
+        }
+
+
+def test_group_batch_uses_a_constant_number_of_queries(user, django_assert_max_num_queries):
+    friend = _friend(user, "friend")
+    root = _cascade(friend, PersonGroupFactory(), PermissionLevel.OWNER)
+    groups = [_grant(user, _child_of(root), PermissionLevel.OWNER) for _ in range(12)]
+
+    with django_assert_max_num_queries(5):
+        modes = _batch(user, PersonGroup, groups, "group_id")
+
+    assert list(modes.values()) == ["leave"] * 12
 
 
 def test_batch_uses_a_constant_number_of_queries(user, django_assert_max_num_queries):

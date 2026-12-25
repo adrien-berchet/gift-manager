@@ -506,7 +506,6 @@ def _detail_context(request, exchange: Exchange, **extra) -> dict:
         "max_participants": MAX_PARTICIPANTS,
         "participant_form": ParticipantForm(),
         "import_form": ImportForm(user=request.user),
-        "set_form": ExclusionSetForm(exchange=exchange),
     }
     context.update(extra)
     return context

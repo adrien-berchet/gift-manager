@@ -183,7 +183,7 @@ def test_outlined_buttons_are_outlined_and_readable(page: Page, live_server, see
 
     The green and blue variants are used once each on pages that are slow to set up
     (expired invitation, relation cards), so they are added to this page with the classes
-    those pages use. ``btn-outline-light`` is only in the unused allauth layout.
+    those pages use.
     """
     exchange = secret_santa_service.create_exchange(
         seed_data_e2e.alice, name="Office", exchange_date=timezone.localdate()

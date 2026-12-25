@@ -28,15 +28,6 @@ def css_block(styles: str, selector: str) -> str:
 def test_htmx_forms_use_trigger_contract_without_inline_success_handler():
     base = read(STATIC_ROOT / "js/app-shell.js")
     offcanvas = read(TEMPLATE_ROOT / "includes/offcanvas_base.html")
-    partials = [
-        TEMPLATE_ROOT / "includes/form_partial.html",
-        TEMPLATE_ROOT / "includes/person_form_partial.html",
-        TEMPLATE_ROOT / "includes/gift_form_partial.html",
-        TEMPLATE_ROOT / "includes/event_form_partial.html",
-        TEMPLATE_ROOT / "includes/relation_form_partial.html",
-        TEMPLATE_ROOT / "includes/person_group_form_partial.html",
-        TEMPLATE_ROOT / "includes/gift_tag_form_partial.html",
-    ]
 
     assert "htmx:beforeSwap" in base
     assert "xhr.status === 400 || xhr.status === 422" in base
@@ -52,16 +43,13 @@ def test_htmx_forms_use_trigger_contract_without_inline_success_handler():
     assert "offcanvas.classList.add('is-saving')" in offcanvas
     assert "showOffcanvasLoading(panelId);" not in offcanvas
 
-    for partial in partials:
-        content = read(partial)
-        assert "data-form-type=" in content
-        assert "hx-on::after-request" not in content
-
-    relation_form = read(TEMPLATE_ROOT / "includes/relation_form_partial.html")
-    assert 'hx-trigger="submit"' in relation_form
-    assert 'hx-target="this"' in relation_form
-    assert 'hx-swap="outerHTML"' in relation_form
-    assert 'hx-target="#offcanvasContent"' not in relation_form
+    form_partial = read(TEMPLATE_ROOT / "includes/form_partial.html")
+    assert "data-form-type=" in form_partial
+    assert "hx-on::after-request" not in form_partial
+    assert 'hx-trigger="submit"' in form_partial
+    assert 'hx-target="this"' in form_partial
+    assert 'hx-swap="outerHTML"' in form_partial
+    assert 'hx-target="#offcanvasContent"' not in form_partial
 
 
 def test_unsaved_changes_use_central_panel_safe_flow():
@@ -94,7 +82,6 @@ def test_unsaved_changes_use_central_panel_safe_flow():
     assert "pendingBaselines" in unsaved_changes
     assert "checkForChanges(form);" in unsaved_changes
     assert "event.button !== 0" in unsaved_changes
-    assert "permission-select" in unsaved_changes
     assert "confirmPanelReplacement(target" in read(STATIC_ROOT / "js/app-shell.js")
     assert 'new Event("change", { bubbles: true })' in form_initializer
 
@@ -587,7 +574,6 @@ def test_delete_confirmation_uses_a_single_shared_flow():
 
 def test_native_confirm_dialogs_are_limited_to_fallback_and_group_move():
     allowed = {
-        "templates/gift_manager/fallback/includes/fallback_actions.html",
         "templates/gift_manager/fallback/base_fallback.html",
         # Confirms a drag-and-drop move, not a deletion
         "templates/gift_manager/includes/person_group_management_grid_script.html",

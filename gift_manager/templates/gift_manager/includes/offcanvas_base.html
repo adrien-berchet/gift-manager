@@ -42,8 +42,9 @@
 
   <div class="offcanvas-body" id="offcanvasBody" data-swipe-hint="Swipe left to close" role="main">
     {% block offcanvas_body %}
+    {# The roles announce these blocks: with aria-live, accessibility.css would move them off screen #}
     <!-- Loading state template -->
-    <div class="loading-state d-none" id="offcanvasLoading" role="status" aria-live="polite" aria-label="{% trans 'Loading content' %}">
+    <div class="loading-state d-none" id="offcanvasLoading" role="status" aria-label="{% trans 'Loading content' %}">
       <div class="d-flex justify-content-center align-items-center h-100">
         <div class="text-center">
           <div class="loading-spinner mb-3" aria-hidden="true"></div>
@@ -53,12 +54,12 @@
     </div>
 
     <!-- Error state template -->
-    <div class="error-state d-none" id="offcanvasError" role="alert" aria-live="assertive">
-      <div class="alert alert-danger" role="alert">
+    <div class="error-state d-none" id="offcanvasError" role="alert">
+      <div class="alert alert-danger">
         <i class="fas fa-exclamation-triangle me-2" aria-hidden="true"></i>
         <strong>{% trans "Error" %}</strong>
         <p class="mb-0 mt-2" id="offcanvasErrorMessage">{% trans "Failed to load content. Please try again." %}</p>
-        <button type="button" class="btn btn-outline-danger btn-sm mt-2" onclick="retryOffcanvasLoad()" aria-label="{% trans 'Retry loading content' %}">
+        <button type="button" class="btn btn-outline-dark btn-sm mt-2" onclick="retryOffcanvasLoad()" aria-label="{% trans 'Retry loading content' %}">
           <i class="fas fa-redo me-1" aria-hidden="true"></i>{% trans "Retry" %}
         </button>
       </div>
@@ -96,7 +97,7 @@
       <div class="modal-body" id="detailPanelBody">
         {% block detail_body %}
         <!-- Loading state -->
-        <div class="loading-state d-none" id="detailLoading" role="status" aria-live="polite" aria-label="{% trans 'Loading details' %}">
+        <div class="loading-state d-none" id="detailLoading" role="status" aria-label="{% trans 'Loading details' %}">
           <div class="d-flex justify-content-center align-items-center" style="min-height: 200px;">
             <div class="text-center">
               <div class="loading-spinner mb-3" aria-hidden="true"></div>
@@ -106,12 +107,12 @@
         </div>
 
         <!-- Error state -->
-        <div class="error-state d-none" id="detailError" role="alert" aria-live="assertive">
-          <div class="alert alert-danger" role="alert">
+        <div class="error-state d-none" id="detailError" role="alert">
+          <div class="alert alert-danger">
             <i class="fas fa-exclamation-triangle me-2" aria-hidden="true"></i>
             <strong>{% trans "Error" %}</strong>
             <p class="mb-0 mt-2" id="detailErrorMessage">{% trans "Failed to load details. Please try again." %}</p>
-            <button type="button" class="btn btn-outline-danger btn-sm mt-2" onclick="retryDetailLoad()" aria-label="{% trans 'Retry loading details' %}">
+            <button type="button" class="btn btn-outline-dark btn-sm mt-2" onclick="retryDetailLoad()" aria-label="{% trans 'Retry loading details' %}">
               <i class="fas fa-redo me-1" aria-hidden="true"></i>{% trans "Retry" %}
             </button>
           </div>
@@ -274,51 +275,50 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Loading state management
+    // Loading state management: a panel shows either its loading, its error or its content block
+    const panelBlocks = {
+        editPanel: { loading: 'offcanvasLoading', error: 'offcanvasError', content: 'offcanvasContent' },
+        detailPanel: { loading: 'detailLoading', error: 'detailError', content: 'detailContent' }
+    };
+
+    function showPanelBlock(panelId, shown) {
+        Object.entries(panelBlocks[panelId] || {}).forEach(function([name, blockId]) {
+            document.getElementById(blockId).classList.toggle('d-none', name !== shown);
+        });
+    }
+
+    // Loading replaces what the panel held: a form left there would still count as unsaved
     window.showOffcanvasLoading = function(panelId = 'editPanel') {
-        const panel = document.getElementById(panelId);
-        const loadingId = panelId === 'editPanel' ? 'offcanvasLoading' : 'detailLoading';
-        const contentId = panelId === 'editPanel' ? 'offcanvasContent' : 'detailContent';
-        const errorId = panelId === 'editPanel' ? 'offcanvasError' : 'detailError';
-
-        document.getElementById(loadingId).classList.remove('d-none');
-        document.getElementById(contentId).classList.add('d-none');
-        document.getElementById(errorId).classList.add('d-none');
+        document.getElementById(panelBlocks[panelId].content).replaceChildren();
+        showPanelBlock(panelId, 'loading');
     };
 
+    // Show the content of the panel again, instead of the spinner or the error
     window.hideOffcanvasLoading = function(panelId = 'editPanel') {
-        const loadingId = panelId === 'editPanel' ? 'offcanvasLoading' : 'detailLoading';
-        const contentId = panelId === 'editPanel' ? 'offcanvasContent' : 'detailContent';
-
-        document.getElementById(loadingId).classList.add('d-none');
-        document.getElementById(contentId).classList.remove('d-none');
+        showPanelBlock(panelId, 'content');
     };
 
+    // Only for a panel that could not load: its Retry button loads the panel again, so it must
+    // never replace a form that the user has filled
     window.showOffcanvasError = function(message, panelId = 'editPanel') {
-        const loadingId = panelId === 'editPanel' ? 'offcanvasLoading' : 'detailLoading';
-        const contentId = panelId === 'editPanel' ? 'offcanvasContent' : 'detailContent';
-        const errorId = panelId === 'editPanel' ? 'offcanvasError' : 'detailError';
         const messageId = panelId === 'editPanel' ? 'offcanvasErrorMessage' : 'detailErrorMessage';
-
-        document.getElementById(loadingId).classList.add('d-none');
-        document.getElementById(contentId).classList.add('d-none');
-        document.getElementById(errorId).classList.remove('d-none');
         document.getElementById(messageId).textContent = message;
+        showPanelBlock(panelId, 'error');
     };
 
-    // Retry functions
+    // Retry functions: the script that loads the panel listens to offcanvas:retry
+    function retryPanelLoad(panelId) {
+        // The Retry button is about to disappear: keep the keyboard inside the panel
+        document.getElementById(panelId).focus({ preventScroll: true });
+        document.dispatchEvent(new CustomEvent('offcanvas:retry', { detail: { panelId: panelId } }));
+    }
+
     window.retryOffcanvasLoad = function() {
-        // This will be called by the retry button
-        // The actual retry logic should be implemented by the calling code
-        document.dispatchEvent(new CustomEvent('offcanvas:retry', {
-            detail: { panelId: 'editPanel' }
-        }));
+        retryPanelLoad('editPanel');
     };
 
     window.retryDetailLoad = function() {
-        document.dispatchEvent(new CustomEvent('offcanvas:retry', {
-            detail: { panelId: 'detailPanel' }
-        }));
+        retryPanelLoad('detailPanel');
     };
 
     // Enhanced keyboard shortcuts
@@ -384,25 +384,18 @@ document.addEventListener('DOMContentLoaded', function() {
         const offcanvas = trigger.closest('.offcanvas');
 
         if (offcanvas) {
-            const panelId = offcanvas.id;
             offcanvas.classList.remove('is-saving');
-            const isValidationResponse = trigger.tagName === 'FORM' &&
-                trigger.dataset.formType &&
-                (e.detail.xhr.status === 400 || e.detail.xhr.status === 422);
+            // Validation errors come back inside the form (app-shell.js)
+            if (e.detail.successful) return;
 
-            if (isValidationResponse) {
-                hideOffcanvasLoading(panelId);
-                return;
-            }
-
-            if (e.detail.successful) {
-                hideOffcanvasLoading(panelId);
-            } else {
-                const errorMessage = e.detail.xhr.status === 403
-                    ? '{% trans "You do not have permission to perform this action." as t %}{{ t|escapejs }}'
-                    : '{% trans "An error occurred. Please try again." as t %}{{ t|escapejs }}';
-                showOffcanvasError(errorMessage, panelId);
-            }
+            // The panel keeps its form, with what the user typed: only say that it failed.
+            // app-shell.js already reports the server errors of the managed forms.
+            const status = e.detail.xhr.status;
+            if (trigger.tagName === 'FORM' && trigger.dataset.formType && status >= 500) return;
+            const errorMessage = status === 403
+                ? '{% trans "You do not have permission to perform this action." as t %}{{ t|escapejs }}'
+                : '{% trans "An error occurred. Please try again." as t %}{{ t|escapejs }}';
+            showNotification(errorMessage, 'error');
         }
     });
 });

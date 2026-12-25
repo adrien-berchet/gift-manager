@@ -21,7 +21,6 @@
                 bulkActionBtn: ".bulk-action-btn",
                 bulkStatusSelect: ".bulk-status-select",
                 selectedCount: ".selected-count",
-                gridContainer: ".gridjs-wrapper",
             },
             classes: {
                 selected: "bulk-selected",
@@ -32,7 +31,6 @@
         // State
         state: {
             selectedItems: new Set(),
-            initialized: false,
             currentEntityType: null,
             selectionModeActive: false,
             capturedColumnWidths: null, // Widths captured when entering selection mode
@@ -49,7 +47,6 @@
             this.state.currentEntityType = entityType;
             this.gridId = gridId;
             this.options = {
-                enableSelectAll: true,
                 enableBulkDelete: true,
                 enableBulkShare: true,
                 enableBulkStatus: false,
@@ -63,7 +60,6 @@
                 this.setupBulkOperations();
                 this.bindEvents();
                 this.bindToggleButton();
-                this.state.initialized = true;
             });
         },
 
@@ -752,7 +748,6 @@
             const progressText = modal.querySelector(".progress-text");
             const progressPercentage = modal.querySelector(".progress-percentage");
             const confirmBtn = modal.querySelector("#confirm-bulk-delete");
-            const resultsContainer = modal.querySelector(".bulk-delete-results");
 
             // Show progress UI
             if (progressContainer) {
@@ -872,27 +867,6 @@
 
             // Show results container
             resultsContainer.style.display = "block";
-        },
-
-        /**
-         * Delete a single entity
-         */
-        async deleteEntity(entityId) {
-            const deleteUrl = this.getEntityDeleteUrl(entityId);
-
-            const response = await fetch(deleteUrl, {
-                method: "DELETE",
-                headers: {
-                    "X-CSRFToken": this.getCSRFToken(),
-                    "HX-Request": "true",
-                },
-            });
-
-            if (!response.ok) {
-                throw new Error(`Failed to delete entity ${entityId}`);
-            }
-
-            return response;
         },
 
         /**
@@ -1060,20 +1034,6 @@
         /**
          * Utility functions
          */
-        getEntityDeleteUrl(entityId) {
-            const langPrefix = this.getLanguagePrefix();
-            const entityType = this.state.currentEntityType;
-            const urlMap = {
-                person: `${langPrefix}/persons/${entityId}/delete/`,
-                gift: `${langPrefix}/gifts/${entityId}/delete/`,
-                event: `${langPrefix}/events/${entityId}/delete/`,
-                relation: `${langPrefix}/relations/${entityId}/delete/`,
-                persongroup: `${langPrefix}/person-groups/${entityId}/delete/`,
-                gifttag: `${langPrefix}/gift-tags/${entityId}/delete/`,
-            };
-            return urlMap[entityType] || `${langPrefix}/${entityType}s/${entityId}/delete/`;
-        },
-
         getLanguagePrefix() {
             const match = window.location.pathname.match(/^\/([a-z]{2})\//);
             return match ? `/${match[1]}` : "";

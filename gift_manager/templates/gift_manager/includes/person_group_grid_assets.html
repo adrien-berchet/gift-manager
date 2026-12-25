@@ -1,4 +1,4 @@
-{% include "gift_manager/includes/person_grid_assets.html" %}
+{% include "gift_manager/includes/grid_styles.html" %}
 
 <style>
     .tree-view-container {
@@ -26,9 +26,6 @@
     .tree-node:hover {
         background-color: #f8f9fa;
     }
-    .tree-node.collapsed .tree-children {
-        display: none;
-    }
     .tree-node-content {
         display: flex;
         align-items: center;
@@ -49,9 +46,6 @@
         flex-wrap: wrap;
         gap: 0.5rem;
         justify-content: flex-end;
-    }
-    .tree-children {
-        margin-left: 0;
     }
     .tree-node[data-depth="0"] { padding-left: 0.75rem; }
     .tree-node[data-depth="1"] { padding-left: 2rem; background-color: #f8f9fa; }

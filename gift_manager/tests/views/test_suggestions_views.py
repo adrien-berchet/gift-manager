@@ -4,7 +4,10 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
+from gift_manager.models import GiftSuggestion
+from gift_manager.models import GiftSuggestionGeneration
 from gift_manager.models import PermissionLevel
+from gift_manager.models import Relation
 from gift_manager.models import RelationStatus
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.tests.factories import GiftFactory
@@ -159,21 +162,6 @@ def test_permission_matrix_allows_access(client, user, level):
     assert gift.name in res.content.decode()
 
 
-def test_no_access_recipient_is_404(client, user):
-    other_user = UserFactory()
-    person = PersonFactory()
-    _share(other_user, person, level=PermissionLevel.OWNER)
-
-    url = reverse("gift_manager:person_suggestions", kwargs={"pk": person.person_id})
-    assert client.get(url).status_code == 404
-
-    accept_url = reverse("gift_manager:person_suggestion_accept", kwargs={"pk": person.person_id})
-    assert client.post(accept_url, {"gift": str(uuid.uuid4())}).status_code == 404
-
-    dismiss_url = reverse("gift_manager:person_suggestion_dismiss", kwargs={"pk": person.person_id})
-    assert client.post(dismiss_url, {"gift": str(uuid.uuid4())}).status_code == 404
-
-
 def test_reason_never_mentions_data_from_unshared_plans(client, user):
     secret_tag = GiftTagFactory(name="Secret Tag")
     _share(user, secret_tag)
@@ -286,15 +274,6 @@ def test_post_with_malformed_uuid_is_404(client, user):
     accept_url = reverse("gift_manager:person_suggestion_accept", kwargs={"pk": person.person_id})
     res = client.post(accept_url, {"gift": "not-a-uuid"})
     assert res.status_code == 404
-
-
-def test_get_on_accept_is_405(client, user):
-    person = PersonFactory()
-    _share(user, person)
-
-    accept_url = reverse("gift_manager:person_suggestion_accept", kwargs={"pk": person.person_id})
-    res = client.get(accept_url)
-    assert res.status_code == 405
 
 
 def test_section_is_translated_in_french(client, user):
@@ -897,42 +876,6 @@ def test_post_with_gift_and_suggestion_is_400(client, user):
     assert res_neither_dismiss.status_code == 400
 
 
-def test_other_users_suggestion_is_404(client, user):
-    from gift_manager.models import GiftSuggestion
-
-    other_user = UserFactory()
-    person = PersonFactory()
-    _share(user, person)
-    _share(other_user, person)
-
-    sugg = GiftSuggestion.objects.create(
-        user=other_user,
-        person=person,
-        source=GiftSuggestion.Source.AI,
-        name="Private Idea",
-        normalized_name="private idea",
-    )
-
-    accept_url = reverse("gift_manager:person_suggestion_accept", kwargs={"pk": person.person_id})
-    res = client.post(accept_url, {"suggestion": str(sugg.suggestion_id)})
-    assert res.status_code == 404
-
-
-def test_ideas_endpoint_for_inaccessible_recipient_is_404(client, user):
-    other_user = UserFactory()
-    inaccessible_person = PersonFactory()
-    _share(other_user, inaccessible_person)  # not shared with user
-
-    url = reverse(
-        "gift_manager:person_suggestion_ideas", kwargs={"pk": inaccessible_person.person_id}
-    )
-    res_get = client.get(url)
-    assert res_get.status_code == 404
-
-    res_post = client.post(url)
-    assert res_post.status_code == 404
-
-
 def test_ai_block_translated_in_french(client, user, monkeypatch):
     from django.conf import settings
     from django.utils import translation
@@ -1225,42 +1168,6 @@ def test_restore_and_purge_validation_errors(client, user):
     assert client.post(purge_url, {"suggestion": "bad-uuid"}).status_code == 404
 
 
-def test_restore_and_purge_non_htmx_redirects(client, user):
-    from gift_manager.models import GiftSuggestion
-
-    person = PersonFactory()
-    _share(user, person)
-
-    sugg1 = GiftSuggestion.objects.create(
-        user=user,
-        person=person,
-        name="Idea 1",
-        normalized_name="idea 1",
-        source=GiftSuggestion.Source.AI,
-        state=GiftSuggestion.State.DISMISSED,
-    )
-    sugg2 = GiftSuggestion.objects.create(
-        user=user,
-        person=person,
-        name="Idea 2",
-        normalized_name="idea 2",
-        source=GiftSuggestion.Source.AI,
-        state=GiftSuggestion.State.DISMISSED,
-    )
-
-    restore_url = reverse("gift_manager:person_suggestion_restore", kwargs={"pk": person.person_id})
-    purge_url = reverse("gift_manager:person_suggestion_purge", kwargs={"pk": person.person_id})
-    expected_redirect = reverse("gift_manager:person_detail", kwargs={"pk": person.person_id})
-
-    res_restore = client.post(restore_url, {"suggestion": str(sugg1.suggestion_id)})
-    assert res_restore.status_code == 302
-    assert res_restore.url == expected_redirect
-
-    res_purge = client.post(purge_url, {"suggestion": str(sugg2.suggestion_id)})
-    assert res_purge.status_code == 302
-    assert res_purge.url == expected_redirect
-
-
 def test_person_group_suggestions_dismissed_flow(client, user):
     from gift_manager.models import GiftSuggestion
 
@@ -1316,21 +1223,6 @@ def test_person_group_suggestions_dismissed_flow(client, user):
     )
     assert res_purge.status_code == 200
     assert not GiftSuggestion.objects.filter(pk=sugg_to_purge.pk).exists()
-
-
-def test_dismissed_endpoints_for_inaccessible_recipient_is_404(client, user):
-    other_user = UserFactory()
-    inaccessible_person = PersonFactory()
-    _share(other_user, inaccessible_person)
-
-    pk = inaccessible_person.person_id
-    dismissed_url = reverse("gift_manager:person_suggestions_dismissed", kwargs={"pk": pk})
-    restore_url = reverse("gift_manager:person_suggestion_restore", kwargs={"pk": pk})
-    purge_url = reverse("gift_manager:person_suggestion_purge", kwargs={"pk": pk})
-
-    assert client.get(dismissed_url).status_code == 404
-    assert client.post(restore_url, {"suggestion": str(uuid.uuid4())}).status_code == 404
-    assert client.post(purge_url, {"suggestion": str(uuid.uuid4())}).status_code == 404
 
 
 def test_dismissed_panel_translated_in_french(client, user):
@@ -1559,3 +1451,238 @@ def test_dismiss_suggestion_with_promote_to_profile_ignored_when_read_only_viewe
     person.refresh_from_db()
     # Notes must remain unchanged because viewer does not have EDITOR permissions
     assert person.notes == "Initial"
+
+
+# --- The same rules on the person and the group routes ---
+
+_READ_ACTIONS = ("suggestions", "suggestions_dismissed")
+_WRITE_ACTIONS = (
+    "suggestion_accept",
+    "suggestion_dismiss",
+    "suggestion_restore",
+    "suggestion_purge",
+)
+_IDEAS_ACTION = "suggestion_ideas"
+_ALL_ACTIONS = (*_READ_ACTIONS, _IDEAS_ACTION, *_WRITE_ACTIONS)
+
+_both_recipient_types = pytest.mark.parametrize("prefix", ["person", "person_group"])
+
+
+def _recipient(prefix):
+    return PersonFactory() if prefix == "person" else PersonGroupFactory()
+
+
+def _public_id(recipient):
+    return getattr(recipient, "person_id", None) or recipient.group_id
+
+
+def _route(prefix, action, public_id):
+    return reverse(f"gift_manager:{prefix}_{action}", kwargs={"pk": public_id})
+
+
+def _suggestion(user, recipient, source=GiftSuggestion.Source.AI, **fields):
+    target = {"group" if hasattr(recipient, "group_id") else "person": recipient}
+    return GiftSuggestion.objects.create(
+        user=user,
+        source=source,
+        **{"name": "Kite", "normalized_name": "kite", **target, **fields},
+    )
+
+
+def _idea_for_action(user, recipient, action):
+    """Return an idea in the state in which the action accepts it."""
+    state = (
+        GiftSuggestion.State.DISMISSED
+        if action in {"suggestion_restore", "suggestion_purge"}
+        else GiftSuggestion.State.PENDING
+    )
+    return _suggestion(user, recipient, state=state)
+
+
+def _assert_refused_without_effect(client, url, action, idea, data=None):
+    """Every request the action allows is a 404, spends no AI quota and leaves the idea alone."""
+    data = data or {}
+    if action in _WRITE_ACTIONS:
+        responses = [client.post(url, {"suggestion": str(idea.suggestion_id), **data})]
+    elif action == _IDEAS_ACTION:
+        responses = [client.get(url, data), client.post(url, data)]
+    else:
+        responses = [client.get(url, data)]
+
+    assert not GiftSuggestionGeneration.objects.exists()
+    assert {response.status_code for response in responses} == {404}
+    state = idea.state
+    idea.refresh_from_db()
+    assert idea.state == state
+
+
+@pytest.mark.parametrize("action", _ALL_ACTIONS)
+def test_routes_require_login(action):
+    url = _route("person", action, PersonFactory().person_id)
+
+    res = Client().post(url) if action in _WRITE_ACTIONS else Client().get(url)
+
+    assert res.status_code == 302
+    assert "login" in res.url
+
+
+@pytest.mark.parametrize("action", _ALL_ACTIONS)
+@_both_recipient_types
+def test_routes_hide_a_recipient_the_user_cannot_access(client, user, monkeypatch, prefix, action):
+    monkeypatch.setattr("gift_manager.suggestions.service.get_ai_client", FakeAIClient)
+    recipient = _recipient(prefix)
+    _share(UserFactory(), recipient, level=PermissionLevel.OWNER)
+    idea = _idea_for_action(user, recipient, action)
+
+    _assert_refused_without_effect(
+        client, _route(prefix, action, _public_id(recipient)), action, idea
+    )
+
+
+@pytest.mark.parametrize("action", _ALL_ACTIONS)
+@_both_recipient_types
+def test_routes_refuse_the_id_of_the_other_recipient_type(
+    client, user, monkeypatch, prefix, action
+):
+    """A person route never finds a group, even one the user owns, and the other way round.
+
+    The type comes from the route alone: a request cannot choose it.
+    """
+    monkeypatch.setattr("gift_manager.suggestions.service.get_ai_client", FakeAIClient)
+    other_prefix = "person_group" if prefix == "person" else "person"
+    other = _recipient(other_prefix)
+    _share(user, other, level=PermissionLevel.OWNER)
+    idea = _idea_for_action(user, other, action)
+    claimed_type = {"is_person": "1" if other_prefix == "person" else ""}
+
+    _assert_refused_without_effect(
+        client, _route(prefix, action, _public_id(other)), action, idea, claimed_type
+    )
+
+
+@pytest.mark.parametrize(
+    ("action", "allowed"),
+    [
+        *((action, ["GET"]) for action in _READ_ACTIONS),
+        (_IDEAS_ACTION, ["GET", "POST"]),
+        *((action, ["POST"]) for action in _WRITE_ACTIONS),
+    ],
+)
+def test_routes_refuse_other_http_methods(client, user, action, allowed):
+    person = PersonFactory()
+    _share(user, person)
+    url = _route("person", action, person.person_id)
+
+    for method in {"GET", "POST", "PUT", "DELETE"} - set(allowed):
+        res = client.generic(method, url)
+        assert res.status_code == 405, method
+        assert res.headers["Allow"] == ", ".join(allowed)
+
+
+@pytest.mark.parametrize("action", [*_READ_ACTIONS, _IDEAS_ACTION])
+@_both_recipient_types
+def test_read_routes_show_the_ideas_of_the_recipient_to_a_viewer(
+    client, user, monkeypatch, prefix, action
+):
+    monkeypatch.setattr("gift_manager.suggestions.service.get_ai_client", FakeAIClient)
+    recipient = _recipient(prefix)
+    _share(user, recipient)
+    dismissed = action == "suggestions_dismissed"
+    _suggestion(
+        user,
+        recipient,
+        state=GiftSuggestion.State.DISMISSED if dismissed else GiftSuggestion.State.PENDING,
+    )
+
+    res = client.get(_route(prefix, action, _public_id(recipient)), {"refresh": "1"})
+
+    assert res.status_code == 200
+    content = res.content.decode()
+    assert "Kite" in content
+    next_action = "suggestion_restore" if dismissed else "suggestion_ideas"
+    assert _route(prefix, next_action, _public_id(recipient)) in content
+
+
+@pytest.mark.parametrize("action", _WRITE_ACTIONS)
+@_both_recipient_types
+def test_write_routes_change_the_idea_and_redirect_to_the_recipient(client, user, prefix, action):
+    recipient = _recipient(prefix)
+    _share(user, recipient)
+    idea = _idea_for_action(user, recipient, action)
+
+    res = client.post(
+        _route(prefix, action, _public_id(recipient)), {"suggestion": str(idea.suggestion_id)}
+    )
+
+    assert res.status_code == 302
+    assert res.url == _route(prefix, "detail", _public_id(recipient))
+    expected_state = {
+        "suggestion_accept": GiftSuggestion.State.ACCEPTED,
+        "suggestion_dismiss": GiftSuggestion.State.DISMISSED,
+        "suggestion_restore": GiftSuggestion.State.PENDING,
+        "suggestion_purge": None,
+    }[action]
+    assert (
+        GiftSuggestion.objects.filter(pk=idea.pk).values_list("state", flat=True).first()
+        == expected_state
+    )
+    plan = Relation.objects.filter(gift__name="Kite").first()
+    if action == "suggestion_accept":
+        target = plan.person if prefix == "person" else plan.group
+        assert target == recipient
+    else:
+        assert plan is None
+
+
+@pytest.mark.parametrize("action", _WRITE_ACTIONS)
+@_both_recipient_types
+def test_write_routes_refuse_an_idea_of_another_user_or_recipient(client, user, prefix, action):
+    """An idea belongs to one user and one recipient, even when the user sees both recipients."""
+    recipient, other_recipient = _recipient(prefix), _recipient(prefix)
+    _share(user, recipient)
+    _share(user, other_recipient)
+    ideas = [
+        _idea_for_action(UserFactory(), recipient, action),
+        _idea_for_action(user, other_recipient, action),
+    ]
+    url = _route(prefix, action, _public_id(recipient))
+
+    for idea in ideas:
+        assert client.post(url, {"suggestion": str(idea.suggestion_id)}).status_code == 404
+        state = idea.state
+        idea.refresh_from_db()
+        assert idea.state == state
+    assert not Relation.objects.exists()
+
+
+@pytest.mark.parametrize("action", ["suggestion_restore", "suggestion_purge"])
+@_both_recipient_types
+def test_restoring_or_purging_a_gift_that_is_not_dismissed_is_404(client, user, prefix, action):
+    """A second click on a restored gift, or a gift already accepted, changes nothing."""
+    recipient, other_recipient = _recipient(prefix), _recipient(prefix)
+    _share(user, recipient)
+    _share(user, other_recipient)
+    dismissed_gift, accepted_gift = GiftFactory(name="Kite"), GiftFactory(name="Lamp")
+    for gift in (dismissed_gift, accepted_gift):
+        _share(user, gift)
+    dismissed = {
+        "source": GiftSuggestion.Source.CATALOGUE,
+        "state": GiftSuggestion.State.DISMISSED,
+        "gift": dismissed_gift,
+    }
+    accepted = {**dismissed, "state": GiftSuggestion.State.ACCEPTED, "gift": accepted_gift}
+    _suggestion(user, recipient, **dismissed)
+    _suggestion(user, recipient, **accepted)
+    _suggestion(user, other_recipient, **dismissed)
+    _suggestion(UserFactory(), recipient, **dismissed)
+    url = _route(prefix, action, _public_id(recipient))
+    client.raise_request_exception = False
+
+    assert client.post(url, {"gift": str(dismissed_gift.gift_id)}).status_code == 302
+    before = list(GiftSuggestion.objects.order_by("pk").values())
+    assert len(before) == 3
+
+    for gift in (dismissed_gift, accepted_gift):
+        assert client.post(url, {"gift": str(gift.gift_id)}).status_code == 404
+    assert list(GiftSuggestion.objects.order_by("pk").values()) == before
+    assert not Relation.objects.exists()

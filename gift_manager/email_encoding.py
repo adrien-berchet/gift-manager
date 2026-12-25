@@ -102,4 +102,3 @@ def is_encrypted_email(value: str | None) -> bool:
 # Aliases for backwards compatibility with existing code
 encode_email = encrypt_email
 decode_email = decrypt_email
-is_encoded_email = is_encrypted_email

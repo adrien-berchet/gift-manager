@@ -9,6 +9,11 @@
  * - Dynamic content announcements
  */
 
+// Server-rendered label (window.GiftManager.i18n) with an English fallback
+function accessibilityLabel(key, fallback) {
+    return (window.GiftManager && window.GiftManager.i18n && window.GiftManager.i18n[key]) || fallback;
+}
+
 class AccessibilityManager {
     constructor() {
         this.focusHistory = [];
@@ -326,24 +331,6 @@ class AccessibilityManager {
     }
 
     /**
-     * Handle Ctrl+S save shortcut
-     */
-    handleSaveShortcut(e) {
-        const activeContainer = document.querySelector('.modal.show, .offcanvas.show');
-        if (activeContainer) {
-            const saveButton = activeContainer.querySelector(
-                'button[type="submit"], .btn-primary:not(.btn-close), button[data-action="save"]'
-            );
-
-            if (saveButton && !saveButton.disabled) {
-                e.preventDefault();
-                saveButton.click();
-                this.announceToScreenReader('Form saved');
-            }
-        }
-    }
-
-    /**
      * Handle Enter key for form submission
      */
     handleEnterKey(e) {
@@ -471,35 +458,35 @@ class AccessibilityManager {
      */
     getAriaLabelFromIcon(className) {
         const iconMap = {
-            'fa-edit': 'Edit',
-            'fa-pen': 'Edit',
-            'fa-pencil': 'Edit',
-            'fa-trash': 'Delete',
-            'fa-times': 'Close',
-            'fa-plus': 'Add',
-            'fa-save': 'Save',
-            'fa-search': 'Search',
-            'fa-filter': 'Filter',
-            'fa-sort': 'Sort',
-            'fa-eye': 'View',
-            'fa-share': 'Share',
-            'fa-download': 'Download',
-            'fa-upload': 'Upload',
-            'fa-print': 'Print',
-            'fa-copy': 'Copy',
-            'fa-check': 'Confirm',
-            'fa-arrow-left': 'Go back',
-            'fa-arrow-right': 'Go forward',
-            'fa-chevron-up': 'Expand',
-            'fa-chevron-down': 'Collapse',
-            'fa-info': 'Information',
-            'fa-warning': 'Warning',
-            'fa-exclamation': 'Alert'
+            'fa-edit': ['edit', 'Edit'],
+            'fa-pen': ['edit', 'Edit'],
+            'fa-pencil': ['edit', 'Edit'],
+            'fa-trash': ['delete', 'Delete'],
+            'fa-times': ['close', 'Close'],
+            'fa-plus': ['add', 'Add'],
+            'fa-save': ['save', 'Save'],
+            'fa-search': ['search', 'Search'],
+            'fa-filter': ['filter', 'Filter'],
+            'fa-sort': ['sort', 'Sort'],
+            'fa-eye': ['view', 'View'],
+            'fa-share': ['share', 'Share'],
+            'fa-download': ['download', 'Download'],
+            'fa-upload': ['upload', 'Upload'],
+            'fa-print': ['print', 'Print'],
+            'fa-copy': ['copy', 'Copy'],
+            'fa-check': ['confirm', 'Confirm'],
+            'fa-arrow-left': ['goBack', 'Go back'],
+            'fa-arrow-right': ['goForward', 'Go forward'],
+            'fa-chevron-up': ['expand', 'Expand'],
+            'fa-chevron-down': ['collapse', 'Collapse'],
+            'fa-info': ['information', 'Information'],
+            'fa-warning': ['warning', 'Warning'],
+            'fa-exclamation': ['alert', 'Alert']
         };
 
-        for (const [iconClass, label] of Object.entries(iconMap)) {
+        for (const [iconClass, [key, fallback]] of Object.entries(iconMap)) {
             if (className.includes(iconClass)) {
-                return label;
+                return accessibilityLabel(key, fallback);
             }
         }
         return null;
@@ -522,7 +509,8 @@ class AccessibilityManager {
         // Monitor HTMX events for dynamic content changes
         document.body.addEventListener('htmx:afterSwap', (e) => {
             const target = e.detail.target;
-            this.announceContentChange(target);
+            // A refused request swaps its errors in: they are not an update to announce
+            if (!(e.detail.xhr?.status >= 400)) this.announceContentChange(target);
             this.enhanceNewContent(target);
         });
 
@@ -538,30 +526,51 @@ class AccessibilityManager {
         // Monitor form submissions
         document.body.addEventListener('htmx:afterRequest', (e) => {
             if (!e.detail.successful && replacedRequests.has(e.detail.elt)) return;
+            const triggerElement = e.detail.elt;
             if (e.detail.successful) {
-                const xhr = e.detail.xhr;
-                const triggerElement = e.detail.elt;
+                // htmx also calls a refused save successful when its form is swapped back
+                // with the errors, which announce themselves
+                if (e.detail.xhr.status >= 400) return;
 
                 if (triggerElement.tagName === 'FORM') {
-                    this.announceToScreenReader('Form submitted successfully');
+                    this.announceToScreenReader(accessibilityLabel('formSubmitted', 'Form submitted successfully'));
                 } else if (triggerElement.closest('.modal, .offcanvas')) {
-                    this.announceToScreenReader('Action completed');
+                    this.announceToScreenReader(accessibilityLabel('actionCompleted', 'Action completed'));
                 }
-            } else {
-                this.announceToScreenReader('An error occurred. Please try again.');
+            } else if (!this.isDetailLoad(e) && !triggerElement.closest('.offcanvas')) {
+                // A request from a side panel already raises a toast (offcanvas_base.html)
+                this.announceToScreenReader(
+                    accessibilityLabel('genericError', 'An error occurred. Please try again.')
+                );
             }
         });
 
         // Monitor Bootstrap events
         document.addEventListener('shown.bs.modal', (e) => {
-            const title = e.target.querySelector('.modal-title')?.textContent || 'Dialog';
-            this.announceToScreenReader(`${title} opened`);
+            const title = e.target.querySelector('.modal-title')?.textContent;
+            this.announceOpened(title, accessibilityLabel('dialog', 'Dialog'));
         });
 
         document.addEventListener('shown.bs.offcanvas', (e) => {
-            const title = e.target.querySelector('.offcanvas-title')?.textContent || 'Panel';
-            this.announceToScreenReader(`${title} opened`);
+            const title = e.target.querySelector('.offcanvas-title')?.textContent;
+            this.announceOpened(title, accessibilityLabel('panel', 'Panel'));
         });
+    }
+
+    /**
+     * Whether an htmx request loads the detail panel, which shows its own alert when it fails
+     */
+    isDetailLoad(e) {
+        const verb = e.detail.requestConfig?.verb || 'get';
+        return e.detail.target?.id === 'detailContent' && verb.toLowerCase() === 'get';
+    }
+
+    /**
+     * Announce that a modal or panel opened, by its kind while its title is still blank
+     */
+    announceOpened(title, kind) {
+        const template = accessibilityLabel('titleOpened', '{title} opened');
+        this.announceToScreenReader(template.replace('{title}', () => title?.trim() || kind));
     }
 
     /**
@@ -569,9 +578,9 @@ class AccessibilityManager {
      */
     announceContentChange(target) {
         if (target.classList.contains('list-container') || target.closest('.list-container')) {
-            this.announceToScreenReader('List updated');
+            this.announceToScreenReader(accessibilityLabel('listUpdated', 'List updated'));
         } else if (target.classList.contains('form-container') || target.closest('form')) {
-            this.announceToScreenReader('Form updated');
+            this.announceToScreenReader(accessibilityLabel('formUpdated', 'Form updated'));
         } else if (target.classList.contains('alert')) {
             const alertText = target.textContent.trim();
             this.announceToScreenReader(alertText);
@@ -653,15 +662,17 @@ class AccessibilityManager {
         document.body.addEventListener('htmx:beforeRequest', (e) => {
             const trigger = e.detail.elt;
             if (trigger.closest('.modal, .offcanvas')) {
-                this.announceToScreenReader('Loading...');
+                this.announceToScreenReader(accessibilityLabel('loading', 'Loading...'));
             }
         });
 
         // Announce validation errors
         document.addEventListener('invalid', (e) => {
             const field = e.target;
-            const message = field.validationMessage || 'Please check this field';
-            this.announceToScreenReader(`Validation error: ${message}`);
+            const message = field.validationMessage
+                || accessibilityLabel('checkField', 'Please check this field');
+            const template = accessibilityLabel('validationError', 'Validation error: {message}');
+            this.announceToScreenReader(template.replace('{message}', () => message));
         }, true);
 
         // Announce successful operations
@@ -678,8 +689,3 @@ class AccessibilityManager {
 document.addEventListener('DOMContentLoaded', () => {
     window.accessibilityManager = new AccessibilityManager();
 });
-
-// Export for testing
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = AccessibilityManager;
-}

@@ -365,56 +365,6 @@ class TestGiftTagManager:
         assert data["child_tag1"] in tags
         assert data["child_tag2"] not in tags
 
-    def test_root_tags_for_user(self, setup_tags_and_users):
-        """Test the root_tags_for_user method."""
-        data = setup_tags_and_users
-
-        # Only root tags should be returned
-        root_tags = GiftTag.objects.root_tags_for_user(data["user"])
-        assert data["public_tag"] in root_tags
-        assert data["private_tag1"] in root_tags
-        assert data["private_tag2"] not in root_tags
-        assert data["child_tag1"] not in root_tags
-        assert data["child_tag2"] not in root_tags
-
-    def test_children_for_user(self, setup_tags_and_users):
-        """Test the children_for_user method."""
-        data = setup_tags_and_users
-
-        # Test children of public tag
-        children = GiftTag.objects.children_for_user(data["public_tag"], data["user"])
-        assert data["child_tag1"] in children
-        assert data["child_tag2"] not in children
-
-        # Test children of private tag shared with the user
-        children = GiftTag.objects.children_for_user(data["private_tag1"], data["user"])
-        assert data["child_tag2"] in children
-
-        # Second user can only see children of public tags
-        children = GiftTag.objects.children_for_user(data["public_tag"], data["user2"])
-        assert data["child_tag1"] in children
-        assert data["child_tag2"] not in children
-
-
-@pytest.mark.django_db
-class TestGiftTagManagerMethods:
-    """Tests for GiftTagManager query methods."""
-
-    def test_with_prefetched_relations(self):
-        """Test with_prefetched_relations prefetches parent/child tags."""
-        parent = GiftTag.objects.create(name="Electronics")
-        child = GiftTag.objects.create(name="Phones")
-        child.parent_tags.add(parent)
-
-        # Query with prefetch
-        tags = GiftTag.objects.with_prefetched_relations()
-        fetched_parent = tags.get(pk=parent.pk)
-        fetched_child = tags.get(pk=child.pk)
-
-        # Should be able to access relations without additional queries
-        assert child in fetched_parent.child_tags.all()
-        assert parent in fetched_child.parent_tags.all()
-
 
 @pytest.mark.django_db
 class TestGiftTagBranches:

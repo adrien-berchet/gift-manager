@@ -152,7 +152,6 @@
 .relation-item.border-status-secondary { border-left-color: var(--bs-secondary) !important; }
 .relation-item.border-status-primary   { border-left-color: var(--bs-primary)   !important; }
 .relation-item.border-status-info      { border-left-color: var(--bs-info)      !important; }
-.relation-item.border-status-warning   { border-left-color: var(--bs-warning)   !important; }
 .relation-item.border-status-success   { border-left-color: var(--bs-success)   !important; }
 
 /* Members List Styling */
@@ -322,21 +321,6 @@
     border-color: var(--bs-primary);
 }
 
-/* Loading and Error States for Detail Views */
-.detail-loading {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 200px;
-    color: var(--bs-secondary);
-}
-
-.detail-error {
-    text-align: center;
-    padding: 2rem;
-    color: var(--bs-danger);
-}
-
 /* Animation for Detail Content */
 .detail-content {
     animation: fadeInUp 0.3s ease-out;
@@ -382,91 +366,6 @@
 .shared-users-list::-webkit-scrollbar-thumb:hover,
 .gifts-list::-webkit-scrollbar-thumb:hover {
     background: var(--bs-primary);
-}
-
-/* Expandable Rows Styling */
-.expandable-grid tbody tr {
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-}
-
-.expandable-grid tbody tr:hover {
-    background-color: var(--bs-gray-50);
-}
-
-.expandable-detail-row {
-    background-color: var(--bs-light);
-    border-top: none;
-}
-
-.expandable-detail-row:hover {
-    background-color: var(--bs-light);
-}
-
-.expandable-detail-cell {
-    padding: 0;
-    border-top: none;
-}
-
-.expandable-detail-content {
-    padding: 1rem;
-    border-top: 1px solid var(--bs-border-color);
-    background-color: var(--bs-light);
-    max-height: none;
-    overflow: visible;
-}
-
-/* Expand button styling */
-[data-action="expand"] {
-    transition: all 0.2s ease;
-}
-
-[data-action="expand"]:hover {
-    transform: scale(1.05);
-}
-
-[data-action="expand"][aria-expanded="true"] {
-    background-color: var(--bs-primary);
-    border-color: var(--bs-primary);
-    color: white;
-}
-
-/* Expandable row animations */
-.expandable-detail-content {
-    transition: max-height 0.3s ease-out;
-}
-
-/* Dark mode support for expandable rows */
-[data-theme="dark"] .expandable-grid tbody tr:hover {
-    background-color: var(--bs-gray-800);
-}
-
-[data-theme="dark"] .expandable-detail-row {
-    background-color: var(--bs-dark);
-}
-
-[data-theme="dark"] .expandable-detail-row:hover {
-    background-color: var(--bs-dark);
-}
-
-[data-theme="dark"] .expandable-detail-content {
-    background-color: var(--bs-dark);
-    border-top-color: var(--bs-gray-700);
-}
-
-/* Mobile responsive expandable rows */
-@media (max-width: 767.98px) {
-    .expandable-detail-content {
-        padding: 0.75rem;
-    }
-
-    .expandable-detail-content .detail-section {
-        margin-bottom: 0.75rem;
-    }
-
-    .expandable-detail-content .detail-section:last-child {
-        margin-bottom: 0;
-    }
 }
 
 /* Group Gift Box Styling & Dark Mode Contrast */

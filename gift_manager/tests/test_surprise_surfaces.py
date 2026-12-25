@@ -3,9 +3,6 @@
 Audit of the paths that read gift plans (``Relation``) outside ``accessible_by``, run once when
 the surprise flag was introduced (idea 0007):
 
-- ``mixins/performance.py`` prefetches ``persons`` / ``gifts`` / ``relations`` with
-  ``Relation.objects`` (unfiltered) for the person, gift and event querysets: LEAK, fixed by
-  filtering those prefetches through ``accessible_by`` (``visible_relations``).
 - ``views/common.py`` unassigned-gifts count used the raw reverse relation ``gifts__isnull``:
   LEAK (a hidden plan made the recipient's gift look planned), found by the final review and
   fixed by excluding gifts with a plan the user can see.
@@ -23,7 +20,6 @@ simply stopped listing plans cannot pass.
 
 from datetime import date
 from datetime import timedelta
-from types import SimpleNamespace
 
 import pytest
 from django.urls import reverse
@@ -33,11 +29,8 @@ from gift_manager.calendar_feed import build_calendar
 from gift_manager.expected_recipients import service as expected_recipients
 from gift_manager.expected_recipients.dashboard import build_upcoming_expected_events
 from gift_manager.expected_recipients.status import build_event_recipient_status
-from gift_manager.mixins.performance import QueryOptimizationMixin
 from gift_manager.models import Event
-from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
-from gift_manager.models import Person
 from gift_manager.models import Relation
 from gift_manager.plan_repeat import find_repeat_candidates
 from gift_manager.reminders import build_digest
@@ -119,7 +112,7 @@ def _plan_surfaces(scene):
         ("dashboard", reverse("gift_manager:home")),
         ("relations list", reverse("gift_manager:relations")),
         ("relations advanced list", reverse("gift_manager:relation_advanced_list")),
-        ("relation search", reverse("gift_manager:relation_search") + "?search=Surprise"),
+        ("relations no-JS search", reverse("gift_manager:relations") + "?no_js=1&search=Surprise"),
         ("global search", reverse("gift_manager:global_search") + "?q=Surprise"),
         ("gift detail", reverse("gift_manager:gift_detail", kwargs={"pk": scene.gift.gift_id})),
         ("event detail", reverse("gift_manager:event_detail", kwargs={"pk": scene.event.event_id})),
@@ -194,25 +187,6 @@ def test_list_pages_do_not_show_the_hidden_plan(client, scene):
         text = _get(client, scene.recipient, reverse(f"gift_manager:{url_name}")).content.decode()
         for marker in scene.markers:
             assert marker not in text, f"{url_name} list leaks the surprise plan"
-
-
-@pytest.mark.parametrize(
-    ("model", "pk_field", "accessor"),
-    [(Person, "person", "persons"), (Gift, "gift", "gifts"), (Event, "event", "relations")],
-)
-def test_query_optimization_mixin_prefetches_only_visible_plans(scene, model, pk_field, accessor):
-    pk = getattr(scene, pk_field).pk
-
-    def prefetched_plans(user):
-        mixin = QueryOptimizationMixin()
-        mixin.request = SimpleNamespace(user=user)
-        (instance,) = mixin.optimize_model_queryset(model.objects.filter(pk=pk))
-        return list(getattr(instance, accessor).all())
-
-    if scene.kind == "group" and model is Person:
-        pytest.skip("a group plan has no person recipient to prefetch from")
-    assert scene.plan in prefetched_plans(scene.collaborator)
-    assert scene.plan not in prefetched_plans(scene.recipient)
 
 
 def test_gift_history_ignores_the_hidden_plan(client, scene):

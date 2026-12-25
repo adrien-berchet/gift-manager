@@ -24,31 +24,7 @@ from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import RelationStatusFactory
-from gift_manager.views import get_user
 from gift_manager.views import home
-
-
-@pytest.mark.django_db
-class TestGetUser:
-    """Tests for get_user."""
-
-    def test_user_not_found(self):
-        """Test that get_user raises `User.DoesNotExist` when user is not found."""
-        # Act / Assert
-        with pytest.raises(User.DoesNotExist):
-            get_user("123")
-
-    def test_user_found(self, user, username):
-        """Test that get_user returns the proper User object."""
-        # Act / Assert
-        retrieved_user = get_user(user.id)
-        assert retrieved_user == (user, username)
-
-    def test_user_found_return_id(self, user, username):
-        """Test that get_user returns the proper User object and its ID."""
-        # Act / Assert
-        retrieved_user = get_user(user.id, return_id=True)
-        assert retrieved_user == (user, username, user.id)
 
 
 @pytest.mark.django_db
@@ -107,7 +83,7 @@ class TestHomeDashboard:
         assert dashboard.status_code == workspace.status_code == 200
         dashboard_card = next(
             card
-            for group in dashboard.context["dashboard_action_groups"]
+            for group in dashboard.context["dashboard_attention_groups"]
             for card in group["items"]
             if card["relation"] == relation
         )
@@ -206,7 +182,8 @@ class TestHomeDashboard:
         response = self.client.get(reverse("gift_manager:home"))
 
         assert response.status_code == 200
-        groups = response.context["dashboard_action_groups"]
+        groups = response.context["dashboard_attention_groups"]
+        assert response.context["dashboard_reaction_group"] is None
         assert [group["key"] for group in groups] == [
             "overdue",
             "upcoming",
@@ -298,7 +275,7 @@ class TestHomeDashboard:
 
         assert response.status_code == 200
         groups_by_key = {
-            group["key"]: group for group in response.context["dashboard_action_groups"]
+            group["key"]: group for group in response.context["dashboard_attention_groups"]
         }
         assert len(groups_by_key["overdue"]["display_items"]) == 5
         assert len(groups_by_key["upcoming"]["display_items"]) == 5
@@ -338,7 +315,7 @@ class TestHomeDashboard:
 
         assert response.status_code == 200
         groups_by_key = {
-            group["key"]: group for group in response.context["dashboard_action_groups"]
+            group["key"]: group for group in response.context["dashboard_attention_groups"]
         }
         for group_key in ("overdue", "upcoming", "incomplete"):
             assert len(groups_by_key[group_key]["items"]) == (
@@ -418,7 +395,7 @@ class TestHomeDashboard:
         assert response.status_code == 200
         cards_by_gift_name = {
             card["relation"].gift.name: card
-            for group in response.context["dashboard_action_groups"]
+            for group in response.context["dashboard_attention_groups"]
             for card in group["items"]
         }
         assert [
@@ -944,7 +921,8 @@ class TestDashboardEmptyState:
     def test_empty_state_without_upcoming_item_guides_to_create(self):
         response = self.client.get(reverse("gift_manager:home"))
 
-        assert response.context["dashboard_action_groups"] == []
+        assert response.context["dashboard_attention_groups"] == []
+        assert response.context["dashboard_reaction_group"] is None
         assert response.context["next_upcoming_item"] is None
         # In the page header and in the empty state
         assert self._new_plan_button_count(response.content.decode()) == 2
@@ -1004,7 +982,7 @@ class TestDashboardEmptyState:
 
         response = self.client.get(reverse("gift_manager:home"))
 
-        assert response.context["dashboard_action_groups"]
+        assert response.context["dashboard_attention_groups"]
         assert "next_upcoming_item" not in response.context
 
     def test_home_does_not_load_unused_recent_lists(self):
@@ -1075,7 +1053,8 @@ class TestDashboardEmptyState:
 
         response = self.client.get(reverse("gift_manager:home"))
 
-        assert response.context["dashboard_action_groups"] == []
+        assert response.context["dashboard_attention_groups"] == []
+        assert response.context["dashboard_reaction_group"] is None
         assert response.context["next_upcoming_item"] is None
 
     def test_empty_state_ignores_inaccessible_plans_and_events(self):

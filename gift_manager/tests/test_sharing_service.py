@@ -187,15 +187,6 @@ class TestEntryPointsShareTheSameGraph:
         assert get_permission(relation.gift, friend) == PermissionLevel.VIEWER
         assert get_permission(relation.event, friend) == PermissionLevel.VIEWER
 
-    def test_share_action_on_detail_page_cascades(self, actor, friend, relation):
-        response = self._client(actor).post(
-            reverse("gift_manager:relation_edit", kwargs={"pk": relation.relation_id}),
-            {"share_with": "1", "user_id": friend.id, "permission": PermissionLevel.VIEWER},
-        )
-
-        assert response.status_code in (200, 302)
-        assert get_permission(relation.person, friend) == PermissionLevel.VIEWER
-
     def test_sharing_page_gives_the_same_graph(self, actor, friend, relation):
         self._client(actor).post(
             reverse("gift_manager:share_objects"),

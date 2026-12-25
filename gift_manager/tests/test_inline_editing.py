@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import Client
 from django.urls import reverse
+from django.utils import translation
 
 from gift_manager.email_encoding import is_encrypted_email
 from gift_manager.models import PermissionLevel
@@ -265,3 +266,70 @@ class TestInlineEditing:
         response_data = response.json()
         assert response_data["success"] is False
         assert "Invalid JSON" in response_data["error"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("level", "body", "content_type", "error"),
+    [
+        (
+            PermissionLevel.EDITOR,
+            "{}",
+            "text/plain",
+            "Les modifications rapides nécessitent des données JSON.",
+        ),
+        (
+            PermissionLevel.VIEWER,
+            '{"field": "first_name", "value": "Jane"}',
+            "application/json",
+            "Vous n'avez pas la permission de modifier cet élément.",
+        ),
+        (
+            PermissionLevel.EDITOR,
+            '{"field": "person_id", "value": "x"}',
+            "application/json",
+            "Le champ « person_id » n'est pas modifiable directement.",
+        ),
+        (
+            PermissionLevel.EDITOR,
+            '{"field": "first_name", "value": " "}',
+            "application/json",
+            (
+                "La valeur du champ ne peut pas être vide ni ne contenir que des caractères "
+                "non valides."
+            ),
+        ),
+        (
+            PermissionLevel.EDITOR,
+            '{"field": "email_address", "value": "nope"}',
+            "application/json",
+            "Veuillez saisir une adresse email valide.",
+        ),
+        (PermissionLevel.EDITOR, "{", "application/json", "Données JSON non valides."),
+        (
+            None,
+            '{"field": "first_name", "value": "Jane"}',
+            "application/json",
+            "Élément introuvable.",
+        ),
+        (
+            PermissionLevel.EDITOR,
+            "[]",
+            "application/json",
+            "Une erreur s'est produite lors de la mise à jour du champ.",
+        ),
+    ],
+)
+def test_inline_update_errors_are_translated(client, user, level, body, content_type, error):
+    person = PersonFactory()
+    if level is not None:
+        create_or_update_permission(user, person, permission_level=level)
+    client.force_login(user)
+
+    # The override also restores the language that the request to a French URL activates
+    with translation.override("fr"):
+        url = reverse("gift_manager:person_inline_update", kwargs={"pk": person.person_id})
+        response = client.post(url, data=body, content_type=content_type)
+
+    assert url.startswith("/fr/")
+    assert response.json() == {"success": False, "error": error}

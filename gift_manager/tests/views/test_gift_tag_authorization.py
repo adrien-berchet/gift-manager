@@ -1,10 +1,13 @@
 """Regression tests for GiftTag UUID authorization boundaries."""
 
 import json
+import re
 import uuid
 
 import pytest
+from django.db import connection
 from django.test import override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from gift_manager.models import Gift
@@ -37,29 +40,6 @@ def test_private_gift_tag_edit_get_and_post_are_inaccessible_by_uuid(authenticat
     assert post_response.status_code == 404
     assert private_tag.name == "Secret Tag"
     assert get_permission(private_tag, user) == PermissionLevel.NONE
-
-
-@pytest.mark.django_db
-@override_settings(USE_I18N=False)
-def test_private_gift_tag_permission_update_does_not_share_by_uuid(authenticated_client, user):
-    """Permission HTMX posts must resolve tag access before mutating shares."""
-    friend = UserFactory(username="friend", email="friend@example.com")
-    user.profile.friends.add(friend.profile)
-    private_tag = GiftTag.objects.create(name="Secret Tag")
-    url = reverse("gift_manager:gift_tag_edit", kwargs={"pk": private_tag.tag_id})
-
-    response = authenticated_client.post(
-        url,
-        {
-            "user_id": str(friend.id),
-            "permission": str(PermissionLevel.VIEWER),
-        },
-        HTTP_HX_REQUEST="true",
-    )
-
-    assert response.status_code == 404
-    assert get_permission(private_tag, friend) == PermissionLevel.NONE
-    assert private_tag.shared_with.count() == 0
 
 
 @pytest.mark.django_db
@@ -311,7 +291,6 @@ def test_explorer_deduplicates_public_related_tags_with_multiple_permissions(
     )
 
     assert response.status_code == 200
-    assert list(response.context["parent_tags"]) == [parent_tag]
     assert list(response.context["child_tags"]) == [child_tag]
 
 
@@ -445,3 +424,86 @@ def test_inline_gift_tag_update_missing_uuid_returns_not_found(authenticated_cli
 
     assert response.status_code == 404
     assert response.json()["success"] is False
+
+
+def _explorer_gift_counts(response):
+    """Return the gift count pill shown for each tag of the explorer sidebar."""
+    return dict(
+        re.findall(
+            r'class="explorer-item-title">([^<]+)</span>\s*</span>\s*'
+            r'<span class="explorer-count-pill">\s*([^<]+?)\s*</span>',
+            response.content.decode(),
+        )
+    )
+
+
+def _tag_with_gifts(user, name, *, visible, hidden, parent=None):
+    tag = GiftTag.objects.create(name=name, is_public=True)
+    if parent:
+        tag.parent_tags.add(parent)
+    for index in range(visible + hidden):
+        gift = Gift.objects.create(name=f"{name} gift {index}", comment="")
+        gift.tags.add(tag)
+        if index < visible:
+            create_or_update_permission(user, gift, permission_level=PermissionLevel.VIEWER)
+    return tag
+
+
+@pytest.mark.django_db
+@override_settings(USE_I18N=False)
+def test_explorer_root_tag_counts_only_accessible_gifts(authenticated_client, user):
+    single = _tag_with_gifts(user, "Single", visible=1, hidden=2)
+    _tag_with_gifts(user, "Several", visible=2, hidden=1)
+    # Several permission rows on the tag must not multiply its count
+    friend = UserFactory()
+    for holder in (user, friend):
+        create_or_update_permission(holder, single, permission_level=PermissionLevel.VIEWER)
+
+    response = authenticated_client.get(reverse("gift_manager:gift_tag_explorer"))
+
+    assert _explorer_gift_counts(response) == {"Single": "1 gift", "Several": "2 gifts"}
+
+
+@pytest.mark.django_db
+@override_settings(USE_I18N=False)
+def test_explorer_child_tag_counts_only_accessible_gifts(authenticated_client, user):
+    parent = GiftTag.objects.create(name="Parent", is_public=True)
+    _tag_with_gifts(user, "Single", visible=1, hidden=2, parent=parent)
+    _tag_with_gifts(user, "Several", visible=2, hidden=1, parent=parent)
+
+    response = authenticated_client.get(
+        reverse("gift_manager:gift_tag_explorer_with_tag", kwargs={"pk": parent.tag_id})
+    )
+
+    assert _explorer_gift_counts(response) == {"Single": "1 gift", "Several": "2 gifts"}
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("nested", [False, True], ids=["root", "nested"])
+def test_explorer_queries_do_not_grow_with_tags(
+    authenticated_client,
+    user,
+    nested,
+):
+    parent = GiftTag.objects.create(name="Parent", is_public=True) if nested else None
+    url = (
+        reverse("gift_manager:gift_tag_explorer_with_tag", kwargs={"pk": parent.tag_id})
+        if nested
+        else reverse("gift_manager:gift_tag_explorer")
+    )
+
+    def count_queries():
+        with CaptureQueriesContext(connection) as queries:
+            response = authenticated_client.get(url)
+        assert response.status_code == 200
+        return len(queries)
+
+    # Tagged gifts only, so the untagged gift list of the root level stays empty
+    _tag_with_gifts(user, "First", visible=1, hidden=1, parent=parent)
+    count_queries()  # warm the session so both measured requests do the same work
+    before = count_queries()
+
+    for index in range(3):
+        _tag_with_gifts(user, f"Extra {index}", visible=1, hidden=1, parent=parent)
+
+    assert count_queries() == before

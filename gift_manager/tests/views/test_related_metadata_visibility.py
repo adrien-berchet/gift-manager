@@ -77,18 +77,17 @@ def test_gift_list_hides_private_tags(client, gift):
     _assert_only_visible_tag(response)
 
 
-def test_gift_search_hides_private_tags(client, gift):
-    response = client.get(reverse("gift_manager:gift_search"), {"search": "Shared"})
+def test_person_list_hides_private_groups(client, person):
+    response = client.get(reverse("gift_manager:persons"))
 
-    payload = response.json()
-    assert [tag["name"] for tag in payload["data"][0]["tags_info"]] == [VISIBLE_TAG]
-
-
-def test_person_search_hides_private_groups(client, person):
-    response = client.get(reverse("gift_manager:person_search"), {"search": person.first_name[:3]})
-
-    payload = response.json()
-    assert [g["name"] for g in payload["data"][0]["groups_info"]] == [VISIBLE_GROUP]
+    body = response.content.decode()
+    assert response.status_code == 200
+    assert PRIVATE_GROUP not in body
+    assert VISIBLE_GROUP in body
+    # The name must be in the person's own row, not only somewhere on the page
+    (row,) = response.context["grid_data"]
+    groups = row[4]  # the columns are: checkbox, first name, family name, email, groups
+    assert [group["name"] for group in groups] == [VISIBLE_GROUP]
 
 
 def test_person_detail_hides_private_groups(client, person):

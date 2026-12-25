@@ -21,6 +21,7 @@ from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
+from gift_manager.tests.factories import RelationFactory
 
 NAMES = ["Zoo", "Écharpe", "apple", "Eclair", "œuf", "Banana", "Ours", "ficelle"]
 SORTED_NAMES = ["apple", "Banana", "Écharpe", "Eclair", "ficelle", "œuf", "Ours", "Zoo"]
@@ -110,6 +111,88 @@ def test_full_form_selectors_ignore_case_and_accents(named_objects, user, client
     assert next(iter(form.fields["gift"].choices))[0] == ""
 
 
+@pytest.fixture
+def plan(byte_order_names, user):
+    """Return a plan the user may edit, whose gift and event they can no longer see.
+
+    Other gifts and events belong to the user or are shared with them, whatever the level.
+    Three names only differ in case or accents.
+    """
+    for name, level in {
+        "Zoo": PermissionLevel.OWNER,
+        "café": PermissionLevel.OWNER,
+        "Cafe": PermissionLevel.EDITOR,
+        "cafe": PermissionLevel.VIEWER,
+        "Banana": PermissionLevel.VIEWER,
+    }.items():
+        for obj in (GiftFactory(name=name), EventFactory(name=name)):
+            create_or_update_permission(user, obj, permission_level=level)
+    relation = RelationFactory(gift__name="Apple", event__name="Apple", person__owner=user)
+    create_or_update_permission(user, relation, permission_level=PermissionLevel.EDITOR)
+    return relation
+
+
+def all_labels(field) -> list[str]:
+    return [str(label) for _value, label in field.choices]
+
+
+@pytest.mark.parametrize(
+    ("url_name", "has_gift"),
+    [
+        ("relation_create", True),
+        ("relation_edit", True),
+        ("person_relation_create", True),
+        ("person_group_relation_create", True),
+        ("gift_relation_create", False),
+        ("gift_create", False),
+    ],
+)
+def test_plan_forms_offer_the_accessible_gifts_and_events_by_name(
+    plan, user, client, url_name, has_gift
+):
+    client.force_login(user)
+    if url_name == "gift_create":
+        # "Save and create gift plan" answers with the plan form of the new gift
+        response = client.post(
+            reverse("gift_manager:gift_create"),
+            {"name": "New", "after_save": "create_gift_plan"},
+            HTTP_HX_REQUEST="true",
+        )
+    else:
+        pk = {
+            "relation_edit": plan.relation_id,
+            "person_relation_create": plan.person.person_id,
+            "person_group_relation_create": PersonGroupFactory(shared_with=[user]).group_id,
+            "gift_relation_create": Gift.objects.get(name="Zoo").gift_id,
+        }.get(url_name)
+        response = client.get(
+            reverse(f"gift_manager:{url_name}", kwargs={"pk": pk} if pk else None)
+        )
+    fields = response.context["form"].fields
+
+    # The Birthday event is offered to everyone
+    assert all_labels(fields["event"])[1:] == ["Banana", "Birthday", "cafe", "Cafe", "café", "Zoo"]
+    assert ("gift" in fields) is has_gift
+    if has_gift:
+        assert all_labels(fields["gift"])[1:] == ["Banana", "cafe", "Cafe", "café", "Zoo"]
+
+
+def test_plan_edit_refuses_its_own_gift_and_event_once_hidden(plan, user, client):
+    client.force_login(user)
+
+    response = client.post(
+        reverse("gift_manager:relation_edit", kwargs={"pk": plan.relation_id}),
+        {
+            "recipient": plan.recipient_key,
+            "gift": plan.gift_id,
+            "event": plan.event_id,
+            "status": plan.status_id,
+        },
+    )
+
+    assert set(response.context["form"].errors) == {"gift", "event"}
+
+
 def names(objects) -> list[str]:
     """Return the test names among objects or rows, in order."""
     found = [obj["name"] if isinstance(obj, dict) else str(obj) for obj in objects]
@@ -127,7 +210,6 @@ def test_a_query_and_loaded_objects_sort_names_alike(named_objects):
     ("url_name", "context_name"),
     [
         ("gifts", "data"),
-        ("gifts", "unique_tags"),
         ("events", "data"),
         ("gift_tag_explorer", "root_tags"),
         ("gift_tag_explorer", "gifts"),

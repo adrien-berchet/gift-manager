@@ -15,15 +15,10 @@ from gift_manager.forms import GiftForm
 from gift_manager.forms import GiftRelationForm
 from gift_manager.mixins.fallback_mode import FallbackModeFormMixin
 from gift_manager.mixins.fallback_mode import FallbackModeListMixin
-from gift_manager.mixins.performance import QueryOptimizationMixin
 from gift_manager.mixins.permissions import PermissionContextMixin
-from gift_manager.mixins.permissions import PermissionUpdateMixin
-from gift_manager.mixins.permissions import SingleObjectPermissionMixin
-from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.name_ordering import by_name
 from gift_manager.name_ordering import name_sort_key
 from gift_manager.permissions import PERMISSION_LEVELS
@@ -42,7 +37,6 @@ from gift_manager.views.base import delete_action_button
 
 class GiftListView(
     FallbackModeListMixin,
-    QueryOptimizationMixin,
     PermissionContextMixin,
     BaseListView,
 ):
@@ -105,12 +99,6 @@ class GiftListView(
         context = super().get_context_data(**kwargs)
         self._populate_tag_info_fallback(context.get("data", []))
         context["grid_data"] = self.get_grid_data(context.get("data", []))
-        context["unique_tags"] = (
-            GiftTag.objects.accessible_by(self.request.user)
-            .values("name")
-            .distinct()
-            .order_by(by_name("name"))
-        )
         context["show_unassigned"] = self.show_unassigned
         # Whether the user can see any gift at all, whatever the filter: with none, the page
         # shows an empty state instead of the grid
@@ -180,22 +168,19 @@ class GiftListView(
         ]
 
 
-class GiftCreateView(
-    QueryStringPrefillMixin, FallbackModeFormMixin, QueryOptimizationMixin, BaseCreateView
-):
+class GiftCreateView(QueryStringPrefillMixin, FallbackModeFormMixin, BaseCreateView):
     model = Gift
     form_class = GiftForm
     success_url = reverse_lazy("gift_manager:gifts")
     context_object_name = "gift"
     object_type = "Gift"
-    htmx_template_name = "gift_manager/includes/gift_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/gift_fields.html"
     form_css_class = "gift-form"
     form_type = "gift"
     close_offcanvas = True
     prefill_fields = {"name": "name", "url": "url", "price": "price"}
     create_gift_plan_action = "create_gift_plan"
-    gift_plan_template_name = "gift_manager/includes/relation_form_partial.html"
+    gift_plan_template_name = "gift_manager/includes/form_partial.html"
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
@@ -233,15 +218,11 @@ class GiftCreateView(
 
     def render_gift_plan_form_after_create(self):
         form = GiftRelationForm(gift_id=self.object.gift_id, user=self.request.user)
-        form.fields["event"].queryset = Event.objects.accessible_by(self.request.user).order_by(
-            by_name("name")
-        )
         self.get_initial()
 
         context = {
             "form": form,
             "object": None,
-            "type": gettext("Gift Plan"),
             "translated_type": gettext("Gift Plan"),
             "action": gettext("Create"),
             "cancel_url": reverse("gift_manager:gift_detail", kwargs={"pk": self.object.gift_id}),
@@ -249,6 +230,7 @@ class GiftCreateView(
             "form_fields_template": "gift_manager/includes/forms/relation_fields.html",
             "form_css_class": "relation-form",
             "form_type": "relation",
+            "form_id": "relation-form",
             "form_surface": "offcanvas",
             "sharing_mode": "create",
             "show_sharing_section": True,
@@ -263,16 +245,13 @@ class GiftCreateView(
         return response
 
 
-class GiftUpdateView(
-    PermissionUpdateMixin, FallbackModeFormMixin, QueryOptimizationMixin, BaseUpdateView
-):
+class GiftUpdateView(FallbackModeFormMixin, BaseUpdateView):
     model = Gift
     form_class = GiftForm
     pk_name = "gift_id"
     context_object_name = "gift"
     object_type = "Gift"
     detail_url_name = "gift_detail"
-    htmx_template_name = "gift_manager/includes/gift_form_partial.html"
     form_fields_template = "gift_manager/includes/forms/gift_fields.html"
     form_css_class = "gift-form"
     form_type = "gift"
@@ -293,7 +272,7 @@ class GiftDeleteView(BaseDeleteView):
     object_type = "gift"
 
 
-class GiftDetailView(SingleObjectPermissionMixin, BaseDetailView):
+class GiftDetailView(BaseDetailView):
     model = Gift
     template_name = "gift_manager/gift_detail.html"
     context_object_name = "gift"
@@ -318,7 +297,6 @@ class GiftDetailView(SingleObjectPermissionMixin, BaseDetailView):
         context["relations"] = PermissionService.with_delete_modes(
             self.request.user, relations, "relation_id"
         )
-        context["relation_statuses"] = RelationStatus.objects.all()
 
         # Add action buttons
         is_editor = context["is_editor"]

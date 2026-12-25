@@ -188,35 +188,7 @@
     // Primary namespace
     window.GMUtils = GMUtils;
 
-    // Attach to window.GiftManager namespace
-    const app = (window.GiftManager = window.GiftManager || {});
-    app.utils = GMUtils;
-    app.escapeHtml = escapeHtml;
-    app.escapeAttribute = escapeAttribute;
-    app.sanitizeUrl = sanitizeUrl;
-    app.safeUrl = safeUrl;
-    app.getCookie = getCookie;
-    app.getCsrfToken = getCsrfToken;
-
-    // Backward-compatible globals
-    if (typeof window.escapeHtml === 'undefined') {
-        window.escapeHtml = escapeHtml;
-    }
-    if (typeof window.escapeAttribute === 'undefined') {
-        window.escapeAttribute = escapeAttribute;
-    }
-    if (typeof window.sanitizeUrl === 'undefined') {
-        window.sanitizeUrl = sanitizeUrl;
-    }
-    if (typeof window.safeUrl === 'undefined') {
-        window.safeUrl = safeUrl;
-    }
-    if (typeof window.getCookie === 'undefined') {
-        window.getCookie = getCookie;
-    }
-    if (typeof window.getCsrfToken === 'undefined') {
-        window.getCsrfToken = getCsrfToken;
-    }
+    // Backward-compatible global
     if (typeof window.showNotification === 'undefined') {
         window.showNotification = showNotification;
     }

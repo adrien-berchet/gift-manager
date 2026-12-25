@@ -126,7 +126,6 @@
     .offcanvas-body {
         padding: var(--space-4, 16px);
         overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
     }
 
     /* Touch-friendly close button */
@@ -217,7 +216,6 @@
 
     /* Buttons */
     .btn {
-        min-height: 44px;
         padding: var(--space-2, 8px) var(--space-4, 16px);
         font-size: var(--text-base, 16px);
     }
@@ -244,13 +242,6 @@
         min-height: 44px;
         display: inline-flex;
         align-items: center;
-    }
-
-    /* Quick action buttons */
-    .quick-actions .btn {
-        min-width: 44px;
-        min-height: 44px;
-        padding: var(--space-2, 8px);
     }
 
     /* List items */
@@ -488,14 +479,8 @@
         background-color: rgba(0, 0, 0, 0.1);
     }
 
-    /* Quick action buttons touch feedback */
-    .quick-actions .btn.touch-active {
-        transform: scale(0.9);
-    }
-
     /* List item touch feedback */
-    .list-group-item.touch-active,
-    .table-row.touch-active {
+    .list-group-item.touch-active {
         background-color: var(--color-primary-light, rgba(13, 110, 253, 0.1));
     }
 }
@@ -646,7 +631,7 @@
 }
 
 /* theme.css colors every dark-mode link light blue with a higher specificity */
-[data-theme="dark"] .bottom-nav-item {
+[data-theme="dark"] a.bottom-nav-item {
     color: var(--bs-secondary-color);
 }
 

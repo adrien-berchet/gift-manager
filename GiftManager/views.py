@@ -21,6 +21,7 @@ from gift_manager.invitations import invitation_matches_email
 from gift_manager.invitations import store_pending_invitation_token
 from gift_manager.models import Event
 from gift_manager.models import Gift
+from gift_manager.models import GiftTag
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
@@ -33,9 +34,9 @@ def is_self_deactivated(user) -> bool:
 
 
 class CustomAuthenticationForm(AllAuthLoginForm):
-    """Custom login form which allows the connection of inactive accounts.
+    """Login form with the Bootstrap classes of the sign-in page.
 
-    We overload confirm_login_allowed to not block the connection.
+    Inactive accounts may submit it: CustomLoginView decides what happens to them.
     """
 
     def __init__(self, *args, **kwargs):
@@ -54,10 +55,6 @@ class CustomAuthenticationForm(AllAuthLoginForm):
         classes = field.widget.attrs.get("class", "").split()
         if css_class not in classes:
             field.widget.attrs["class"] = " ".join([*classes, css_class])
-
-    def confirm_login_allowed(self, user):
-        # Do not raise an exception even if the account is inactive
-        pass
 
 
 class CustomLoginView(LoginView):
@@ -164,8 +161,16 @@ class UserAccountDeleteView(LoginRequiredMixin, View):
         user = request.user
 
         # Remove objects that are only shared with this user
-        for cls in [Person, PersonGroup, Gift, Event, Relation]:
-            cls.objects.annotate(user_count=Count("shared_with")).filter(
+        private_tags = GiftTag.objects.filter(is_public=False)  # public tags serve everyone
+        for queryset in [
+            Person.objects,
+            PersonGroup.objects,
+            Gift.objects,
+            Event.objects,
+            Relation.objects,
+            private_tags,
+        ]:
+            queryset.annotate(user_count=Count("shared_with")).filter(
                 user_count=1, shared_with=user
             ).delete()
 

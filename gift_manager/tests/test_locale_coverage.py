@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 import pytest
-from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
 from django.template.loader import render_to_string
 from django.test import Client
 from django.utils import translation
@@ -14,13 +14,6 @@ from django.utils.translation import trans_real
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE_ROOT = PROJECT_ROOT / "gift_manager/templates"
-
-
-@pytest.fixture(autouse=True)
-def _restore_active_language():
-    """Requests to /fr/ activate French and nothing resets it; do not leak into later tests."""
-    yield
-    translation.activate(settings.LANGUAGE_CODE)
 
 
 # Format names that follow the active locale (Django's DATE_FORMAT family)
@@ -81,9 +74,11 @@ def test_delete_confirmation_details_are_translated(monkeypatch):
         assert Probe().get_entity_details() == ["Schedule: Chaque année"]
 
 
-def test_allauth_layout_sets_language_attribute():
+def test_allauth_layout_sets_language_attribute(rf):
+    request = rf.get("/accounts/login/")
+    request.user = AnonymousUser()
     with override("fr"):
-        html = render_to_string("allauth/layouts/base.html", {})
+        html = render_to_string("allauth/layouts/entrance.html", request=request)
     assert '<html lang="fr"' in html
 
 

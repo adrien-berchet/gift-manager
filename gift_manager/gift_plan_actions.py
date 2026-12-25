@@ -13,11 +13,10 @@ from django.utils.translation import gettext
 
 from gift_manager import wishlist
 from gift_manager.models import Event
-from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
-from gift_manager.models import RelationPermission
 from gift_manager.models import RelationStatus
 from gift_manager.models import Wish
+from gift_manager.services import PermissionService
 from gift_manager.sharing_service import RelationExposureDenied
 from gift_manager.sharing_service import SharingService
 from gift_manager.statuses import is_abandoned_status
@@ -324,16 +323,9 @@ def restore_relation_from_undo(relation, payload: dict) -> bool:
     with transaction.atomic():
         if relation.wish_id is not None:
             wish = Wish.objects.select_for_update().filter(pk=relation.wish_id).first()
-            if (
-                wish is not None
-                and is_abandoned_status(relation.status)
-                and not is_abandoned_status(previous["status"])
-            ):
-                owner_ids = set(
-                    RelationPermission.objects.filter(
-                        relation_id=relation.pk, permission_type=PermissionLevel.OWNER
-                    ).values_list("user_id", flat=True)
-                )
+            # "Abandon" is only offered on a plan that is not closed, so undoing it revives the plan
+            if wish is not None and is_abandoned_status(relation.status):
+                owner_ids = PermissionService.owner_user_ids(relation)
                 if wish.claimed_by_id is not None and wish.claimed_by_id not in owner_ids:
                     return False
 

@@ -163,42 +163,6 @@ class TestRelationContributionBehaviour:
         with pytest.raises(ValidationError):
             RelationContributionFactory(user=None, name="   ")
 
-    def test_mark_paid_sets_flag_and_timestamp(self):
-        contribution = RelationContributionFactory(amount=Decimal("10.00"))
-
-        contribution.mark_paid()
-        contribution.refresh_from_db()
-
-        assert contribution.is_paid is True
-        assert contribution.paid_at is not None
-        assert contribution.amount == Decimal("10.00")
-
-    def test_mark_paid_freezes_given_amount(self):
-        contribution = RelationContributionFactory()
-
-        contribution.mark_paid(amount=Decimal("12.50"))
-        contribution.refresh_from_db()
-
-        assert contribution.amount == Decimal("12.50")
-
-    def test_mark_paid_keeps_original_timestamp_when_already_paid(self):
-        contribution = RelationContributionFactory(is_paid=True)
-        original = contribution.paid_at
-
-        contribution.mark_paid()
-        contribution.refresh_from_db()
-
-        assert contribution.paid_at == original
-
-    def test_mark_unpaid_clears_flag_and_timestamp(self):
-        contribution = RelationContributionFactory(is_paid=True)
-
-        contribution.mark_unpaid()
-        contribution.refresh_from_db()
-
-        assert contribution.is_paid is False
-        assert contribution.paid_at is None
-
     def test_factory_paid_trait_satisfies_constraint(self):
         contribution = RelationContributionFactory(paid=True)
 

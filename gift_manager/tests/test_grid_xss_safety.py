@@ -341,25 +341,6 @@ def test_grid_templates_route_html_renderers_through_safe_helpers():
             assert pattern not in content, f"{template_path.name} contains unsafe pattern {pattern}"
 
 
-def test_grid_template_tags_escape_json_and_html():
-    """Custom Grid.js template tags should not mark raw user values safe."""
-    from gift_manager.templatetags import grid_tags
-
-    payload = '</script><img src=x onerror="alert(1)">'
-
-    data = grid_tags.to_grid_data([{"name": payload}], {"name": "Name"})
-    assert "<" not in str(data)
-    assert "\\u003C/script\\u003E" in str(data)
-
-    row = grid_tags.grid_data_row({"name": payload, "id": payload}, {"name": "Name"})
-    assert "<" not in str(row)
-    assert "\\u003Cimg" in str(row)
-
-    email = grid_tags.format_grid_value('x" onclick="alert(1)', "email")
-    assert 'onclick="alert(1)' not in str(email)
-    assert "&quot; onclick=&quot;alert(1)" in str(email)
-
-
 @pytest.mark.django_db
 def test_gift_details_render_hostile_values_escaped(authenticated_client, user):
     """Hostile names, links and prices never reach the page as markup or as unsafe hrefs."""

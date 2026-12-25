@@ -108,3 +108,45 @@ def test_markup_in_a_shared_name_does_not_run_when_edited(
     cell = page.locator(ROWS).first.locator("td").nth(1)
     expect(cell).to_have_text(f"{payload}!")
     assert page.evaluate("window.__injected") is None
+
+
+@pytest.mark.parametrize(
+    ("failure", "message"),
+    [
+        (
+            None,
+            (
+                "La valeur du champ ne peut pas être vide ni ne contenir que des caractères "
+                "non valides."
+            ),
+        ),
+        ("error page", "Une erreur s'est produite. Veuillez réessayer."),
+        ("network", "Une erreur s'est produite. Veuillez réessayer."),
+    ],
+    ids=["server message", "error page", "network"],
+)
+def test_rejected_inline_edit_is_explained_in_french(
+    alice_page: Page, live_server, seed_data_e2e, failure, message
+):
+    page = alice_page
+    _share_gifts(seed_data_e2e.alice, "Chess set")
+    page.goto(f"{live_server.url}/fr/gifts/")
+    cell = page.locator(ROWS).first.locator("td").nth(1)
+    expect(cell).to_have_class(re.compile(r"\binline-editable\b"))
+    old_name = cell.inner_text().strip()
+    if failure == "network":
+        page.route(re.compile(r"/inline-update/"), lambda route: route.abort())
+    elif failure:
+        page.route(
+            re.compile(r"/inline-update/"),
+            lambda route: route.fulfill(status=500, content_type="text/html", body="<h1>No</h1>"),
+        )
+
+    cell.dblclick()
+    # The server refuses an empty name
+    cell.locator("input").fill("" if failure is None else "Go board")
+    page.keyboard.press("Enter")
+
+    expect(page.locator("#toastContainer .toast-body")).to_have_text(message)
+    expect(cell).to_have_text(old_name)
+    expect(cell).to_have_attribute("title", "Double-cliquez pour modifier")
