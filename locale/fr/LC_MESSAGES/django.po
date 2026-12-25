@@ -1280,6 +1280,10 @@ msgstr ""
 "destinataires, cadeaux et projets de cadeaux."
 
 #: gift_manager/help_topics.py:60
+#: gift_manager/templates/gift_manager/base.html:98
+msgid "Menu"
+msgstr "Menu"
+
 #: gift_manager/templates/gift_manager/base.html:136
 #: gift_manager/templates/gift_manager/email/secret_santa_assignment.html:3
 #: gift_manager/templates/gift_manager/email/secret_santa_invitation.html:3

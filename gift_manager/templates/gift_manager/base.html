@@ -53,10 +53,27 @@
     <link rel="stylesheet" href="{% static 'gift_manager/css/unsaved-changes.css' %}">
 
     <noscript>
-        {# The search window cannot open: leave its room to the links of the account menu #}
-        <style>.search-trigger { display: none !important; }</style>
+        {# The search, theme and language controls need a script #}
+        <style>
+            .search-trigger,
+            .navbar-utilities > .nav-item:has(.theme-toggle, .language-select) {
+                display: none !important;
+            }
+        </style>
         {# app-shell.js leaves room for the fixed bar: a sticky one takes its own room #}
         <style>#navigation { position: sticky; }</style>
+        {# A checkbox opens the phone menu, which lists the entries of "More" directly #}
+        <style>
+            button.navbar-toggler { display: none; }
+            .navbar-toggler:has(:focus-visible) {
+                outline: var(--focus-outline-width) solid var(--focus-color);
+            }
+            @media (max-width: 991.98px) {
+                #navigation:has(.navbar-toggler :checked) .navbar-collapse,
+                .navbar-collapse .dropdown-menu { display: block; }
+                #navbarMoreDropdown { display: none; }
+            }
+        </style>
     </noscript>
 
     {% block extra_css %}{% endblock %}
@@ -75,6 +92,13 @@
                 <img src="{% static 'gift_manager/images/gift.png' %}" alt="{% trans 'Gift' %}" height="28">
                 <span class="navbar-brand-label">Gift Manager</span>
             </a>
+            {# Before the button: accessibility.css marks an open menu that directly follows its button #}
+            <noscript>
+                <label class="navbar-toggler">
+                    <input type="checkbox" class="visually-hidden" autocomplete="off" aria-label="{% trans 'Menu' %}">
+                    <span class="navbar-toggler-icon"></span>
+                </label>
+            </noscript>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                 data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false"
                 aria-label="Toggle navigation">

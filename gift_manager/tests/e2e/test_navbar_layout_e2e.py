@@ -340,6 +340,47 @@ def test_top_bar_does_not_cover_the_page_without_javascript(
         context.close()
 
 
+def test_phone_menu_opens_without_javascript(
+    browser, browser_context_args, live_server, session_cookie
+):
+    options = {**browser_context_args, "viewport": {"width": 390, "height": 844}}
+    context = browser.new_context(**options, java_script_enabled=False)
+    context.add_cookies([session_cookie])
+    page = context.new_page()
+    menu = page.locator("#navbarSupportedContent")
+    toggle = page.locator(".navbar-toggler:visible")
+    try:
+        page.goto(f"{live_server.url}/en/")
+        expect(toggle).to_have_count(1)
+        expect(menu).to_be_hidden()
+
+        toggle.click()
+        for path in (
+            "events/",
+            "gift-tags/",
+            "relation_statuses/",
+            "received-gifts/",
+            "secret-santa/",
+            "share/",
+            "help/",
+            "profile/",
+            "logout/",
+        ):
+            expect(menu.locator(f'a[href$="/{path}"]:visible')).to_have_count(1)
+        # These need a script, so they would do nothing
+        expect(menu.locator('button:visible, select:visible, a[href="#"]:visible')).to_have_count(0)
+
+        toggle.click()
+        expect(menu).to_be_hidden()
+
+        page.get_by_role("checkbox", name="Menu").press("Space")  # the keyboard opens it too
+        menu.locator('a[href$="/events/"]').click()
+        expect(page).to_have_url(f"{live_server.url}/en/events/")
+        expect(menu).to_be_hidden()
+    finally:
+        context.close()
+
+
 def test_account_menu_scrolls_in_very_short_windows(navbar_page, live_server):
     page = navbar_page
     page.set_viewport_size({"width": 1000, "height": 320})
