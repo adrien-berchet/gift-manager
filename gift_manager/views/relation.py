@@ -868,7 +868,7 @@ class RelationUpdateView(RevealOfferMixin, BaseUpdateView):
         if form.initial["status"] != self.object.status_id:
             # The owners added in this form were not known yet when the plan was saved
             wishlist.sync_wish_on_plan_change(self.object)
-            warning = wishlist.unreserved_wish_warning([self.object], self.request.user)
+            warning = wishlist.wish_reservation_warning([self.object], self.request.user)
             report_warning(self.request, response, warning)
         return response
 
@@ -1046,7 +1046,7 @@ def relation_quick_action_undo(request, pk):
         ]
     )
     if payload["field"] == "status":
-        warning = wishlist.unreserved_wish_warning([relation], request.user)
+        warning = wishlist.wish_reservation_warning([relation], request.user)
         report_warning(request, response, warning)
     return response
 
@@ -1257,7 +1257,7 @@ def update_relation_status(request):
         </form>"""
 
         response = HttpResponse(html)
-        warning = wishlist.unreserved_wish_warning([relation], request.user)
+        warning = wishlist.wish_reservation_warning([relation], request.user)
         report_warning(request, response, warning)
 
     except Relation.DoesNotExist:

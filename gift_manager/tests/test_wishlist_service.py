@@ -446,7 +446,7 @@ def test_reviving_reserves_the_wish_for_the_first_active_owner_who_is_a_friend(
     relation = _revive_owned_by(wish, wisher_person, stranger, deactivated, bob, carol)
 
     assert wish.claimed_by == bob
-    assert wishlist.unreserved_wish_warning([relation], bob) == ""
+    assert wishlist.wish_reservation_warning([relation], bob) == ""
 
 
 def test_reviving_without_an_active_friend_among_the_owners_leaves_the_wish_free(
@@ -455,9 +455,9 @@ def test_reviving_without_an_active_friend_among_the_owners_leaves_the_wish_free
     relation = _revive_owned_by(wish, wisher_person, stranger)
 
     assert wish.claimed_by is None
-    assert relation.gift.name in wishlist.unreserved_wish_warning([relation], stranger)
+    assert relation.gift.name in wishlist.wish_reservation_warning([relation], stranger)
     # The wisher must not learn anything about the state of their wish
-    assert wishlist.unreserved_wish_warning([relation], wisher) == ""
+    assert wishlist.wish_reservation_warning([relation], wisher) == ""
 
 
 @pytest.mark.parametrize("change", [{"is_fulfilled": True}, {"is_archived": True}])
@@ -465,14 +465,48 @@ def test_no_warning_about_a_wish_that_nobody_can_reserve(wish, stranger, wisher_
     relation = _revive_owned_by(wish, wisher_person, stranger)
     Wish.objects.filter(pk=wish.pk).update(**change)
 
-    assert wishlist.unreserved_wish_warning([relation], stranger) == ""
+    assert wishlist.wish_reservation_warning([relation], stranger) == ""
 
 
 def test_no_warning_about_an_abandoned_plan_or_one_without_a_wish(wish, stranger, wisher_person):
     abandoned = _revive_owned_by(wish, wisher_person, stranger)
     _set_status(abandoned, "Abandoned")
 
-    assert wishlist.unreserved_wish_warning([abandoned, RelationFactory()], stranger) == ""
+    assert wishlist.wish_reservation_warning([abandoned, RelationFactory()], stranger) == ""
+
+
+def test_no_warning_about_a_wish_reserved_by_another_owner_of_the_plan(
+    wish, bob, carol, wisher_person
+):
+    relation = _revive_owned_by(wish, wisher_person, bob, carol)
+    _claim_directly(wish, carol)
+
+    assert wishlist.wish_reservation_warning([relation], bob) == ""
+
+
+@pytest.mark.parametrize("change", [{"is_fulfilled": True}, {"is_archived": True}])
+def test_warning_about_a_reserved_wish_that_is_already_given_or_archived(
+    wish, bob, carol, wisher_person, change
+):
+    _claim_directly(wish, carol)
+    relation = _revive_owned_by(wish, wisher_person, bob)
+    Wish.objects.filter(pk=wish.pk).update(**change)
+
+    assert relation.gift.name in wishlist.wish_reservation_warning([relation], bob)
+
+
+def test_free_and_reserved_wishes_are_named_in_separate_warnings(
+    wish, wisher, stranger, carol, wisher_person
+):
+    free = _revive_owned_by(wish, wisher_person, stranger)
+    reserved_wish = WishFactory(wisher=wisher)
+    _claim_directly(reserved_wish, carol)
+    reserved = _revive_owned_by(reserved_wish, wisher_person, stranger)
+
+    warning = wishlist.wish_reservation_warning([free, reserved], stranger)
+
+    assert f"Wish not reserved: {free.gift.name}." in warning
+    assert f"Wish already reserved: {reserved.gift.name}." in warning
 
 
 def test_reviving_does_not_steal_a_claim_taken_by_another_friend(wish, bob, carol, wisher_person):

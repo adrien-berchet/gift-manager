@@ -8809,7 +8809,7 @@ msgstr ""
 "Abandonnez ou supprimez le plan de cadeau de ce souhait avant d'annuler la "
 "réservation."
 
-#: gift_manager/wishlist.py:383
+#: gift_manager/wishlist.py:395
 #, python-format
 msgid ""
 "Wish not reserved: %(gifts)s. No active owner of the gift plan is a friend "
@@ -8818,6 +8818,15 @@ msgstr ""
 "Souhait non réservé : %(gifts)s. Aucun propriétaire actif du projet de cadeau "
 "n'est ami avec l'auteur du souhait, donc quelqu'un d'autre pourrait offrir le "
 "même cadeau."
+
+#: gift_manager/wishlist.py:403
+#, python-format
+msgid ""
+"Wish already reserved: %(gifts)s. Someone who does not own the gift plan has "
+"reserved the wish and could give the same gift."
+msgstr ""
+"Souhait déjà réservé : %(gifts)s. Quelqu'un qui n'est pas propriétaire du "
+"projet de cadeau a réservé le souhait et pourrait offrir le même cadeau."
 
 #: gift_manager/wishlist.py:458
 msgid "Already received"
