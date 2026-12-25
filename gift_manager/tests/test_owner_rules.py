@@ -42,9 +42,7 @@ def owner():
 
 @pytest.fixture
 def inactive_owner():
-    return UserFactory(
-        username="inactive", first_name="Ines", last_name="Inactive", is_active=False
-    )
+    return UserFactory(username="inactive", first_name="Ivy", last_name="Inactive", is_active=False)
 
 
 @pytest.fixture
@@ -186,7 +184,7 @@ def test_reveal_names_the_active_owners_and_links_the_contacts_of_every_owner(
 
     assert set(page.context["co_owners"]) == {owner, second_owner}
     assert set(gift.giver_accounts.all()) == {owner, second_owner}
-    assert "Ines" not in gift.source_givers_text
+    assert "Ivy" not in gift.source_givers_text
     # Records the current behaviour: the contact of the deactivated owner is linked as a giver,
     # although their account is not.
     assert set(gift.giver_persons.all()) == set(contacts[:2])
