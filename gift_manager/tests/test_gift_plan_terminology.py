@@ -10,7 +10,6 @@ USER_FACING_PATHS = (
     SOURCE_ROOT / "gift_manager" / "templates" / "gift_manager",
     SOURCE_ROOT / "gift_manager" / "views" / "common.py",
     SOURCE_ROOT / "gift_manager" / "views" / "relation.py",
-    SOURCE_ROOT / "gift_manager" / "views" / "search.py",
     SOURCE_ROOT / "gift_manager" / "views" / "bulk_operations.py",
     SOURCE_ROOT / "gift_manager" / "static" / "gift_manager" / "js" / "bulk-operations.js",
 )

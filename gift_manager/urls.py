@@ -11,12 +11,6 @@ from .views.inline_editing import GiftTagInlineUpdateView
 from .views.inline_editing import PersonGroupInlineUpdateView
 from .views.inline_editing import PersonInlineUpdateView
 from .views.inline_editing import RelationInlineUpdateView
-from .views.search import EventSearchView
-from .views.search import GiftSearchView
-from .views.search import GiftTagSearchView
-from .views.search import PersonGroupSearchView
-from .views.search import PersonSearchView
-from .views.search import RelationSearchView
 
 app_name = "gift_manager"
 
@@ -745,13 +739,6 @@ urlpatterns = [
         BulkDeleteConfirmationView.as_view(),
         name="bulk_delete_confirmation",
     ),
-    # HTMX search endpoints
-    path("api/search/persons/", PersonSearchView.as_view(), name="person_search"),
-    path("api/search/gifts/", GiftSearchView.as_view(), name="gift_search"),
-    path("api/search/events/", EventSearchView.as_view(), name="event_search"),
-    path("api/search/relations/", RelationSearchView.as_view(), name="relation_search"),
-    path("api/search/person-groups/", PersonGroupSearchView.as_view(), name="person_group_search"),
-    path("api/search/gift-tags/", GiftTagSearchView.as_view(), name="gift_tag_search"),
 ]
 
 if settings.DEBUG:
