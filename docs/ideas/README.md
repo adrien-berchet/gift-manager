@@ -96,6 +96,11 @@ status and notes to reflect the move.
 | 0042 | Type-To-Filter Selectors | Implemented | Frontend | Type part of a name to narrow the recipient, gift and event selectors of the gift plan forms; one shared accessible component over the native `<select>`. The other selectors are later slices. Moved to `implemented/`. |
 | 0043 | Complete The Actions Of Detail Pages | Proposed | Interaction | Missing buttons on detail pages and panels (share, plan quick actions, thank-you toggle, new gift from a tag), plus list-row sharing without a selection and group buttons shown to viewers. |
 | 0044 | Align The Group And Tag Detail Pages | Proposed | Interaction | Give both pages the header, back link and in-place refresh of the other detail pages. |
+| 0045 | Warn When A Restarted Plan's Wish Is Already Reserved | Proposed | Gift Plans | Restarting an abandoned plan from the form, the list or a bulk update says nothing when another friend has reserved its wish meanwhile. Follow-up of #110. |
+| 0046 | Readable Active Link In The Dark Bottom Navigation | Proposed | Navigation | The active link has a contrast of about 3.97:1 in the dark theme, below the 4.5:1 of WCAG AA. |
+| 0047 | Small Accessibility Fixes For Labels, Icons And Headings | Proposed | Frontend | French name of the Retry buttons, decorative icons and heading levels of the list page without JavaScript. |
+| 0048 | Remove The Leftover Settings Backup And Unused Button Styles | Proposed | Platform | `settings_legacy.py.bak` and the `btn-outline-info` styles. Follow-up of #109. |
+| 0049 | Complete The Log Of Sharing Changes | Proposed | Sharing | Also log the access given through a shared plan, the share page and the creation forms, with ids only. Follow-up of #113. |
 
 
 ## Working With Ideas
