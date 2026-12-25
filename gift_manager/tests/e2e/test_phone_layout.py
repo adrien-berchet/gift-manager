@@ -8,6 +8,7 @@ from playwright.sync_api import expect
 from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
 from gift_manager.services import PermissionService
+from gift_manager.tests.e2e.test_theme_contrast_e2e import _wait_for_transitions
 
 pytestmark = [pytest.mark.frontend, pytest.mark.mobile, pytest.mark.django_db(transaction=True)]
 
@@ -468,9 +469,20 @@ def test_bottom_nav_active_tab_is_distinct_in_dark_mode(phone_page, live_server)
     page.goto(f"{live_server.url}/en/gifts/")
     page.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
 
-    expect(page.locator("#bottom-nav a.active")).to_have_css("color", "rgb(13, 110, 253)")
+    def color(link):
+        _wait_for_transitions(page, "#bottom-nav a")
+        return link.evaluate("el => getComputedStyle(el).color")
+
+    active = page.locator("#bottom-nav a.active")
+    active_color = color(active)
+    active.hover()
+    assert color(active) == active_color
     for link in page.locator("#bottom-nav a:not(.active)").all():
-        expect(link).to_have_css("color", "rgb(148, 163, 184)")
+        link_color = color(link)
+        assert link_color != active_color
+        # A tapped link stays hovered on touch screens: it must not look like the active one
+        link.hover()
+        assert color(link) == link_color
 
 
 @pytest.mark.parametrize("language", ["en", "fr"])

@@ -630,13 +630,15 @@
     }
 }
 
-/* theme.css colors every dark-mode link light blue with a higher specificity */
-[data-theme="dark"] a.bottom-nav-item {
+/* theme.css colors every dark-mode link light blue, and lighter on hover, with a higher
+   specificity. A tapped link stays hovered on touch screens and would look active. */
+[data-theme="dark"] a.bottom-nav-item,
+[data-theme="dark"] a.bottom-nav-item:hover {
     color: var(--bs-secondary-color);
 }
 
-[data-theme="dark"] .bottom-nav-item.active {
-    color: var(--bs-primary);
+[data-theme="dark"] a.bottom-nav-item.active {
+    color: var(--color-info); /* --bs-primary is too dark on this background */
 }
 
 [data-theme="dark"] .quick-create-list a {
