@@ -48,6 +48,14 @@ def navbar_page(page, session_cookie):
     return page
 
 
+@pytest.fixture
+def no_js_page(browser, browser_context_args, session_cookie):
+    context = browser.new_context(**browser_context_args, java_script_enabled=False)
+    context.add_cookies([session_cookie])
+    yield context.new_page()
+    context.close()
+
+
 @pytest.mark.parametrize("language", ["en", "fr"])
 def test_navbar_stays_on_one_line_at_every_desktop_width(navbar_page, live_server, language):
     page = navbar_page
@@ -293,92 +301,109 @@ def test_current_page_looks_the_same_in_menus_and_in_the_bar(
 
 
 @pytest.mark.parametrize("language", ["en", "fr"])
-def test_account_links_are_reachable_without_javascript(
-    browser, browser_context_args, live_server, session_cookie, language
-):
-    """The account menu cannot open without JavaScript, so its links are in the bar."""
-    context = browser.new_context(**browser_context_args, java_script_enabled=False)
-    context.add_cookies([session_cookie])
-    page = context.new_page()
+def test_desktop_menus_open_without_javascript(no_js_page, live_server, language):
+    page = no_js_page
     navbar = page.locator("#navigation")
-    try:
-        for width in (992, 1100, 1250):
-            page.set_viewport_size({"width": width, "height": 800})
-            page.goto(f"{live_server.url}/{language}/")
-            for path in (f"/{language}/help/", "/admin_redirect/", "/logout/"):
-                expect(navbar.locator(f'a[href$="{path}"]:visible')).to_have_count(1)
-            logout = navbar.locator('a[href$="/logout/"]:visible').bounding_box()
-            assert logout["x"] + logout["width"] <= width
-            assert navbar.bounding_box()["height"] < 75, f"the bar wraps at {width}px"
-        navbar.locator(f'a[href$="/{language}/help/"]:visible').click()
-        expect(page).to_have_url(f"{live_server.url}/{language}/help/")
-    finally:
-        context.close()
+    more = navbar.get_by_role("checkbox", name={"en": "More", "fr": "Plus"}[language])
+    account = navbar.get_by_role("checkbox", name={"en": "Profile", "fr": "Profil"}[language])
+    links = {
+        more: (
+            "events",
+            "gift-tags",
+            "relation_statuses",
+            "received-gifts",
+            "secret-santa",
+            "share",
+        ),
+        account: ("profile", "help", "admin_redirect", "logout"),
+    }
+    for width in (992, 1100, 1250):
+        page.set_viewport_size({"width": width, "height": 800})
+        page.goto(f"{live_server.url}/{language}/")
+        for toggle, paths in links.items():
+            menu = navbar.locator(".dropdown-menu:visible")
+            expect(menu).to_have_count(0)
+            toggle.locator("..").click()
+            for path in paths:
+                expect(menu.locator(f'a[href$="/{path}/"]')).to_be_visible()
+            box = menu.bounding_box()
+            assert box["x"] >= 0
+            assert box["x"] + box["width"] <= width
+            expect(menu.locator('button[type="button"]:visible')).to_have_count(0)  # need a script
+            toggle.press("Space")  # the keyboard closes it too
+        assert navbar.bounding_box()["height"] < 75, f"the bar wraps at {width}px"
+
+    more.locator("..").click()
+    navbar.locator('a[href$="/events/"]').click()
+    expect(page).to_have_url(f"{live_server.url}/{language}/events/")
+
+
+def test_language_changes_without_javascript(no_js_page, live_server):
+    page = no_js_page
+    html = page.locator("html")
+    navbar = page.locator("#navigation")
+
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.goto(f"{live_server.url}/en/help/")
+    navbar.get_by_role("checkbox", name="Profile").locator("..").click()
+    navbar.get_by_role("button", name="Français").click()
+    expect(html).to_have_attribute("lang", "fr")
+
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{live_server.url}/fr/help/")
+    navbar.locator(".navbar-toggler:visible").click()
+    selector = navbar.locator("#language-select")
+    assert selector.bounding_box()["width"] >= 120  # the name of the language is not cut
+    selector.select_option("en")
+    navbar.get_by_role("button", name="OK").click()
+    expect(html).to_have_attribute("lang", "en")
+
+    page.context.clear_cookies()  # signed out, the selector is in the desktop bar
+    page.set_viewport_size({"width": 992, "height": 800})
+    page.goto(f"{live_server.url}/en/")
+    navbar.locator("#language-select").select_option("fr")
+    navbar.get_by_role("button", name="OK").click()
+    expect(html).to_have_attribute("lang", "fr")
+    assert navbar.bounding_box()["height"] < 75
 
 
 @pytest.mark.parametrize("width", [390, 800, 1280])
-def test_top_bar_does_not_cover_the_page_without_javascript(
-    browser, browser_context_args, live_server, session_cookie, width
-):
+def test_top_bar_does_not_cover_the_page_without_javascript(no_js_page, live_server, width):
     """No script measures the bar to leave room for it, and it still follows the scroll."""
-    options = {**browser_context_args, "viewport": {"width": width, "height": 500}}
-    context = browser.new_context(**options, java_script_enabled=False)
-    context.add_cookies([session_cookie])
-    page = context.new_page()
+    page = no_js_page
+    page.set_viewport_size({"width": width, "height": 500})
     navbar = page.locator("#navigation")
-    try:
-        page.goto(f"{live_server.url}/en/gifts/")
-        bar = navbar.bounding_box()
-        assert bar["y"] == 0
-        assert page.locator("#main-content").bounding_box()["y"] >= bar["height"]
+    page.goto(f"{live_server.url}/en/gifts/")
+    bar = navbar.bounding_box()
+    assert bar["y"] == 0
+    assert page.locator("#main-content").bounding_box()["y"] >= bar["height"]
 
-        page.goto(f"{live_server.url}/en/")
-        page.locator("#main-content > :last-child").scroll_into_view_if_needed()
-        assert page.locator("#main-content").bounding_box()["y"] < 0
-        assert navbar.bounding_box()["y"] == 0
-    finally:
-        context.close()
+    page.goto(f"{live_server.url}/en/")
+    page.locator("#main-content > :last-child").scroll_into_view_if_needed()
+    assert page.locator("#main-content").bounding_box()["y"] < 0
+    assert navbar.bounding_box()["y"] == 0
 
 
-def test_phone_menu_opens_without_javascript(
-    browser, browser_context_args, live_server, session_cookie
-):
-    options = {**browser_context_args, "viewport": {"width": 390, "height": 844}}
-    context = browser.new_context(**options, java_script_enabled=False)
-    context.add_cookies([session_cookie])
-    page = context.new_page()
+def test_phone_menu_opens_without_javascript(no_js_page, live_server):
+    page = no_js_page
+    page.set_viewport_size({"width": 390, "height": 844})
     menu = page.locator("#navbarSupportedContent")
     toggle = page.locator(".navbar-toggler:visible")
-    try:
-        page.goto(f"{live_server.url}/en/")
-        expect(toggle).to_have_count(1)
-        expect(menu).to_be_hidden()
+    page.goto(f"{live_server.url}/en/")
+    expect(toggle).to_have_count(1)
+    expect(menu).to_be_hidden()
 
-        toggle.click()
-        for path in (
-            "events/",
-            "gift-tags/",
-            "relation_statuses/",
-            "received-gifts/",
-            "secret-santa/",
-            "share/",
-            "help/",
-            "profile/",
-            "logout/",
-        ):
-            expect(menu.locator(f'a[href$="/{path}"]:visible')).to_have_count(1)
-        # These need a script, so they would do nothing
-        expect(menu.locator('button:visible, select:visible, a[href="#"]:visible')).to_have_count(0)
+    toggle.click()
+    for path in ("help", "profile", "logout"):
+        expect(menu.locator(f'a[href$="/{path}/"]:visible')).to_have_count(1)
+    toggle.click()
+    expect(menu).to_be_hidden()
 
-        toggle.click()
-        expect(menu).to_be_hidden()
-
-        page.get_by_role("checkbox", name="Menu").press("Space")  # the keyboard opens it too
-        menu.locator('a[href$="/events/"]').click()
-        expect(page).to_have_url(f"{live_server.url}/en/events/")
-        expect(menu).to_be_hidden()
-    finally:
-        context.close()
+    page.get_by_role("checkbox", name="Menu").press("Space")  # the keyboard opens it too
+    menu.get_by_role("checkbox", name="More").locator("..").click()
+    menu.locator('a[href$="/events/"]').click()
+    expect(page).to_have_url(f"{live_server.url}/en/events/")
+    expect(menu).to_be_hidden()
 
 
 def test_account_menu_scrolls_in_very_short_windows(navbar_page, live_server):

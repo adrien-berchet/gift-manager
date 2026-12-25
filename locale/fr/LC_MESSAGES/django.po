@@ -1280,7 +1280,7 @@ msgstr ""
 "destinataires, cadeaux et projets de cadeaux."
 
 #: gift_manager/help_topics.py:60
-#: gift_manager/templates/gift_manager/base.html:98
+#: gift_manager/templates/gift_manager/base.html:105
 msgid "Menu"
 msgstr "Menu"
 
@@ -5495,6 +5495,10 @@ msgstr ""
 #: gift_manager/templates/gift_manager/includes/help_learn_more.html:1
 msgid "Learn more"
 msgstr "En savoir plus"
+
+#: gift_manager/templates/gift_manager/includes/language_select_form.html:17
+msgid "OK"
+msgstr "OK"
 
 #: gift_manager/templates/gift_manager/includes/language_menu_form.html:13
 #: gift_manager/templates/gift_manager/includes/language_select_form.html:5

@@ -53,25 +53,32 @@
     <link rel="stylesheet" href="{% static 'gift_manager/css/unsaved-changes.css' %}">
 
     <noscript>
-        {# The search, theme and language controls need a script #}
         <style>
-            .search-trigger,
-            .navbar-utilities > .nav-item:has(.theme-toggle, .language-select) {
-                display: none !important;
-            }
-        </style>
-        {# app-shell.js leaves room for the fixed bar: a sticky one takes its own room #}
-        <style>#navigation { position: sticky; }</style>
-        {# A checkbox opens the phone menu, which lists the entries of "More" directly #}
-        <style>
-            button.navbar-toggler { display: none; }
-            .navbar-toggler:has(:focus-visible) {
+            {# app-shell.js leaves room for the fixed bar: a sticky one takes its own room #}
+            #navigation { position: sticky; }
+
+            {# These controls need a script #}
+            [data-theme-toggle],
+            .navbar-utilities > .nav-item:has(> .search-trigger, > .theme-toggle),
+            .account-menu-language-toggle { display: none !important; }
+
+            {# Checkboxes replace the buttons that open the menus #}
+            #navigation :is(button.navbar-toggler, a.dropdown-toggle) { display: none; }
+            #navigation:has(.navbar-toggler :checked) .navbar-collapse,
+            #navigation .dropdown:has(> noscript :checked) > .dropdown-menu,
+            #navigation .account-menu-languages { display: block; }
+            #navigation .dropdown-menu { top: 100%; }
+            #navigation .dropdown-menu-end { right: 0; }
+            #navigation label { cursor: pointer; white-space: nowrap; }
+            #navigation label:has(:focus-visible) {
                 outline: var(--focus-outline-width) solid var(--focus-color);
             }
-            @media (max-width: 991.98px) {
-                #navigation:has(.navbar-toggler :checked) .navbar-collapse,
-                .navbar-collapse .dropdown-menu { display: block; }
-                #navbarMoreDropdown { display: none; }
+
+            {# Phone menu: rows without holes, and room for the button of the language form #}
+            @media (max-width: 991px) {
+                #navigation .navbar-utilities { display: flex; flex-flow: row wrap; }
+                .navbar-utilities > .nav-item { flex: 1 1 40%; }
+                .navbar-utilities > .nav-item:has(.language-select) { flex-basis: 100%; }
             }
         </style>
     </noscript>
@@ -128,6 +135,12 @@
                         </a>
                     </li>
                     <li class="nav-item dropdown">
+                        <noscript>
+                            <label class="nav-link dropdown-toggle {% if current_section == 'more' %}active{% endif %}">
+                                <input type="checkbox" class="visually-hidden" autocomplete="off">
+                                <i class="fas fa-ellipsis me-1" aria-hidden="true"></i>{% trans "More" %}
+                            </label>
+                        </noscript>
                         <a class="nav-link dropdown-toggle {% if current_section == 'more' %}active{% endif %}"
                            href="#"
                            id="navbarMoreDropdown"
@@ -184,9 +197,14 @@
                     </li>
                     {% endif %}
                     {% if user.is_authenticated %}
-                    <!-- Account menu; below lg the hamburger menu shows the entries that follow it instead.
-                         Without JavaScript the toggle is a plain link to the profile, followed by the other links. -->
+                    <!-- Account menu; below lg the hamburger menu shows the entries that follow it instead. -->
                     <li class="nav-item dropdown d-none d-lg-flex">
+                        <noscript>
+                            <label class="nav-link dropdown-toggle {% if request.resolver_match.url_name == 'profile_detail' or 'help_' in request.resolver_match.url_name %}active{% endif %}">
+                                <input type="checkbox" class="visually-hidden" autocomplete="off">
+                                <i class="fas fa-user-circle me-1" aria-hidden="true"></i>{% trans "Profile" %}
+                            </label>
+                        </noscript>
                         <a class="nav-link dropdown-toggle {% if request.resolver_match.url_name == 'profile_detail' or 'help_' in request.resolver_match.url_name %}active{% endif %}"
                            href="{% url 'gift_manager:profile_detail' %}"
                            id="navbarAccountDropdown"
@@ -230,21 +248,6 @@
                                 </a>
                             </li>
                         </ul>
-                        <noscript>
-                            <div class="d-flex">
-                                <a class="nav-link" href="{% url 'gift_manager:help_index' %}" title="{% trans 'Help' %}">
-                                    <i class="fas fa-circle-question" aria-hidden="true"></i><span class="visually-hidden">{% trans "Help" %}</span>
-                                </a>
-                                {% if user.is_superuser %}
-                                <a class="nav-link" href="{% url 'admin_redirect' %}" title="Admin">
-                                    <i class="fas fa-cog" aria-hidden="true"></i><span class="visually-hidden">Admin</span>
-                                </a>
-                                {% endif %}
-                                <a class="nav-link" href="{% url 'account_logout' %}" title="{% trans 'Sign Out' %}">
-                                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i><span class="visually-hidden">{% trans "Sign Out" %}</span>
-                                </a>
-                            </div>
-                        </noscript>
                     </li>
                     {% endif %}
                     <!-- Theme Toggle -->
