@@ -509,7 +509,8 @@ class AccessibilityManager {
         // Monitor HTMX events for dynamic content changes
         document.body.addEventListener('htmx:afterSwap', (e) => {
             const target = e.detail.target;
-            this.announceContentChange(target);
+            // A refused request swaps its errors in: they are not an update to announce
+            if (!(e.detail.xhr?.status >= 400)) this.announceContentChange(target);
             this.enhanceNewContent(target);
         });
 
@@ -525,15 +526,19 @@ class AccessibilityManager {
         // Monitor form submissions
         document.body.addEventListener('htmx:afterRequest', (e) => {
             if (!e.detail.successful && replacedRequests.has(e.detail.elt)) return;
+            const triggerElement = e.detail.elt;
             if (e.detail.successful) {
-                const triggerElement = e.detail.elt;
+                // htmx also calls a refused save successful when its form is swapped back
+                // with the errors, which announce themselves
+                if (e.detail.xhr.status >= 400) return;
 
                 if (triggerElement.tagName === 'FORM') {
                     this.announceToScreenReader(accessibilityLabel('formSubmitted', 'Form submitted successfully'));
                 } else if (triggerElement.closest('.modal, .offcanvas')) {
                     this.announceToScreenReader(accessibilityLabel('actionCompleted', 'Action completed'));
                 }
-            } else if (!this.isDetailLoad(e)) {
+            } else if (!this.isDetailLoad(e) && !triggerElement.closest('.offcanvas')) {
+                // A request from a side panel already raises a toast (offcanvas_base.html)
                 this.announceToScreenReader(
                     accessibilityLabel('genericError', 'An error occurred. Please try again.')
                 );

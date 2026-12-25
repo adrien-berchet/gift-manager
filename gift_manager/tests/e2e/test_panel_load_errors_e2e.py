@@ -497,10 +497,55 @@ def test_screen_reader_announcements_are_translated(page: Page, live_server, pla
     panel.get_by_role("button", name="Fermer").click()
     expect(panel).to_be_hidden()
 
-    # Any other failed request is still announced
+    # Any other failed request is still announced: by the toast, when it comes from the edit panel
     fail_requests(page, "/repeat-gift-hint/", 500, times=1)
     plan_button(page, plan, "edit").click()
-    page.wait_for_function("text => window.announcements.includes(text)", arg=failed)
+    expect(page.locator(".toast[role='alert']")).to_contain_text(failed)
+    assert failed not in page.evaluate("window.announcements")
+
+
+@pytest.mark.parametrize(
+    ("outcome", "region", "alerts"),
+    [
+        ("saved", ["Form submitted successfully"], set()),
+        # The error summary of the form and the toast say the same thing
+        (422, [], {"Please correct the errors below."}),
+        (500, [], {"A server error occurred. Please try again."}),
+        ("network", [], {"An error occurred. Please try again."}),
+    ],
+)
+def test_a_save_is_announced_once_with_its_outcome(
+    page: Page, live_server, plans, outcome, region, alerts
+):
+    open_gift_page(page, live_server, plans[0])
+    edit_url = reverse("gift_manager:gift_edit", kwargs={"pk": plans[0].gift.gift_id})
+    page.evaluate(RECORD_ANNOUNCEMENTS_JS)
+    page.locator(f'[data-action="edit"][href="{edit_url}"]').first.click()
+    form = page.locator("#editPanel form[hx-post]")
+    expect(form).to_be_visible()
+    page.wait_for_function("window.announcements.some(text => text.endsWith(' opened'))")
+    page.evaluate("window.announcements = []")
+    if outcome == 422:
+        # Only the server refuses the empty name
+        form.evaluate("f => { f.noValidate = true; f.querySelector('[name=name]').value = ''; }")
+    elif outcome != "saved":
+        fail_requests(page, edit_url, outcome, times=1, method="POST")
+
+    with page.expect_request(lambda request: request.method == "POST"):
+        form.locator("[type=submit]").first.click()
+
+    toasts = page.locator(".toast[role='alert']")
+    if alerts:
+        expect(toasts).to_have_count(1)
+    # Both the request and its announcements are over once htmx has nothing left in flight
+    expect(page.locator("#editPanel .htmx-request")).to_have_count(0)
+    page.wait_for_load_state("networkidle")
+    if region:
+        page.wait_for_function("window.announcements.some(text => text !== 'Loading...')")
+    heard = [text for text in page.evaluate("window.announcements") if text != "Loading..."]
+    assert heard == region
+    shown = page.locator(".toast[role='alert'] .toast-body, .form-error-summary > div")
+    assert {text.strip() for text in shown.all_inner_texts()} == alerts
 
 
 def test_icon_button_labels_are_translated(page: Page, live_server, plans):
