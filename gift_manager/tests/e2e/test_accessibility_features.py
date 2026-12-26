@@ -67,49 +67,17 @@ class TestKeyboardAccessibility(BaseE2ETest):
         page.keyboard.press("Escape")
         expect(panel).not_to_be_visible()
 
-    def test_list_keyboard_navigation(self, page: Page, live_server, test_user, sample_persons):
-        """Test keyboard navigation through list items and actions."""
+    def test_enter_opens_the_focused_action(
+        self, page: Page, live_server, test_user, sample_persons
+    ):
+        """Pressing Enter on an action of a row opens its panel."""
         self.login_as_user(page, live_server, test_user)
         self.navigate_to_entity_list(page, live_server, "persons")
 
-        # Test Tab navigation through list
-        page.keyboard.press("Tab")
-
-        # Navigate through actionable elements
-        actionable_elements = []
-        for _ in range(20):  # Try up to 20 tabs
-            focused = page.evaluate("""
-                () => {
-                    const activeElement = document.activeElement;
-                    return activeElement ? activeElement.tagName + ':' + (activeElement.className || '') : 'none';
-                }
-            """)
-
-            if focused not in actionable_elements:
-                actionable_elements.append(focused)
-
-            page.keyboard.press("Tab")
-
-            # Break if we've cycled back to the first element
-            if len(actionable_elements) > 1 and actionable_elements[0] == focused:
-                break
-
-        # Should have found actionable elements
-        assert len(actionable_elements) > 0, "Should find actionable elements in list"
-
-        # Test Enter key activation
-        edit_buttons = page.locator("[data-action='edit']")
-        first_edit_btn = edit_buttons.first
-        first_edit_btn.focus()
+        self.get_list_items(page).first.locator("[data-action='edit']").focus()
         page.keyboard.press("Enter")
 
-        # Should open edit panel
         self.wait_for_panel(page)
-        panel = page.locator("#editPanel")
-        expect(panel).to_be_visible()
-
-        # Close panel
-        page.keyboard.press("Escape")
 
     def test_enter_submits_the_form(self, page: Page, live_server, test_user):
         """Pressing Enter in a field saves the form of the panel."""
@@ -266,22 +234,14 @@ class TestVisibility(BaseE2ETest):
         expect(button).to_have_css("outline-style", "solid")
 
     def test_button_sizing(self, page: Page, live_server, test_user, sample_persons):
-        """Test that interactive elements meet minimum size requirements."""
+        """The buttons of the page and of a row are not too small to click."""
         self.login_as_user(page, live_server, test_user)
         self.navigate_to_entity_list(page, live_server, "persons")
 
-        # Test button sizes (should be at least 44x44px for touch accessibility)
-        buttons = page.locator("button, .btn, [role='button']")
-
-        for i in range(min(10, buttons.count())):
-            button = buttons.nth(i)
-            if button.is_visible():
-                button_box = button.bounding_box()
-
-                # Buttons should meet minimum touch target size
-                assert button_box["width"] >= 24, (
-                    f"Button width {button_box['width']} should be at least 24px"
-                )
-                assert button_box["height"] >= 24, (
-                    f"Button height {button_box['height']} should be at least 24px"
-                )
+        for area in (page.locator(".page-header-actions"), self.get_list_items(page).first):
+            buttons = area.locator(".btn:visible")
+            expect(buttons.first).to_be_visible()
+            for button in buttons.all():
+                box = button.bounding_box()
+                assert box["width"] >= 24
+                assert box["height"] >= 24

@@ -26,6 +26,7 @@ from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.tests.factories import PersonFactory
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -667,21 +668,22 @@ class TestPersonListDynamicPageSize:
     """Dynamic page sizing tests for person_list.html."""
 
     def test_resize_adjusts_rows(self, page: Page, live_server, seed_data_e2e):
-        """Shrinking viewport height reduces displayed rows (or stays same if data fits)."""
+        """A lower window shows fewer rows per page."""
+        for _ in range(20):
+            PersonFactory(owner=seed_data_e2e.alice)
+        page.set_viewport_size({"width": 1920, "height": 1080})
         _login(page, live_server.url)
         page.goto(f"{live_server.url}/persons/")
         _wait_for_grid(page, "person-grid")
+        rows = page.locator("#person-grid .gridjs-tbody tr")
+        full_height_count = rows.count()
 
         page.set_viewport_size({"width": 1920, "height": 400})
-        page.wait_for_timeout(1500)
-        small_count = _grid_row_count(page, "person-grid")
+        expect(rows).not_to_have_count(full_height_count)
+        assert rows.count() < full_height_count
 
         page.set_viewport_size({"width": 1920, "height": 1080})
-        page.wait_for_timeout(1500)
-        restored = _grid_row_count(page, "person-grid")
-
-        assert small_count >= 1, "Grid should show at least 1 row even in small viewport"
-        assert restored >= small_count, "Larger viewport should show same or more rows"
+        expect(rows).to_have_count(full_height_count)
 
 
 @pytest.mark.frontend
@@ -2119,20 +2121,19 @@ class TestFeatureInteractions:
         expect(rows).to_contain_text("Novel")
 
     def test_grid_refresh_via_list_update_event(self, page: Page, live_server, seed_data_e2e):
-        """Dispatching a 'list:update' event triggers grid refresh."""
+        """A 'list:update' event shows what changed since the page was loaded."""
         _login(page, live_server.url)
         page.goto(f"{live_server.url}/persons/")
         _wait_for_grid(page, "person-grid")
+        person = seed_data_e2e.persons["mom"]
+        person.first_name = "Renamed elsewhere"
+        person.save()
 
-        # Dispatch the event that grid-utils listens for
         page.evaluate(
             "document.body.dispatchEvent(new CustomEvent('list:update', {bubbles: true}))"
         )
-        page.wait_for_timeout(1000)
 
-        after = _grid_row_count(page, "person-grid")
-        # Grid should still render (refresh might change data or stay same)
-        assert after > 0, "Grid should still have rows after list:update event"
+        expect(page.locator("#person-grid .gridjs-tbody")).to_contain_text("Renamed elsewhere")
 
 
 # ===========================================================================

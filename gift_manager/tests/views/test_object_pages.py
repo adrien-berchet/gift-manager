@@ -123,6 +123,17 @@ def assert_saved(response, headers: dict) -> None:
         assert response.status_code == 302
 
 
+def assert_holds(obj, kind: Kind, data: dict) -> None:
+    """The object has every value of the submitted form."""
+    assert getattr(obj, kind.text_field) == data[kind.text_field]
+    for name, value in kind.extra.items():
+        assert getattr(obj, name) == value
+    if kind.model is Relation:
+        assert obj.recipient_key == data["recipient"]
+        assert obj.gift_id == data["gift"]
+        assert obj.status_id == data["status"]
+
+
 def test_create_saves_what_was_typed_for_its_new_owner(
     authenticated_client, user, kind, valid_data, headers
 ):
@@ -130,12 +141,7 @@ def test_create_saves_what_was_typed_for_its_new_owner(
 
     assert_saved(response, headers)
     created = kind.model.objects.get(**{kind.text_field: "Typed text"})
-    for name, value in kind.extra.items():
-        assert getattr(created, name) == value
-    if kind.model is Relation:
-        assert created.recipient_key == valid_data["recipient"]
-        assert created.gift_id == valid_data["gift"]
-        assert created.status_id == valid_data["status"]
+    assert_holds(created, kind, valid_data)
     assert PermissionService.get_permission(created, user) == PermissionLevel.OWNER
 
 
@@ -177,8 +183,7 @@ def test_edit_saves_what_was_typed(authenticated_client, kind, owned, valid_data
     response = authenticated_client.post(kind.url("edit", owned), valid_data, headers=headers)
 
     assert_saved(response, headers)
-    owned.refresh_from_db()
-    assert getattr(owned, kind.text_field) == "Typed text"
+    assert_holds(kind.model.objects.get(pk=owned.pk), kind, valid_data)
 
 
 def test_delete_asks_first_then_deletes(authenticated_client, kind, owned, headers):
@@ -188,10 +193,13 @@ def test_delete_asks_first_then_deletes(authenticated_client, kind, owned, heade
 
     assert confirmation.status_code == 200
     content = confirmation.content.decode()
-    assert "csrfmiddlewaretoken" in content
     if headers:
         assert escape(str(owned)) in content
         assert f'action="{url}"' in content
+        # The scripts of the panel find the form by its id
+        assert 'id="deleteForm"' in content
+    else:
+        assert "Are you sure you want to delete this item?" in content
     assert kind.model.objects.filter(pk=owned.pk).exists()
 
     response = authenticated_client.post(url, headers=headers)

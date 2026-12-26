@@ -29,11 +29,11 @@ every_entity_type = pytest.mark.parametrize("entity_type", list(FACTORIES))
 
 
 @pytest.mark.django_db
-class TestBulkOperationsProperty:
+class TestBulkOperations:
     """Tests for the actions on several selected objects."""
 
     @pytest.fixture(autouse=True)
-    def setup_method(self):
+    def logged_in_client(self):
         """Set up test client and user."""
         self.client = Client()
         self.user = UserFactory()

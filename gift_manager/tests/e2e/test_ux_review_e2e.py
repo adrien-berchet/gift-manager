@@ -96,6 +96,53 @@ def test_global_search_without_result_offers_to_create_it(page: Page, live_serve
 
 @pytest.mark.frontend
 @pytest.mark.e2e
+def test_global_search_does_not_trust_its_results(page: Page, live_server, seed_data_e2e):
+    hostile = {
+        "type": "gift",
+        "title": "<img src=x>",
+        "url": "javascript:alert(1)",
+        "icon": 'fa-gift"><img src=x>',
+    }
+    page.route("**/search/**", lambda route: route.fulfill(json={"results": [hostile]}))
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse('gift_manager:home')}")
+    page.keyboard.press("Control+k")
+    page.locator("#globalSearchInput").fill("novel")
+
+    result = page.locator("#searchModal .search-result-item", has_text="<img src=x>")
+    expect(result).to_have_attribute("href", "#")
+    expect(result.locator("img")).to_have_count(0)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_global_search_ignores_the_answer_to_an_older_search(
+    page: Page, live_server, seed_data_e2e
+):
+    held = []
+
+    def hold(route):
+        held.append(route)
+
+    page.route("**/search/**q=novel", hold)
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse('gift_manager:home')}")
+    page.keyboard.press("Control+k")
+    results = page.locator("#searchModal .search-result-item")
+    with page.expect_request("**/search/**q=novel"):
+        page.locator("#globalSearchInput").fill("novel")
+    page.locator("#globalSearchInput").fill("scarf")
+    expect(results.filter(has_text="Scarf").first).to_be_visible()
+
+    held[0].continue_()
+    page.wait_for_timeout(500)
+
+    expect(results.filter(has_text="Scarf").first).to_be_visible()
+    expect(results.filter(has_text="Novel")).to_have_count(0)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
 @pytest.mark.parametrize("width", [1280, 1401, 1679, 1920])
 def test_small_grids_do_not_scroll_sideways(page: Page, live_server, seed_data_e2e, width):
     page.set_viewport_size({"width": width, "height": 900})
