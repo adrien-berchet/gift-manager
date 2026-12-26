@@ -2,3 +2,6 @@
             "existing": "Événement existant",
     - `"Plan abandoned"` -> `"Projet de cadeau abandonné"`
             "Veuillez saisir une adresse email valide.",
+        ("person_group_delete", "group_id", PersonGroupFactory, "Groupe"),
+        ("relation_delete", "relation_id", RelationFactory, "Projet De Cadeau"),
+    for url, count in ((tag_url, "2 cadeaux"), (event_url, "1 projet de cadeau")):

@@ -32,8 +32,9 @@ HOSTILE_TEXT = 'O\'Neil & "Sons" <b>x</b>'
 
 @dataclass
 class Kind:
-    """A type of object: its URLs, how to make one and what its form accepts."""
+    """A type of object: its name, its URLs, how to make one and what its form accepts."""
 
+    label: str
     route: str
     model: type
     id_field: str
@@ -49,6 +50,7 @@ class Kind:
 
 KINDS = {
     "person": Kind(
+        "Person",
         "person",
         Person,
         "person_id",
@@ -57,10 +59,13 @@ KINDS = {
         "first_name",
         {"family_name": "Doe"},
     ),
-    "group": Kind("person_group", PersonGroup, "group_id", PersonGroupFactory, "name", "name"),
-    "gift": Kind("gift", Gift, "gift_id", GiftFactory, "name", "name"),
-    "tag": Kind("gift_tag", GiftTag, "tag_id", GiftTagFactory, "name", "name"),
+    "group": Kind(
+        "Group", "person_group", PersonGroup, "group_id", PersonGroupFactory, "name", "name"
+    ),
+    "gift": Kind("Gift", "gift", Gift, "gift_id", GiftFactory, "name", "name"),
+    "tag": Kind("Gift Tag", "gift_tag", GiftTag, "tag_id", GiftTagFactory, "name", "name"),
     "event": Kind(
+        "Event",
         "event",
         Event,
         "event_id",
@@ -69,7 +74,15 @@ KINDS = {
         "name",
         {"schedule_type": Event.ScheduleType.UNSCHEDULED},
     ),
-    "plan": Kind("relation", Relation, "relation_id", RelationFactory, "comment", "recipient"),
+    "plan": Kind(
+        "Gift Plan",
+        "relation",
+        Relation,
+        "relation_id",
+        RelationFactory,
+        "comment",
+        "recipient",
+    ),
 }
 
 
@@ -193,13 +206,14 @@ def test_delete_asks_first_then_deletes(authenticated_client, kind, owned, heade
 
     assert confirmation.status_code == 200
     content = confirmation.content.decode()
+    assert f"Are you sure you want to delete this {kind.label}?" in content
+    assert escape(str(owned)) in content
+    assert HOSTILE_TEXT not in content
+    assert "This action cannot be undone." in content
     if headers:
-        assert escape(str(owned)) in content
         assert f'action="{url}"' in content
         # The scripts of the panel find the form by its id
         assert 'id="deleteForm"' in content
-    else:
-        assert "Are you sure you want to delete this item?" in content
     assert kind.model.objects.filter(pk=owned.pk).exists()
 
     response = authenticated_client.post(url, headers=headers)
