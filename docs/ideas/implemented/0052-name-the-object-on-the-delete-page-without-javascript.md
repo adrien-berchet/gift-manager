@@ -78,5 +78,5 @@ None identified.
   French users ("cet Person", "2 gifts"), and a tag as "Gift_Tag". The labels are now translated in
   the views, so the dialog is fixed too.
 - The French question reads "cet élément (Personne)", which is correct for every gender.
-- The English names of the related objects are unchanged. When a gift is deleted, its gift plans are
-  still counted as "gifts", because the reverse name of `Relation.gift` is `gifts`.
+- The gift plans that a deletion affects are called "gift plans". The dialog called them "gifts" for
+  a gift, because the reverse name of `Relation.gift` is `gifts`, and "relations" for an event.

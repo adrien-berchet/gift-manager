@@ -6,6 +6,7 @@ from django.urls import reverse
 from gift_manager.models import PermissionLevel
 from gift_manager.services import PermissionService
 from gift_manager.tests.factories import EventFactory
+from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
 
@@ -42,19 +43,29 @@ def test_relation_confirmation_uses_the_gift_plan_label(authenticated_client, us
 
 
 @pytest.mark.parametrize("headers", [{}, {"HX-Request": "true"}], ids=["page", "panel"])
-def test_confirmation_counts_only_the_plans_the_user_may_see(authenticated_client, user, headers):
-    event = EventFactory()
-    visible_plan, _hidden_plan = RelationFactory.create_batch(2, event=event)
-    for obj in (event, visible_plan):
+@pytest.mark.parametrize(
+    ("factory", "plan_field", "url_name", "id_field"),
+    [
+        (GiftFactory, "gift", "gift_delete", "gift_id"),
+        (EventFactory, "event", "event_delete", "event_id"),
+    ],
+    ids=["gift", "event"],
+)
+def test_confirmation_counts_only_the_plans_the_user_may_see(
+    authenticated_client, user, factory, plan_field, url_name, id_field, headers
+):
+    planned = factory()
+    visible_plan, _hidden_plan = RelationFactory.create_batch(2, **{plan_field: planned})
+    for obj in (planned, visible_plan):
         PermissionService.create_or_update_permission(
             user, obj, permission_level=PermissionLevel.OWNER
         )
-    url = reverse("gift_manager:event_delete", kwargs={"pk": event.event_id})
+    url = reverse(f"gift_manager:{url_name}", kwargs={"pk": getattr(planned, id_field)})
 
     content = authenticated_client.get(url, headers=headers).content.decode()
 
     assert "This will also affect:" in content
-    assert "1 relation<" in content
+    assert "1 gift plan<" in content
 
 
 def test_confirmation_declares_its_labels_without_inline_script(authenticated_client, user):

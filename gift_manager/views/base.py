@@ -800,18 +800,18 @@ class DeleteConfirmationMixin:
         """Return information about related objects that will be affected."""
         related = []
 
-        # Check for common relationships
-        if hasattr(self.object, "gifts") and hasattr(self.object.gifts, "count"):
-            count = self._count_visible(self.object.gifts)
-            if count > 0:
+        for name in ("gifts", "relations"):
+            manager = getattr(self.object, name, None)
+            if manager is None or not (count := self._count_visible(manager)):
+                continue
+            # "gifts" holds gift plans on a gift: it is the reverse name of Relation.gift
+            if manager.model is Relation:
+                label = ngettext("%(count)s gift plan", "%(count)s gift plans", count)
+                icon = "hand-holding-heart"
+            else:
                 label = ngettext("%(count)s gift", "%(count)s gifts", count)
-                related.append({"label": label % {"count": count}, "icon": "gift"})
-
-        if hasattr(self.object, "relations") and hasattr(self.object.relations, "count"):
-            count = self._count_visible(self.object.relations)
-            if count > 0:
-                label = ngettext("%(count)s relation", "%(count)s relations", count)
-                related.append({"label": label % {"count": count}, "icon": "hand-holding-heart"})
+                icon = "gift"
+            related.append({"label": label % {"count": count}, "icon": icon})
 
         return related
 

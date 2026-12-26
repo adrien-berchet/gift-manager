@@ -3570,7 +3570,7 @@ msgstr "Tags racines"
 
 #: gift_manager/templates/gift_manager/gift_tag_explorer.html:78
 #: gift_manager/templates/gift_manager/gift_tag_explorer.html:110
-#: gift_manager/views/base.py:807
+#: gift_manager/views/base.py:812
 #, python-format
 msgid "%(count)s gift"
 msgid_plural "%(count)s gifts"
@@ -7083,6 +7083,7 @@ msgid "Search recipients"
 msgstr "Chercher des destinataires"
 
 #: gift_manager/templates/gift_manager/recipient_list.html:190
+#: gift_manager/views/base.py:809
 #, python-format
 msgid "%(count)s gift plan"
 msgid_plural "%(count)s gift plans"
@@ -7880,13 +7881,6 @@ msgstr "Planification : {schedule}"
 #, python-brace-format
 msgid "Price: {price}"
 msgstr "Prix : {price}"
-
-#: gift_manager/views/base.py:813
-#, python-format
-msgid "%(count)s relation"
-msgid_plural "%(count)s relations"
-msgstr[0] "%(count)s projet de cadeau"
-msgstr[1] "%(count)s projets de cadeaux"
 
 #: gift_manager/views/bulk_operations.py:76
 msgid "Missing required parameters"
