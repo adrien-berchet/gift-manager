@@ -252,7 +252,7 @@ class GiftDeleteView(BaseDeleteView):
     model = Gift
     success_url = reverse_lazy("gift_manager:gifts")
     pk_name = "gift_id"
-    object_type = "gift"
+    object_type = "Gift"
 
 
 class GiftDetailView(BaseDetailView):

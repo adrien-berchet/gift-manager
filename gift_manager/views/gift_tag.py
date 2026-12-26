@@ -10,6 +10,7 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.urls import reverse_lazy
 from django.utils.translation import gettext
+from django.utils.translation import gettext_noop
 from django.views.generic import View
 
 from gift_manager.forms import GiftTagForm
@@ -221,7 +222,7 @@ class GiftTagDeleteView(BaseDeleteView):
     model = GiftTag
     success_url = reverse_lazy("gift_manager:gift_tag_explorer")
     pk_name = "tag_id"
-    object_type = "gift_tag"
+    object_type = gettext_noop("Gift tag")
 
 
 class GiftTagDetailView(BaseDetailView):

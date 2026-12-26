@@ -8,9 +8,19 @@ import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.template.loader import render_to_string
 from django.test import Client
+from django.urls import reverse
 from django.utils import translation
 from django.utils.translation import override
 from django.utils.translation import trans_real
+
+from gift_manager.models import PermissionLevel
+from gift_manager.services import PermissionService
+from gift_manager.tests.factories import EventFactory
+from gift_manager.tests.factories import GiftFactory
+from gift_manager.tests.factories import GiftTagFactory
+from gift_manager.tests.factories import PersonFactory
+from gift_manager.tests.factories import PersonGroupFactory
+from gift_manager.tests.factories import RelationFactory
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE_ROOT = PROJECT_ROOT / "gift_manager/templates"
@@ -72,6 +82,53 @@ def test_delete_confirmation_details_are_translated(monkeypatch):
         assert Probe().get_entity_details() == ["Planification : Chaque année"]
     with override("en"):
         assert Probe().get_entity_details() == ["Schedule: Chaque année"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("headers", [{}, {"HX-Request": "true"}], ids=["page", "dialog"])
+@pytest.mark.parametrize(
+    ("url_name", "id_field", "factory", "label"),
+    [
+        ("person_delete", "person_id", PersonFactory, "Personne"),
+        ("person_group_delete", "group_id", PersonGroupFactory, "Groupe"),
+        ("gift_delete", "gift_id", GiftFactory, "Cadeau"),
+        ("gift_tag_delete", "tag_id", GiftTagFactory, "Tag"),
+        ("event_delete", "event_id", EventFactory, "Événement"),
+        ("relation_delete", "relation_id", RelationFactory, "Projet De Cadeau"),
+    ],
+)
+def test_delete_confirmation_names_the_type_in_french(
+    authenticated_client, user, url_name, id_field, factory, label, headers
+):
+    obj = factory()
+    PermissionService.create_or_update_permission(user, obj, permission_level=PermissionLevel.OWNER)
+    with override("fr"):
+        url = reverse(f"gift_manager:{url_name}", kwargs={"pk": getattr(obj, id_field)})
+
+    content = authenticated_client.get(url, headers=headers).content.decode()
+
+    assert f"Êtes-vous sûr de vouloir supprimer cet élément ({label}) ?" in content
+    assert "Cette action ne peut pas être annulée." in content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("headers", [{}, {"HX-Request": "true"}], ids=["page", "dialog"])
+def test_delete_confirmation_counts_related_objects_in_french(authenticated_client, user, headers):
+    tag = GiftTagFactory()
+    tag.gifts.set([GiftFactory(), GiftFactory()])
+    plan = RelationFactory(event=EventFactory())
+    for obj in (tag, plan, plan.event):
+        PermissionService.create_or_update_permission(
+            user, obj, permission_level=PermissionLevel.OWNER
+        )
+    with override("fr"):
+        tag_url = reverse("gift_manager:gift_tag_delete", kwargs={"pk": tag.tag_id})
+        event_url = reverse("gift_manager:event_delete", kwargs={"pk": plan.event.event_id})
+
+    for url, count in ((tag_url, "2 cadeaux"), (event_url, "1 projet de cadeau")):
+        content = authenticated_client.get(url, headers=headers).content.decode()
+        assert "Cela affectera également :" in content
+        assert count in content
 
 
 def test_allauth_layout_sets_language_attribute(rf):

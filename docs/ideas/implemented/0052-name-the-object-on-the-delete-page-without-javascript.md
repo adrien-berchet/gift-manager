@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Implemented
 
 ## Summary
 
@@ -71,3 +71,12 @@ Recommended starting context:
 ## Open Questions
 
 None identified.
+
+## Implementation Notes
+
+- The views did change: the dialog showed the type and the related objects partly in English to
+  French users ("cet Person", "2 gifts"), and a tag as "Gift_Tag". The labels are now translated in
+  the views, so the dialog is fixed too.
+- The French question reads "cet élément (Personne)", which is correct for every gender.
+- The English names of the related objects are unchanged. When a gift is deleted, its gift plans are
+  still counted as "gifts", because the reverse name of `Relation.gift` is `gifts`.

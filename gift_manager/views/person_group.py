@@ -453,7 +453,7 @@ class PersonGroupDeleteView(BaseDeleteView):
     model = PersonGroup
     success_url = reverse_lazy("gift_manager:person_groups")
     pk_name = "group_id"
-    object_type = "group"
+    object_type = "Group"
 
 
 class PersonGroupDetailView(BaseDetailView):

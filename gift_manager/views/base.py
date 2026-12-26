@@ -16,6 +16,7 @@ from django.shortcuts import redirect
 from django.urls import reverse
 from django.urls import reverse_lazy
 from django.utils.translation import gettext
+from django.utils.translation import ngettext
 from django.views.generic import CreateView
 from django.views.generic import DeleteView
 from django.views.generic import DetailView
@@ -803,33 +804,14 @@ class DeleteConfirmationMixin:
         if hasattr(self.object, "gifts") and hasattr(self.object.gifts, "count"):
             count = self._count_visible(self.object.gifts)
             if count > 0:
-                related.append(
-                    {"name": "gift", "name_plural": "gifts", "count": count, "icon": "gift"}
-                )
-
-        if hasattr(self.object, "events") and hasattr(self.object.events, "count"):
-            count = self._count_visible(self.object.events)
-            if count > 0:
-                related.append(
-                    {
-                        "name": "event",
-                        "name_plural": "events",
-                        "count": count,
-                        "icon": "calendar-alt",
-                    }
-                )
+                label = ngettext("%(count)s gift", "%(count)s gifts", count)
+                related.append({"label": label % {"count": count}, "icon": "gift"})
 
         if hasattr(self.object, "relations") and hasattr(self.object.relations, "count"):
             count = self._count_visible(self.object.relations)
             if count > 0:
-                related.append(
-                    {
-                        "name": "relation",
-                        "name_plural": "relations",
-                        "count": count,
-                        "icon": "hand-holding-heart",
-                    }
-                )
+                label = ngettext("%(count)s relation", "%(count)s relations", count)
+                related.append({"label": label % {"count": count}, "icon": "hand-holding-heart"})
 
         return related
 

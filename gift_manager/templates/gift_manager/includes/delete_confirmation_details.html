@@ -1,0 +1,49 @@
+{% load i18n %}
+{% comment %}
+  What a deletion removes, shown by the confirmation dialog and by the full page.
+  Context: entity_name, entity_icon, entity_description, entity_details, related_objects and
+  is_leave_access.
+{% endcomment %}
+<!-- Entity Information Display -->
+<div class="border rounded-3 p-3 mb-3" style="background-color: var(--color-gray-50);">
+  <div class="d-flex align-items-center">
+    <div class="me-3">
+      <i class="fas fa-{{ entity_icon|default:'cube' }} fa-lg text-primary"></i>
+    </div>
+    <div class="flex-grow-1">
+      <div class="fw-semibold">{{ entity_name }}</div>
+      {% if entity_description %}
+        <div class="text-muted small">{{ entity_description }}</div>
+      {% endif %}
+      {% if entity_details %}
+        <div class="text-muted small mt-1">
+          {% for detail in entity_details %}
+            <span class="me-2">{{ detail }}</span>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Related Objects Warning (if any): only an actual deletion affects them -->
+{% if related_objects and not is_leave_access %}
+<div class="alert alert-warning py-2 px-3 mb-3">
+  <div class="d-flex align-items-start">
+    <i class="fas fa-exclamation-circle text-warning me-2 mt-1 flex-shrink-0"></i>
+    <div class="flex-grow-1">
+      <div class="fw-semibold small mb-1">
+        {% trans "This will also affect:" %}
+      </div>
+      <ul class="list-unstyled mb-0 small">
+        {% for related in related_objects %}
+        <li class="d-flex align-items-center mb-1">
+          <i class="fas fa-{{ related.icon }} me-2 text-muted"></i>
+          <span>{{ related.label }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endif %}

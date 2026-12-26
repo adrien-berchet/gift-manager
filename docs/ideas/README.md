@@ -103,7 +103,7 @@ status and notes to reflect the move.
 | 0049 | Complete The Log Of Sharing Changes | Implemented | Sharing | Every way to share, leave or hand over an item writes one line per change, with ids only, including the items shown by a shared plan. Follow-up of #113. Moved to `implemented/`. |
 | 0050 | Detect Unused Templates And Static Files | Implemented | Platform | A test that fails when nothing mentions a template, script or stylesheet any more. Follow-up of #109 and #116. Moved to `implemented/`. |
 | 0051 | Finish The Accessibility Of The List Page Without JavaScript | Archived | Frontend | The page no longer exists. Moved to `archived/`. |
-| 0052 | Name The Object On The Delete Page Without JavaScript | Proposed | Frontend | The full page asks to delete "this item"; show the type, name and related objects as the dialog does. Follow-up of #126. |
+| 0052 | Name The Object On The Delete Page Without JavaScript | Implemented | Frontend | The full page shows the type, name and related objects as the dialog does, and both are fully translated in French. Follow-up of #126. Moved to `implemented/`. |
 
 
 ## Working With Ideas

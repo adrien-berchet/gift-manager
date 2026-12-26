@@ -110,7 +110,7 @@ class EventDeleteView(BaseDeleteView):
     model = Event
     success_url = reverse_lazy("gift_manager:events")
     pk_name = "event_id"
-    object_type = "event"
+    object_type = "Event"
 
 
 class EventDetailView(BaseDetailView):
