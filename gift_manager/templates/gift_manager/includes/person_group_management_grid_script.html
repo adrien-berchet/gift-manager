@@ -102,47 +102,28 @@
     }) ();
 
     (function() {
-        const gridViewBtn = document.getElementById('grid-view-btn');
-        const treeViewBtn = document.getElementById('tree-view-btn');
-        const gridViewContainer = document.querySelector('.grid-view-container');
-        const treeViewContainer = document.querySelector('.tree-view-container');
-
-        if (!gridViewBtn || !treeViewBtn || !treeViewContainer) {
-            return;
-        }
-
-        const savedView = localStorage.getItem('personGroupView') || 'grid';
-
-        function showGridView() {
-            gridViewContainer.classList.add('active');
-            treeViewContainer.classList.remove('active');
-            gridViewBtn.classList.add('active');
-            treeViewBtn.classList.remove('active');
-            localStorage.setItem('personGroupView', 'grid');
-        }
-
-        function showTreeView() {
-            gridViewContainer.classList.remove('active');
-            treeViewContainer.classList.add('active');
-            gridViewBtn.classList.remove('active');
-            treeViewBtn.classList.add('active');
-            localStorage.setItem('personGroupView', 'tree');
-        }
-
-        if (savedView === 'tree') {
-            showTreeView();
-        } else {
-            showGridView();
-        }
-
-        gridViewBtn.addEventListener('click', showGridView);
-        treeViewBtn.addEventListener('click', showTreeView);
-
-        const treeNodes = document.querySelectorAll('.tree-node');
         const collapsedNodes = new Set();
-
         const childrenMap = new Map();
-        treeNodes.forEach(node => {
+        let treeNodes = [];
+
+        function applySavedView() {
+            const treeViewContainer = document.querySelector('.tree-view-container');
+            const showTree = Boolean(treeViewContainer)
+                && localStorage.getItem('personGroupView') === 'tree';
+
+            document.querySelector('.grid-view-container').classList.toggle('active', !showTree);
+            if (!treeViewContainer) return;
+            treeViewContainer.classList.toggle('active', showTree);
+            document.getElementById('grid-view-btn').classList.toggle('active', !showTree);
+            document.getElementById('tree-view-btn').classList.toggle('active', showTree);
+        }
+
+        function switchView(view) {
+            localStorage.setItem('personGroupView', view);
+            applySavedView();
+        }
+
+        function mapChildren(node) {
             const groupId = node.dataset.groupId;
             const depth = parseInt(node.dataset.depth);
             const children = [];
@@ -169,7 +150,7 @@
             });
 
             childrenMap.set(groupId, children);
-        });
+        }
 
         function getAllDescendants(groupId) {
             const descendants = [];
@@ -183,6 +164,18 @@
             });
 
             return descendants;
+        }
+
+        function collapseNode(node) {
+            const toggleIcon = node.querySelector('.toggle-icon i');
+            if (toggleIcon) {
+                toggleIcon.classList.remove('fa-chevron-down');
+                toggleIcon.classList.add('fa-chevron-right');
+            }
+
+            getAllDescendants(node.dataset.groupId).forEach(descendant => {
+                descendant.style.display = 'none';
+            });
         }
 
         function toggleNode(node) {
@@ -242,19 +235,11 @@
                 });
             } else {
                 collapsedNodes.add(groupId);
-                if (toggleIcon) {
-                    toggleIcon.classList.remove('fa-chevron-down');
-                    toggleIcon.classList.add('fa-chevron-right');
-                }
-
-                const descendants = getAllDescendants(groupId);
-                descendants.forEach(descendant => {
-                    descendant.style.display = 'none';
-                });
+                collapseNode(node);
             }
         }
 
-        treeNodes.forEach(node => {
+        function bindToggle(node) {
             const hasChildren = node.dataset.hasChildren === 'true';
 
             if (hasChildren) {
@@ -267,7 +252,7 @@
                     });
                 }
             }
-        });
+        }
 
         let draggedNode = null;
 
@@ -288,7 +273,7 @@
         }
 
         function findTreeNode(groupId) {
-            return Array.from(treeNodes).find(node => node.dataset.groupId === groupId);
+            return treeNodes.find(node => node.dataset.groupId === groupId);
         }
 
         function validMoveTargets(sourceGroupId) {
@@ -297,7 +282,7 @@
                 invalidIds.add(descendant.dataset.groupId);
             });
 
-            return Array.from(treeNodes).filter(node => !invalidIds.has(node.dataset.groupId));
+            return treeNodes.filter(node => !invalidIds.has(node.dataset.groupId));
         }
 
         function showMoveError(message) {
@@ -384,7 +369,8 @@
 
                 try {
                     await reparentGroup(sourceGroupId, parentIds);
-                    window.location.reload();
+                    bootstrap.Modal.getInstance(groupMoveModal).hide();
+                    document.dispatchEvent(new CustomEvent('list:update'));
                 } catch (error) {
                     showMoveError(error.message || "{% trans 'An error occurred while moving the group' %}");
                 } finally {
@@ -393,7 +379,7 @@
             });
         }
 
-        treeNodes.forEach(node => {
+        function bindDragAndDrop(node) {
             node.addEventListener('dragstart', (e) => {
                 draggedNode = node;
                 node.classList.add('dragging');
@@ -460,12 +446,34 @@
 
                 try {
                     await reparentGroup(draggedGroupId, [targetGroupId]);
-                    window.location.reload();
+                    document.dispatchEvent(new CustomEvent('list:update'));
                 } catch (error) {
                     console.error('Reparenting error:', error);
                     showMoveError(error.message || "{% trans 'An error occurred while moving the group' %}");
                 }
             });
+        }
+
+        function initTree() {
+            treeNodes = Array.from(document.querySelectorAll('.tree-node'));
+            childrenMap.clear();
+            treeNodes.forEach(node => {
+                mapChildren(node);
+                bindToggle(node);
+                bindDragAndDrop(node);
+            });
+            treeNodes.filter(node => collapsedNodes.has(node.dataset.groupId)).forEach(collapseNode);
+            applySavedView();
+        }
+
+        // Delegated: a refresh replaces the buttons with the tree
+        document.addEventListener('click', event => {
+            if (event.target.closest('#grid-view-btn')) switchView('grid');
+            if (event.target.closest('#tree-view-btn')) switchView('tree');
         });
+        document.body.addEventListener('htmx:afterSettle', event => {
+            if (event.target.id === 'person-group-tree') initTree();
+        });
+        initTree();
     })();
 </script>

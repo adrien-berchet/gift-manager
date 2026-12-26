@@ -22,6 +22,16 @@
         </div>
     </div>
 
+    <div id="tag-explorer-live"
+         class="explorer-page"
+         data-list-container
+         hx-get="{{ request.get_full_path }}"
+         hx-trigger="refresh"
+         hx-sync="this:replace"
+         hx-disinherit="hx-sync"
+         hx-select="#tag-explorer-live"
+         hx-target="this"
+         hx-swap="outerHTML">
     <!-- Breadcrumbs -->
     <nav aria-label="{% trans 'Tag explorer path' %}" class="explorer-breadcrumb">
         <ol class="breadcrumb">
@@ -220,6 +230,7 @@
                 {% endif %}
             </div>
         </section>
+    </div>
     </div>
 </div>
 {% endblock %}

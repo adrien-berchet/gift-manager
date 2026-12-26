@@ -23,6 +23,16 @@
         </div>
     </div>
 
+    <div id="group-explorer-live"
+         class="explorer-page"
+         data-list-container
+         hx-get="{{ request.get_full_path }}"
+         hx-trigger="refresh"
+         hx-sync="this:replace"
+         hx-disinherit="hx-sync"
+         hx-select="#group-explorer-live"
+         hx-target="this"
+         hx-swap="outerHTML">
     <!-- Breadcrumbs -->
     <nav aria-label="{% trans 'Group explorer path' %}" class="explorer-breadcrumb">
         <ol class="breadcrumb">
@@ -223,7 +233,8 @@
                             </a>
                             {% if person.can_edit %}
                             <a href="{% url 'gift_manager:person_edit' pk=person.person_id %}"
-                                class="btn btn-sm btn-primary">
+                                class="btn btn-sm btn-primary"
+                                data-action="edit">
                                 <i class="fas fa-pen" aria-hidden="true"></i>
                                 {% trans "Edit" %}
                             </a>
@@ -261,6 +272,7 @@
                 {% endif %}
             </div>
         </section>
+    </div>
     </div>
 </div>
 {% endblock %}

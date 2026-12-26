@@ -1486,8 +1486,8 @@ class TestPersonGroupListTreeView:
         expect(parents.locator(f"option[value='{groups['friends'].group_id}']")).to_have_count(0)
 
         parents.select_option(str(groups["family"].group_id))
-        with page.expect_navigation():
-            dialog.locator("#group-move-submit").click()
+        dialog.locator("#group-move-submit").click()
+        expect(dialog).to_be_hidden()
 
         assert list(groups["friends"].parent_groups.all()) == [groups["family"]]
 
