@@ -2,6 +2,7 @@
 
 # pylint: disable=too-many-lines
 import json
+import re
 from unittest.mock import patch
 
 import pytest
@@ -1342,6 +1343,11 @@ class TestComplexHierarchies:
         # All 8 groups should be present
         all_names = {n["name"] for n in tree_data}
         assert all_names == {"Root1", "Root2", "A", "B", "C", "D", "E", "F"}
+
+        # A group is shown under each of its parents, with its own element ids
+        element_ids = re.findall(r'id="(group-[^"]+-detail)"', response.content.decode())
+        assert len(element_ids) > len(all_names)
+        assert len(element_ids) == len(set(element_ids))
 
         # Check that has_hierarchy is True
         assert response.context["has_hierarchy"] is True

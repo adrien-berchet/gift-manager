@@ -5,6 +5,7 @@ place instead of reloading the whole page.
 """
 
 import re
+import time
 
 import pytest
 from django.urls import reverse
@@ -32,6 +33,22 @@ class InPlaceRefreshTest(BaseE2ETest):
         page.wait_for_load_state("networkidle")
         # Survives only if the page is not reloaded
         page.evaluate(f"{RELOAD_MARKER} = true")
+
+    def _delay_refresh(self, page: Page, seconds: int) -> None:
+        def refresh_later(route):
+            if route.request.headers.get("hx-request") and route.request.resource_type == "xhr":
+                time.sleep(seconds)
+            route.continue_()
+
+        page.route(re.compile("/person_groups/"), refresh_later)
+
+    def _assert_focus_returns(self, page: Page, button, replaced) -> None:
+        """Check the focus once the button is a new one and the panels are closed."""
+        replaced.wait_for_element_state("hidden")
+        expect(page.locator(".offcanvas.show, .modal.show")).to_have_count(0)
+        expect(button).to_be_focused()
+        page.wait_for_timeout(300)
+        expect(button).to_be_focused()
 
     def _assert_not_reloaded(self, page: Page) -> None:
         assert page.evaluate(RELOAD_MARKER) is True
@@ -171,6 +188,52 @@ class TestGroupTree(InPlaceRefreshTest):
             expect(self._node(page, "Friends")).to_have_attribute("data-depth", depth)
         self._assert_not_reloaded(page)
 
+    def test_group_that_gets_children_again_is_unfolded(
+        self, page: Page, live_server, test_user, groups
+    ):
+        self._open_tree(page, live_server, test_user)
+        self._node(page, "Family").locator(".toggle-icon").click()
+        groups["cousins"].parent_groups.clear()
+        self._create(page, "New group", "Neighbours")
+        expect(page.locator("#tree-view-btn")).to_have_count(0)
+
+        groups["cousins"].parent_groups.add(groups["family"])
+        self._create(page, "New group", "Colleagues")
+        expect(self._node(page, "Cousins")).to_be_visible()
+
+    # The refresh replaces the buttons before or after the panel gives the focus back
+    @pytest.mark.parametrize("refresh_delay", [0, 1])
+    def test_saved_edit_gives_the_focus_back(
+        self, page: Page, live_server, test_user, groups, refresh_delay
+    ):
+        self._open_tree(page, live_server, test_user)
+        self._delay_refresh(page, refresh_delay)
+        edit = page.locator(
+            f".tree-node[data-group-id='{groups['friends'].group_id}'] [data-action='edit']"
+        )
+        replaced = edit.element_handle()
+        edit.press("Enter")
+        self.wait_for_panel(page)
+        page.locator("#editPanel [name='name']").fill("Colleagues")
+        self.submit_panel_form(page)
+
+        self._assert_focus_returns(page, edit, replaced)
+
+    @pytest.mark.parametrize("refresh_delay", [0, 1])
+    def test_move_gives_the_focus_back(
+        self, page: Page, live_server, test_user, groups, refresh_delay
+    ):
+        self._open_tree(page, live_server, test_user)
+        self._delay_refresh(page, refresh_delay)
+        move = self._node(page, "Friends").locator(".tree-move-btn")
+        replaced = move.element_handle()
+        move.press("Enter")
+        self.wait_for_modal(page, "groupMoveModal")
+        page.locator("#group-move-parent").select_option(str(groups["family"].group_id))
+        page.locator("#group-move-submit").press("Enter")
+
+        self._assert_focus_returns(page, move, replaced)
+
 
 class TestExplorers(InPlaceRefreshTest):
     def test_tag_explorer_shows_new_tag_and_gift(self, page: Page, live_server, test_user):
@@ -196,10 +259,13 @@ class TestExplorers(InPlaceRefreshTest):
         path = reverse("gift_manager:person_group_explorer_with_group", args=[group.group_id])
         self._open(page, live_server, test_user, path)
 
-        page.locator(".explorer-item [data-action='edit']").click()
+        edit = page.locator(".explorer-item [data-action='edit']")
+        replaced = edit.element_handle()
+        edit.press("Enter")
         self.wait_for_panel(page)
         page.locator("#editPanel [name='first_name']").fill("After")
         self.submit_panel_form(page)
 
         expect(page.locator(".explorer-item-title")).to_contain_text("After Member")
+        self._assert_focus_returns(page, edit, replaced)
         self._assert_not_reloaded(page)

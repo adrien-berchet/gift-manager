@@ -232,7 +232,8 @@
                                 {% trans "Details" %}
                             </a>
                             {% if person.can_edit %}
-                            <a href="{% url 'gift_manager:person_edit' pk=person.person_id %}"
+                            <a id="person-{{ person.person_id }}-edit"
+                                href="{% url 'gift_manager:person_edit' pk=person.person_id %}"
                                 class="btn btn-sm btn-primary"
                                 data-action="edit">
                                 <i class="fas fa-pen" aria-hidden="true"></i>

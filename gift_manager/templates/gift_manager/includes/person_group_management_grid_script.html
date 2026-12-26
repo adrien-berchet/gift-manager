@@ -462,6 +462,13 @@
                 bindToggle(node);
                 bindDragAndDrop(node);
             });
+            // A group that lost its children has no toggle: do not hide the ones it gets later
+            const parentIds = new Set(
+                treeNodes.filter(node => node.dataset.hasChildren === 'true').map(node => node.dataset.groupId)
+            );
+            collapsedNodes.forEach(groupId => {
+                if (!parentIds.has(groupId)) collapsedNodes.delete(groupId);
+            });
             treeNodes.filter(node => collapsedNodes.has(node.dataset.groupId)).forEach(collapseNode);
             applySavedView();
         }
@@ -471,8 +478,17 @@
             if (event.target.closest('#grid-view-btn')) switchView('grid');
             if (event.target.closest('#tree-view-btn')) switchView('tree');
         });
+        // htmx gives the focus back before the new tree is shown, so it has to be done again after
+        let focusedId = '';
+        document.body.addEventListener('htmx:beforeSwap', event => {
+            if (event.target.id !== 'person-group-tree') return;
+            const focused = document.activeElement;
+            focusedId = event.target.contains(focused) ? focused.id : '';
+        });
         document.body.addEventListener('htmx:afterSettle', event => {
-            if (event.target.id === 'person-group-tree') initTree();
+            if (event.target.id !== 'person-group-tree') return;
+            initTree();
+            if (focusedId) document.getElementById(focusedId)?.focus({ preventScroll: true });
         });
         initTree();
     })();
