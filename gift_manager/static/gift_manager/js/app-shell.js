@@ -530,6 +530,9 @@
 
             function resetModal() {
                 deleteInFlight = false;
+                // The grids read this form to know which row a list:update removes (grid-utils.js):
+                // left in the closed modal, it would hide that row again on every later update
+                document.getElementById('modalBody').replaceChildren();
                 const btn = confirmButton();
                 if (btn) {
                     setButtonLabel(btn, i18n.confirm);

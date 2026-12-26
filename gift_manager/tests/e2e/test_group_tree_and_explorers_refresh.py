@@ -112,6 +112,27 @@ class TestGroupTree(InPlaceRefreshTest):
 
         expect(self._node(page, "Neighbours")).to_be_visible()
         expect(self._node(page, "Friends")).to_have_attribute("data-depth", "1")
+        page.locator("#grid-view-btn").click()
+        expect(page.locator("#person-group-grid")).to_contain_text("Neighbours")
+        self._assert_not_reloaded(page)
+
+    def test_cancelled_delete_keeps_the_group_in_the_grid(
+        self, page: Page, live_server, test_user, groups
+    ):
+        self._open_tree(page, live_server, test_user)
+        self._node(page, "Friends").locator("[data-action='delete']").click()
+        self.wait_for_modal(page)
+        page.locator("#confirmModal .btn-close").click()
+        expect(page.locator("#confirmModal")).to_be_hidden()
+
+        self._node(page, "Cousins").locator("[data-action='edit']").click()
+        self.wait_for_panel(page)
+        page.locator("#editPanel [name='name']").fill("Relatives")
+        self.submit_panel_form(page)
+
+        page.locator("#grid-view-btn").click()
+        expect(page.locator("#person-group-grid")).to_contain_text("Relatives")
+        expect(page.locator("#person-group-grid")).to_contain_text("Friends")
         self._assert_not_reloaded(page)
 
     def test_move_dialog_updates_the_tree(self, page: Page, live_server, test_user, groups):
