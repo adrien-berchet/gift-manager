@@ -3,11 +3,12 @@
 {% include "gift_manager/includes/advanced_list_tools.html" with grid_id="person-group-grid" show_bulk_select=True %}
 
 {# The container stays when no hierarchy is left, so that the next one shows up in place. #}
+{# A name edited in a grid cell sends no list:update: the grid already shows it. #}
 {# Without a settle delay, the script restores the view and folded groups before the paint. #}
 <div id="person-group-tree"
      data-list-container
      hx-get="{{ request.get_full_path }}"
-     hx-trigger="refresh"
+     hx-trigger="refresh, inline-edit:success from:document"
      hx-sync="this:replace"
      hx-disinherit="hx-sync"
      hx-select="#person-group-tree"

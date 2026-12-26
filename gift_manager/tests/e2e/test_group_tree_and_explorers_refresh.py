@@ -135,6 +135,18 @@ class TestGroupTree(InPlaceRefreshTest):
         expect(page.locator("#person-group-grid")).to_contain_text("Friends")
         self._assert_not_reloaded(page)
 
+    def test_rename_in_the_grid_updates_the_tree(self, page: Page, live_server, test_user, groups):
+        self._open(page, live_server, test_user, reverse("gift_manager:person_groups"))
+        page.locator("#person-group-grid td", has_text="Friends").dblclick()
+        name = page.locator("#person-group-grid td input[type='text']")
+        name.fill("Colleagues")
+        name.press("Enter")
+
+        page.locator("#tree-view-btn").click()
+        expect(self._node(page, "Colleagues")).to_be_visible()
+        expect(self._node(page, "Friends")).to_have_count(0)
+        self._assert_not_reloaded(page)
+
     def test_move_dialog_updates_the_tree(self, page: Page, live_server, test_user, groups):
         self._open_tree(page, live_server, test_user)
         for parent, depth in (("family", "1"), (None, "0")):
