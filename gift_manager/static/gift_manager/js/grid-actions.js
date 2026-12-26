@@ -202,10 +202,11 @@
      * Resolve the actions a row displays, with their URLs, in the shared order.
      *
      * @param {Object} urls - URL templates ('/objects/{id}/') or functions (row) => URL
-     * @param {Array} actions - Action names, or {type, condition, id} objects
+     * @param {Array} actions - Action names, or {type, condition, id, requiredPermission}
+     *        objects, whose requiredPermission replaces the one of ACTION_CONFIG
      * @param {Object} row - Grid.js row
      * @param {*} id - Entity ID substituted into URL templates
-     * @returns {Array} [{type, config, url}] sorted by config.order
+     * @returns {Array} [{type, config, url, requiredPermission}] sorted by config.order
      */
     function resolveActions(urls, actions, row, id) {
         return actions
@@ -220,7 +221,8 @@
                     typeof urlTemplate === "function"
                         ? urlTemplate(row)
                         : urlTemplate.replace("{id}", actionId || id);
-                return url ? { type, config, url } : null;
+                const requiredPermission = action.requiredPermission ?? config.requiredPermission;
+                return url ? { type, config, url, requiredPermission } : null;
             })
             .filter(Boolean)
             .sort((left, right) => left.config.order - right.config.order);
@@ -312,7 +314,7 @@
      *
      * @param {Object} options
      * @param {Object} options.urls - URL templates or functions per action type
-     * @param {Array} options.actions - Action names or {type, condition, id} objects
+     * @param {Array} options.actions - Actions, see resolveActions
      * @param {Object} options.row - Grid.js row
      * @param {*} options.id - Entity ID
      * @param {number|null} [options.permissionLevel] - User permission on the entity; null skips
@@ -326,7 +328,7 @@
         const isAllowed = (item) => {
             if (permissionLevel === null) return true;
             if (item.type === "delete" && deleteMode !== null) return deleteMode !== DELETE_MODES.NONE;
-            return permissionLevel >= item.config.requiredPermission;
+            return permissionLevel >= item.requiredPermission;
         };
         const items = resolveActions(urls, actions, row, id).map((item) => {
             const leaveConfig = item.type === "delete" ? LEAVE_ACTIONS[deleteMode] : null;

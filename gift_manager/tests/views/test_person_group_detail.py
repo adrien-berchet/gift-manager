@@ -226,25 +226,18 @@ class TestGroupPanelNewPlanButton:
         url = reverse("gift_manager:person_group_relation_create", kwargs={"pk": group.group_id})
         return f'href="{url}"'
 
-    def test_editor_gets_the_button_without_any_plan(self, client, user, group):
-        content = self.get_panel(client, user, group, PermissionLevel.EDITOR)
+    @pytest.mark.parametrize("level", [PermissionLevel.EDITOR, PermissionLevel.VIEWER])
+    def test_button_is_offered_without_any_plan(self, client, user, group, level):
+        content = self.get_panel(client, user, group, level)
 
         assert content.count(self.href(group)) == 1
         assert "No gift plans in progress for this group." in content
 
-    def test_editor_gets_the_button_next_to_existing_plans(
-        self, client, user, group, group_relation
-    ):
+    def test_button_is_offered_next_to_existing_plans(self, client, user, group, group_relation):
         create_or_update_permission(user, group_relation, permission_level=PermissionLevel.VIEWER)
 
-        content = self.get_panel(client, user, group, PermissionLevel.EDITOR)
+        content = self.get_panel(client, user, group, PermissionLevel.VIEWER)
 
         assert content.count(self.href(group)) == 1
         assert "relation-item" in content
-        assert "No gift plans in progress for this group." not in content
-
-    def test_viewer_does_not_get_the_button(self, client, user, group):
-        content = self.get_panel(client, user, group, PermissionLevel.VIEWER)
-
-        assert self.href(group) not in content
         assert "No gift plans in progress for this group." not in content

@@ -117,6 +117,13 @@ def test_viewer_sees_locked_edit_and_no_overflow_menu():
     assert 'disabled title="You do not have permission to perform this action."' in html
 
 
+def test_a_page_can_lower_the_level_an_action_needs():
+    html = run_scenario('return bar(10, [{ type: "give", requiredPermission: 10 }, "edit"]);')
+
+    assert 'data-action="create" data-create-url="/gifts/7/give/"' in html
+    assert 'data-action="edit"' not in html
+
+
 def test_editor_edits_but_neither_shares_nor_deletes():
     """Sharing needs the owner level, like SharingService.assert_can_share."""
     html = run_scenario(f"return bar(20, {ALL_ACTIONS});")

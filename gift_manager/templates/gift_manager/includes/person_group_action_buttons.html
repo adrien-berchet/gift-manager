@@ -2,7 +2,6 @@
 {# Action buttons of a person group in the tree view, limited to what the user may do. #}
 {# Parameters: group_id, can_edit, can_share, delete_mode ("delete", "leave", "handover" or #}
 {# "none", see PermissionService.delete_mode_for), stop_propagation (optional, default false) #}
-{% if can_edit %}
 <a href="{% url 'gift_manager:person_group_relation_create' group_id %}"
    class="btn btn-outline-primary btn-sm quick-action-btn"
    title="{% trans 'Give' %}"
@@ -11,7 +10,6 @@
    {% if stop_propagation %}onclick="event.stopPropagation();"{% endif %}>
     <i class="fas fa-hand-holding-heart"></i>
 </a>
-{% endif %}
 <a href="{% url 'gift_manager:person_group_detail' group_id %}"
    class="btn btn-outline-secondary btn-sm quick-action-btn"
    title="{% trans 'Details' %}"

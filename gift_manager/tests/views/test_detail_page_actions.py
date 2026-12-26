@@ -180,8 +180,24 @@ class TestGroupPageButtons:
             self.URL_NAMES
         )
 
-    def test_viewer_does_not(self, authenticated_client, user):
-        assert self.shown(authenticated_client, user, PermissionLevel.VIEWER) == []
+    def test_viewer_only_sees_the_new_plan(self, authenticated_client, user):
+        assert self.shown(authenticated_client, user, PermissionLevel.VIEWER) == [
+            "person_group_relation_create"
+        ]
+
+
+def test_viewer_can_give_but_not_edit_from_the_group_tree(authenticated_client, user):
+    parent = _grant(user, PersonGroupFactory(), PermissionLevel.VIEWER)
+    child = _grant(user, PersonGroupFactory(), PermissionLevel.VIEWER)
+    child.parent_groups.add(parent)
+
+    content = authenticated_client.get(reverse("gift_manager:person_groups")).content.decode()
+
+    for group in (parent, child):
+        give_url = reverse("gift_manager:person_group_relation_create", args=[group.group_id])
+        edit_url = reverse("gift_manager:person_group_edit", args=[group.group_id])
+        assert f'href="{give_url}"' in content
+        assert f'href="{edit_url}"' not in content
 
 
 class TestNewGiftWithTag:

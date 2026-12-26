@@ -46,6 +46,24 @@ def test_group_panel_creates_a_plan_for_the_group(
     assert Relation.objects.get(gift__name="Reading lamp").group == empty_group
 
 
+def test_viewer_of_a_group_plans_a_gift_for_it_from_the_list(
+    page: Page, live_server, seed_data_e2e, empty_group
+):
+    create_or_update_permission(
+        seed_data_e2e.bob, empty_group, permission_level=PermissionLevel.VIEWER
+    )
+    login_as(page, live_server.url, "bob")
+    open_page(page, f"{live_server.url}{reverse('gift_manager:person_groups')}")
+    row = page.locator(".gridjs-tr", has=page.locator(f'[data-entity-id="{empty_group.group_id}"]'))
+    row.get_by_role("link", name="Give").click()
+    form = page.locator("#editPanel form.relation-form")
+    form.locator('[name="new_gift_name"]').fill("Board game")
+    form.get_by_role("button", name="Save").click()
+
+    expect(page.locator("#editPanel")).to_be_hidden()
+    assert Relation.objects.get(gift__name="Board game").group == empty_group
+
+
 @pytest.fixture
 def plan(seed_data_e2e):
     """A plan of Alice's for her sister, with a gift she owns."""
