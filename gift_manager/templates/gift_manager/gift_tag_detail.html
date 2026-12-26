@@ -1,169 +1,36 @@
 {% extends "gift_manager/base.html" %}
-{% load custom_filters %}
+{% load i18n static %}
 
-{% load i18n %}
 {% block title %}Gift Manager - {% trans "Gift tag details" %}{% endblock %}
 
 {% block content %}
 {% if request.META.HTTP_HX_REQUEST %}
     {% include "gift_manager/includes/gift_tag_detail_partial.html" %}
 {% else %}
-<h1 class="my-4">{% trans "Gift tag details" %}</h1>
-<p><strong>{% trans "Name:" %}</strong> {{ gift_tag.name }}</p>
-<p><strong>{% trans "Parent tags:" %}</strong>
-    {% for tag in parent_tags %}
-    <a href="{% url 'gift_manager:gift_tag_detail' tag.tag_id %}" class="badge bg-primary">{{ tag.name }}</a>
-    {% empty %}
-    {% trans "None" %}
-    {% endfor %}
-<p><strong>{% trans "Children tags:" %}</strong>
-    {% for tag in child_tags %}
-    <a href="{% url 'gift_manager:gift_tag_detail' tag.tag_id %}" class="badge bg-primary">{{ tag.name }}</a>
-    {% empty %}
-    {% trans "None" %}
-    {% endfor %}
-</p>
-<p><strong>{% trans "Creation date:" %}</strong> {{ gift_tag.creation_date|replace_none:"" }}</p>
-
-<div class="mt-4">
-    <h5>{% trans "Shared with:" %}</h5>
-    {% if gift_tag.is_public %}
-    <p>{% trans "This gift tag is public and is thus shared with all users." %}</p>
-    {% else %}
-    {% if shared_users %}
-    {% include "gift_manager/includes/grid_noscript.html" %}
-    <div id="shares-grid" class="mt-3"></div>
-    {% else %}
-    <p>{% trans "This gift tag is not shared with any friend." %}</p>
-    {% endif %}
-    {% endif %}
+<div class="page-header detail-page-header">
+    <h1>{% trans "Gift tag details" %}</h1>
+    <div class="page-header-actions">
+        <a href="{% url 'gift_manager:gift_tag_explorer' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2" aria-hidden="true"></i>{% trans "Tags" %}
+        </a>
+    </div>
 </div>
-{% include "gift_manager/includes/action_buttons.html" with buttons=action_buttons reload_after_save=True %}
 
-<h2 class="my-4">{% trans "Gifts with this tag" %}</h2>
-{% if gifts %}
-{% include "gift_manager/includes/grid_noscript.html" %}
-<div id="gifts-grid" class="mt-3"></div>
-{% else %}
-<p class="text-center text-muted">{% trans "No gift with this tag" %}</p>
-{% endif %}
+{% include "gift_manager/includes/action_buttons.html" with buttons=action_buttons %}
+
+<div class="detail-page-shell"
+     hx-get="{% url 'gift_manager:gift_tag_detail' pk=object.tag_id %}?surface=page{% if back_url %}&amp;back={{ back_url|urlencode }}{% endif %}"
+     hx-trigger="list:update[!detail || detail.source !== 'inline_reaction'] from:body"
+     hx-target="this"
+     hx-swap="innerHTML"
+     hx-disinherit="*">
+    {% include "gift_manager/includes/gift_tag_detail_partial.html" with full_page_detail=True %}
+</div>
 {% endif %}
 {% endblock %}
 
 {% block extra_js %}
-{% load static %}
 <script src="{% static 'gift_manager/js/grid-actions.js' %}"></script>
 <script src="{% static 'gift_manager/js/grid-utils.js' %}"></script>
 {% include "gift_manager/includes/grid-translations.html" %}
-
-<script>
-    (function () {
-        {% if gifts %}
-        // Gifts Grid
-        const giftsData = [
-            {% for gift in gifts %}
-            [
-                "{{ gift.gift_id }}",
-                "{{ gift.name|escapejs }}",
-                "{{ gift.comment|default:''|escapejs }}",
-                "{% url 'gift_manager:gift_detail' gift.gift_id %}"
-            ],
-            {% endfor %}
-        ];
-
-        const giftsColumns = [
-            { name: 'gift_id', hidden: true },
-            {
-                name: "{% trans 'Name' %}",
-                sort: {
-                    compare: GridUtils.sortString()
-                },
-                formatter: (cell, row) => {
-                    const giftName = row.cells[1].data;
-                    const giftUrl = row.cells[3].data;
-                    return gridjs.html(GridUtils.linkHtml(giftUrl, giftName));
-                }
-            },
-            {
-                id: 'comment',
-                name: "{% trans 'Comment' %}",
-                sort: {
-                    compare: GridUtils.sortString()
-                }
-            },
-            { name: 'url', hidden: true }
-        ];
-
-        GridUtils.initGrid('gifts-grid', giftsColumns, giftsData, {
-            pagination: { enabled: true, limit: 10 },
-            search: true,
-            sort: true
-        });
-
-        // Trigger initial sort on gift column to make Grid.js aware of the sort
-        setTimeout(() => {
-            const giftHeader = document.querySelector('#gifts-grid th:nth-child(1)');
-            if (giftHeader) {
-                giftHeader.click();
-            }
-        }, 100);
-        {% endif %}
-
-        {% if shared_users %}
-        // Shares Grid
-        const sharesData = [
-            {% for shared_user in shared_users %}
-            [
-                "{{ shared_user.user.username|escapejs }}",
-                "{{ shared_user.permission }}",
-                "{{ shared_user.permission_label|escapejs }}"
-            ],
-            {% endfor %}
-        ];
-
-        const sharesColumns = [
-            {
-                name: "{% trans 'Username' %}",
-                sort: {
-                    compare: GridUtils.sortString()
-                }
-            },
-            { name: 'permission', hidden: true },
-            {
-                name: "{% trans 'Permission' %}",
-                formatter: (cell, row) => {
-                    const permission = parseInt(row.cells[1].data);
-                    const label = row.cells[2].data;
-
-                    let badgeClass = 'bg-primary';
-                    let icon = 'fa-eye';
-                    let title = "{% trans 'Can only view this object' %}";
-
-                    if (permission > 20) {
-                        badgeClass = 'bg-warning text-dark';
-                        icon = 'fa-crown';
-                        title = "{% trans 'Has full control over this object' %}";
-                    } else if (permission > 10) {
-                        badgeClass = 'bg-success';
-                        icon = 'fa-edit';
-                        title = "{% trans 'Can edit this object' %}";
-                    }
-
-                    return gridjs.html(`
-                        <span class="badge ${GridUtils.escapeAttribute(badgeClass)}" title="${GridUtils.escapeAttribute(title)}">
-                            <i class="fas ${GridUtils.escapeAttribute(icon)} me-1"></i> ${GridUtils.escapeHtml(label)}
-                        </span>
-                    `);
-                }
-            }
-        ];
-
-        GridUtils.initGrid('shares-grid', sharesColumns, sharesData, {
-            pagination: { enabled: true, limit: 5 },
-            search: false,
-            sort: false
-        });
-        {% endif %}
-    }) ();
-</script>
 {% endblock %}

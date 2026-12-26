@@ -33,6 +33,7 @@
     </div>
 
     <!-- Hierarchy Information -->
+    {% if parent_groups or child_groups or ancestors_path or full_page_detail and is_editor %}
     <div class="detail-section mb-4">
         <h6 class="detail-section-title text-muted mb-3">
             <i class="fas fa-sitemap me-2"></i>{% trans "Hierarchy" %}
@@ -90,8 +91,17 @@
             </div>
         </div>
         {% endif %}
-    </div>
 
+        {% if full_page_detail and is_editor %}
+        <a href="{% url 'gift_manager:add_child_groups_to_group' object.group_id %}" class="btn btn-sm btn-primary">
+            <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "Add child groups" %}
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {# The full page shows the members and the gift plans in its tabs, and the suggestions below them #}
+    {% if not full_page_detail %}
     <!-- Members -->
     {% if members %}
     <div class="detail-section mb-4">
@@ -206,11 +216,12 @@
         {% endif %}
     </div>
 
-    {% include "gift_manager/includes/gift_suggestions_placeholder.html" with suggestions_url=suggestions_url full_page=full_page_detail only %}
+    {% include "gift_manager/includes/gift_suggestions_placeholder.html" with suggestions_url=suggestions_url only %}
 
     {% include "gift_manager/includes/abandoned_ideas_partial.html" with abandoned_relations=abandoned_relations only %}
 
     {% include "gift_manager/includes/gift_history_placeholder.html" with history_url=gift_history_url only %}
+    {% endif %}
 
     {% include "gift_manager/includes/shared_with_section.html" %}
 </div>

@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Implemented
 
 ## Summary
 
@@ -69,5 +69,18 @@ Recommended starting context:
 
 ## Open Questions
 
-- Should the back link of a group lead to the groups list or to the recipients page, as it does
-  for a person?
+None identified.
+
+## Implementation Notes
+
+- The back link of a group leads to the groups list, where deleting the group also leads.
+- The details of the group page leave out the members, gift plans, abandoned ideas and gift history
+  of the side panel: the tabs below already list them. The suggestions stay below the tabs.
+- The tag page keeps its searchable table of gifts, in place of the plain list of the side panel. It
+  is part of the refreshed details, so a gift created from the page appears in it at once.
+- The "Shared with" tables gave way to the list of the side panel. A public tag shows its "Public"
+  badge instead of a sentence.
+- As on the other detail pages, a section with nothing to show is left out: the pages no longer say
+  that nobody shares the object, that a group has no child group or that a tag has no gift.
+- `reload_after_save` is gone with its script.
+- The "Back" link that detail pages take from the address (`?back=`) now has to point into the site.

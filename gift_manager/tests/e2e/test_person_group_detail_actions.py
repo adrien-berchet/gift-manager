@@ -14,7 +14,6 @@ from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GroupRelationFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
-from gift_manager.tests.factories import UserFactory
 
 
 def wait_for_stable_action_layout(page: Page, grid_selector: str) -> None:
@@ -327,7 +326,6 @@ class TestPersonGroupDetailActions(BaseE2ETest):
         )
         panel_gift = GiftFactory(name="Created from the group panel")
         relation = GroupRelationFactory(group=group, gift=gift)
-        shared_user = UserFactory(username="mobile-label-shared-user")
 
         for entity in (group, person, gift, panel_gift, relation):
             create_or_update_permission(
@@ -335,28 +333,11 @@ class TestPersonGroupDetailActions(BaseE2ETest):
                 entity,
                 permission_level=PermissionLevel.OWNER,
             )
-        create_or_update_permission(
-            shared_user,
-            group,
-            permission_level=PermissionLevel.VIEWER,
-        )
 
         self.login_as_user(page, live_server, test_user)
         detail_path = reverse("gift_manager:person_group_detail", kwargs={"pk": group.group_id})
         page.goto(f"{live_server.url}{detail_path}")
         page.wait_for_load_state("networkidle")
-
-        if viewport_width <= 576:
-            run_mobile_table_enhancement()
-            shared_user_cell = (
-                page.locator("#shares-grid tbody tr").first.locator("td[data-label]").first
-            )
-            expect(shared_user_cell).to_be_visible()
-            expect(shared_user_cell).to_have_attribute("data-label", re.compile(r"\S"))
-            assert (
-                shared_user_cell.evaluate("cell => getComputedStyle(cell, '::before').content")
-                == "none"
-            )
 
         person_create = page.get_by_role("link", name="New person")
         expect(person_create).to_be_visible()

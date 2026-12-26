@@ -66,7 +66,7 @@ Recommended starting context:
 ## Dependencies Or Related Ideas
 
 - `0043` Complete The Actions Of Detail Pages (implemented) added the button to the other objects.
-- `0044` Align The Group And Tag Detail Pages changes the layout of the tag page.
+- `0044` Align The Group And Tag Detail Pages (implemented) changed the layout of the tag page.
 
 ## Open Questions
 

@@ -185,6 +185,15 @@ class TestGroupPageButtons:
             "person_group_relation_create"
         ]
 
+    def test_refreshed_details_keep_the_child_groups_button(self, authenticated_client, user):
+        group = _grant(user, PersonGroupFactory(), PermissionLevel.EDITOR)
+        url = reverse("gift_manager:person_group_detail", args=[group.group_id])
+        add_url = reverse("gift_manager:add_child_groups_to_group", args=[group.group_id])
+
+        refreshed = authenticated_client.get(f"{url}?surface=page", headers=HTMX).content.decode()
+
+        assert f'href="{add_url}"' in refreshed
+
 
 def test_viewer_can_give_but_not_edit_from_the_group_tree(authenticated_client, user):
     parent = _grant(user, PersonGroupFactory(), PermissionLevel.VIEWER)

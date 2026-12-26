@@ -27,8 +27,6 @@ DETAIL_PAGES = {
     "event": (EventFactory, "event_id", "event"),
     "plan": (RelationFactory, "relation_id", "relation"),
 }
-# Pages whose content reloads itself on list:update, through their .detail-page-shell
-SELF_REFRESHING_PAGES = ("person", "gift", "event", "plan", "received gift")
 
 
 def _create(kind, user, level=PermissionLevel.OWNER):
@@ -124,7 +122,7 @@ def test_viewer_gets_a_locked_edit_button(client, user, kind):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("kind", SELF_REFRESHING_PAGES)
+@pytest.mark.parametrize("kind", [*DETAIL_PAGES, "received gift"])
 def test_page_refresh_brings_the_buttons_up_to_date(client, user, kind):
     """The buttons are outside the refreshed content, so they are swapped out of band."""
     _obj, pk, prefix = _create(kind, user)
@@ -142,14 +140,31 @@ def test_page_refresh_brings_the_buttons_up_to_date(client, user, kind):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("kind", ["group", "tag"])
-def test_other_pages_reload_after_their_own_edit(client, user, kind):
+@pytest.mark.parametrize(
+    ("kind", "list_name"),
+    [
+        ("person", "recipients"),
+        ("group", "person_groups"),
+        ("gift", "gifts"),
+        ("tag", "gift_tag_explorer"),
+        ("event", "events"),
+        ("plan", "relations"),
+        ("received gift", "received_gift_list"),
+    ],
+)
+def test_page_starts_with_the_back_link_and_the_buttons(client, user, kind, list_name):
     _obj, pk, prefix = _create(kind, user)
     client.force_login(user)
     content = client.get(
         reverse(f"gift_manager:{prefix}_detail", kwargs={"pk": pk})
     ).content.decode()
-    assert "data-reload-after-save" in content
+
+    header, details = content.split('class="page-header', 1)[1].split("detail-page-shell", 1)
+    back_link = _tag_with(header, f'href="{reverse(f"gift_manager:{list_name}")}"')
+    assert back_link is not None
+    assert "fa-arrow-left" in back_link
+    assert header.index(back_link) < header.index('id="detail-page-actions"')
+    assert 'id="detail-page-actions"' not in details
 
 
 def _template_buttons():

@@ -241,3 +241,22 @@ class TestGroupPanelNewPlanButton:
         assert content.count(self.href(group)) == 1
         assert "relation-item" in content
         assert "No gift plans in progress for this group." not in content
+
+
+@pytest.mark.django_db
+def test_full_page_details_leave_members_and_plans_to_the_tabs(
+    client, user, group, group_relation, person_factory
+):
+    """The details above the tabs do not repeat what the tabs list, unlike the side panel."""
+    for obj in (group, group_relation, person_factory(first_name="Robin", groups=[group])):
+        create_or_update_permission(user, obj, permission_level=PermissionLevel.OWNER)
+    client.force_login(user)
+    url = reverse("gift_manager:person_group_detail", kwargs={"pk": group.group_id})
+
+    def details(query=""):
+        return client.get(f"{url}{query}", headers={"HX-Request": "true"}).content.decode()
+
+    for text in ("Robin", group_relation.gift.name):
+        assert text in details()
+        assert text not in details("?surface=page")
+        assert text in client.get(url).content.decode()

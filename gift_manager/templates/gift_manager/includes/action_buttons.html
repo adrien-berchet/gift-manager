@@ -18,8 +18,6 @@
   plain links. Colours and icons follow ACTION_CONFIG in grid-actions.js.
 
   Optional parameters:
-    - reload_after_save: reload the page once a form opened from the buttons is saved, for the
-      pages that cannot refresh their content in place
     - oob: swap the buttons out of band, for the refresh of a .detail-page-shell
 
   Each button has an id, so that the focus finds it again after its replacement by a refresh.
@@ -27,8 +25,7 @@
 
 {% if buttons %}
 <div id="detail-page-actions"
-     class="action-buttons d-flex flex-wrap gap-2 mb-3"{% if reload_after_save %}
-     data-reload-after-save{% endif %}{% if oob %}
+     class="action-buttons d-flex flex-wrap gap-2 mb-3"{% if oob %}
      hx-swap-oob="true"{% endif %}>
   {% for button in buttons %}
     {% if button.type == 'give' %}

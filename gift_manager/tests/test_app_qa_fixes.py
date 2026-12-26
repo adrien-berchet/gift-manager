@@ -135,6 +135,8 @@ class TestDetailPagesRefreshAfterPanelEdits:
             ("person_detail.html", "gift_manager:person_detail"),
             ("gift_detail.html", "gift_manager:gift_detail"),
             ("event_detail.html", "gift_manager:event_detail"),
+            ("person_group_detail.html", "gift_manager:person_group_detail"),
+            ("gift_tag_detail.html", "gift_manager:gift_tag_detail"),
         ],
     )
     def test_detail_page_shell_reloads_on_list_update(self, page, url_name):
@@ -186,6 +188,18 @@ class TestDetailPagesRefreshAfterPanelEdits:
         content = client.get(url, {"back": "/en/recipients/"}).content.decode()
 
         assert "?surface=page&amp;back=/en/recipients/" in content
+
+    @pytest.mark.parametrize("back", ["javascript:alert(1)", "//evil.example/"])
+    @pytest.mark.parametrize("surface", ["", "page"])
+    def test_unsafe_back_link_is_dropped(self, client, back, surface):
+        user = UserFactory()
+        person = _own(user, PersonFactory(first_name="Robin"))
+        client.force_login(user)
+        url = reverse("gift_manager:person_detail", kwargs={"pk": person.person_id})
+
+        content = client.get(url, {"back": back, "surface": surface}).content.decode()
+
+        assert back not in content
 
 
 class TestDashboard:
