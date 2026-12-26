@@ -12,6 +12,7 @@ from gift_manager.permissions import create_or_update_permission
 from gift_manager.tests.e2e.test_received_gift_e2e import login_as
 from gift_manager.tests.e2e.test_received_gift_e2e import open_page
 from gift_manager.tests.factories import GiftFactory
+from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
 
@@ -44,6 +45,33 @@ def test_group_panel_creates_a_plan_for_the_group(
     # The panel shows the new plan without a reload
     expect(details.locator(".relation-item")).to_contain_text("Reading lamp")
     assert Relation.objects.get(gift__name="Reading lamp").group == empty_group
+
+
+@pytest.mark.parametrize(
+    ("factory", "id_field", "list_name", "recipient_field"),
+    [
+        (PersonGroupFactory, "group_id", "person_groups", "group"),
+        (PersonFactory, "person_id", "persons", "person"),
+    ],
+)
+def test_viewer_plans_a_gift_from_a_list_row(
+    page: Page, live_server, seed_data_e2e, factory, id_field, list_name, recipient_field
+):
+    recipient = factory()
+    create_or_update_permission(
+        seed_data_e2e.bob, recipient, permission_level=PermissionLevel.VIEWER
+    )
+    login_as(page, live_server.url, "bob")
+    open_page(page, f"{live_server.url}{reverse(f'gift_manager:{list_name}')}")
+    entity = page.locator(f'[data-entity-id="{getattr(recipient, id_field)}"]')
+    page.locator(".gridjs-tr", has=entity).get_by_role("link", name="Give").click()
+    form = page.locator("#editPanel form.relation-form")
+    form.locator('[name="new_gift_name"]').fill("Board game")
+    form.get_by_role("button", name="Save").click()
+
+    expect(page.locator("#editPanel")).to_be_hidden()
+    plan = Relation.objects.get(gift__name="Board game")
+    assert getattr(plan, recipient_field) == recipient
 
 
 @pytest.fixture
@@ -90,6 +118,6 @@ def test_plan_panel_actions_fit_a_phone_in_french(page: Page, live_server, plan)
     details = open_plan_panel(page, live_server, plan, language="fr")
 
     actions = details.locator(".detail-actions .btn")
-    expect(actions).to_have_count(4)
+    expect(actions).to_have_count(5)
     right_edges = actions.evaluate_all("els => els.map(el => el.getBoundingClientRect().right)")
     assert max(right_edges) <= 375

@@ -38,7 +38,8 @@
             order: 10,
             titleKey: "actionGive",
             title: "Give",
-            requiredPermission: PERMISSION_LEVELS.EDITOR,
+            // The plan belongs to its author: creating one does not change the row's object
+            requiredPermission: PERMISSION_LEVELS.VIEWER,
         }),
         details: Object.freeze({
             action: "detail",

@@ -49,6 +49,7 @@ from gift_manager.views.base import BaseDetailView
 from gift_manager.views.base import BaseListView
 from gift_manager.views.base import BaseUpdateView
 from gift_manager.views.base import delete_action_button
+from gift_manager.views.base import share_action_buttons
 from gift_manager.views.suggestions import suggestions_url_for
 
 
@@ -565,6 +566,7 @@ class PersonGroupDetailView(BaseDetailView):
                 if not is_editor
                 else None,
             },
+            *share_action_buttons(context),
             delete_action_button(
                 context,
                 url=reverse(

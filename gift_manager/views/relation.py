@@ -60,6 +60,7 @@ from gift_manager.gift_plan_actions import REACTION_PROMPT_ACTIONS
 from gift_manager.gift_plan_actions import UNDOABLE_QUICK_ACTIONS
 from gift_manager.gift_plan_actions import apply_relation_quick_action
 from gift_manager.gift_plan_actions import available_relation_quick_action_names
+from gift_manager.gift_plan_actions import build_gift_plan_quick_actions
 from gift_manager.gift_plan_actions import build_quick_action_undo
 from gift_manager.gift_plan_actions import gift_plan_has_missing_due_date
 from gift_manager.gift_plan_actions import gift_plan_has_missing_event
@@ -104,6 +105,7 @@ from gift_manager.views.base import BaseUpdateView
 from gift_manager.views.base import HTMXResponseMixin
 from gift_manager.views.base import delete_action_button
 from gift_manager.views.base import report_warning
+from gift_manager.views.base import share_action_buttons
 from gift_manager.views.received_gift import ALREADY_REVEALED_PARAM
 from gift_manager.views.received_gift import render_relation_reveal_form
 
@@ -918,9 +920,21 @@ class RelationDetailView(BaseDetailView):
             self.object.revealed_at and self.request.GET.get(ALREADY_REVEALED_PARAM)
         )
 
+        is_editor = context["is_editor"]
+        # The other quick actions of the cards need a picker: the edit form covers them here
+        context["status_actions"] = [
+            action
+            for action in build_gift_plan_quick_actions(
+                self.object, context["gift_plan_urgency_key"], can_edit=is_editor
+            )
+            if action["kind"] == "status"
+        ]
+        context["quick_action_url"] = reverse(
+            "gift_manager:relation_quick_action", kwargs={"pk": self.object.relation_id}
+        )
+
         # Add action buttons
         context["duplicate_url"] = duplicate_plan_url(self.object)
-        is_editor = context["is_editor"]
         context["action_buttons"] = [
             {
                 "type": "edit",
@@ -941,6 +955,7 @@ class RelationDetailView(BaseDetailView):
                 "btn_class": "btn-outline-secondary",
                 "data_action": "create",
             },
+            *share_action_buttons(context),
             delete_action_button(
                 context,
                 url=reverse("gift_manager:relation_delete", kwargs={"pk": self.object.relation_id}),
@@ -961,9 +976,10 @@ def _relation_quick_action_response(
     response["HX-Reswap"] = "none"
     response["HX-Trigger"] = HTMXResponseMixin.build_hx_trigger_header(
         [
-            list_update,
             {"showNotification": notification},
             *extra_events,
+            # Last: refreshing the detail panel removes the form that htmx dispatches these from
+            list_update,
         ]
     )
     return response

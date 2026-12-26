@@ -211,7 +211,7 @@
                 </div>
             </div>
 
-            {% include "gift_manager/includes/relation_cards_partial.html" with relations=relations person=person is_editor=is_editor viewer_request=request only %}
+            {% include "gift_manager/includes/relation_cards_partial.html" with relations=relations person=person viewer_request=request only %}
         </div>
 
         {% include "gift_manager/includes/gift_suggestions_placeholder.html" with suggestions_url=suggestions_url full_page=full_page_detail only %}

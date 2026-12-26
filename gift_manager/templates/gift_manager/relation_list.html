@@ -465,7 +465,7 @@
                     edit: (row) => row.cells[11].data,
                     delete: (row) => row.cells[12].data,
                     duplicate: (row) => row.cells[13].data,
-                    share: () => "{% url 'gift_manager:share_objects' %}"
+                    share: "{% url 'gift_manager:share_objects' %}?entity_type=relation&ids={id}"
                 }, ['details', 'edit', 'duplicate', 'delete', 'share'], {
                     idResolver: (row) => row.cells[9].data  // relation_id
                 }, userPermissions)

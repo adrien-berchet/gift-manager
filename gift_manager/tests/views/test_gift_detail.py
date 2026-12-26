@@ -93,28 +93,23 @@ class TestGiftDetailNewPlanButton:
         return reverse("gift_manager:gift_relation_create", kwargs={"pk": gift.gift_id})
 
     @pytest.mark.parametrize("htmx", [False, True])
-    def test_editor_gets_the_button_without_any_plan(self, client, user, gift, htmx):
-        content = self.get_content(client, user, gift, level=PermissionLevel.EDITOR, htmx=htmx)
+    @pytest.mark.parametrize("level", [PermissionLevel.EDITOR, PermissionLevel.VIEWER])
+    def test_button_is_offered_without_any_plan(self, client, user, gift, level, htmx):
+        content = self.get_content(client, user, gift, level=level, htmx=htmx)
 
         assert content.count(f'href="{self.create_url(gift)}"') == 1
         assert "No gift plans yet." in content
 
     @pytest.mark.parametrize("htmx", [False, True])
-    def test_editor_gets_the_button_next_to_existing_plans(
+    def test_button_is_offered_next_to_existing_plans(
         self, client, user, gift, person_relation, htmx
     ):
         person_relation.gift = gift
         person_relation.save()
         create_or_update_permission(user, person_relation, permission_level=PermissionLevel.VIEWER)
 
-        content = self.get_content(client, user, gift, level=PermissionLevel.EDITOR, htmx=htmx)
+        content = self.get_content(client, user, gift, level=PermissionLevel.VIEWER, htmx=htmx)
 
         assert content.count(f'href="{self.create_url(gift)}"') == 1
         assert "relation-actions" in content
         assert "No gift plans yet." not in content
-
-    @pytest.mark.parametrize("htmx", [False, True])
-    def test_viewer_does_not_get_the_button(self, client, user, gift, htmx):
-        content = self.get_content(client, user, gift, level=PermissionLevel.VIEWER, htmx=htmx)
-
-        assert self.create_url(gift) not in content

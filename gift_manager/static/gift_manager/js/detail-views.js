@@ -128,7 +128,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     break;
                 case 'create':
                     // app-shell.js opens the form, which replaces the detail modal until it closes
-                    reopenDetailAfterForm(actionButton);
+                    reopenDetailAfterForm();
                     hideDetailModal();
                     break;
                 default:
@@ -140,21 +140,25 @@ document.addEventListener('DOMContentLoaded', function() {
 
     /**
      * Show the detail modal again, up to date, once the form panel opened from it closes
-     * (saved or not). A full detail page also has a .detail-content: only a button inside
-     * the open modal counts.
-     * @param {HTMLElement} button - The create button that was clicked
+     * (saved or not). Nothing to do on a full detail page, where the modal is closed.
      */
-    function reopenDetailAfterForm(button) {
+    function reopenDetailAfterForm() {
         const detailPanel = document.getElementById('detailPanel');
         const editPanel = document.getElementById('editPanel');
-        if (!detailPanel || !editPanel || !detailPanel.contains(button) ||
-            !detailPanel.classList.contains('show')) return;
+        if (!detailPanel || !editPanel || !detailPanel.classList.contains('show')) return;
         const detailUrl = detailPanel.dataset.currentUrl;
         if (!detailUrl) return;
         editPanel.addEventListener('hidden.bs.offcanvas', function() {
             openDetailView(detailUrl);
         }, { once: true });
     }
+
+    // A status changed from the detail modal may ask for a reaction (app-shell.js): the form
+    // panel would open below the modal, so it replaces the modal until it closes
+    document.addEventListener('reaction:prompt', function() {
+        reopenDetailAfterForm();
+        hideDetailModal();
+    });
 
     /**
      * Close the detail modal, if open, before a form replaces it

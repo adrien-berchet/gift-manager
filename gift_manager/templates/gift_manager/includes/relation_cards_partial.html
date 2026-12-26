@@ -4,7 +4,6 @@
   Required context:
     relations  – queryset/list of Relation objects
     person     – Person instance (used for the "Add gift plan" URL)
-    is_editor  – boolean, show edit/add controls
 {% endcomment %}
 {% if relations %}
 <div>
@@ -23,14 +22,12 @@
             <option value="gift">{% trans "Sort: Gift A–Z" %}</option>
             <option value="due_date">{% trans "Sort: Due date" %}</option>
         </select>
-        {% if is_editor %}
         <a href="{% url 'gift_manager:person_relation_create' pk=person.person_id %}"
            class="btn btn-sm btn-outline-primary ms-auto"
            data-action="create"
            title="{% trans 'Add a new gift plan for this person' %}">
             <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "New gift plan" %}
         </a>
-        {% endif %}
     </div>
 
     <!-- Relation cards list -->
@@ -153,13 +150,11 @@
 {% else %}
 <p class="text-muted small">
     {% trans "No gift plans in progress for this person." %}
-    {% if is_editor %}
     <a href="{% url 'gift_manager:person_relation_create' pk=person.person_id %}"
        data-action="edit"
        data-edit-url="{% url 'gift_manager:person_relation_create' pk=person.person_id %}">
         {% trans "Add one?" %}
     </a>
-    {% endif %}
 </p>
 {% endif %}
 

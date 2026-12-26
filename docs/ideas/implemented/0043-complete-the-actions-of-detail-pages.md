@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Implemented
 
 ## Summary
 
@@ -44,8 +44,8 @@ Each item can ship on its own, in this suggested order:
 3. **Quick status actions** on the gift plan details, with the same rules, Undo toast and
    reaction prompt as on the cards.
 4. **Thank-you toggle** on the received gift details.
-5. **Group page buttons** ("Add persons", "Add child groups", "New gift plan")
-   shown to editors only, like "New person" next to them.
+5. **Group page buttons** ("Add persons", "Add child groups") shown to editors only, like
+   "New person" next to them.
 6. **"New gift with this tag"** on the tag details, opening the gift form with the tag selected.
 
 ## Out Of Scope
@@ -98,7 +98,8 @@ Recommended starting context:
   offered, and the reaction prompt opens as it does from a card. A viewer sees no such button.
 - The thank-you status changes from the received gift details and both the details and the list
   show the new value.
-- A viewer of a group sees none of the group's add and create buttons; an editor still sees all.
+- A viewer of a group sees "New gift plan" but none of the buttons that change the group; an
+  editor still sees all.
 - "New gift with this tag" opens the gift form with the tag selected; an unknown or inaccessible
   tag in the address is ignored.
 - New buttons fit a 375px wide screen in French and are covered by view tests; the plan quick
@@ -112,7 +113,6 @@ Recommended starting context:
 
 ## Open Questions
 
-- Viewers can currently submit a gift plan for a group or a gift they only have view access to,
-  while most buttons are limited to editors. Should creating a plan need edit access at all, or
-  should every viewer get the button?
-- Should tags get a "Share" button too, which first needs tag support on the Share page?
+None identified. Everyone who can see a person, a group or a gift may create a gift plan with it, so
+the details and the list rows offer it to viewers too, except for one's own person record. A
+"Share" button for tags is idea `0053`.

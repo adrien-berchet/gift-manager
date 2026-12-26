@@ -13,12 +13,18 @@ from gift_manager.models import Gift
 from gift_manager.models import GiftTag
 from gift_manager.models import PermissionLevel
 from gift_manager.models import PersonGroup
+from gift_manager.models import ReceivedGift
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.tests.e2e.test_received_gift_e2e import login_as
 from gift_manager.tests.e2e.test_received_gift_e2e import open_page
+from gift_manager.tests.e2e.test_relation_reaction import make_plan
+from gift_manager.tests.e2e.test_relation_reaction import pick_stars
+from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
+from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
+from gift_manager.tests.factories import ReceivedGiftFactory
 
 pytestmark = [pytest.mark.frontend, pytest.mark.e2e]
 
@@ -53,7 +59,7 @@ def test_editing_from_a_gift_page_stays_on_the_page(page: Page, live_server, gif
 
     expect(page.locator(".detail-page-shell h4")).to_contain_text("Travel chess set")
     expect(page.locator("#editPanel")).to_be_hidden()
-    expect(page.locator("#detail-page-actions .btn")).to_have_count(2)
+    expect(page.locator("#detail-page-actions .btn")).to_have_count(3)
     assert page.url == url
 
 
@@ -165,3 +171,180 @@ def test_saving_from_a_detail_page_gives_the_focus_back_to_edit(
     expect(edit).to_be_focused()
     page.wait_for_timeout(300)
     expect(edit).to_be_focused()
+
+
+def _checked_objects(page):
+    """Return the values of the objects selected on the Share page."""
+    page.wait_for_url("**/share/?**")
+    return page.locator('input[type="checkbox"][name]:checked').evaluate_all(
+        "inputs => inputs.map(input => input.value)"
+    )
+
+
+def test_share_from_a_gift_page_selects_the_gift(page: Page, live_server, gift):
+    _open(page, live_server, "gift_detail", gift.gift_id)
+    page.locator("#detail-page-actions").get_by_role("link", name="Share").click()
+    assert _checked_objects(page) == [str(gift.gift_id)]
+
+
+@pytest.mark.parametrize(
+    ("factory", "id_field", "list_name"),
+    [
+        (GiftFactory, "gift_id", "gifts"),
+        (EventFactory, "event_id", "events"),
+        (PersonFactory, "person_id", "persons"),
+        (PersonGroupFactory, "group_id", "person_groups"),
+        (None, "relation_id", "relation_advanced_list"),
+    ],
+)
+def test_share_of_a_list_row_selects_its_object(
+    page: Page, live_server, seed_data_e2e, factory, id_field, list_name
+):
+    if factory is None:
+        obj = make_plan(seed_data_e2e, gift_name="Row gift", status="planned")
+    else:
+        obj = _own(seed_data_e2e.alice, factory())
+    object_id = str(getattr(obj, id_field))
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse(f'gift_manager:{list_name}')}")
+    row = page.locator(".gridjs-tr", has=page.locator(f'[data-entity-id="{object_id}"]'))
+    row.locator(".grid-action-menu-toggle").click()
+    row.locator('[data-action="share"]').click()
+    assert _checked_objects(page) == [object_id]
+
+
+def test_plan_given_from_its_page_updates_it_and_asks_for_a_reaction(
+    page: Page, live_server, seed_data_e2e
+):
+    plan = make_plan(seed_data_e2e, gift_name="Page gift", status="planned", due_in_days=1)
+    _open(page, live_server, "relation_detail", plan.relation_id)
+    page.evaluate("window.notReloaded = true")
+    page.locator('[data-action="quick-given"]').click()
+
+    panel = page.locator("#editPanel")
+    expect(panel.locator("#relation-reaction-form")).to_be_visible()
+    expect(page.locator(".detail-page-shell .gift-plan-status-badge")).to_have_text("Given")
+    expect(page.locator('[data-action="quick-given"]')).to_have_count(0)
+
+    panel.locator("#editPanelUndo").get_by_role("button", name="Undo").click()
+    expect(page.locator('[data-action="quick-given"]')).to_be_visible()
+    plan.refresh_from_db()
+    assert plan.status == seed_data_e2e.statuses["planned"]
+    assert page.evaluate("window.notReloaded")
+
+
+@pytest.fixture
+def plan_panel(page: Page, live_server, seed_data_e2e):
+    """The side panel of a plan due soon, opened from the page of its gift."""
+    plan = make_plan(seed_data_e2e, gift_name="Panel gift", status="planned", due_in_days=1)
+    _open(page, live_server, "gift_detail", plan.gift.gift_id)
+    page.locator('.relation-item [data-action="detail"]').click()
+    return plan, page.locator("#detailPanel")
+
+
+def test_plan_given_from_its_panel_asks_for_a_reaction_then_shows_it(
+    page: Page, plan_panel, seed_data_e2e
+):
+    plan, details = plan_panel
+    details.locator('[data-action="quick-given"]').click()
+
+    # The form is not hidden below the details, which come back up to date after it
+    form = page.locator("#editPanel #relation-reaction-form")
+    expect(form).to_be_visible()
+    expect(details).to_be_hidden()
+    pick_stars(page, 4)
+    form.locator('button[type="submit"].btn-primary').click()
+
+    expect(details.locator(".gift-plan-status-badge")).to_have_text("Given")
+    expect(page.locator("#editPanel")).to_be_hidden()
+    plan.refresh_from_db()
+    assert plan.status == seed_data_e2e.statuses["given"]
+    assert plan.reaction_rating == 4
+
+
+def test_plan_purchased_from_its_panel_can_be_undone(page: Page, plan_panel):
+    _plan, details = plan_panel
+    details.locator('[data-action="quick-purchased"]').click()
+    expect(details.locator(".gift-plan-status-badge")).to_have_text("Purchased")
+
+    page.locator(".toast", has_text="purchased").get_by_role("button", name="Undo").click()
+    expect(details.locator(".gift-plan-status-badge")).to_have_text("Planned")
+    expect(details).to_be_visible()
+
+
+def test_thank_you_status_changes_from_the_received_gift_panel(
+    page: Page, live_server, seed_data_e2e
+):
+    gift = ReceivedGiftFactory(recipient_user=seed_data_e2e.alice, title="Warm socks")
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse('gift_manager:received_gift_list')}")
+    card = page.locator(".received-gift-item", has_text="Warm socks")
+    card.get_by_role("link", name="Details").click()
+    details = page.locator("#detailPanel")
+    details.get_by_role("button", name="Thank-you pending").click()
+
+    expect(details.get_by_role("button", name="Thanked")).to_be_visible()
+    expect(card.locator("form button")).to_contain_text("Thanked")
+    assert ReceivedGift.objects.get(pk=gift.pk).thank_you_sent
+
+
+def test_new_gift_from_a_tag_page_is_listed_on_it(page: Page, live_server, seed_data_e2e):
+    tag = _own(seed_data_e2e.alice, GiftTagFactory(name="Games", is_public=False))
+    url = _open(page, live_server, "gift_tag_detail", tag.tag_id)
+    page.locator("#detail-page-actions").get_by_role("link", name="New gift with this tag").click()
+    page.locator('#editPanel [name="name"]').fill("Chess set")
+    page.locator("#editPanel").get_by_role("button", name="Save and create gift plan").click()
+
+    # The page waits for the second form before it reloads
+    expect(page.locator("#editPanel form.relation-form")).to_be_visible()
+    expect(page.locator("#gifts-grid")).to_have_count(0)
+    page.locator("#editPanel .btn-close").click()
+    expect(page.locator("#gifts-grid")).to_contain_text("Chess set")
+    assert page.url == url
+
+
+@pytest.mark.parametrize("surface", ["page", "panel"])
+@pytest.mark.parametrize("kind", ["gift", "person", "group", "event", "plan", "tag", "received"])
+def test_actions_fit_a_phone_in_french(page: Page, live_server, seed_data_e2e, kind, surface):
+    alice = seed_data_e2e.alice
+    if kind == "plan":
+        obj = make_plan(seed_data_e2e, gift_name="Phone gift", status="planned", due_in_days=1)
+    elif kind == "received":
+        obj = ReceivedGiftFactory(recipient_user=alice)
+    else:
+        factories = {
+            "gift": GiftFactory,
+            "person": PersonFactory,
+            "group": PersonGroupFactory,
+            "event": EventFactory,
+            "tag": GiftTagFactory,
+        }
+        obj = _own(alice, factories[kind]())
+    page.set_viewport_size({"width": 375, "height": 800})
+    login_as(page, live_server.url, "alice")
+    with translation.override("fr"):
+        detail_url = obj.get_absolute_url()
+    if surface == "page":
+        open_page(page, f"{live_server.url}{detail_url}")
+        actions = page.locator("#detail-page-actions .btn, .detail-page-shell form .btn")
+    else:
+        with translation.override("fr"):
+            open_page(page, f"{live_server.url}{reverse('gift_manager:home')}")
+        page.evaluate(
+            """url => {
+                const button = document.createElement('button');
+                button.dataset.action = 'detail';
+                button.dataset.detailUrl = url;
+                document.querySelector('main').append(button);
+                button.click();
+            }""",
+            detail_url,
+        )
+        actions = page.locator("#detailContent .detail-actions .btn, #detailContent form .btn")
+    expect(actions.first).to_be_visible()
+
+    edges = actions.evaluate_all(
+        "els => els.map(el => [el.getBoundingClientRect().left, el.getBoundingClientRect().right])"
+    )
+    assert min(left for left, _right in edges) >= 0
+    assert max(right for _left, right in edges) <= 375

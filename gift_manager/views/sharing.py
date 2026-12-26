@@ -3,6 +3,7 @@
 import logging
 from collections.abc import Sequence
 from copy import deepcopy
+from urllib.parse import urlencode
 from uuid import UUID
 
 from django.contrib import messages
@@ -17,6 +18,7 @@ from django.db.models import Value
 from django.db.models.functions import Concat
 from django.shortcuts import redirect
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils.translation import gettext
 from django.utils.translation import ngettext
 from django.views.generic import View
@@ -116,7 +118,7 @@ class ShareObjectsView(LoginRequiredMixin, View):
 
         return render(request, self.template_name, context)
 
-    # entity_type values sent by the bulk "share" action -> (context key, UUID field)
+    # entity_type values of share_page_url (model names) -> (context key, UUID field)
     PRESELECTION_TARGETS = {
         "person": ("persons", "person_id"),
         "persongroup": ("person_groups", "group_id"),
@@ -659,3 +661,19 @@ class ShareObjectsView(LoginRequiredMixin, View):
 
             PermissionService.change_access(actor, obj, friend, permission_level)
         return True
+
+
+def share_page_url(entity_type: str, ids: Sequence[str]) -> str:
+    """Return the URL of the Share page with these objects selected."""
+    query = urlencode({"entity_type": entity_type, "ids": ",".join(ids)})
+    return f"{reverse('gift_manager:share_objects')}?{query}"
+
+
+def object_share_url(obj: Model) -> str | None:
+    """Return the URL of the Share page with ``obj`` selected, or None if it cannot list it."""
+    entity_type = type(obj).__name__.lower()
+    target = ShareObjectsView.PRESELECTION_TARGETS.get(entity_type)
+    if target is None:
+        return None
+    _key, id_field = target
+    return share_page_url(entity_type, [str(getattr(obj, id_field))])

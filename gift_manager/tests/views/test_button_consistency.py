@@ -149,7 +149,7 @@ def test_other_pages_reload_after_their_own_edit(client, user, kind):
     content = client.get(
         reverse(f"gift_manager:{prefix}_detail", kwargs={"pk": pk})
     ).content.decode()
-    assert "data-reload-after-edit" in content
+    assert "data-reload-after-save" in content
 
 
 def _template_buttons():

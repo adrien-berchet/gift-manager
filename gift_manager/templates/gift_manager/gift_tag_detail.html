@@ -38,7 +38,7 @@
     {% endif %}
     {% endif %}
 </div>
-{% include "gift_manager/includes/action_buttons.html" with buttons=action_buttons reload_after_edit=True %}
+{% include "gift_manager/includes/action_buttons.html" with buttons=action_buttons reload_after_save=True %}
 
 <h2 class="my-4">{% trans "Gifts with this tag" %}</h2>
 {% if gifts %}

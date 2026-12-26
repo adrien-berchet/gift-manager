@@ -94,7 +94,7 @@ status and notes to reflect the move.
 | 0040 | Required Gift Plans For Events | Implemented | Gift Plans | Private per-user expected recipients for an event, a per-recipient status list by occurrence on the event detail page, and a dashboard section like upcoming birthdays. Moved to `implemented/`. |
 | 0041 | Recipient-First Gift Plan Cards | Implemented | Gift Plans | Recipient as card title and gift name as a clear subtitle on dashboard and workspace cards, one icon column, tooltips for long names, relative due dates and a recipient-and-gift name for screen readers. Moved to `implemented/`. |
 | 0042 | Type-To-Filter Selectors | Implemented | Frontend | Type part of a name to narrow the recipient, gift and event selectors of the gift plan forms; one shared accessible component over the native `<select>`. The other selectors are later slices. Moved to `implemented/`. |
-| 0043 | Complete The Actions Of Detail Pages | Proposed | Interaction | Missing buttons on detail pages and panels (share, plan quick actions, thank-you toggle, new gift from a tag), plus list-row sharing without a selection and group buttons shown to viewers. |
+| 0043 | Complete The Actions Of Detail Pages | Implemented | Interaction | Share, plan status actions, thank-you toggle and new gift from a tag on the detail pages and panels; sharing a list row selects it, also from a swipe; viewers of a group see "New gift plan" but not the buttons that change the group. Moved to `implemented/`. |
 | 0044 | Align The Group And Tag Detail Pages | Proposed | Interaction | Give both pages the header, back link and in-place refresh of the other detail pages. |
 | 0045 | Warn When A Restarted Plan's Wish Is Already Reserved | Implemented | Gift Plans | Restarting an abandoned plan from the form, the list or a bulk update warns when someone who does not own the plan has reserved its wish meanwhile. Follow-up of #110. Moved to `implemented/`. |
 | 0046 | Readable Active Link In The Dark Bottom Navigation | Implemented | Navigation | The active link is light blue in the dark theme, with a contrast of about 9.9:1 instead of 3.97:1, and links keep their color on hover. Moved to `implemented/`. |
@@ -104,6 +104,7 @@ status and notes to reflect the move.
 | 0050 | Detect Unused Templates And Static Files | Implemented | Platform | A test that fails when nothing mentions a template, script or stylesheet any more. Follow-up of #109 and #116. Moved to `implemented/`. |
 | 0051 | Finish The Accessibility Of The List Page Without JavaScript | Archived | Frontend | The page no longer exists. Moved to `archived/`. |
 | 0052 | Name The Object On The Delete Page Without JavaScript | Implemented | Frontend | The full page shows the type, name and related objects as the dialog does, and both are fully translated in French. Follow-up of #126. Moved to `implemented/`. |
+| 0053 | Share Tags From The Share Page | Proposed | Sharing | List tags on the Share page, then give the tag details the "Share" button of the other objects. Follow-up of `0043`. |
 
 
 ## Working With Ideas
