@@ -7860,7 +7860,7 @@ msgstr ""
 
 #: gift_manager/views/base.py:705
 msgid "{} successfully deleted"
-msgstr "{} supprimé avec succès"
+msgstr "Élément ({}) supprimé avec succès"
 
 #: gift_manager/views/base.py:770
 #, python-brace-format

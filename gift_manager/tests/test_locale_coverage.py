@@ -1,6 +1,7 @@
 """Guards against user-facing text and formats that bypass the French translation."""
 
 import ast
+import json
 import re
 from pathlib import Path
 
@@ -129,6 +130,21 @@ def test_delete_confirmation_counts_related_objects_in_french(authenticated_clie
         content = authenticated_client.get(url, headers=headers).content.decode()
         assert "Cela affectera également :" in content
         assert count in content
+
+
+@pytest.mark.django_db
+def test_deletion_message_agrees_with_a_feminine_type_in_french(authenticated_client, user):
+    person = PersonFactory()
+    PermissionService.create_or_update_permission(
+        user, person, permission_level=PermissionLevel.OWNER
+    )
+    with override("fr"):
+        url = reverse("gift_manager:person_delete", kwargs={"pk": person.person_id})
+
+    response = authenticated_client.post(url, headers={"HX-Request": "true"})
+
+    message = json.loads(response["HX-Trigger"])["showNotification"]["message"]
+    assert message == "Élément (Personne) supprimé avec succès"
 
 
 def test_allauth_layout_sets_language_attribute(rf):
