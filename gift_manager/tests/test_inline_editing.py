@@ -52,6 +52,19 @@ class TestInlineEditing:
         person.refresh_from_db()
         assert person.first_name == "Jane"
 
+    def test_inline_update_cleans_the_value(self):
+        """Control characters and outer spaces are not saved."""
+        person = PersonFactory(first_name="John")
+        create_or_update_permission(self.user, person, permission_level=PermissionLevel.EDITOR)
+        url = reverse("gift_manager:person_inline_update", kwargs={"pk": person.person_id})
+        data = {"field": "first_name", "value": "  Ja\x00ne\x07 "}
+
+        response = self.client.post(url, data=json.dumps(data), content_type="application/json")
+
+        assert response.json()["new_value"] == "Jane"
+        person.refresh_from_db()
+        assert person.first_name == "Jane"
+
     def test_person_inline_update_email_is_encoded(self):
         """Person email inline updates should use encoded storage."""
         person = PersonFactory(first_name="John", family_name="Doe")

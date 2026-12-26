@@ -63,12 +63,6 @@ class TestGetObjectByTokenMixin:
             mock_get.assert_called_once_with(mixin.get_queryset.return_value, test_id="123")
             assert result == "found_object"
 
-    def test_get_object_missing_pk(self):
-        """Test error when pk is missing."""
-        # Arrange
-        mixin = GetObjectByTokenMixin()
-        mixin.get_queryset = Mock(return_value=Mock())
-
 
 @pytest.mark.django_db
 class TestBaseCreateView:

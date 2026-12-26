@@ -685,6 +685,11 @@ def test_field_labels_stay_visible_in_forced_colors(logged_in_page: Page, live_s
     assert "rgba(0, 0, 0, 0)" not in fills, fills
 
 
+# A busy grid hides the error message of a render that it is about to retry: not a visible row
+VISIBLE_ROW_COUNT_JS = """tbody => [...tbody.querySelectorAll('.gridjs-tr')]
+    .filter(row => getComputedStyle(row.cells[0]).visibility === 'visible').length"""
+
+
 def test_switching_to_cards_never_shows_an_incomplete_page(
     logged_in_page: Page, live_server, seed_data_e2e
 ):
@@ -696,21 +701,19 @@ def test_switching_to_cards_never_shows_an_incomplete_page(
     _open_list(page, live_server, "gifts", "gift-grid", "list")
 
     page.evaluate(
-        """() => {
+        f"""() => {{
             const grid = document.getElementById('gift-grid');
             window.visibleCounts = [];
-            const record = () => {
+            const record = () => {{
                 const tbody = grid.querySelector('.gridjs-tbody');
-                if (tbody && getComputedStyle(tbody).visibility === 'visible') {
-                    window.visibleCounts.push(tbody.querySelectorAll('.gridjs-tr').length);
-                }
-            };
-            new MutationObserver(record).observe(grid, {
+                if (tbody) window.visibleCounts.push(({VISIBLE_ROW_COUNT_JS})(tbody));
+            }};
+            new MutationObserver(record).observe(grid, {{
                 childList: true, subtree: true, attributes: true, attributeFilter: ['class'],
-            });
+            }});
             window.FilterPanel.setView('gift-grid', 'card');
             record();
-        }"""
+        }}"""
     )
     _wait_for_grid(page, "gift-grid")
     layout = page.evaluate(CARD_GRID_JS, "gift-grid")
@@ -728,17 +731,15 @@ def test_loading_the_card_view_never_shows_an_incomplete_page(
     for index in range(60):
         _own(seed_data_e2e.alice, GiftFactory(name=f"Load gift {index:02d}"))
     page.add_init_script(
-        """
+        f"""
         // Already cleared at login: the saved card view preference applies
         sessionStorage.setItem('viewPreferencesCleared', 'true');
         localStorage.setItem('view-preference-gift-grid', 'card');
         window.visibleCounts = [];
-        new MutationObserver(() => {
+        new MutationObserver(() => {{
             const tbody = document.querySelector('#gift-grid .gridjs-tbody');
-            if (tbody && getComputedStyle(tbody).visibility === 'visible') {
-                window.visibleCounts.push(tbody.querySelectorAll('.gridjs-tr').length);
-            }
-        }).observe(document, { childList: true, subtree: true, attributes: true });
+            if (tbody) window.visibleCounts.push(({VISIBLE_ROW_COUNT_JS})(tbody));
+        }}).observe(document, {{ childList: true, subtree: true, attributes: true }});
         """
     )
     page.goto(f"{live_server.url}/en/gifts/", wait_until="networkidle")

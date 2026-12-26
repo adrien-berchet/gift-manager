@@ -217,12 +217,9 @@ class TestMyFeature(BaseE2ETest):
 Common fixtures available in `conftest.py`:
 
 - `test_user`: Basic test user for authentication
-- `test_admin_user`: Admin user with elevated permissions
 - `sample_persons`: List of sample Person objects
-- `sample_groups`: Dictionary of sample PersonGroup objects
 - `sample_gifts`: List of sample Gift objects
 - `sample_events`: List of sample Event objects
-- `complete_test_data`: Complete set of related test data
 
 ### Helper Functions
 

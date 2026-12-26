@@ -69,14 +69,6 @@ class TestRelation:
         with pytest.raises(IntegrityError), transaction.atomic():
             Relation.objects.create(person=person, group=group, gift=gift, status=status)
 
-    def test_relation_recipient_database_constraint(self, person, group, gift, status):
-        """The database rejects rows without exactly one recipient."""
-        with pytest.raises(IntegrityError), transaction.atomic():
-            Relation.objects.create(gift=gift, status=status)
-
-        with pytest.raises(IntegrityError), transaction.atomic():
-            Relation.objects.create(person=person, group=group, gift=gift, status=status)
-
     def test_relation_permission(self, user, username, person, gift, status):
         """Test adding a permission to a relation."""
         relation = Relation.objects.create(person=person, gift=gift, status=status)

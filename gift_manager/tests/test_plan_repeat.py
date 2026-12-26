@@ -231,6 +231,11 @@ class TestRepeatPlans:
 
 
 class TestEventPlanAgainView:
+    @pytest.fixture(autouse=True)
+    def frozen_today(self, monkeypatch):
+        """The last occurrence depends on the day the page is opened."""
+        monkeypatch.setattr("django.utils.timezone.localdate", lambda *args, **kwargs: TODAY)
+
     def _url(self, event):
         return reverse("gift_manager:event_plan_again", kwargs={"pk": event.event_id})
 
