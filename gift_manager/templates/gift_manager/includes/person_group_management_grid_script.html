@@ -62,11 +62,7 @@
             edit: (row) => row.cells[editUrlIdx].data,
             delete: (row) => row.cells[deleteUrlIdx].data,
             share: "{% url 'gift_manager:share_objects' %}?entity_type=persongroup&ids={id}"
-        }, [
-            // Anyone who sees a group can plan a gift for it
-            { type: 'give', requiredPermission: GridActions.PERMISSION_LEVELS.VIEWER },
-            'details', 'edit', 'delete', 'share'
-        ], {
+        }, ['give', 'details', 'edit', 'delete', 'share'], {
             idResolver: (row) => row.cells[groupIdIdx].data
         }, userPermissions)
     }

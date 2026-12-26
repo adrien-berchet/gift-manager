@@ -113,5 +113,6 @@ Recommended starting context:
 
 ## Open Questions
 
-None identified. Every viewer of a group may create a gift plan for it, so the group page, panel,
-list and tree all offer it to them. A "Share" button for tags is idea `0053`.
+None identified. Everyone who can see a person, a group or a gift may create a gift plan with it, so
+the details and the list rows offer it to viewers too, except for one's own person record. A
+"Share" button for tags is idea `0053`.

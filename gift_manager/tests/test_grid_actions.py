@@ -113,15 +113,12 @@ def test_viewer_sees_locked_edit_and_no_overflow_menu():
     assert "grid-action-menu" not in html  # neither Share nor Delete is allowed
     assert 'data-action="detail"' in html
     assert 'data-action="create" data-create-url="/gifts/7/duplicate/"' in html
-    # Give needs the editor level: shown, but disabled
-    assert 'disabled title="You do not have permission to perform this action."' in html
-
-
-def test_a_page_can_lower_the_level_an_action_needs():
-    html = run_scenario('return bar(10, [{ type: "give", requiredPermission: 10 }, "edit"]);')
-
     assert 'data-action="create" data-create-url="/gifts/7/give/"' in html
-    assert 'data-action="edit"' not in html
+
+
+def test_row_without_any_access_has_its_buttons_disabled():
+    html = run_scenario('return bar(0, ["give", "details"]);')
+    assert html.count('disabled title="You do not have permission to perform this action."') == 2
 
 
 def test_editor_edits_but_neither_shares_nor_deletes():

@@ -515,6 +515,20 @@ class TestPersonGridDataSerialization:
         assert row[10] == ""
         assert len(row) == 11
 
+    def test_own_record_has_no_gift_plan_url(self, authenticated_client, user):
+        own = PersonFactory(account=user, shared_with=[user])
+        other = PersonFactory(shared_with=[user])
+
+        response = authenticated_client.get(reverse("gift_manager:persons"))
+
+        plan_urls = {row[5]: row[6] for row in response.context["grid_data"]}
+        assert plan_urls == {
+            str(own.person_id): None,
+            str(other.person_id): reverse(
+                "gift_manager:person_relation_create", args=[other.person_id]
+            ),
+        }
+
     def test_person_list_page_serves_valid_grid_data_and_permissions(
         self, authenticated_client, user
     ):

@@ -200,6 +200,28 @@ def test_viewer_can_give_but_not_edit_from_the_group_tree(authenticated_client, 
         assert f'href="{edit_url}"' not in content
 
 
+@SURFACES
+class TestNewPlanForAPerson:
+    @staticmethod
+    def offers_a_plan(client, person, headers) -> bool:
+        url = reverse("gift_manager:person_relation_create", args=[person.person_id])
+        content = _content(client, "person_detail", person.person_id, headers=headers)
+        return f'href="{url}"' in content
+
+    @pytest.mark.parametrize("has_plan", [True, False])
+    def test_viewer_is_offered_one(self, authenticated_client, user, has_plan, headers):
+        person = _grant(user, PersonFactory(), PermissionLevel.VIEWER)
+        if has_plan:
+            _grant(user, RelationFactory(person=person), PermissionLevel.VIEWER)
+
+        assert self.offers_a_plan(authenticated_client, person, headers)
+
+    def test_nobody_is_offered_one_for_themselves(self, authenticated_client, user, headers):
+        person = _grant(user, PersonFactory(account=user), PermissionLevel.VIEWER)
+
+        assert not self.offers_a_plan(authenticated_client, person, headers)
+
+
 class TestNewGiftWithTag:
     @staticmethod
     def selected_tags(client, url) -> list[int]:

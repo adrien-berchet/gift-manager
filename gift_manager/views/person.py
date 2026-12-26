@@ -142,6 +142,7 @@ def get_person_grid_data(items, viewer=None) -> list:
         ]
         raw_email = item.get("email_address")
         email = decode_email(raw_email) if raw_email else ""
+        is_own_record = viewer is not None and item.get("account_id") == viewer.pk
         link_label = format_link_label(
             item.get("account_id"),
             item.get("account__username"),
@@ -155,7 +156,9 @@ def get_person_grid_data(items, viewer=None) -> list:
                 email or "",  # Index 3
                 groups_info,  # Index 4
                 person_id,  # Index 5
-                reverse("gift_manager:person_relation_create", args=[person_id]),  # Index 6
+                None
+                if is_own_record
+                else reverse("gift_manager:person_relation_create", args=[person_id]),  # Index 6
                 reverse("gift_manager:person_detail", args=[person_id]),  # Index 7
                 reverse("gift_manager:person_edit", args=[person_id]),  # Index 8
                 reverse("gift_manager:person_delete", args=[person_id]),  # Index 9
