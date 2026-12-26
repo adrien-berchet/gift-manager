@@ -152,12 +152,14 @@
       <span class="text-muted">{% trans "No child groups" %}</span>
       {% endif %}
     </div>
+    {% if is_editor %}
     <a
       href="{% url 'gift_manager:add_child_groups_to_group' group.group_id %}"
       class="btn btn-sm btn-primary mt-2"
     >
       <i class="fas fa-plus me-1"></i>{% trans "Add child groups" %}
     </a>
+    {% endif %}
   </div>
 </div>
 
@@ -171,7 +173,7 @@
   {% endif %}
 </div>
 
-{% include "gift_manager/includes/action_buttons.html" with buttons=action_buttons reload_after_edit=True %}
+{% include "gift_manager/includes/action_buttons.html" with buttons=action_buttons reload_after_save=True %}
 
 <!-- Membership and gift plan tabs, refreshed in place after changes (person-group-detail.js) -->
 <div id="group-detail-members" data-group-detail-section>
@@ -248,13 +250,13 @@
     role="tabpanel"
     aria-labelledby="persons-tab"
   >
+    {% if is_editor %}
     <a
       href="{% url 'gift_manager:add_person_group_person' group.group_id %}"
       class="btn btn-primary mb-3"
     >
       <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "Add persons" %}
     </a>
-    {% if is_editor %}
     <a
       href="{% url 'gift_manager:person_create' %}?group={{ group.group_id }}"
       class="btn btn-outline-primary mb-3"
@@ -315,6 +317,7 @@
     role="tabpanel"
     aria-labelledby="gifts-tab"
   >
+    {% if is_editor %}
     <a
       href="{% url 'gift_manager:person_group_relation_create' group.group_id %}"
       class="btn btn-primary mb-3"
@@ -323,6 +326,7 @@
     >
       <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "New gift plan" %}
     </a>
+    {% endif %}
     <p class="text-muted small mb-3">
       <i class="fas fa-info-circle me-1"></i>
       {% trans "Gift plans in this tab target the group directly, not each member individually." %}

@@ -93,11 +93,7 @@
                 <div class="detail-field">
                     <label class="detail-label">{% trans "Thank-you status" %}</label>
                     <div class="detail-value">
-                        {% if gift.thank_you_sent %}
-                        <span class="badge bg-success"><i class="fas fa-check me-1"></i>{% trans "Thank-you sent" %}</span>
-                        {% else %}
-                        <span class="badge bg-warning text-dark"><i class="fas fa-clock me-1"></i>{% trans "Thank-you pending" %}</span>
-                        {% endif %}
+                        {% include "gift_manager/includes/received_gift_thank_you_toggle.html" %}
                     </div>
                 </div>
             </div>

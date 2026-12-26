@@ -1976,7 +1976,6 @@ msgid "Reaction note"
 msgstr "Commentaire de réaction"
 
 #: gift_manager/models.py:2254
-#: gift_manager/templates/gift_manager/includes/received_gift_detail_partial.html:97
 msgid "Thank-you sent"
 msgstr "Remerciement envoyé"
 
@@ -3503,6 +3502,11 @@ msgstr "Ce tag est public et est donc partagé avec tous les utilisateurs."
 #: gift_manager/templates/gift_manager/gift_tag_detail.html:36
 msgid "This gift tag is not shared with any friend."
 msgstr "Ce tag n'est partagé avec aucun ami."
+
+#: gift_manager/templates/gift_manager/includes/gift_tag_detail_partial.html:9
+#: gift_manager/views/gift_tag.py:289
+msgid "New gift with this tag"
+msgstr "Nouveau cadeau avec ce tag"
 
 #: gift_manager/templates/gift_manager/gift_tag_detail.html:42
 msgid "Gifts with this tag"
@@ -5824,20 +5828,19 @@ msgstr "Estimée"
 msgid "Fulfilled wish: <span class=\"fw-semibold\">%(wish_title)s</span>"
 msgstr "Souhait réalisé : <span class=\"fw-semibold\">%(wish_title)s</span>"
 
-#: gift_manager/templates/gift_manager/includes/received_gift_card.html:68
+#: gift_manager/templates/gift_manager/includes/received_gift_thank_you_toggle.html:11
 msgid "Click to mark thank-you as pending"
 msgstr "Cliquer pour marquer le remerciement comme en attente"
 
-#: gift_manager/templates/gift_manager/includes/received_gift_card.html:69
+#: gift_manager/templates/gift_manager/includes/received_gift_thank_you_toggle.html:12
 msgid "Thanked"
 msgstr "Remercié"
 
-#: gift_manager/templates/gift_manager/includes/received_gift_card.html:72
+#: gift_manager/templates/gift_manager/includes/received_gift_thank_you_toggle.html:15
 msgid "Click to mark thank-you as sent"
 msgstr "Cliquer pour marquer le remerciement comme envoyé"
 
-#: gift_manager/templates/gift_manager/includes/received_gift_card.html:73
-#: gift_manager/templates/gift_manager/includes/received_gift_detail_partial.html:99
+#: gift_manager/templates/gift_manager/includes/received_gift_thank_you_toggle.html:16
 msgid "Thank-you pending"
 msgstr "Remerciement en attente"
 

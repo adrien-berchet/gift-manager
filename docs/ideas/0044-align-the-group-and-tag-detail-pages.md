@@ -48,7 +48,7 @@ Recommended starting context:
   `full_page_detail=True` and reloads it on `list:update`.
 - `person_group_detail.html` and `gift_tag_detail.html` are the pages to change; their partials
   are `includes/person_group_detail_partial.html` and `includes/gift_tag_detail_partial.html`.
-- Both pages pass `reload_after_edit=True` to `includes/action_buttons.html`, handled in
+- Both pages pass `reload_after_save=True` to `includes/action_buttons.html`, handled in
   `static/gift_manager/js/app-shell.js`. Remove the option once no page needs it.
 - The group page refreshes its tabs with `static/gift_manager/js/person-group-detail.js`, which
   swaps `[data-group-detail-section]`; a details shell must not fight with it.

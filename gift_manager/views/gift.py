@@ -31,6 +31,8 @@ from gift_manager.views.base import BaseListView
 from gift_manager.views.base import BaseUpdateView
 from gift_manager.views.base import QueryStringPrefillMixin
 from gift_manager.views.base import delete_action_button
+from gift_manager.views.base import share_action_buttons
+from gift_manager.views.event import parse_uuids
 
 
 class GiftListView(PermissionContextMixin, BaseListView):
@@ -165,6 +167,13 @@ class GiftCreateView(QueryStringPrefillMixin, BaseCreateView):
     create_gift_plan_action = "create_gift_plan"
     gift_plan_template_name = "gift_manager/includes/form_partial.html"
 
+    def get_initial(self) -> dict:
+        initial = super().get_initial()
+        initial["tags"] = GiftTag.objects.accessible_by(self.request.user).filter(
+            tag_id__in=parse_uuids([self.request.GET.get("tag", "")])
+        )
+        return initial
+
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         form.fields["tags"].queryset = GiftTag.objects.accessible_by(self.request.user).order_by(
@@ -293,6 +302,7 @@ class GiftDetailView(BaseDetailView):
                 if not is_editor
                 else None,
             },
+            *share_action_buttons(context),
             delete_action_button(
                 context,
                 url=reverse("gift_manager:gift_delete", kwargs={"pk": self.object.gift_id}),

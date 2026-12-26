@@ -49,6 +49,7 @@ from gift_manager.views.base import BaseListView
 from gift_manager.views.base import BaseUpdateView
 from gift_manager.views.base import QueryStringPrefillMixin
 from gift_manager.views.base import delete_action_button
+from gift_manager.views.base import share_action_buttons
 from gift_manager.views.suggestions import suggestions_url_for
 
 
@@ -428,6 +429,7 @@ class PersonDetailView(BaseDetailView):
                 "data_action": "create",
             }
         )
+        action_buttons.extend(share_action_buttons(context))
         action_buttons.append(
             delete_action_button(
                 context,

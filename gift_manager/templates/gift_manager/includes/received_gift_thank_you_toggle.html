@@ -1,0 +1,19 @@
+{% load i18n %}
+{# Button showing the thank-you status of a received gift and changing it. Parameter: gift #}
+<form method="post"
+      class="gift-plan-quick-action-form"
+      action="{% url 'gift_manager:received_gift_toggle_thank_you' gift.received_gift_id %}"
+      hx-post="{% url 'gift_manager:received_gift_toggle_thank_you' gift.received_gift_id %}"
+      hx-swap="none"
+      data-no-button-loading>
+    {% csrf_token %}
+    {% if gift.thank_you_sent %}
+    <button type="submit" class="btn btn-sm btn-outline-secondary" title="{% trans 'Click to mark thank-you as pending' %}">
+        <i class="fas fa-check-circle me-1" aria-hidden="true"></i>{% trans "Thanked" %}
+    </button>
+    {% else %}
+    <button type="submit" class="btn btn-sm btn-warning received-gift-pending-btn" title="{% trans 'Click to mark thank-you as sent' %}">
+        <i class="fas fa-envelope me-1" aria-hidden="true"></i>{% trans "Thank-you pending" %}
+    </button>
+    {% endif %}
+</form>

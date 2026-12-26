@@ -148,7 +148,11 @@
                     }
                     const events = parseHxTriggerEvents(response.headers.get('HX-Trigger'));
                     Object.keys(events).forEach(function(eventName) {
-                        document.dispatchEvent(new CustomEvent(eventName, { detail: events[eventName] || {} }));
+                        // From the body, where the detail pages listen, as for an htmx response
+                        document.body.dispatchEvent(new CustomEvent(eventName, {
+                            bubbles: true,
+                            detail: events[eventName] || {}
+                        }));
                     });
                     return true;
                 })
@@ -810,32 +814,38 @@
             }
         });
 
-        // Pages that cannot refresh their content in place reload once their own edit form,
-        // opened from [data-reload-after-edit], is saved. A cancelled form must not reload the
-        // page on a later update: list:update comes before the panel finishes hiding.
+        // Pages that cannot refresh their content in place reload once a form opened from
+        // [data-reload-after-save] is saved and its panel closed: a saved gift may first be
+        // followed by the form of its gift plan. A cancelled form does not reload the page.
         const FOCUS_AFTER_RELOAD_KEY = 'focusAfterReload';
-        let reloadAfterEdit = null;
+        let reloadButton = null;
+        let formSaved = false;
         document.addEventListener('click', function(e) {
-            const editButton = e.target.closest('[data-reload-after-edit] [data-action="edit"]');
-            if (editButton) {
-                reloadAfterEdit = editButton;
+            const formButton = e.target.closest(
+                '[data-reload-after-save] :is([data-action="edit"], [data-action="create"])'
+            );
+            if (formButton) {
+                reloadButton = formButton;
+                formSaved = false;
             }
         });
-        document.getElementById('editPanel')?.addEventListener('hidden.bs.offcanvas', function() {
-            reloadAfterEdit = null;
-        });
         document.addEventListener('list:update', function() {
-            if (!reloadAfterEdit) return;
+            formSaved = true;
+        });
+        document.getElementById('editPanel')?.addEventListener('hidden.bs.offcanvas', function() {
+            const button = reloadButton;
+            reloadButton = null;
+            if (!button || !formSaved) return;
             window.UnsavedChanges?.clearUnsavedChanges?.();
             try {
-                sessionStorage.setItem(FOCUS_AFTER_RELOAD_KEY, reloadAfterEdit.id);
+                sessionStorage.setItem(FOCUS_AFTER_RELOAD_KEY, button.id);
             } catch (error) {
                 console.warn('The focus will not be restored after the reload:', error);
             }
             window.location.reload();
         });
 
-        // The keyboard goes back to the edit button, as when the panel closes without a reload
+        // The keyboard goes back to that button, as when the panel closes without a reload
         try {
             const focusId = sessionStorage.getItem(FOCUS_AFTER_RELOAD_KEY);
             if (focusId) {

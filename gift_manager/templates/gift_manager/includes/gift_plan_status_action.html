@@ -1,0 +1,13 @@
+{# Button that changes the status of a gift plan. Parameters: action (a "status" quick action), quick_action_url #}
+<form class="gift-plan-quick-action-form"
+      hx-post="{{ quick_action_url }}"
+      hx-target="this"
+      hx-swap="none">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="{{ action.name }}">
+    <button type="submit"
+            class="btn btn-sm {{ action.button_class }}"
+            data-action="quick-{{ action.name }}">
+        <i class="fas {{ action.icon }} me-1" aria-hidden="true"></i>{{ action.label }}
+    </button>
+</form>

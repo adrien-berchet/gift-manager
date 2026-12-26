@@ -166,6 +166,10 @@
         },
 
         handleTouchStart: function (e) {
+            // A tap on a revealed action is no gesture: ending one slides the row back, and the
+            // click would land on what is below the button
+            if (e.target.closest(".swipe-action-btn")) return;
+
             const touch = e.touches[0];
             const element = this.findSwipeableElement(e.target);
 
@@ -454,25 +458,9 @@
         },
 
         handleShareAction: function (url, element) {
-            // Open share panel or use Web Share API
-            if (navigator.share && url) {
-                navigator
-                    .share({
-                        title: "Share Item",
-                        url: url,
-                    })
-                    .then(() => {
-                        this.showNotification("Shared successfully", "success");
-                    })
-                    .catch((error) => {
-                        console.error("Error sharing:", error);
-                    });
-            } else if (url) {
-                // Fallback: open share panel
-                const shareButton = element.querySelector('[data-action="share"]');
-                if (shareButton) {
-                    shareButton.click();
-                }
+            // The Share page, not the device's share sheet: its address is of no use to a friend
+            if (url) {
+                window.location.href = url;
             }
             this.hideSwipeActions(element);
         },
@@ -570,10 +558,6 @@
             this.state.element = null;
             this.state.swipeDirection = null;
             this.state.axis = null;
-        },
-
-        showNotification: function (message, type) {
-            return window.GMUtils.showNotification(message, type);
         },
     };
 

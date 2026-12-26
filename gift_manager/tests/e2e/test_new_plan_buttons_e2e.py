@@ -90,6 +90,6 @@ def test_plan_panel_actions_fit_a_phone_in_french(page: Page, live_server, plan)
     details = open_plan_panel(page, live_server, plan, language="fr")
 
     actions = details.locator(".detail-actions .btn")
-    expect(actions).to_have_count(4)
+    expect(actions).to_have_count(5)
     right_edges = actions.evaluate_all("els => els.map(el => el.getBoundingClientRect().right)")
     assert max(right_edges) <= 375

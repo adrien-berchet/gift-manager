@@ -119,6 +119,20 @@ def test_swiping_an_editable_card_reveals_its_actions(touch_page: Page, live_ser
     expect(touch_page.locator("#editPanel")).to_contain_text("Swipe editable gift")
 
 
+def test_swipe_share_opens_the_share_page_with_the_plan(
+    touch_page: Page, live_server, seed_data_e2e
+):
+    relation = _plan(seed_data_e2e, "Swipe shared gift", PermissionLevel.OWNER)
+    # Phones have a share sheet, which would send the address of the Share page to someone
+    touch_page.add_init_script("navigator.share = () => new Promise(() => {})")
+    card = _open_card(touch_page, live_server, relation)
+    _swipe(touch_page, card, 100)
+
+    card.locator('.swipe-actions-left [data-action="share"]').tap()
+
+    touch_page.wait_for_url(f"**/share/?entity_type=relation&ids={relation.relation_id}")
+
+
 def test_swiping_a_card_without_actions_snaps_back(touch_page: Page, live_server, seed_data_e2e):
     relation = _plan(seed_data_e2e, "Swipe read-only gift", PermissionLevel.VIEWER)
     card = _open_card(touch_page, live_server, relation)

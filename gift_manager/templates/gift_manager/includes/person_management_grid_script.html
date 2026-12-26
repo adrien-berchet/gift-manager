@@ -68,7 +68,7 @@
                 details: (row) => row.cells[7].data,
                 edit: (row) => row.cells[8].data,
                 delete: (row) => row.cells[9].data,
-                share: () => "{% url 'gift_manager:share_objects' %}"
+                share: "{% url 'gift_manager:share_objects' %}?entity_type=person&ids={id}"
             }, ['give', 'details', 'edit', 'delete', 'share'], {
                 idResolver: (row) => row.cells[5].data
             }, userPermissions)

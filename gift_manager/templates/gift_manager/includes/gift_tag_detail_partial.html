@@ -4,6 +4,12 @@
 {% block edit_url %}{% url 'gift_manager:gift_tag_edit' pk=object.tag_id %}{% endblock %}
 {% block delete_url %}{% url 'gift_manager:gift_tag_delete' pk=object.tag_id %}{% endblock %}
 
+{% block extra_actions %}
+        <a href="{{ new_gift_url }}" class="btn btn-outline-primary btn-sm" data-action="create">
+            <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "New gift with this tag" %}
+        </a>
+{% endblock %}
+
 {% block detail_fields %}
 <div class="detail-fields">
     <!-- Basic Information -->

@@ -33,6 +33,7 @@ from gift_manager.views.base import BaseListView
 from gift_manager.views.base import BaseUpdateView
 from gift_manager.views.base import QueryStringPrefillMixin
 from gift_manager.views.base import delete_action_button
+from gift_manager.views.base import share_action_buttons
 from gift_manager.views.expected_recipients import manage_forms
 
 
@@ -146,6 +147,7 @@ class EventDetailView(BaseDetailView):
                 if not is_editor
                 else None,
             },
+            *share_action_buttons(context),
             delete_action_button(
                 context,
                 url=reverse("gift_manager:event_delete", kwargs={"pk": self.object.event_id}),

@@ -173,18 +173,7 @@
     <div class="gift-plan-card-actions{% if not card.has_contextual_edit_action %} gift-plan-card-actions--compact{% endif %}">
         {% for action in card.quick_actions %}
             {% if action.kind == "status" %}
-            <form class="gift-plan-quick-action-form"
-                  hx-post="{{ card.quick_action_url }}"
-                  hx-target="this"
-                  hx-swap="none">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="{{ action.name }}">
-                <button type="submit"
-                        class="btn btn-sm {{ action.button_class }}"
-                        data-action="quick-{{ action.name }}">
-                    <i class="fas {{ action.icon }} me-1" aria-hidden="true"></i>{{ action.label }}
-                </button>
-            </form>
+            {% include "gift_manager/includes/gift_plan_status_action.html" with quick_action_url=card.quick_action_url %}
             {% elif action.kind == "edit" %}
             <a href="{{ card.edit_url }}"
                class="btn btn-sm {{ action.button_class }}"

@@ -57,23 +57,7 @@
     {% endif %}
 
     <div class="gift-plan-card-actions">
-        <form method="post"
-              class="gift-plan-quick-action-form"
-              action="{% url 'gift_manager:received_gift_toggle_thank_you' gift.received_gift_id %}"
-              hx-post="{% url 'gift_manager:received_gift_toggle_thank_you' gift.received_gift_id %}"
-              hx-swap="none"
-              data-no-button-loading>
-            {% csrf_token %}
-            {% if gift.thank_you_sent %}
-            <button type="submit" class="btn btn-sm btn-outline-secondary" title="{% trans 'Click to mark thank-you as pending' %}">
-                <i class="fas fa-check-circle me-1" aria-hidden="true"></i>{% trans "Thanked" %}
-            </button>
-            {% else %}
-            <button type="submit" class="btn btn-sm btn-warning received-gift-pending-btn" title="{% trans 'Click to mark thank-you as sent' %}">
-                <i class="fas fa-envelope me-1" aria-hidden="true"></i>{% trans "Thank-you pending" %}
-            </button>
-            {% endif %}
-        </form>
+        {% include "gift_manager/includes/received_gift_thank_you_toggle.html" %}
         <a href="{{ detail_url }}"
            class="btn btn-sm btn-outline-secondary gift-plan-card-utility-action"
            data-action="detail"

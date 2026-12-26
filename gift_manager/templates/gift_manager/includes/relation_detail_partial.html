@@ -106,6 +106,13 @@
                         {% if object.is_surprise and not object.revealed_at %}
                         <span class="badge bg-warning text-dark ms-2"><i class="fas fa-gift me-1" aria-hidden="true"></i>{% trans "Surprise" %}</span>
                         {% endif %}
+                        {% if status_actions %}
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            {% for action in status_actions %}
+                            {% include "gift_manager/includes/gift_plan_status_action.html" %}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>

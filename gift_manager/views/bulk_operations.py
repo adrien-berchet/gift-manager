@@ -12,8 +12,6 @@ from django.http import HttpRequest
 from django.http import HttpResponse
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
-from django.urls import reverse
-from django.utils.http import urlencode
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from django.views import View
@@ -29,6 +27,7 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
 from gift_manager.models import RelationStatus
 from gift_manager.services import PermissionService
+from gift_manager.views.sharing import share_page_url
 
 logger = logging.getLogger(__name__)
 
@@ -199,8 +198,7 @@ class BulkOperationView(LoginRequiredMixin, View):
     ) -> HttpResponse:
         """Handle bulk share operation."""
         # The share page preselects these objects (limited to what the user can access)
-        query = urlencode({"entity_type": entity_type, "ids": ",".join(entity_ids)})
-        share_url = f"{reverse('gift_manager:share_objects')}?{query}"
+        share_url = share_page_url(entity_type, entity_ids)
 
         return JsonResponse(
             {

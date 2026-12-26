@@ -33,6 +33,8 @@ from gift_manager.plan_coordination import surprise_sharing_warning
 from gift_manager.services import PermissionService
 from gift_manager.sharing_service import SharingService
 from gift_manager.templatetags.custom_filters import format_price
+from gift_manager.views.sharing import ShareObjectsView
+from gift_manager.views.sharing import object_share_url
 
 logger = logging.getLogger(__name__)
 
@@ -219,14 +221,36 @@ def delete_action_button(context: dict, *, url: str, label: str) -> dict:
     }
 
 
+def share_action_buttons(context: dict) -> list[dict]:
+    """Return a detail page's Share button, or nothing for the users who cannot share it.
+
+    ``context`` comes from ``ContextPermissionMixin``.
+    """
+    if not context["share_url"]:
+        return []
+    return [
+        {
+            "type": "custom",
+            "url": context["share_url"],
+            "label": gettext("Share"),
+            "icon": "fas fa-share-nodes",
+            "btn_class": "btn-outline-secondary",
+        }
+    ]
+
+
 class ContextPermissionMixin:
     """Mixin to add permission context to the view."""
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)
         user = self.request.user
-        context["is_editor"] = (
-            PermissionService.get_effective_permission(self.object, user) >= PermissionLevel.EDITOR
+        permission = PermissionService.get_effective_permission(self.object, user)
+        context["is_editor"] = permission >= PermissionLevel.EDITOR
+        context["share_url"] = (
+            object_share_url(self.object)
+            if permission >= ShareObjectsView.minimum_share_permission
+            else None
         )
         mode, reason = PermissionService.delete_mode_for(user, self.object)
         context["delete_mode"] = mode
