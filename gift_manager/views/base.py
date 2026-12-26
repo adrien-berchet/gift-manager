@@ -15,6 +15,7 @@ from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.urls import reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext
 from django.utils.translation import ngettext
 from django.views.generic import CreateView
@@ -294,12 +295,10 @@ class SharedUsersMixin:
             by_name("username")
         ):
             permission = permissions.get(user.id, PermissionLevel.NONE)
-            permission_label = PermissionLevel.get_label(permission)
             shared_users.append(
                 {
                     "user": user,
-                    "permission": permission,
-                    "permission_label": permission_label,
+                    "permission_label": PermissionLevel.get_label(permission),
                     "hidden_surprise": user.id in hidden_ids,
                 }
             )
@@ -922,6 +921,15 @@ class BaseDeleteView(
         return context
 
 
+def safe_back_url(request, back: str | None) -> str | None:
+    """Return the requested Back link of a detail view, when it points into this site."""
+    if back and url_has_allowed_host_and_scheme(
+        back, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return back
+    return None
+
+
 class BaseDetailView(
     FilterByUserMixin,
     GetObjectByTokenMixin,
@@ -938,7 +946,7 @@ class BaseDetailView(
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["back_url"] = self.request.GET.get("back")
+        context["back_url"] = safe_back_url(self.request, self.request.GET.get("back"))
         if self.request.GET.get("surface") == "page":
             # The full-page shell reloads itself on list:update with ?surface=page
             context["full_page_detail"] = True

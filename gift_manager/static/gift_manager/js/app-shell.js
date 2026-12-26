@@ -814,48 +814,6 @@
             }
         });
 
-        // Pages that cannot refresh their content in place reload once a form opened from
-        // [data-reload-after-save] is saved and its panel closed: a saved gift may first be
-        // followed by the form of its gift plan. A cancelled form does not reload the page.
-        const FOCUS_AFTER_RELOAD_KEY = 'focusAfterReload';
-        let reloadButton = null;
-        let formSaved = false;
-        document.addEventListener('click', function(e) {
-            const formButton = e.target.closest(
-                '[data-reload-after-save] :is([data-action="edit"], [data-action="create"])'
-            );
-            if (formButton) {
-                reloadButton = formButton;
-                formSaved = false;
-            }
-        });
-        document.addEventListener('list:update', function() {
-            formSaved = true;
-        });
-        document.getElementById('editPanel')?.addEventListener('hidden.bs.offcanvas', function() {
-            const button = reloadButton;
-            reloadButton = null;
-            if (!button || !formSaved) return;
-            window.UnsavedChanges?.clearUnsavedChanges?.();
-            try {
-                sessionStorage.setItem(FOCUS_AFTER_RELOAD_KEY, button.id);
-            } catch (error) {
-                console.warn('The focus will not be restored after the reload:', error);
-            }
-            window.location.reload();
-        });
-
-        // The keyboard goes back to that button, as when the panel closes without a reload
-        try {
-            const focusId = sessionStorage.getItem(FOCUS_AFTER_RELOAD_KEY);
-            if (focusId) {
-                sessionStorage.removeItem(FOCUS_AFTER_RELOAD_KEY);
-                document.getElementById(focusId)?.focus({ preventScroll: true });
-            }
-        } catch (error) {
-            console.warn('The focus could not be restored after the reload:', error);
-        }
-
         // Handle create buttons
         document.addEventListener('click', function(e) {
             if (e.target.matches('[data-action="create"]') || e.target.closest('[data-action="create"]')) {

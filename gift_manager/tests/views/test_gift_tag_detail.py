@@ -30,3 +30,22 @@ class TestGiftTagDetail:
         response = client.get(url)
 
         assert response.status_code == 200
+
+    def test_page_lists_the_gifts_in_a_table_and_the_panel_in_a_list(
+        self, client, user, gift_tag, gift
+    ):
+        for obj in (gift_tag, gift):
+            create_or_update_permission(user, obj, permission_level=PermissionLevel.OWNER)
+        gift.tags.add(gift_tag)
+        client.force_login(user)
+        url = reverse("gift_manager:gift_tag_detail", kwargs={"pk": gift_tag.tag_id})
+        htmx = {"HX-Request": "true"}
+
+        page = client.get(url).content.decode()
+        refreshed_page = client.get(f"{url}?surface=page", headers=htmx).content.decode()
+        panel = client.get(url, headers=htmx).content.decode()
+
+        for content in (page, refreshed_page, panel):
+            assert gift.name in content
+        assert page.count('id="gifts-grid"') == refreshed_page.count('id="gifts-grid"') == 1
+        assert 'id="gifts-grid"' not in panel

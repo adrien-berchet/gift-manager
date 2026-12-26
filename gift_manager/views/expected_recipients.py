@@ -19,7 +19,6 @@ from django.shortcuts import redirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from gift_manager.expected_recipients import service
@@ -30,6 +29,7 @@ from gift_manager.expected_recipients.status import build_event_recipient_status
 from gift_manager.models import Event
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
+from gift_manager.views.base import safe_back_url
 
 SECTION_TEMPLATE = "gift_manager/includes/event_recipient_status.html"
 
@@ -64,16 +64,6 @@ def _occurrence(request) -> date | None:
     return service.parse_occurrence(request.POST.get(service.OCCURRENCE_PARAM))
 
 
-def _safe_back_url(request) -> str | None:
-    """Return the panel's Back link sent with the form, when it points into this site."""
-    back = request.POST.get("back", "")
-    if back and url_has_allowed_host_and_scheme(
-        back, allowed_hosts={request.get_host()}, require_https=request.is_secure()
-    ):
-        return back
-    return None
-
-
 def _respond(request, event, *, refused: bool = False, **bound) -> HttpResponse:
     """Return the refreshed section (HTMX) or redirect to the event page (anything else)."""
     occurrence = _occurrence(request)
@@ -91,7 +81,7 @@ def _respond(request, event, *, refused: bool = False, **bound) -> HttpResponse:
     context = {
         "status": status,
         "full_page_detail": False,
-        "back_url": _safe_back_url(request),
+        "back_url": safe_back_url(request, request.POST.get("back")),
         "keep_manage_open": request.POST.get("keep_manage_open") == "1",
         **manage_forms(request.user, status, **bound),
     }

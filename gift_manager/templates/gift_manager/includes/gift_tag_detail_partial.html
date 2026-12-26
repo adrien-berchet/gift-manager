@@ -55,6 +55,7 @@
     </div>
 
     <!-- Hierarchy Information -->
+    {% if parent_tags or child_tags or ancestors_path %}
     <div class="detail-section mb-4">
         <h6 class="detail-section-title text-muted mb-3">
             <i class="fas fa-sitemap me-2"></i>{% trans "Hierarchy" %}
@@ -113,6 +114,7 @@
         </div>
         {% endif %}
     </div>
+    {% endif %}
 
     <!-- Associated Gifts -->
     {% if gifts %}
@@ -122,6 +124,9 @@
             <span class="badge bg-secondary ms-2">{{ gifts|length }}</span>
         </h6>
 
+        {% if full_page_detail %}
+        {% include "gift_manager/includes/gift_tag_gifts_grid.html" %}
+        {% else %}
         <div class="gifts-list">
             {% for gift in gifts %}
             <div class="gift-item d-flex align-items-center justify-content-between py-2 border-bottom">
@@ -146,6 +151,7 @@
             </div>
             {% endfor %}
         </div>
+        {% endif %}
     </div>
     {% endif %}
 

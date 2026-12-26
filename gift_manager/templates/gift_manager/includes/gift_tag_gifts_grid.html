@@ -1,0 +1,61 @@
+{% load i18n %}{# Searchable table of the gifts of a tag, for its full page. Takes ``gifts``. #}
+{% include "gift_manager/includes/grid_noscript.html" %}
+<div id="gifts-grid" class="mt-3"></div>
+<script>
+(function initTagGiftsGrid() {
+    // Grid.js and GridUtils load after the page content: wait for them on the first load.
+    // When the details are swapped in after a change they are already there.
+    if (!window.GridUtils || !window.gridjs) {
+        document.addEventListener("DOMContentLoaded", initTagGiftsGrid, { once: true });
+        return;
+    }
+
+    const giftsData = [
+        {% for gift in gifts %}
+        [
+            "{{ gift.gift_id }}",
+            "{{ gift.name|escapejs }}",
+            "{{ gift.comment|default:''|escapejs }}",
+            "{% url 'gift_manager:gift_detail' gift.gift_id %}"
+        ],
+        {% endfor %}
+    ];
+
+    const giftsColumns = [
+        { name: 'gift_id', hidden: true },
+        {
+            name: "{% trans 'Name' %}",
+            sort: {
+                compare: GridUtils.sortString()
+            },
+            formatter: (cell, row) => {
+                const giftName = row.cells[1].data;
+                const giftUrl = row.cells[3].data;
+                return gridjs.html(GridUtils.linkHtml(giftUrl, giftName));
+            }
+        },
+        {
+            id: 'comment',
+            name: "{% trans 'Comment' %}",
+            sort: {
+                compare: GridUtils.sortString()
+            }
+        },
+        { name: 'url', hidden: true }
+    ];
+
+    GridUtils.initGrid('gifts-grid', giftsColumns, giftsData, {
+        pagination: { enabled: true, limit: 10 },
+        search: true,
+        sort: true
+    });
+
+    // Trigger initial sort on gift column to make Grid.js aware of the sort
+    setTimeout(() => {
+        const giftHeader = document.querySelector('#gifts-grid th:nth-child(1)');
+        if (giftHeader) {
+            giftHeader.click();
+        }
+    }, 100);
+})();
+</script>

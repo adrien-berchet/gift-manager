@@ -25,11 +25,6 @@ def event_display_name(name, is_birthday):
 
 
 @register.filter
-def replace_none(value, replacement="-"):
-    return value if value is not None else replacement
-
-
-@register.filter
 def decode_email(value):
     """Decode a base64-encoded email address for display."""
     return _decode_email(value)

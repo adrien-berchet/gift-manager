@@ -288,17 +288,17 @@ msgstr "Étiquettes de cadeau décrivant ce que la personne aime."
 
 #: gift_manager/forms.py:252
 #: gift_manager/templates/gift_manager/contact_import_preview.html:47
-#: gift_manager/templates/gift_manager/person_group_detail.html:397
-#: gift_manager/templates/gift_manager/person_group_detail.html:481
 #: gift_manager/views/person.py:62
+#: gift_manager/templates/gift_manager/person_group_detail.html:364
+#: gift_manager/templates/gift_manager/person_group_detail.html:448
 msgid "First name"
 msgstr "Prénom"
 
 #: gift_manager/forms.py:253
 #: gift_manager/templates/gift_manager/contact_import_preview.html:48
-#: gift_manager/templates/gift_manager/person_group_detail.html:414
-#: gift_manager/templates/gift_manager/person_group_detail.html:498
 #: gift_manager/views/person.py:63
+#: gift_manager/templates/gift_manager/person_group_detail.html:381
+#: gift_manager/templates/gift_manager/person_group_detail.html:465
 msgid "Family name"
 msgstr "Nom de famille"
 
@@ -349,14 +349,14 @@ msgstr "Groupes enfants"
 #: gift_manager/secret_santa/models.py:59
 #: gift_manager/secret_santa/models.py:115
 #: gift_manager/secret_santa/models.py:236
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:75
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html:18
 #: gift_manager/templates/gift_manager/includes/gift_tag_detail_partial.html:18
 #: gift_manager/templates/gift_manager/includes/person_group_detail_partial.html:18
 #: gift_manager/templates/gift_manager/includes/secret_santa_participants.html:69
-#: gift_manager/templates/gift_manager/person_group_detail.html:570
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html:120
 #: gift_manager/templates/gift_manager/secret_santa/set_form.html:6
+#: gift_manager/templates/gift_manager/person_group_detail.html:537
+#: gift_manager/templates/gift_manager/includes/gift_tag_gifts_grid.html:27
 msgid "Name"
 msgstr "Nom"
 
@@ -406,25 +406,25 @@ msgstr "Sélectionnez les groupes à ajouter comme enfants de ce groupe"
 #: gift_manager/models.py:1130 gift_manager/templates/gift_manager/base.html:73
 #: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:6
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:66
-#: gift_manager/templates/gift_manager/person_group_detail.html:698
 #: gift_manager/templates/gift_manager/relation_status_detail.html:87
 #: gift_manager/views/relation.py:358 gift_manager/views/relation_guided.py:27
+#: gift_manager/templates/gift_manager/person_group_detail.html:665
 msgid "Gift"
 msgstr "Cadeau"
 
 #: gift_manager/forms.py:873 gift_manager/forms.py:1004
 #: gift_manager/forms.py:1118
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:87
 #: gift_manager/templates/gift_manager/includes/event_detail_info.html:12
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html:25
 #: gift_manager/templates/gift_manager/includes/relation_coordination_partial.html:73
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:167
-#: gift_manager/templates/gift_manager/person_group_detail.html:583
-#: gift_manager/templates/gift_manager/person_group_detail.html:723
 #: gift_manager/templates/gift_manager/relation_status_detail.html:100
 #: gift_manager/views/event.py:60 gift_manager/views/event.py:96
 #: gift_manager/views/gift.py:55 gift_manager/views/gift.py:167
 #: gift_manager/views/relation.py:359
+#: gift_manager/templates/gift_manager/person_group_detail.html:550
+#: gift_manager/templates/gift_manager/person_group_detail.html:690
+#: gift_manager/templates/gift_manager/includes/gift_tag_gifts_grid.html:39
 msgid "Comment"
 msgstr "Commentaire"
 
@@ -434,30 +434,30 @@ msgstr "Commentaire"
 #: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:10
 #: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:11
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html:225
-#: gift_manager/templates/gift_manager/person_group_detail.html:611
-#: gift_manager/templates/gift_manager/person_group_detail.html:747
 #: gift_manager/templates/gift_manager/relation_status_detail.html:106
 #: gift_manager/views/relation.py:361
+#: gift_manager/templates/gift_manager/person_group_detail.html:578
+#: gift_manager/templates/gift_manager/person_group_detail.html:714
 msgid "Event"
 msgstr "Événement"
 
 #: gift_manager/forms.py:875
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:101
 #: gift_manager/templates/gift_manager/includes/relation_group_gift_partial.html:165
-#: gift_manager/templates/gift_manager/person_group_detail.html:589
-#: gift_manager/templates/gift_manager/person_group_detail.html:729
 #: gift_manager/templates/gift_manager/relation_list.html:243
 #: gift_manager/templates/gift_manager/relation_status_detail.html:7
 #: gift_manager/views/relation.py:247 gift_manager/views/relation.py:362
+#: gift_manager/templates/gift_manager/person_group_detail.html:556
+#: gift_manager/templates/gift_manager/person_group_detail.html:696
 msgid "Status"
 msgstr "Statut"
 
 #: gift_manager/forms.py:876
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html:226
-#: gift_manager/templates/gift_manager/person_group_detail.html:626
-#: gift_manager/templates/gift_manager/person_group_detail.html:762
 #: gift_manager/templates/gift_manager/relation_status_detail.html:121
 #: gift_manager/views/relation.py:363
+#: gift_manager/templates/gift_manager/person_group_detail.html:593
+#: gift_manager/templates/gift_manager/person_group_detail.html:729
 msgid "Due date"
 msgstr "Échéance"
 
@@ -507,9 +507,9 @@ msgstr "Ajouter ce parent créerait un cycle dans la hiérarchie des tags."
 #: gift_manager/guided_plan.py:222 gift_manager/models.py:2198
 #: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:3
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:77
-#: gift_manager/templates/gift_manager/person_group_detail.html:710
 #: gift_manager/templates/gift_manager/relation_status_detail.html:65
 #: gift_manager/views/relation.py:360 gift_manager/views/relation_guided.py:26
+#: gift_manager/templates/gift_manager/person_group_detail.html:677
 msgid "Recipient"
 msgstr "Destinataire"
 
@@ -1064,11 +1064,11 @@ msgstr "Destinataire existant"
 #: gift_manager/templates/gift_manager/friend_link_person.html:54
 #: gift_manager/templates/gift_manager/home.html:240
 #: gift_manager/templates/gift_manager/includes/friend_link_form_partial.html:43
-#: gift_manager/templates/gift_manager/person_group_detail.html:263
 #: gift_manager/templates/gift_manager/person_list.html:17
 #: gift_manager/templates/gift_manager/profile_detail.html:489
 #: gift_manager/templates/gift_manager/recipient_list.html:88
 #: gift_manager/views/person.py:182
+#: gift_manager/templates/gift_manager/person_group_detail.html:226
 msgid "New person"
 msgstr "Nouvelle personne"
 
@@ -2780,12 +2780,13 @@ msgstr "Fermer"
 #: gift_manager/templates/gift_manager/includes/person_group_detail_partial.html:147
 #: gift_manager/templates/gift_manager/includes/relation_cards_partial.html:31
 #: gift_manager/templates/gift_manager/includes/relation_guided_partial.html:43
-#: gift_manager/templates/gift_manager/person_group_detail.html:320
 #: gift_manager/templates/gift_manager/recipient_list.html:217
 #: gift_manager/templates/gift_manager/relation_guided.html:5
 #: gift_manager/templates/gift_manager/relation_guided.html:10
 #: gift_manager/templates/gift_manager/relation_list.html:21
 #: gift_manager/templates/gift_manager/relation_list.html:150
+#: gift_manager/templates/gift_manager/person_group_detail.html:286
+#: gift_manager/templates/gift_manager/includes/person_group_detail_partial.html:155
 msgid "New gift plan"
 msgstr "Nouveau projet de cadeau"
 
@@ -3345,13 +3346,13 @@ msgstr "Détails de l'événement"
 #: gift_manager/templates/gift_manager/includes/person_group_management_grid_script.html:56
 #: gift_manager/templates/gift_manager/includes/person_management_grid_script.html:63
 #: gift_manager/templates/gift_manager/includes/relation_group_gift_partial.html:166
-#: gift_manager/templates/gift_manager/person_group_detail.html:430
-#: gift_manager/templates/gift_manager/person_group_detail.html:513
-#: gift_manager/templates/gift_manager/person_group_detail.html:634
-#: gift_manager/templates/gift_manager/person_group_detail.html:774
 #: gift_manager/templates/gift_manager/relation_list.html:460
 #: gift_manager/templates/gift_manager/relation_status_detail.html:132
 #: gift_manager/templates/gift_manager/status_list.html:45
+#: gift_manager/templates/gift_manager/person_group_detail.html:397
+#: gift_manager/templates/gift_manager/person_group_detail.html:480
+#: gift_manager/templates/gift_manager/person_group_detail.html:601
+#: gift_manager/templates/gift_manager/person_group_detail.html:741
 msgid "Actions"
 msgstr "Actions"
 
@@ -3462,84 +3463,15 @@ msgstr ""
 "Gardez ici vos idées de cadeaux et réutilisez-les dans vos projets de "
 "cadeaux."
 
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:5
 #: gift_manager/templates/gift_manager/gift_tag_detail.html:11
+#: gift_manager/templates/gift_manager/gift_tag_detail.html:4
 msgid "Gift tag details"
 msgstr "Détails du tag"
-
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:12
-#: gift_manager/templates/gift_manager/person_group_detail.html:120
-msgid "Name:"
-msgstr "Nom :"
-
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:13
-msgid "Parent tags:"
-msgstr "Tags parents :"
-
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:17
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:23
-msgid "None"
-msgstr "Aucun"
-
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:19
-msgid "Children tags:"
-msgstr "Tags enfants :"
-
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:26
-#: gift_manager/templates/gift_manager/person_group_detail.html:122
-msgid "Creation date:"
-msgstr "Date de création :"
-
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:29
-#: gift_manager/templates/gift_manager/person_group_detail.html:165
-msgid "Shared with:"
-msgstr "Partagé avec :"
-
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:31
-msgid "This gift tag is public and is thus shared with all users."
-msgstr "Ce tag est public et est donc partagé avec tous les utilisateurs."
-
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:36
-msgid "This gift tag is not shared with any friend."
-msgstr "Ce tag n'est partagé avec aucun ami."
 
 #: gift_manager/templates/gift_manager/includes/gift_tag_detail_partial.html:9
 #: gift_manager/views/gift_tag.py:289
 msgid "New gift with this tag"
 msgstr "Nouveau cadeau avec ce tag"
-
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:42
-msgid "Gifts with this tag"
-msgstr "Cadeaux avec ce tag"
-
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:46
-msgid "No gift with this tag"
-msgstr "Aucun cadeau avec ce tag"
-
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:124
-#: gift_manager/templates/gift_manager/person_group_detail.html:847
-msgid "Username"
-msgstr "Nom d'utilisateur"
-
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:131
-#: gift_manager/templates/gift_manager/person_group_detail.html:850
-msgid "Permission"
-msgstr "Permission"
-
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:138
-#: gift_manager/templates/gift_manager/person_group_detail.html:857
-msgid "Can only view this object"
-msgstr "Peut seulement voir cet objet"
-
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:143
-#: gift_manager/templates/gift_manager/person_group_detail.html:862
-msgid "Has full control over this object"
-msgstr "A le contrôle total de cet objet"
-
-#: gift_manager/templates/gift_manager/gift_tag_detail.html:147
-#: gift_manager/templates/gift_manager/person_group_detail.html:866
-msgid "Can edit this object"
-msgstr "Peut modifier cet objet"
 
 #: gift_manager/templates/gift_manager/gift_tag_explorer.html:4
 #: gift_manager/templates/gift_manager/gift_tag_explorer.html:15
@@ -5325,7 +5257,7 @@ msgstr "Privé"
 
 #: gift_manager/templates/gift_manager/includes/gift_tag_detail_partial.html:54
 #: gift_manager/templates/gift_manager/includes/person_group_detail_partial.html:38
-#: gift_manager/templates/gift_manager/person_group_detail.html:128
+#: gift_manager/templates/gift_manager/includes/person_group_detail_partial.html:39
 msgid "Hierarchy"
 msgstr "Hiérarchie"
 
@@ -6665,61 +6597,45 @@ msgstr "Ajouter des personnes à"
 msgid "Group details"
 msgstr "Détails du groupe"
 
-#: gift_manager/templates/gift_manager/person_group_detail.html:131
-msgid "Parent groups:"
-msgstr "Groupes parents:"
-
-#: gift_manager/templates/gift_manager/person_group_detail.html:143
-msgid "Child groups:"
-msgstr "Groupes enfants:"
-
-#: gift_manager/templates/gift_manager/person_group_detail.html:152
-msgid "No child groups"
-msgstr "Aucun groupe enfant"
-
-#: gift_manager/templates/gift_manager/person_group_detail.html:159
+#: gift_manager/templates/gift_manager/includes/person_group_detail_partial.html:97
 msgid "Add child groups"
 msgstr "Ajouter des groupes enfants"
 
-#: gift_manager/templates/gift_manager/person_group_detail.html:169
-msgid "This group is not shared with any friend."
-msgstr "Ce groupe n'est partagé avec aucun ami."
-
-#: gift_manager/templates/gift_manager/person_group_detail.html:190
+#: gift_manager/templates/gift_manager/person_group_detail.html:153
 msgid "Direct members"
 msgstr "Membres directs"
 
-#: gift_manager/templates/gift_manager/person_group_detail.html:204
+#: gift_manager/templates/gift_manager/person_group_detail.html:167
 msgid "All members (including nested)"
 msgstr "Tous les membres (groupes enfants inclus)"
 
-#: gift_manager/templates/gift_manager/person_group_detail.html:218
+#: gift_manager/templates/gift_manager/person_group_detail.html:181
 msgid "Gift Plans for this group"
 msgstr "Projets de cadeaux pour ce groupe"
 
-#: gift_manager/templates/gift_manager/person_group_detail.html:232
+#: gift_manager/templates/gift_manager/person_group_detail.html:195
 msgid "All gift plans (including members)"
 msgstr "Tous les projets de cadeaux (membres inclus)"
 
-#: gift_manager/templates/gift_manager/person_group_detail.html:254
+#: gift_manager/templates/gift_manager/person_group_detail.html:218
 msgid "Add persons"
 msgstr "Ajouter des personnes"
 
-#: gift_manager/templates/gift_manager/person_group_detail.html:269
+#: gift_manager/templates/gift_manager/person_group_detail.html:233
 msgid "No person in this group"
 msgstr "Aucune personne dans ce groupe"
 
-#: gift_manager/templates/gift_manager/person_group_detail.html:280
+#: gift_manager/templates/gift_manager/person_group_detail.html:244
 msgid ""
 "This view shows all members from this group and all nested child groups."
 msgstr ""
 "Cette vue affiche tous les membres de ce groupe et tous les groupes enfants."
 
-#: gift_manager/templates/gift_manager/person_group_detail.html:286
+#: gift_manager/templates/gift_manager/person_group_detail.html:251
 msgid "No members in this group or nested groups"
 msgstr "Aucune personne dans ce groupe"
 
-#: gift_manager/templates/gift_manager/person_group_detail.html:298
+#: gift_manager/templates/gift_manager/person_group_detail.html:263
 msgid ""
 "This view shows gift plans for this group and for all members of this group "
 "(including nested groups)."
@@ -6727,11 +6643,11 @@ msgstr ""
 "Cette vue affiche les projets de cadeaux pour ce groupe et pour tous les "
 "membres de ce groupe (y compris les groupes imbriqués)."
 
-#: gift_manager/templates/gift_manager/person_group_detail.html:304
+#: gift_manager/templates/gift_manager/person_group_detail.html:270
 msgid "No gift plans found for this group or its members"
 msgstr "Aucun projet de cadeau trouvé pour ce groupe ou ses membres"
 
-#: gift_manager/templates/gift_manager/person_group_detail.html:324
+#: gift_manager/templates/gift_manager/person_group_detail.html:290
 msgid ""
 "Gift plans in this tab target the group directly, not each member "
 "individually."
@@ -6739,7 +6655,7 @@ msgstr ""
 "Les projets de cadeaux de cet onglet ciblent directement le groupe, pas "
 "chaque membre individuellement."
 
-#: gift_manager/templates/gift_manager/person_group_detail.html:329
+#: gift_manager/templates/gift_manager/person_group_detail.html:296
 msgid "No gift plans for this group"
 msgstr "Aucun projet de cadeau pour ce groupe"
 

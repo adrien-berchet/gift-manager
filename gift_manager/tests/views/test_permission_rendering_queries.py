@@ -84,7 +84,7 @@ def test_shared_users_context_lists_everyone_but_the_viewer_with_their_levels():
     response = client.get(reverse("gift_manager:gift_detail", kwargs={"pk": gift.gift_id}))
 
     shared = response.context["shared_users"]
-    assert [(entry["user"].username, entry["permission"]) for entry in shared] == [
-        ("amy", PermissionLevel.VIEWER),
-        ("bob", PermissionLevel.EDITOR),
+    assert [(entry["user"].username, entry["permission_label"]) for entry in shared] == [
+        ("amy", PermissionLevel.get_label(PermissionLevel.VIEWER)),
+        ("bob", PermissionLevel.get_label(PermissionLevel.EDITOR)),
     ]

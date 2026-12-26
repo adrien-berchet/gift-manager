@@ -71,11 +71,13 @@ def test_editing_a_group_or_a_tag_updates_its_page(page: Page, live_server, seed
     else:
         obj = _own(seed_data_e2e.alice, GiftTagFactory(name="Games", is_public=False))
         url = _open(page, live_server, "gift_tag_detail", obj.tag_id)
+    page.evaluate("window.notReloaded = true")
     _rename(page, "Renamed")
 
-    expect(page.locator("main p", has_text="Name:").first).to_contain_text("Renamed")
+    expect(page.locator(".detail-page-shell h4")).to_contain_text("Renamed")
     expect(page.locator("#editPanel")).to_be_hidden()
     assert page.url == url
+    assert page.evaluate("window.notReloaded")
     model = PersonGroup if kind == "group" else GiftTag
     assert model.objects.get(pk=obj.pk).name == "Renamed"
 
@@ -137,8 +139,7 @@ def test_bulk_toolbar_is_in_the_language_of_the_page(page: Page, live_server, gi
 
 @pytest.mark.parametrize(
     ("kind", "refresh_delay"),
-    # The pages of a group and of a tag reload instead of refreshing in place
-    [("gift", 0), ("gift", 1), ("group", 0), ("tag", 0)],
+    [("gift", 0), ("gift", 1), ("group", 0), ("group", 1), ("tag", 0), ("tag", 1)],
 )
 def test_saving_from_a_detail_page_gives_the_focus_back_to_edit(
     page: Page, live_server, seed_data_e2e, kind, refresh_delay
@@ -295,11 +296,11 @@ def test_new_gift_from_a_tag_page_is_listed_on_it(page: Page, live_server, seed_
     page.locator('#editPanel [name="name"]').fill("Chess set")
     page.locator("#editPanel").get_by_role("button", name="Save and create gift plan").click()
 
-    # The page waits for the second form before it reloads
+    # The page is refreshed behind the second form, which stays open
+    expect(page.locator("#gifts-grid tbody")).to_contain_text("Chess set")
     expect(page.locator("#editPanel form.relation-form")).to_be_visible()
-    expect(page.locator("#gifts-grid")).to_have_count(0)
     page.locator("#editPanel .btn-close").click()
-    expect(page.locator("#gifts-grid")).to_contain_text("Chess set")
+    expect(page.locator("#editPanel")).to_be_hidden()
     assert page.url == url
 
 

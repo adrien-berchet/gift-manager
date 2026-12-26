@@ -247,7 +247,7 @@ def test_grid_templates_route_html_renderers_through_safe_helpers():
         PROJECT_ROOT / "gift_manager/templates/gift_manager/gift_detail.html",
         PROJECT_ROOT / "gift_manager/templates/gift_manager/person_detail.html",
         PROJECT_ROOT / "gift_manager/templates/gift_manager/event_detail.html",
-        PROJECT_ROOT / "gift_manager/templates/gift_manager/gift_tag_detail.html",
+        PROJECT_ROOT / "gift_manager/templates/gift_manager/includes/gift_tag_gifts_grid.html",
         PROJECT_ROOT / "gift_manager/templates/gift_manager/relation_detail.html",
         PROJECT_ROOT / "gift_manager/templates/gift_manager/relation_status_detail.html",
         PROJECT_ROOT / "gift_manager/templates/gift_manager/relation_list.html",

@@ -6,6 +6,7 @@ and every grid) is refreshed in place instead of reloading the whole page.
 
 import re
 
+import pytest
 from django.urls import reverse
 from playwright.sync_api import Page
 from playwright.sync_api import expect
@@ -98,6 +99,36 @@ class TestPersonGroupRemoveMember(BaseE2ETest):
         expect(page.locator("#persons-list")).to_be_hidden()
         expect(page.locator("#gifts-grid tbody tr", has_text="Kept gift")).to_be_visible()
         expect(page.locator("#gifts-grid")).not_to_contain_text("Doomed gift")
+        self._assert_not_reloaded(page)
+
+    @pytest.mark.parametrize("viewport_width", [375, 1280])
+    def test_editing_the_group_keeps_the_active_tab_and_the_scroll_position(
+        self, page: Page, live_server, test_user, viewport_width
+    ):
+        group = PersonGroupFactory(name="Before")
+        members = [PersonFactory(groups=[group]) for _ in range(10)]
+        _own(test_user, group, *members)
+
+        page.set_viewport_size({"width": viewport_width, "height": 800})
+        self._open_group(page, live_server, test_user, group)
+        page.locator("#nested-members-tab").click()
+        expect(page.locator("#nested-members-grid tbody tr")).to_have_count(10)
+        edit = page.locator("#detail-page-actions").get_by_role("link", name="Edit group")
+        edit.scroll_into_view_if_needed()
+        page.evaluate("window.scrollTo({ top: 40, behavior: 'instant' })")
+        edit.click()
+        form = page.locator("#editPanel form")
+        form.locator('[name="name"]').fill("After")
+        scroll_position = page.evaluate("window.scrollY")
+        assert scroll_position > 0
+        with page.expect_response("**/?tab=nested"):
+            form.locator('button[type="submit"].btn-primary').click()
+
+        expect(page.locator(".detail-page-shell h4")).to_contain_text("After")
+        expect(page.locator("#editPanel")).to_be_hidden()
+        expect(page.locator("#nested-members-grid tbody tr")).to_have_count(10)
+        expect(page.locator("#nested-members-tab")).to_have_class(re.compile(r"\bactive\b"))
+        assert page.evaluate("window.scrollY") == scroll_position
         self._assert_not_reloaded(page)
 
     def test_contextual_create_refreshes_section_without_reload(
