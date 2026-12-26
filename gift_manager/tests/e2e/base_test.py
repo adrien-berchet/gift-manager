@@ -96,15 +96,6 @@ class BaseE2ETest:
         # Wait for panel animation to complete
         page.wait_for_timeout(self.animation_timeout)
 
-    def close_modal(self, page: Page, modal_id: str = "confirmModal") -> None:
-        """Close a modal dialog."""
-        modal = page.locator(f"#{modal_id}")
-        close_btn = modal.locator(".btn-close, [data-bs-dismiss='modal']").first
-        close_btn.click()
-
-        # Wait for modal to be hidden
-        expect(modal).not_to_be_visible(timeout=self.animation_timeout)
-
     def close_panel(self, page: Page, panel_id: str = "editPanel") -> None:
         """Close a slide panel."""
         panel = page.locator(f"#{panel_id}")
@@ -299,77 +290,6 @@ class BaseE2ETest:
 
         selected_count = self.get_bulk_toolbar(page).locator(".selected-count").first
         expect(selected_count).to_have_text(str(len(indices)), timeout=self.ajax_timeout)
-
-    def verify_notification(
-        self, page: Page, message: str, notification_type: str = "success"
-    ) -> None:
-        """Verify that a notification message appears."""
-        notification = page.locator(f".alert-{notification_type}, .toast-{notification_type}")
-        expect(notification).to_be_visible(timeout=self.ajax_timeout)
-        expect(notification).to_contain_text(message)
-
-    def verify_form_validation_error(self, page: Page, field_name: str, error_message: str) -> None:
-        """Verify that a form validation error is displayed."""
-        field = page.locator(f"[name='{field_name}']")
-        error_element = field.locator(
-            "xpath=following-sibling::*[contains(@class, 'invalid-feedback') or contains(@class, 'error')]"
-        ).first
-        expect(error_element).to_be_visible()
-        expect(error_element).to_contain_text(error_message)
-
-    def check_keyboard_accessibility(self, page: Page, component_selector: str) -> None:
-        """Test basic keyboard accessibility for a component."""
-        component = page.locator(component_selector)
-        expect(component).to_be_visible()
-
-        # Test Escape key closes the component (if applicable)
-        if "modal" in component_selector or "offcanvas" in component_selector:
-            page.keyboard.press("Escape")
-            expect(component).not_to_be_visible()
-
-    def check_mobile_responsiveness(self, page: Page, component_selector: str) -> None:
-        """Test that a component is responsive on mobile devices."""
-        # Set mobile viewport
-        page.set_viewport_size({"width": 375, "height": 667})
-
-        component = page.locator(component_selector)
-        expect(component).to_be_visible()
-
-        # Verify component adapts to mobile size
-        bounding_box = component.bounding_box()
-        assert bounding_box["width"] <= 375, (
-            f"Component width {bounding_box['width']} exceeds mobile viewport"
-        )
-
-    def measure_performance(self, page: Page, operation_name: str, operation_func) -> dict:
-        """Measure the performance of an operation."""
-        start_time = page.evaluate("performance.now()")
-
-        # Execute the operation
-        operation_func()
-
-        end_time = page.evaluate("performance.now()")
-        duration = end_time - start_time
-
-        # Get additional performance metrics
-        metrics = page.evaluate("""
-            () => {
-                const entries = performance.getEntriesByType('measure');
-                const navigation = performance.getEntriesByType('navigation')[0];
-                return {
-                    domContentLoaded: navigation
-                        ? navigation.domContentLoadedEventEnd - navigation.domContentLoadedEventStart
-                        : 0,
-                    loadComplete: navigation ? navigation.loadEventEnd - navigation.loadEventStart : 0,
-                };
-            }
-        """)
-
-        return {
-            "operation": operation_name,
-            "duration_ms": duration,
-            **metrics,
-        }
 
 
 class BaseCRUDTest(BaseE2ETest):
