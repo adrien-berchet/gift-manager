@@ -1,59 +1,60 @@
 {% load i18n %}
 {# Action buttons of a person group in the tree view, limited to what the user may do. #}
-{# Parameters: group_id, can_edit, can_share, delete_mode ("delete", "leave", "handover" or #}
-{# "none", see PermissionService.delete_mode_for), stop_propagation (optional, default false) #}
-<a href="{% url 'gift_manager:person_group_relation_create' group_id %}"
+{# The ids let the focus return to a button that a refresh replaced (see accessibility.js). #}
+{# Parameters: group_id, element_id, can_edit, can_share, delete_mode ("delete", "leave", #}
+{# "handover" or "none", see PermissionService.delete_mode_for) #}
+<a id="{{ element_id }}-create"
+   href="{% url 'gift_manager:person_group_relation_create' group_id %}"
    class="btn btn-outline-primary btn-sm quick-action-btn"
    title="{% trans 'Give' %}"
    data-action="create"
-   data-entity-id="{{ group_id }}"
-   {% if stop_propagation %}onclick="event.stopPropagation();"{% endif %}>
+   data-entity-id="{{ group_id }}">
     <i class="fas fa-hand-holding-heart"></i>
 </a>
-<a href="{% url 'gift_manager:person_group_detail' group_id %}"
+<a id="{{ element_id }}-detail"
+   href="{% url 'gift_manager:person_group_detail' group_id %}"
    class="btn btn-outline-secondary btn-sm quick-action-btn"
    title="{% trans 'Details' %}"
    data-action="detail"
-   data-entity-id="{{ group_id }}"
-   {% if stop_propagation %}onclick="event.stopPropagation();"{% endif %}>
+   data-entity-id="{{ group_id }}">
     <i class="fas fa-eye"></i>
 </a>
 {% if can_edit %}
-<a href="{% url 'gift_manager:person_group_edit' group_id %}"
+<a id="{{ element_id }}-edit"
+   href="{% url 'gift_manager:person_group_edit' group_id %}"
    class="btn btn-primary btn-sm quick-action-btn"
    title="{% trans 'Edit' %}"
    data-action="edit"
-   data-entity-id="{{ group_id }}"
-   {% if stop_propagation %}onclick="event.stopPropagation();"{% endif %}>
+   data-entity-id="{{ group_id }}">
     <i class="fas fa-pen"></i>
 </a>
 {% endif %}
 {% if delete_mode == "delete" %}
-<a href="{% url 'gift_manager:person_group_delete' group_id %}"
+<a id="{{ element_id }}-delete"
+   href="{% url 'gift_manager:person_group_delete' group_id %}"
    class="btn btn-outline-danger btn-sm quick-action-btn"
    title="{% trans 'Delete' %}"
    data-action="delete"
-   data-entity-id="{{ group_id }}"
-   {% if stop_propagation %}onclick="event.stopPropagation();"{% endif %}>
+   data-entity-id="{{ group_id }}">
     <i class="fas fa-trash"></i>
 </a>
 {% elif delete_mode == "leave" or delete_mode == "handover" %}
-<a href="{% url 'gift_manager:person_group_delete' group_id %}?intent=leave_access"
+<a id="{{ element_id }}-delete"
+   href="{% url 'gift_manager:person_group_delete' group_id %}?intent=leave_access"
    class="btn btn-outline-danger btn-sm quick-action-btn"
    title="{% if delete_mode == 'handover' %}{% trans 'Hand over and remove my access' %}{% else %}{% trans 'Remove my access' %}{% endif %}"
    data-action="delete"
-   data-entity-id="{{ group_id }}"
-   {% if stop_propagation %}onclick="event.stopPropagation();"{% endif %}>
+   data-entity-id="{{ group_id }}">
     <i class="fas fa-user-minus"></i>
 </a>
 {% endif %}
 {% if can_share %}
-<a href="{% url 'gift_manager:share_objects' %}?entity_type=persongroup&amp;ids={{ group_id }}"
+<a id="{{ element_id }}-share"
+   href="{% url 'gift_manager:share_objects' %}?entity_type=persongroup&amp;ids={{ group_id }}"
    class="btn btn-outline-secondary btn-sm quick-action-btn"
    title="{% trans 'Share' %}"
    data-action="share"
-   data-entity-id="{{ group_id }}"
-   {% if stop_propagation %}onclick="event.stopPropagation();"{% endif %}>
+   data-entity-id="{{ group_id }}">
     <i class="fas fa-share-nodes"></i>
 </a>
 {% endif %}

@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from collections import Counter
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -174,8 +175,12 @@ def get_person_group_management_context(
             )
         )
         delete_modes = context["user_delete_modes"]
-        # The tree view is rendered by the server: each node carries what the user may do
+        # The tree view is rendered by the server: each node carries what the user may do.
+        # A group with several parents has several nodes: number them to get unique element ids.
+        occurrences = Counter()
         for node in tree_data:
+            occurrences[node["group_id"]] += 1
+            node["element_id"] = f"group-{node['group_id']}-{occurrences[node['group_id']]}"
             permission = permissions.get(node["group_id"], PermissionLevel.NONE)
             node["can_edit"] = permission >= PermissionLevel.EDITOR
             node["can_share"] = permission >= PermissionLevel.OWNER

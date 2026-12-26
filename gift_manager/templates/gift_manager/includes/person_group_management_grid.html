@@ -2,6 +2,18 @@
 
 {% include "gift_manager/includes/advanced_list_tools.html" with grid_id="person-group-grid" show_bulk_select=True %}
 
+{# The container stays when no hierarchy is left, so that the next one shows up in place. #}
+{# A name edited in a grid cell sends no list:update: the grid already shows it. #}
+{# Without a settle delay, the script restores the view and folded groups before the paint. #}
+<div id="person-group-tree"
+     data-list-container
+     hx-get="{{ request.get_full_path }}"
+     hx-trigger="refresh, inline-edit:success from:document"
+     hx-sync="this:replace"
+     hx-disinherit="hx-sync"
+     hx-select="#person-group-tree"
+     hx-target="this"
+     hx-swap="outerHTML settle:0ms">
 {% if has_hierarchy %}
 <div class="view-toggle-buttons mt-3">
     <div class="btn-group" role="group" aria-label="{% trans 'View toggle' %}">
@@ -13,13 +25,7 @@
         </button>
     </div>
 </div>
-{% endif %}
 
-<div class="grid-view-container active mt-3">
-    <div id="person-group-grid" class="list-container"></div>
-</div>
-
-{% if has_hierarchy %}
 <div class="tree-view-container mt-3">
     <div class="card">
         <div class="card-body">
@@ -53,6 +59,7 @@
                     <div class="tree-node-actions">
 {% if node.can_edit %}
                                                 <button type="button"
+                                id="{{ node.element_id }}-move"
                                 class="btn btn-sm btn-outline-secondary tree-move-btn"
                                 data-bs-toggle="modal"
                                 data-bs-target="#groupMoveModal"
@@ -62,7 +69,7 @@
                             <i class="fas fa-arrows-alt me-1" aria-hidden="true"></i>{% trans "Move" %}
                         </button>
                         {% endif %}
-                        {% include "gift_manager/includes/person_group_action_buttons.html" with group_id=node.group_id stop_propagation=True can_edit=node.can_edit can_share=node.can_share delete_mode=node.delete_mode %}
+                        {% include "gift_manager/includes/person_group_action_buttons.html" with group_id=node.group_id element_id=node.element_id can_edit=node.can_edit can_share=node.can_share delete_mode=node.delete_mode %}
                     </div>
                 </div>
                 {% endfor %}
@@ -71,6 +78,12 @@
             {% endif %}
         </div>
     </div>
+</div>
+{% endif %}
+</div>
+
+<div class="grid-view-container active mt-3">
+    <div id="person-group-grid" class="list-container"></div>
 </div>
 
 <div class="modal fade" id="groupMoveModal" tabindex="-1" aria-labelledby="groupMoveModalLabel" aria-hidden="true">
@@ -96,4 +109,3 @@
         </div>
     </div>
 </div>
-{% endif %}
