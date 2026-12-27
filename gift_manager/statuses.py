@@ -8,7 +8,7 @@ class RelationStatus(models.IntegerChoices):
     """The steps of a gift plan, numbered in the order lists sort them."""
 
     IDEA = 1, gettext_lazy("Idea")
-    PLANNED = 2, gettext_lazy("To buy / prepare")
+    PLANNED = 2, gettext_lazy("To prepare")
     PURCHASED = 3, gettext_lazy("To give")
     GIVEN = 4, gettext_lazy("Given")
     ABANDONED = 5, gettext_lazy("Abandoned")

@@ -270,7 +270,7 @@ def test_plan_purchased_from_its_panel_can_be_undone(page: Page, plan_panel):
     expect(details.locator(".gift-plan-status-badge")).to_have_text("To give")
 
     page.locator(".toast", has_text="purchased").get_by_role("button", name="Undo").click()
-    expect(details.locator(".gift-plan-status-badge")).to_have_text("To buy / prepare")
+    expect(details.locator(".gift-plan-status-badge")).to_have_text("To prepare")
     expect(details).to_be_visible()
 
 

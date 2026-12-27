@@ -834,8 +834,8 @@ msgid "Choose a valid event and due date."
 msgstr "Choisissez un événement et une échéance valides."
 
 #: gift_manager/gift_plan_actions.py:289 gift_manager/gift_plan_actions.py:303
-msgid "Gift plan marked as planned."
-msgstr "Projet de cadeau marqué comme planifié."
+msgid "Gift plan moved to \"To prepare\"."
+msgstr "Projet de cadeau passé en « À préparer »."
 
 #: gift_manager/gift_plan_actions.py:295
 msgid "Choose a valid due date."
@@ -3855,8 +3855,8 @@ msgstr "Idée"
 #: gift_manager/statuses.py:11
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:48
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:58
-msgid "To buy / prepare"
-msgstr "À acheter / préparer"
+msgid "To prepare"
+msgstr "À préparer"
 
 #: gift_manager/statuses.py:12
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:50
@@ -3932,10 +3932,10 @@ msgstr ""
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:77
 msgid ""
-"Move the plan to \"To buy / prepare\", then to \"To give\" once you have the "
+"Move the plan to \"To prepare\", then to \"To give\" once you have the "
 "gift."
 msgstr ""
-"Passez le projet en « À acheter / préparer », puis en « À offrir » une fois "
+"Passez le projet en « À préparer », puis en « À offrir » une fois "
 "que vous avez le cadeau."
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:78

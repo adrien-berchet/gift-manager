@@ -203,7 +203,7 @@ class TestGuidedPlanFullData:
         panel.get_by_label("Repeating").check()
         panel.locator("#id_new_event-recurrence").select_option("yearly")
         open_details(panel, "More gift plan details")
-        panel.locator("#id_status").select_option(label="To buy / prepare")
+        panel.locator("#id_status").select_option(label="To prepare")
         panel.locator("#id_is_surprise").uncheck()
         panel.get_by_role("button", name="Create gift plan").click()
 

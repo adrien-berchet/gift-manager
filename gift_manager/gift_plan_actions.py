@@ -276,7 +276,7 @@ def apply_relation_quick_action(relation, user, action: str, post_data) -> str:
             raise ValueError(msg) from exc
         except RelationExposureDenied as exc:
             raise ValueError(str(exc.message)) from exc
-        return gettext("Gift plan marked as planned.")
+        return gettext('Gift plan moved to "To prepare".')
 
     if action == "set_date":
         try:
@@ -290,7 +290,7 @@ def apply_relation_quick_action(relation, user, action: str, post_data) -> str:
     messages = {
         "given": gettext("Gift plan marked as given."),
         "purchased": gettext("Gift plan marked as purchased."),
-        "planned": gettext("Gift plan marked as planned."),
+        "planned": gettext('Gift plan moved to "To prepare".'),
         "abandoned": gettext("Gift plan abandoned."),
     }
     return messages[action]

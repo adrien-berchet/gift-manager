@@ -46,7 +46,7 @@ def test_person_page_refreshes_after_editing_a_plan_in_the_side_panel(
         page, f"{live_server.url}{reverse('gift_manager:person_detail', args=[person.person_id])}"
     )
     in_progress = page.locator(".relations-list .relation-item", has_text="Refreshing Teapot")
-    expect(in_progress).to_contain_text("To buy / prepare")
+    expect(in_progress).to_contain_text("To prepare")
 
     in_progress.locator('a[data-action="edit"]').click()
     panel = page.locator("#editPanel")

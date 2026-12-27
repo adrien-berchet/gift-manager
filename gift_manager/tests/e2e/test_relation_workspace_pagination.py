@@ -235,7 +235,7 @@ class TestRelationWorkspacePagination:
 
         toast.get_by_role("button", name="Undo").click()
         expect(page.locator(".toast", has_text="Change undone")).to_be_visible()
-        expect(card.locator(".gift-plan-status-badge")).to_have_text("To buy / prepare")
+        expect(card.locator(".gift-plan-status-badge")).to_have_text("To prepare")
         target.refresh_from_db()
         assert target.status == RelationStatus.PLANNED
         assert section_metrics(page, "due_soon")["status"] == last_status

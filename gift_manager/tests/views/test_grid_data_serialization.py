@@ -259,7 +259,7 @@ class TestRelationStatusGridDataSerialization:
         assert response.status_code == 200
         grid_data = _extract_grid_data_json(response.content.decode())
         statuses = [row[0] for row in grid_data]
-        assert statuses == ["Idea", "To buy / prepare", "To give", "Given", "Abandoned"]
+        assert statuses == ["Idea", "To prepare", "To give", "Given", "Abandoned"]
 
     def test_relation_status_list_counts_only_accessible_plans(self, authenticated_client, user):
         """Each status shows how many of the user's gift plans have it."""
@@ -345,7 +345,7 @@ class TestRelationGridDataSerialization:
         }
         assert row[4] == "Special gift"
         assert row[5] == str(status)
-        assert row[6] == "To buy / prepare"
+        assert row[6] == "To prepare"
         assert row[7] is None  # due_date
         assert row[8]["urgencyKey"] == "ideas"
         assert row[9] == str(relation.relation_id)

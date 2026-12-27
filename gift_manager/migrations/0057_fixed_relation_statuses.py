@@ -59,7 +59,7 @@ class Migration(migrations.Migration):
             field=models.PositiveSmallIntegerField(
                 choices=[
                     (1, "Idea"),
-                    (2, "To buy / prepare"),
+                    (2, "To prepare"),
                     (3, "To give"),
                     (4, "Given"),
                     (5, "Abandoned"),

@@ -213,7 +213,7 @@ def test_dashboard_renders_in_french(client, user):
     ("status", "french"),
     [
         (RelationStatus.IDEA, "Idée"),
-        (RelationStatus.PLANNED, "À acheter / préparer"),
+        (RelationStatus.PLANNED, "À préparer"),
         (RelationStatus.PURCHASED, "À offrir"),
         (RelationStatus.GIVEN, "Offert"),
         (RelationStatus.ABANDONED, "Abandonné"),
