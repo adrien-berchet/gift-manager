@@ -54,9 +54,21 @@ def test_untouched_form_and_ignored_fields_do_not_warn(tracked_page: Page):
     assert not navigation_is_blocked(tracked_page)
 
 
-@pytest.mark.parametrize("successful", [True, False])
-def test_temporary_loading_state_preserves_edits(tracked_page: Page, *, successful: bool):
-    """Saving keeps real values; a failed save keeps genuine changes protected."""
+@pytest.mark.parametrize(
+    ("sender", "status", "saved"),
+    [
+        ("form", 200, True),
+        ("form", 500, False),
+        # app-shell.js has HTMX count a form sent back with errors as successful
+        ("form", 422, False),
+        # A field that refreshes a part of the form
+        ("[name=status]", 200, False),
+    ],
+)
+def test_temporary_loading_state_preserves_edits(
+    tracked_page: Page, *, sender: str, status: int, saved: bool
+):
+    """Saving keeps real values; any other request keeps genuine changes protected."""
     tracked_page.locator("input[name=name]:not([type=hidden])").fill("Edited")
     assert navigation_is_blocked(tracked_page)
     tracked_page.evaluate("""() => {
@@ -67,21 +79,22 @@ def test_temporary_loading_state_preserves_edits(tracked_page: Page, *, successf
     }""")
     assert navigation_is_blocked(tracked_page)
     tracked_page.evaluate(
-        """successful => {
-        document.querySelector('form').dispatchEvent(new CustomEvent('htmx:afterRequest', {
-            bubbles: true, detail: {successful}
+        """([sender, status]) => {
+        const elt = document.querySelector(sender);
+        elt.dispatchEvent(new CustomEvent('htmx:afterRequest', {
+            bubbles: true, detail: {elt, successful: status !== 500, xhr: {status}}
         }));
     }""",
-        successful,
+        [sender, status],
     )
-    assert navigation_is_blocked(tracked_page) is not successful
+    assert navigation_is_blocked(tracked_page) is not saved
     tracked_page.evaluate("""() => {
         document.querySelectorAll('input, select, textarea').forEach(field => {
             field.disabled = field.dataset.originalDisabled === 'true';
             delete field.dataset.originalDisabled;
         });
     }""")
-    assert navigation_is_blocked(tracked_page) is not successful
+    assert navigation_is_blocked(tracked_page) is not saved
 
 
 @pytest.mark.parametrize("field_name", ["name", "comment", "groups", "schedule", "status", "tags"])
