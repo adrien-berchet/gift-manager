@@ -14,7 +14,7 @@
     {% trans "More details" %}
     <span class="form-text">
       <span data-summary-status>{% for option in form.status %}{% if option.data.selected %}{{ option.data.label }}{% endif %}{% endfor %}</span>
-      · <span data-summary-private>{% trans "not shared" %}</span><span data-summary-shared hidden>{% trans "shared" %}</span><span data-summary-surprise{% if not form.is_surprise.value %} hidden{% endif %}> · {% trans "surprise" %}</span>
+      · <span data-summary-private{% if is_shared %} hidden{% endif %}>{% trans "not shared" %}</span><span data-summary-shared{% if not is_shared %} hidden{% endif %}>{% trans "shared" %}</span><span data-summary-surprise{% if not form.is_surprise.value %} hidden{% endif %}> · {% trans "surprise" %}</span>
     </span>
   </summary>
   <div class="pt-2">

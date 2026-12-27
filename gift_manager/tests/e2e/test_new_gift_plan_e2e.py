@@ -3,6 +3,7 @@
 from datetime import date
 
 import pytest
+from django.urls import reverse
 from playwright.sync_api import Page
 from playwright.sync_api import expect
 
@@ -125,6 +126,62 @@ def test_a_new_name_can_be_corrected_or_undone(page: Page, live_server, seed_dat
     panel.get_by_role("button", name="Save").click()
     expect(panel).to_be_hidden()
     assert Gift.objects.count() == before
+
+
+def test_a_corrected_name_stays_when_its_field_is_opened_again(
+    page: Page, live_server, seed_data_e2e
+):
+    panel = open_new_plan(page, live_server)
+    recipient = panel.locator("#id_recipient_filter")
+    first_name = panel.locator("#id_new_person-first_name")
+    family_name = panel.locator("#id_new_person-family_name")
+    name_new(panel, "recipient", "Jean Marc Dupont")
+    first_name.fill("Jean Marc")
+    family_name.fill("Dupont")
+
+    recipient.click()
+    panel.locator("#id_comment").click()
+
+    expect(recipient).to_have_value("Jean Marc Dupont")
+    expect(first_name).to_have_value("Jean Marc")
+    expect(family_name).to_have_value("Dupont")
+
+
+@pytest.mark.parametrize("undone_by", ["clear button", "listed object"])
+def test_an_undone_object_leaves_nothing_to_the_next_one(
+    page: Page, live_server, seed_data_e2e, undone_by
+):
+    panel = open_new_plan(page, live_server)
+    name_new(panel, "recipient", "Zoe")
+    panel.get_by_text("Complete this person").click()
+    panel.locator("#id_new_person-notes").fill("Allergic to nuts")
+    panel.locator("#id_new_person-birthday_day").select_option("4")
+    panel.locator("#id_new_person-groups").select_option(label="Friends")
+    name_new(panel, "event", "Housewarming")
+    pick_date(page, "id_new_event-date", date(2031, 5, 4))
+    panel.get_by_text("Complete this event").click()
+    panel.get_by_label("Repeating").check()
+    panel.locator("#id_new_event-recurrence").select_option("yearly")
+
+    if undone_by == "clear button":
+        panel.locator("#id_recipient_clear").click()
+        panel.locator("#id_event_clear").click()
+    else:
+        mom = seed_data_e2e.persons["mom"]
+        christmas = seed_data_e2e.events["christmas"]
+        panel.locator("#id_recipient").select_option(f"person:{mom.person_id}")
+        panel.locator("#id_event").select_option(str(christmas.pk))
+    name_new(panel, "recipient", "Max")
+    name_new(panel, "event", "Party")
+
+    expect(panel.locator("#id_new_person-first_name")).to_have_value("Max")
+    expect(panel.locator("#id_new_person-notes")).to_have_value("")
+    expect(panel.locator("#id_new_person-birthday_day")).to_have_value("")
+    expect(panel.locator("#id_new_person-groups")).to_have_values([])
+    expect(panel.locator("#id_new_event-date")).to_have_value("")
+    expect(panel.locator("#id_new_event-date_shown")).to_have_value("")
+    expect(panel.get_by_label("One-time")).to_be_checked()
+    expect(panel.locator("#id_new_event-recurrence")).to_be_hidden()
 
 
 def test_a_listed_name_is_not_offered_again(page: Page, live_server, seed_data_e2e):
@@ -257,6 +314,27 @@ def test_fields_refreshed_by_a_choice_do_not_forget_the_input(
     panel.get_by_role("button", name="Cancel").click()
 
     expect(page.locator("#unsaved-changes-modal")).to_be_visible()
+
+
+@pytest.mark.parametrize("page_name", ["new plan", "plan", "new event"])
+def test_an_untouched_page_is_left_without_a_warning(
+    page: Page, live_server, seed_data_e2e, page_name
+):
+    paths = {
+        "new plan": reverse("gift_manager:relation_create"),
+        "plan": reverse(
+            "gift_manager:relation_edit",
+            kwargs={"pk": seed_data_e2e.relations[0].relation_id},
+        ),
+        "new event": reverse("gift_manager:event_create"),
+    }
+    login(page, live_server.url)
+    page.goto(f"{live_server.url}{paths[page_name]}", wait_until="networkidle")
+    form_url = page.url
+
+    page.locator("#main-form").get_by_role("link", name="Cancel").click()
+
+    expect(page).not_to_have_url(form_url)
 
 
 def test_without_javascript(browser, live_server, seed_data_e2e):

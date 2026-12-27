@@ -1,7 +1,7 @@
 {% load i18n %}
 
 {% if show_sharing_section %}
-<details class="form-section form-section--secondary sharing-section mt-4">
+<details class="form-section form-section--secondary sharing-section mt-4"{% if is_shared %} open{% endif %}>
   <summary class="form-section-summary">
     <span>
       <i class="fas fa-users me-2" aria-hidden="true"></i>

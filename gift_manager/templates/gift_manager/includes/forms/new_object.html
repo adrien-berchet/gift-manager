@@ -5,6 +5,7 @@
 <fieldset class="new-object mb-3"
           id="{{ new_form.prefix }}"
           data-name-fields="{{ new_form.name_field_ids }}"
+          {% if new_form.initial.schedule_type %}data-default-choice="{{ new_form.initial.schedule_type }}"{% endif %}
           {% if replaces %}data-replaces="{{ replaces }}"{% endif %}
           {% if new_form.is_requested %}data-requested{% endif %}>
   <legend class="form-label fs-6" data-without-script>{{ new_form.title }}</legend>

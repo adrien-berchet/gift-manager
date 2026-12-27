@@ -91,6 +91,8 @@
         }));
     }
 
+    const collapseSpaces = (text) => text.trim().replace(/\s+/g, " ");
+
     class TypeFilterField {
         constructor(select) {
             this.select = select;
@@ -236,16 +238,13 @@
         }
 
         get newName() {
-            return this.nameFields
-                .map((field) => field.value.trim())
-                .filter(Boolean)
-                .join(" ");
+            return collapseSpaces(this.nameFields.map((field) => field.value).join(" "));
         }
 
         /** Closed, the field shows the choice; open, it holds the search over a greyed choice. */
         showChoice() {
             const option = this.selectedOption;
-            if (option) this.isNew = false;
+            if (option && this.isNew) this.clearNewObject();
             if (this.newObject) this.showNewObject();
             const label = this.isNew ? this.newName : option ? optionLabel(option) : "";
             if (!this.isOpen) this.input.value = label;
@@ -265,6 +264,8 @@
 
         /** Take the text as the name of a new object: the last field gets all but the first words. */
         createNew(text) {
+            // Opened and left as it was: keep how the user divided it between the fields
+            if (this.isNew && text === this.newName) return;
             const [first, ...others] = text.split(/\s+/);
             const names = this.nameFields.length > 1 ? [first, others.join(" ")] : [text];
             this.select.value = "";
@@ -275,10 +276,24 @@
         }
 
         cancelNew() {
-            this.isNew = false;
-            this.nameFields.forEach((field) => { field.value = ""; });
+            this.clearNewObject();
             this.showChoice();
             this.notifyNewObject();
+        }
+
+        /** Empty all its fields, folded ones included: the next new object must not get them. */
+        clearNewObject() {
+            const { newObject } = this;
+            this.isNew = false;
+            newObject.querySelectorAll("[name]").forEach((field) => {
+                if (field.type !== "radio") {
+                    field.value = "";
+                    field._flatpickr?.clear(false);
+                } else if (field.value === newObject.dataset.defaultChoice && !field.checked) {
+                    field.checked = true;
+                    field.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+            });
         }
 
         /** The rest of the page follows the choice: the dates come from the event, new or not. */
@@ -453,7 +468,7 @@
             });
 
             const isEmpty = this.items.length === 0;
-            const newName = query.trim().replace(/\s+/g, " ");
+            const newName = collapseSpaces(query);
             if (this.newObject && newName && !this.isListed(newName)) {
                 content.append(this.createItem(newName));
             }

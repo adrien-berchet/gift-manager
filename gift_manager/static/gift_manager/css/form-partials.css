@@ -735,24 +735,26 @@ select[multiple] option:checked {
     display: none;
 }
 
-/* Tag of a name that is not in the list yet, before the clear button */
+/* Tag of a name that is not in the list yet, on the line of the label: a phone has no room for it
+   next to the name */
 .type-filter-new {
     position: absolute;
-    top: 50%;
-    right: 4.25rem;
-    z-index: 11;
+    right: 0;
+    bottom: calc(100% + 0.5rem);
     padding: 0.125rem 0.5rem;
     border-radius: var(--radius-full);
     background: var(--color-success-light);
     color: var(--color-success-text);
     font-size: 0.75rem;
     font-weight: 600;
-    transform: translateY(-50%);
-    pointer-events: none;
 }
 
 .type-filter-new[hidden] {
     display: none;
+}
+
+.form-label:has(+ .type-filter > .type-filter-new:not([hidden])) {
+    padding-right: 4.5rem;
 }
 
 .type-filter-popup {

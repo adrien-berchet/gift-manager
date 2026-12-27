@@ -13,9 +13,9 @@
     <select id="share-with-{{ friend.user.id }}"
             name="share_with_{{ friend.user.id }}"
             class="form-select form-select-sm sharing-permission-select">
-      <option value="" selected>{% trans "Not shared" %}</option>
+      <option value="">{% trans "Not shared" %}</option>
       {% for level in permission_levels %}
-      <option value="{{ level.value }}">{{ level.label }}</option>
+      <option value="{{ level.value }}"{% if friend.permission == level.value|stringformat:"d" %} selected{% endif %}>{{ level.label }}</option>
       {% endfor %}
     </select>
   </div>

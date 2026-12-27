@@ -337,11 +337,16 @@ class CreatePermissionMixin:
         friend_profiles = current_user_profile.friends.all()
         friend_users = User.objects.filter(profile__in=friend_profiles)
 
+        # The form of a new gift plan can be shown by a GET made from the POST of its new gift,
+        # whose sharing is not the one of the plan
+        submitted = self.request.POST if self.request.method == "POST" else {}
+
         # Prepare the lists for the shared users and unshared friends
         self.unshared_friends = [
             {
                 "user": friend,
                 "form_id": f"share_{friend.id}",  # Unique identifier for the form
+                "permission": submitted.get(f"share_with_{friend.id}", ""),
             }
             for friend in friend_users
         ]
@@ -351,6 +356,7 @@ class CreatePermissionMixin:
         context = super().get_context_data(**kwargs)
         if hasattr(self, "unshared_friends"):
             context["unshared_friends"] = self.unshared_friends
+            context["is_shared"] = any(friend["permission"] for friend in self.unshared_friends)
 
         # Add the permission levels available for the dropdown menus
         # Force evaluation of lazy translations in the current language context

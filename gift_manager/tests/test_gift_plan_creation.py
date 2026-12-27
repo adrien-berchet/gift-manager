@@ -341,6 +341,19 @@ class TestNewObjects:
         for obj in (plan, plan.person, plan.gift, plan.event):
             assert PermissionService.get_permission(obj, friend) == PermissionLevel.VIEWER
 
+    def test_the_sharing_is_kept_when_the_form_comes_back(self, authenticated_client, url, user):
+        friend = UserFactory(username="friend")
+        user.profile.friends.add(friend.profile)
+        share = {f"share_with_{friend.pk}": PermissionLevel.EDITOR}
+
+        response = authenticated_client.post(url, _plan(**share), **HTMX)
+
+        assert response.status_code == 422
+        content = response.content.decode()
+        assert f'<option value="{PermissionLevel.EDITOR:d}" selected>' in content
+        assert "data-summary-private hidden>" in content
+        assert "data-summary-shared>" in content
+
     def test_editing_a_plan_only_offers_existing_objects(self, user, person, gift):
         plan = RelationFactory(person=person, gift=gift, shared_with=[user])
 
