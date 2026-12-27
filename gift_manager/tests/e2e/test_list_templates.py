@@ -27,7 +27,9 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.statuses import RelationStatus
+from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import PersonFactory
+from gift_manager.tests.factories import RelationFactory
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -836,7 +838,7 @@ class TestRelationListGridLoading:
     """Grid loading and rendering tests for relation_list.html."""
 
     def test_correct_columns_rendered(self, page: Page, live_server, seed_data_e2e):
-        """Relation grid has gift, related object, event, comment, status, due date, actions."""
+        """Relation grid has gift, related object, event, comment, status, gift day, actions."""
         _login(page, live_server.url)
         page.goto(f"{live_server.url}/relations/advanced/")
         _wait_for_grid(page, "relation-grid")
@@ -895,7 +897,7 @@ class TestRelationListGridLoading:
             person=seed_data_e2e.persons["dad"],
             gift=gift,
             status=RelationStatus.PLANNED,
-            due_date=None,
+            gift_date=None,
             comment="Created after the page loaded",
         )
         create_or_update_permission(
@@ -935,7 +937,7 @@ class TestRelationListGridLoading:
             gift=gift,
             event=seed_data_e2e.events["christmas"],
             status=RelationStatus.PLANNED,
-            due_date=timezone.localdate(),
+            gift_date=timezone.localdate(),
             comment="Given should work after refresh",
         )
         create_or_update_permission(
@@ -979,7 +981,7 @@ class TestRelationListGridLoading:
         relation.refresh_from_db()
         assert relation.status == RelationStatus.GIVEN
 
-    def test_workspace_plan_action_collects_event_and_due_date(
+    def test_workspace_plan_action_collects_event_and_gift_date(
         self, page: Page, live_server, seed_data_e2e
     ):
         """Planning an idea should collect concrete planning details in a detached panel."""
@@ -995,7 +997,7 @@ class TestRelationListGridLoading:
             gift=gift,
             event=None,
             status=RelationStatus.IDEA,
-            due_date=None,
+            gift_date=None,
             comment="Planning panel should fill details",
         )
         create_or_update_permission(
@@ -1016,14 +1018,14 @@ class TestRelationListGridLoading:
         card.locator("[data-gift-plan-planning-button]").first.click()
         expect(panel).to_be_visible()
         panel.locator('select[name="event"]').select_option(str(event.event_id))
-        panel.locator('input[name="due_date"]').click()
+        panel.locator('input[name="gift_date"]').click()
         expect(picker).to_be_visible()
         picker.locator(
             ".flatpickr-day:not(.prevMonthDay):not(.nextMonthDay):not(.flatpickr-disabled)"
         ).first.click()
         expect(panel).to_be_visible()
-        selected_due_date = panel.locator('input[name="due_date"]').input_value()
-        assert selected_due_date
+        selected_gift_date = panel.locator('input[name="gift_date"]').input_value()
+        assert selected_gift_date
 
         page.evaluate(
             """() => {
@@ -1039,7 +1041,7 @@ class TestRelationListGridLoading:
         relation.refresh_from_db()
         assert relation.status == RelationStatus.PLANNED
         assert relation.event == event
-        assert relation.due_date.isoformat() == selected_due_date
+        assert relation.gift_date.isoformat() == selected_gift_date
 
     def test_workspace_cards_use_equal_height_compact_layout(
         self, page: Page, live_server, seed_data_e2e
@@ -1071,9 +1073,7 @@ class TestRelationListGridLoading:
             relation = Relation.objects.create(
                 person=seed_data_e2e.persons["dad"],
                 gift=gift,
-                event=seed_data_e2e.events["christmas"],
                 status=RelationStatus.PLANNED,
-                due_date=None,
                 comment=comment,
             )
             create_or_update_permission(
@@ -1081,6 +1081,13 @@ class TestRelationListGridLoading:
                 relation,
                 permission_level=PermissionLevel.OWNER,
             )
+        RelationFactory(
+            person=seed_data_e2e.persons["mom"],
+            event=None,
+            status=RelationStatus.IDEA,
+            gift_date=None,
+            shared_with=[seed_data_e2e.alice],
+        )
 
         page.set_viewport_size({"width": 1280, "height": 800})
         _login(page, live_server.url)
@@ -1238,11 +1245,19 @@ class TestRelationListGridLoading:
         relation = Relation.objects.create(
             person=seed_data_e2e.persons["dad"],
             gift=gift,
-            event=seed_data_e2e.events["christmas"],
+            event=EventFactory(schedule_type="unscheduled", date=None, recurrence=None),
             status=RelationStatus.PLANNED,
-            due_date=None,
             comment="Needs a date from the quick action",
         )
+        # The page stays long enough to keep its scroll position once the card has moved
+        for _ in range(4):
+            RelationFactory(
+                person=seed_data_e2e.persons["mom"],
+                event=None,
+                status=RelationStatus.IDEA,
+                gift_date=None,
+                shared_with=[seed_data_e2e.alice],
+            )
         create_or_update_permission(
             seed_data_e2e.alice,
             relation,
@@ -1261,8 +1276,8 @@ class TestRelationListGridLoading:
         expect(card).to_be_visible()
         expect(button).to_be_visible()
 
-        card.scroll_into_view_if_needed()
-        page.evaluate("window.scrollBy(0, -80)")
+        # The picker opens under the card: without room for it, clicking a day scrolls the page
+        card.evaluate("card => card.scrollIntoView({block: 'center', behavior: 'instant'})")
         before_scroll = page.evaluate("window.scrollY")
         before_box = card.bounding_box()
         button.click()
@@ -1299,7 +1314,7 @@ class TestRelationListGridLoading:
         after_scroll = page.evaluate("window.scrollY")
 
         relation.refresh_from_db()
-        assert relation.due_date is not None
+        assert relation.gift_date is not None
         # Opening a detached picker and refreshing the card should not cause a
         # meaningful page jump; small browser focus adjustments are acceptable.
         assert abs(after_scroll - before_scroll) <= 24

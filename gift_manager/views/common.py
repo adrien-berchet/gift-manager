@@ -42,15 +42,15 @@ def _find_next_upcoming_item(gift_plans: list[Relation], user, today: date) -> d
     open_plans = [
         plan
         for plan in gift_plans
-        if plan.due_date and plan.due_date >= today and not is_terminal_status(plan.status)
+        if plan.gift_date and plan.gift_date >= today and not is_terminal_status(plan.status)
     ]
     if open_plans:
-        plan = min(open_plans, key=lambda item: item.due_date)
+        plan = min(open_plans, key=lambda item: item.gift_date)
         candidates.append(
             {
                 "kind": "gift_plan",
                 "title": f"{plan.gift.name} → {plan.recipient_name}",
-                "date": plan.due_date,
+                "date": plan.gift_date,
                 "url": reverse("gift_manager:relation_detail", kwargs={"pk": plan.relation_id}),
             }
         )
@@ -105,7 +105,7 @@ def home(request):
             Relation.objects.accessible_by(user)
             .with_related_objects()
             .prefetch_related("gift__tags")
-            .order_by("due_date", "creation_date", by_name("gift__name"))
+            .order_by("gift_date", "creation_date", by_name("gift__name"))
         )
         gift_plans = list(gift_plan_queryset)
         action_groups = build_gift_plan_action_groups(

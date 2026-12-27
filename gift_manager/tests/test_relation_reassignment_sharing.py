@@ -112,7 +112,7 @@ def _edit_data(relation, **overrides):
         "gift": str(relation.gift.pk),
         "event": str(relation.event.pk) if relation.event else "",
         "status": str(relation.status),
-        "due_date": relation.due_date.isoformat() if relation.due_date else "",
+        "gift_date": relation.gift_date.isoformat() if relation.gift_date else "",
         "comment": relation.comment,
     }
     data.update(overrides)
@@ -396,14 +396,14 @@ class TestPlanQuickAction:
     def idea_relation(self, relation):
         relation.status = RelationStatus.IDEA
         relation.event = None
-        relation.due_date = None
-        relation.save(update_fields=["status", "event", "due_date"])
+        relation.gift_date = None
+        relation.save(update_fields=["status", "event", "gift_date"])
         return relation
 
     def _plan(self, user, relation, event):
         return _client(user).post(
             reverse("gift_manager:relation_quick_action", kwargs={"pk": relation.relation_id}),
-            {"action": "plan", "event": str(event.event_id), "due_date": "2026-12-24"},
+            {"action": "plan", "event": str(event.event_id), "gift_date": "2026-12-24"},
             HTTP_HX_REQUEST="true",
         )
 
@@ -414,7 +414,7 @@ class TestPlanQuickAction:
         assert "not allowed to share" in response.content.decode()
         idea_relation.refresh_from_db()
         assert idea_relation.event is None
-        assert idea_relation.due_date is None
+        assert idea_relation.gift_date is None
         assert get_permission(secret_event, audience) == PermissionLevel.NONE
 
     def test_plan_with_owned_event_cascades_it(self, idea_relation, editor, audience):
@@ -426,7 +426,7 @@ class TestPlanQuickAction:
         assert response.status_code == 200
         idea_relation.refresh_from_db()
         assert idea_relation.event == event
-        assert idea_relation.due_date == date(2026, 12, 24)
+        assert idea_relation.gift_date == date(2026, 12, 24)
         assert get_permission(event, audience) == PermissionLevel.VIEWER
 
 

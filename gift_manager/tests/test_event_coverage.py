@@ -14,8 +14,6 @@ from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import UserFactory
 
-TODAY = date(2026, 12, 16)
-
 
 def recurring(start: date, recurrence: str) -> Event:
     return Event(
@@ -31,105 +29,55 @@ def unscheduled() -> Event:
     return Event(name="Someday", schedule_type=Event.ScheduleType.UNSCHEDULED)
 
 
-def plan(due_date: date | None, status: str = "Planned") -> Relation:
-    return Relation(due_date=due_date, status=RelationStatus[status.upper()])
+def plan(occasion: date | None, status: str = "Planned") -> Relation:
+    return Relation(occasion_date=occasion, status=RelationStatus[status.upper()])
 
 
 CHRISTMAS = recurring(date(2020, 12, 25), "yearly")
+CHRISTMAS_2025 = date(2025, 12, 25)
+CHRISTMAS_2026 = date(2026, 12, 25)
 
 
-class TestDatedPlans:
-    @pytest.mark.parametrize(
-        ("due_date", "expected"),
-        [
-            (date(2026, 12, 25), date(2026, 12, 25)),
-            (date(2026, 10, 26), date(2026, 12, 25)),  # 60 days before
-            (date(2026, 10, 25), None),  # 61 days before
-            (date(2025, 12, 20), date(2025, 12, 25)),  # last year's plan
-            (date(2026, 12, 26), None),  # after the occurrence, far from the next one
-            (date(2020, 11, 1), date(2020, 12, 25)),  # before the first occurrence
-            (date(2020, 10, 1), None),
-        ],
-    )
-    def test_yearly(self, due_date, expected):
-        assert plan_occurrence(CHRISTMAS, plan(due_date), TODAY) == expected
+class TestScheduledEvents:
+    @pytest.mark.parametrize("status", ["Idea", "Planned", "Purchased", "Given"])
+    def test_a_live_plan_covers_its_occasion_only(self, status):
+        last_year = plan(CHRISTMAS_2025, status)
 
-    def test_last_years_plan_does_not_cover_this_year(self):
-        last_year = plan(date(2025, 12, 20), "Given")
+        assert plan_covers(CHRISTMAS, last_year, CHRISTMAS_2025)
+        assert not plan_covers(CHRISTMAS, last_year, CHRISTMAS_2026)
 
-        assert not plan_covers(CHRISTMAS, last_year, date(2026, 12, 25), TODAY)
-        assert plan_covers(CHRISTMAS, last_year, date(2025, 12, 25), TODAY)
+    def test_the_day_the_gift_is_given_does_not_matter(self):
+        late = plan(CHRISTMAS_2026)
+        late.gift_date = date(2027, 2, 1)
 
-    def test_monthly_plan_covers_only_the_first_occurrence_on_or_after_its_due_date(self):
-        event = recurring(date(2026, 1, 15), "monthly")
-        monthly_plan = plan(date(2026, 3, 1))
-
-        assert plan_occurrence(event, monthly_plan, TODAY) == date(2026, 3, 15)
-        assert not plan_covers(event, monthly_plan, date(2026, 4, 15), TODAY)
-        assert not plan_covers(event, monthly_plan, date(2026, 2, 15), TODAY)
-
-    def test_monthly_month_end(self):
-        event = recurring(date(2026, 1, 31), "monthly")
-
-        assert plan_occurrence(event, plan(date(2026, 2, 20)), TODAY) == date(2026, 2, 28)
-        assert plan_occurrence(event, plan(date(2026, 3, 1)), TODAY) == date(2026, 3, 31)
-
-    def test_weekly_plan_covers_one_occurrence(self):
-        event = recurring(date(2026, 12, 1), "weekly")  # Tuesdays
-
-        assert plan_occurrence(event, plan(date(2026, 12, 9)), TODAY) == date(2026, 12, 15)
-        assert plan_occurrence(event, plan(date(2026, 12, 15)), TODAY) == date(2026, 12, 15)
-        assert not plan_covers(event, plan(date(2026, 12, 9)), date(2026, 12, 22), TODAY)
-
-    def test_daily_plan_covers_its_own_day(self):
-        event = recurring(date(2026, 12, 1), "daily")
-
-        assert plan_occurrence(event, plan(date(2026, 12, 10)), TODAY) == date(2026, 12, 10)
+        assert plan_occurrence(CHRISTMAS, late) == CHRISTMAS_2026
 
     def test_one_time(self):
-        event = one_time(date(2026, 7, 4))
+        assert plan_covers(one_time(date(2026, 7, 4)), plan(date(2026, 7, 4)), date(2026, 7, 4))
 
-        assert plan_occurrence(event, plan(date(2026, 6, 1)), TODAY) == date(2026, 7, 4)
-        assert plan_occurrence(event, plan(date(2026, 7, 5)), TODAY) is None
-        assert plan_occurrence(event, plan(date(2026, 4, 1)), TODAY) is None
-
-    def test_given_plan_still_covers(self):
-        assert plan_covers(CHRISTMAS, plan(date(2026, 12, 20), "Given"), date(2026, 12, 25), TODAY)
-
-    def test_abandoned_plan_never_falls_under_an_occurrence(self):
-        abandoned = plan(date(2026, 12, 20), "Abandoned")
-
-        assert plan_occurrence(CHRISTMAS, abandoned, TODAY) is None
-        assert not plan_covers(CHRISTMAS, abandoned, date(2026, 12, 25), TODAY)
-
-
-class TestUndatedPlans:
-    @pytest.mark.parametrize("status", ["Idea", "Planned", "Purchased"])
-    def test_open_plan_covers_the_next_occurrence(self, status):
-        assert plan_occurrence(CHRISTMAS, plan(None, status), TODAY) == date(2026, 12, 25)
-
-    @pytest.mark.parametrize("status", ["Given", "Abandoned"])
-    def test_finished_plan_falls_under_no_occurrence(self, status):
-        assert plan_occurrence(CHRISTMAS, plan(None, status), TODAY) is None
-
-    def test_open_plan_of_a_past_one_time_event_falls_under_no_occurrence(self):
-        assert plan_occurrence(one_time(date(2026, 7, 4)), plan(None), TODAY) is None
-
-    def test_next_occurrence_moves_with_today(self):
-        assert plan_occurrence(CHRISTMAS, plan(None), date(2026, 12, 26)) == date(2027, 12, 25)
+    @pytest.mark.parametrize(
+        "uncovering",
+        [
+            plan(CHRISTMAS_2026, "Abandoned"),
+            plan(None, "Given"),
+            plan(date(2026, 12, 24)),  # the event has moved since
+        ],
+    )
+    def test_plans_that_fall_under_no_occurrence(self, uncovering):
+        assert plan_occurrence(CHRISTMAS, uncovering) is None
+        assert not plan_covers(CHRISTMAS, uncovering, CHRISTMAS_2026)
 
 
 class TestUnscheduledEvents:
     def test_plans_fall_under_no_occurrence(self):
-        assert plan_occurrence(unscheduled(), plan(date(2026, 12, 20)), TODAY) is None
+        assert plan_occurrence(unscheduled(), plan(CHRISTMAS_2026)) is None
 
     @pytest.mark.parametrize("status", ["Idea", "Given"])
     def test_live_plans_cover_the_event(self, status):
-        assert plan_covers(unscheduled(), plan(None, status), None, TODAY)
-        assert plan_covers(unscheduled(), plan(date(2020, 1, 1), status), None, TODAY)
+        assert plan_covers(unscheduled(), plan(None, status), None)
 
     def test_abandoned_plans_do_not_cover_the_event(self):
-        assert not plan_covers(unscheduled(), plan(None, "Abandoned"), None, TODAY)
+        assert not plan_covers(unscheduled(), plan(None, "Abandoned"), None)
 
 
 @pytest.mark.django_db

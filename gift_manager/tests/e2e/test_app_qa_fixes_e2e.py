@@ -37,7 +37,7 @@ def test_person_page_refreshes_after_editing_a_plan_in_the_side_panel(
         gift=gift,
         person=person,
         status=RelationStatus.PLANNED,
-        due_date=date.today() + timedelta(days=10),
+        gift_date=date.today() + timedelta(days=10),
     )
     _own(alice, person, gift, plan)
 
@@ -111,7 +111,7 @@ def test_inline_rating_on_the_person_page_updates_only_the_gift_history(
         gift=gift,
         person=person,
         status=RelationStatus.GIVEN,
-        due_date=date.today(),
+        gift_date=date.today(),
     )
     _own(alice, person, gift, plan)
 

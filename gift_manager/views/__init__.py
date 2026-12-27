@@ -129,6 +129,7 @@ from .relation import RelationListView
 from .relation import RelationStatusDetailView
 from .relation import RelationStatusListView
 from .relation import RelationUpdateView
+from .relation import gift_plan_dates
 from .relation import relation_quick_action
 from .relation import relation_quick_action_undo
 from .relation import relation_reaction
@@ -313,6 +314,7 @@ __all__ = [
     "expected_recipients_remove",
     "expected_recipients_remove_group",
     "expected_recipients_window",
+    "gift_plan_dates",
     "global_search",
     "home",
     "ideas_url_for",

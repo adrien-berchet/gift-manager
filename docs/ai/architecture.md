@@ -45,6 +45,9 @@
   fetches the product page. Captured values are untrusted and only prefill unbound forms
   (`QueryStringPrefillMixin`, `RelationGuidedCreateView._query_prefill`); each form validates
   them when submitted.
+- A gift plan stores which date of its event it is for (`Relation.occasion_date`) apart from the
+  day the gift is given (`gift_date`). `Relation.save` keeps both consistent, and saving an event
+  or a birthday moves the plans: `QuerySet.update` on these fields bypasses it.
 - Duplicating a plan and "Plan again" (recreating a repeating event's last occurrence as `Idea`
   plans, Birthday event included) live in `gift_manager/plan_repeat.py`; copies are owned by the
   creating user only and never carry reactions or sharing.

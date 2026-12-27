@@ -325,7 +325,7 @@ class TestReactionPromptAfterQuickAction:
 
         from django.utils import timezone
 
-        relation = self._make("Planned", due_date=timezone.localdate() + timedelta(days=2))
+        relation = self._make("Planned", gift_date=timezone.localdate() + timedelta(days=2))
 
         response = self._post_action(relation, "given")
 
@@ -334,7 +334,7 @@ class TestReactionPromptAfterQuickAction:
         assert "list:update" in triggers
 
     def test_abandon_action_asks_for_a_reaction(self):
-        relation = self._make("Idea", due_date=None, event=None)
+        relation = self._make("Idea", gift_date=None, event=None)
 
         response = self._post_action(relation, "abandoned")
 
@@ -346,7 +346,7 @@ class TestReactionPromptAfterQuickAction:
 
         from django.utils import timezone
 
-        relation = self._make("Planned", due_date=timezone.localdate() + timedelta(days=2))
+        relation = self._make("Planned", gift_date=timezone.localdate() + timedelta(days=2))
 
         response = self._post_action(relation, "purchased")
 
@@ -362,7 +362,7 @@ class TestRelationFormReactionSection:
             "comment": "c",
             "event": relation.event_id or "",
             "status": relation.status,
-            "due_date": "",
+            "gift_date": "",
             **data,
         }
         return RelationForm(data=payload, instance=relation, user=user)
@@ -511,14 +511,14 @@ class TestReactionDashboardGroup:
 
         assert group is None
 
-    def test_plan_without_timestamp_falls_back_to_due_date(self):
+    def test_plan_without_timestamp_falls_back_to_gift_date(self):
         from datetime import timedelta
 
         from django.utils import timezone
 
-        recent = self._make(due_date=timezone.localdate() - timedelta(days=3))
-        old = self._make(due_date=timezone.localdate() - timedelta(days=90))
-        no_date = self._make(due_date=None)
+        recent = self._make(gift_date=timezone.localdate() - timedelta(days=3))
+        old = self._make(gift_date=timezone.localdate() - timedelta(days=90))
+        no_date = self._make(gift_date=None)
         type(recent).objects.filter(pk__in=[recent.pk, old.pk, no_date.pk]).update(
             status_changed_at=None
         )

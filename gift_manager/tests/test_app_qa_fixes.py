@@ -214,7 +214,7 @@ class TestDashboard:
             gift=GiftFactory(name="Thanked Scarf"),
             person=_own(user, PersonFactory()),
             status=RelationStatus.GIVEN,
-            due_date=timezone.localdate(),
+            gift_date=timezone.localdate(),
         )
         return _own(user, plan)
 
@@ -226,7 +226,7 @@ class TestDashboard:
             gift=GiftFactory(name="Late Lamp"),
             person=_own(user, PersonFactory()),
             status=RelationStatus.PLANNED,
-            due_date=timezone.localdate() - timedelta(days=2),
+            gift_date=timezone.localdate() - timedelta(days=2),
         )
         _own(user, plan)
 

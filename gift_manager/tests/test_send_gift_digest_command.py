@@ -46,7 +46,7 @@ def overdue_plan(user, days=3, today=None, **kwargs):
     # Tests that mock the run date must pass it, or the plan drifts with the real clock
     today = today or timezone.localdate()
     return RelationFactory(
-        due_date=today - timedelta(days=days),
+        gift_date=today - timedelta(days=days),
         status=RelationStatus.PLANNED,
         shared_with=[user],
         **kwargs,
@@ -435,7 +435,7 @@ class TestContent:
         person = PersonFactory(birthday_day=soon.day, birthday_month=soon.month, shared_with=[user])
         RelationFactory(
             person=person,
-            due_date=soon,
+            gift_date=soon,
             status=RelationStatus.PLANNED,
             shared_with=[user],
         )

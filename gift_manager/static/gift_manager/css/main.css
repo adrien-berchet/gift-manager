@@ -196,7 +196,7 @@
 .fas.field-icon--tags { color: var(--field-tone-tags); }
 .fas.field-icon--event { color: var(--field-tone-event); }
 .fas.field-icon--group { color: var(--field-tone-group); }
-.fas.field-icon--due-date { color: var(--field-tone-due-date); }
+.fas.field-icon--gift-date { color: var(--field-tone-gift-date); }
 
 [data-theme="dark"] .fas.field-icon--comment { color: var(--field-tone-comment); }
 [data-theme="dark"] .fas.field-icon--gift { color: var(--field-tone-gift); }
@@ -205,9 +205,9 @@
 [data-theme="dark"] .fas.field-icon--tags { color: var(--field-tone-tags); }
 [data-theme="dark"] .fas.field-icon--event { color: var(--field-tone-event); }
 [data-theme="dark"] .fas.field-icon--group { color: var(--field-tone-group); }
-[data-theme="dark"] .fas.field-icon--due-date { color: var(--field-tone-due-date); }
+[data-theme="dark"] .fas.field-icon--gift-date { color: var(--field-tone-gift-date); }
 
-/* Gift plan status, due date, and tag badges */
+/* Gift plan status, gift day, and tag badges */
 .gift-plan-status-badge,
 .gift-plan-due-badge,
 .gift-plan-tag-badge {

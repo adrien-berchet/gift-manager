@@ -50,7 +50,7 @@
                 "{{ relation.comment|escapejs }}",
                 "{% if relation.event %}{{ relation.event.name|escapejs }}{% endif %}",
                 "{% if relation.event %}{% url 'gift_manager:event_detail' relation.event.event_id %}{% endif %}",
-                {% if relation.due_date %}{ iso: "{{ relation.due_date|date:'Y-m-d' }}", display: "{{ relation.due_date|date }}" }{% else %}null{% endif %},
+                {% if relation.gift_date %}{ iso: "{{ relation.gift_date|date:'Y-m-d' }}", display: "{{ relation.gift_date|date }}" }{% else %}null{% endif %},
                 "{{ relation.relation_id }}",
                 "{% url 'gift_manager:relation_detail' relation.relation_id %}",
                 "{% url 'gift_manager:relation_edit' relation.relation_id %}",
@@ -119,7 +119,7 @@
         },
         { name: 'event_url', hidden: true },
         {
-            name: "{% trans 'Due date' %}",
+            name: "{% trans 'Gift day' %}",
                 sort: {
                     compare: GridUtils.sortDateObject()
                 },

@@ -118,13 +118,13 @@ def _plan_entries(user, stamp: str) -> list[list[str]]:
     plans = (
         Relation.objects.accessible_by(user)
         .with_related_objects()
-        .filter(due_date__isnull=False)
-        .order_by("due_date", "pk")
+        .filter(gift_date__isnull=False)
+        .order_by("gift_date", "pk")
     )
     return [
         _all_day_event(
             uid=f"plan-{plan.relation_id}@{UID_DOMAIN}",
-            start=plan.due_date,
+            start=plan.gift_date,
             summary=gettext("%(gift)s for %(recipient)s")
             % {"gift": plan.gift.name, "recipient": plan.recipient_name},
             stamp=stamp,

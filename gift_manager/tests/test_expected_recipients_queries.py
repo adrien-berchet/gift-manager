@@ -25,7 +25,7 @@ def _events_with_a_missing_plan(user, count):
         kids = PersonGroupFactory(shared_with=[user])
         child = PersonFactory(groups=[kids], shared_with=[user])
         service.add_people(user, event, [child, PersonFactory(shared_with=[user])])
-        GroupRelationFactory(group=kids, event=event, due_date=None, shared_with=[user])
+        GroupRelationFactory(group=kids, event=event, gift_date=None, shared_with=[user])
 
 
 @pytest.mark.parametrize("count", [1, 5])

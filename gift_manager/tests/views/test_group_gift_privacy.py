@@ -352,7 +352,7 @@ def test_calendar_feed_excludes_group_gift_data():
         person=person,
         group=None,
         gift=GiftFactory(name="Calendar Special Gift"),
-        due_date=date.today() + timedelta(days=5),
+        gift_date=date.today() + timedelta(days=5),
         price=Decimal("50.00"),
         is_surprise=False,
         is_group_gift=True,
@@ -402,7 +402,7 @@ def test_email_digest_excludes_group_gift_data(settings):
     plan = RelationFactory(
         person=person,
         gift=GiftFactory(name="Digest Watch"),
-        due_date=date.today() + timedelta(days=2),
+        gift_date=date.today() + timedelta(days=2),
         price=Decimal("50.00"),
         is_group_gift=True,
     )

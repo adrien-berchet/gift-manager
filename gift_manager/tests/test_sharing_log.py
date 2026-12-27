@@ -86,7 +86,7 @@ def plan_form_data(plan: Relation) -> dict:
         "gift": plan.gift_id,
         "event": plan.event_id,
         "status": plan.status,
-        "due_date": "2030-01-01",
+        "gift_date": "2030-01-01",
     }
 
 

@@ -189,7 +189,7 @@ class TestBirthdayPlanSharing:
             person=person,
             gift=GiftFactory(),
             event=Event.objects.get_birthday_event(),
-            due_date=person.next_birthday(TODAY),
+            gift_date=person.next_birthday(TODAY),
         )
         for obj in (relation, person, relation.gift):
             create_or_update_permission(owner, obj, permission_level=PermissionLevel.OWNER)
@@ -321,7 +321,7 @@ class TestBuildUpcomingBirthdays:
         relation = RelationFactory(
             person=person,
             event=Event.objects.get_birthday_event(),
-            due_date=TODAY + timedelta(days=2),  # bought early, before the birthday
+            gift_date=TODAY + timedelta(days=2),  # bought early, before the birthday
         )
         RelationPermission.objects.create(
             user=user, relation=relation, permission_type=PermissionLevel.VIEWER
@@ -331,7 +331,7 @@ class TestBuildUpcomingBirthdays:
 
     def test_plan_due_on_the_birthday_covers_it_whatever_the_event(self, user):
         person = make_person(user, day=5, month=10)
-        relation = RelationFactory(person=person, event=None, due_date=date(2026, 10, 5))
+        relation = RelationFactory(person=person, event=None, gift_date=date(2026, 10, 5))
         RelationPermission.objects.create(
             user=user, relation=relation, permission_type=PermissionLevel.VIEWER
         )
@@ -340,7 +340,7 @@ class TestBuildUpcomingBirthdays:
 
     def test_unrelated_plan_does_not_cover_the_birthday(self, user):
         person = make_person(user, day=5, month=10)
-        relation = RelationFactory(person=person, event=EventFactory(), due_date=date(2026, 10, 3))
+        relation = RelationFactory(person=person, event=EventFactory(), gift_date=date(2026, 10, 3))
         RelationPermission.objects.create(
             user=user, relation=relation, permission_type=PermissionLevel.VIEWER
         )
@@ -350,21 +350,21 @@ class TestBuildUpcomingBirthdays:
     def test_plan_the_user_cannot_see_does_not_cover_the_birthday(self, user):
         person = make_person(user, day=5, month=10)
         RelationFactory(
-            person=person, event=Event.objects.get_birthday_event(), due_date=date(2026, 10, 5)
+            person=person, event=Event.objects.get_birthday_event(), gift_date=date(2026, 10, 5)
         )  # not shared with user
 
         assert build_upcoming_birthdays(user, TODAY)[0]["has_plan"] is False
 
-    def test_plan_due_after_the_birthday_does_not_cover_it(self, user):
+    def test_birthday_plan_given_after_the_birthday_covers_it(self, user):
         person = make_person(user, day=5, month=10)
         relation = RelationFactory(
-            person=person, event=Event.objects.get_birthday_event(), due_date=date(2026, 10, 20)
+            person=person, event=Event.objects.get_birthday_event(), gift_date=date(2026, 10, 20)
         )
         RelationPermission.objects.create(
             user=user, relation=relation, permission_type=PermissionLevel.VIEWER
         )
 
-        assert build_upcoming_birthdays(user, TODAY)[0]["has_plan"] is False
+        assert build_upcoming_birthdays(user, TODAY)[0]["has_plan"] is True
 
     def test_item_links_to_the_prefilled_plan_form(self, user):
         person = make_person(user, day=5, month=10)
@@ -478,7 +478,7 @@ class TestBirthdayCoverage:
         assert not self._covered(
             user,
             event=Event.objects.get_birthday_event(),
-            due_date=date(2026, 10, 5),
+            gift_date=date(2026, 10, 5),
             status=RelationStatus.ABANDONED,
         )
 
@@ -486,7 +486,7 @@ class TestBirthdayCoverage:
         assert self._covered(
             user,
             event=Event.objects.get_birthday_event(),
-            due_date=date(2026, 10, 5),
+            gift_date=date(2026, 10, 5),
             status=RelationStatus.GIVEN,
         )
 
@@ -494,23 +494,23 @@ class TestBirthdayCoverage:
         assert self._covered(
             user,
             event=Event.objects.get_birthday_event(),
-            due_date=TODAY - timedelta(days=3),  # already overdue, birthday still ahead
+            gift_date=TODAY - timedelta(days=3),  # already overdue, birthday still ahead
         )
 
     def test_plan_for_last_years_birthday_does_not_cover_this_one(self, user):
         assert not self._covered(
-            user, event=Event.objects.get_birthday_event(), due_date=date(2025, 10, 5)
+            user, event=Event.objects.get_birthday_event(), gift_date=date(2025, 10, 5)
         )
 
-    def test_plan_without_due_date_is_not_counted(self, user):
-        assert not self._covered(user, event=Event.objects.get_birthday_event(), due_date=None)
+    def test_plan_without_gift_date_is_not_counted(self, user):
+        assert not self._covered(user, event=Event.objects.get_birthday_event(), gift_date=None)
 
     def test_group_plan_is_not_counted(self, user):
         person = make_person(user, day=5, month=10)
         group = PersonGroupFactory()
         person.groups.add(group)
         relation = GroupRelationFactory(
-            group=group, event=Event.objects.get_birthday_event(), due_date=date(2026, 10, 5)
+            group=group, event=Event.objects.get_birthday_event(), gift_date=date(2026, 10, 5)
         )
         RelationPermission.objects.create(
             user=user, relation=relation, permission_type=PermissionLevel.VIEWER

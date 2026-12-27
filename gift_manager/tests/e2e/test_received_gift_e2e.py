@@ -732,7 +732,7 @@ def test_quick_action_given_chains_into_reveal(page: Page, live_server, seed_dat
         gift=gift,
         person=best_friend,
         status=RelationStatus.PLANNED,
-        due_date=date.today() - timedelta(days=1),
+        gift_date=date.today() - timedelta(days=1),
     )
     PermissionService.create_or_update_permission(
         alice, gift, permission_level=PermissionLevel.OWNER
@@ -787,7 +787,7 @@ def test_undo_quick_action_closes_chained_reveal_panel(page: Page, live_server, 
         gift=gift,
         person=best_friend,
         status=RelationStatus.PLANNED,
-        due_date=date.today() - timedelta(days=1),
+        gift_date=date.today() - timedelta(days=1),
     )
     PermissionService.create_or_update_permission(
         alice, gift, permission_level=PermissionLevel.OWNER
@@ -843,7 +843,7 @@ def test_card_history_and_edit_toast_reveal_shortcuts(page: Page, live_server, s
         person=best_friend,
         event=seed_data_e2e.events["christmas"],
         status=RelationStatus.PLANNED,
-        due_date=date.today() - timedelta(days=1),
+        gift_date=date.today() - timedelta(days=1),
     )
     for obj in (card_gift, card_rel, hist_gift, hist_rel, edit_gift, edit_rel):
         PermissionService.create_or_update_permission(

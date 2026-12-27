@@ -51,7 +51,7 @@ def make_plan(user, event, person, due, status="Planned", gift_name="Scarf", lev
     relation = RelationFactory(
         person=person,
         event=event,
-        due_date=due,
+        gift_date=due,
         status=RelationStatus[status.upper()],
         gift__name=gift_name,
     )

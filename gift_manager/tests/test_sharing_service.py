@@ -178,7 +178,7 @@ class TestEntryPointsShareTheSameGraph:
                 "gift": relation.gift.pk,
                 "event": relation.event.pk,
                 "status": relation.status,
-                "due_date": relation.due_date.isoformat(),
+                "gift_date": relation.gift_date.isoformat(),
                 f"permission_{friend.id}": str(PermissionLevel.VIEWER),
             },
         )

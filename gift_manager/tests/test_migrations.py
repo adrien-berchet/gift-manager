@@ -1,12 +1,21 @@
+from datetime import UTC
 from datetime import date
+from datetime import datetime
+from datetime import time
+from datetime import timedelta
 from importlib import import_module
 
 import pytest
+from django.apps import apps
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 
+from gift_manager.models import Event
 from gift_manager.models import Relation
 from gift_manager.statuses import RelationStatus
+from gift_manager.tests.factories import EventFactory
+from gift_manager.tests.factories import PersonFactory
+from gift_manager.tests.factories import RelationFactory
 
 
 @pytest.fixture
@@ -501,3 +510,125 @@ class TestFixedRelationStatusesMigration:
         assert plan.status == ordered
         plan.delete()
         ordered.delete()
+
+
+@pytest.mark.django_db
+class TestRelationOccasionDateMigration:
+    """Existing plans get the occasion their only date was most likely for."""
+
+    TODAY = date(2026, 12, 27)
+
+    @pytest.fixture(autouse=True)
+    def _today(self, monkeypatch):
+        monkeypatch.setattr(
+            "django.utils.timezone.now", lambda: datetime(2026, 12, 27, 10, tzinfo=UTC)
+        )
+
+    @staticmethod
+    def _convert(event, *, status=RelationStatus.IDEA, created, changed=None, **kwargs):
+        """Return the dates of a plan saved before occasions were stored, once converted."""
+        gift_date = kwargs.pop("gift_date", None)
+        plan = RelationFactory(event=event, status=status, **kwargs)
+        Relation.objects.filter(pk=plan.pk).update(
+            occasion_date=None,
+            gift_date=gift_date,
+            creation_date=datetime.combine(created, time(12), tzinfo=UTC),
+            status_changed_at=changed and datetime.combine(changed, time(12), tzinfo=UTC),
+        )
+        migration = import_module("gift_manager.migrations.0059_relation_occasion_date")
+        migration.set_occasions(apps, None)
+        plan = Relation.objects.get(pk=plan.pk)
+        return plan.occasion_date, plan.gift_date
+
+    @pytest.fixture
+    def christmas(self):
+        return EventFactory(name="Christmas", date=date(2020, 12, 25), recurrence="yearly")
+
+    @pytest.mark.parametrize(
+        ("gift_date", "occasion"),
+        [
+            (date(2026, 12, 25), date(2026, 12, 25)),
+            (date(2026, 12, 28), date(2026, 12, 25)),
+            (date(2026, 12, 10), date(2026, 12, 25)),
+            (date(2026, 3, 1), date(2026, 12, 25)),
+            (date(2019, 1, 1), date(2020, 12, 25)),
+        ],
+    )
+    def test_a_dated_plan_keeps_its_day(self, christmas, gift_date, occasion):
+        dates = self._convert(christmas, created=date(2026, 1, 1), gift_date=gift_date)
+
+        assert dates == (occasion, gift_date)
+
+    @pytest.mark.parametrize(
+        ("status", "created", "year"),
+        [
+            (RelationStatus.IDEA, date(2026, 12, 26), 2027),
+            (RelationStatus.IDEA, date(2025, 3, 1), 2027),
+            (RelationStatus.PLANNED, date(2026, 11, 1), 2027),
+            (RelationStatus.PURCHASED, date(2026, 11, 1), 2026),
+            (RelationStatus.PURCHASED, date(2026, 12, 26), 2027),
+        ],
+    )
+    def test_a_live_plan_without_a_day(self, christmas, status, created, year):
+        occasion = date(year, 12, 25)
+
+        assert self._convert(christmas, status=status, created=created) == (occasion, occasion)
+
+    @pytest.mark.parametrize(
+        ("changed", "year"),
+        [(date(2026, 12, 26), 2026), (date(2026, 12, 20), 2026), (None, 2025)],
+    )
+    def test_a_given_plan_without_a_day(self, christmas, changed, year):
+        dates = self._convert(
+            christmas, status=RelationStatus.GIVEN, created=date(2025, 11, 1), changed=changed
+        )
+
+        assert dates == (date(year, 12, 25), None)
+
+    def test_a_one_time_event_gives_its_date(self):
+        event = EventFactory(schedule_type="one_time", recurrence=None, date=date(2026, 6, 13))
+
+        assert self._convert(event, created=date(2026, 7, 1)) == (event.date, event.date)
+
+    def test_birthdays(self):
+        event = Event.objects.get_birthday_event()
+        person = PersonFactory(birthday_day=29, birthday_month=2)
+
+        assert self._convert(event, person=person, created=date(2026, 12, 1)) == (
+            date(2027, 2, 28),
+            date(2027, 2, 28),
+        )
+        without_birthday = PersonFactory(birthday_day=None, birthday_month=None)
+        assert self._convert(event, person=without_birthday, created=date(2026, 12, 1)) == (
+            None,
+            None,
+        )
+
+    def test_a_plan_without_event_is_unchanged(self):
+        assert self._convert(None, created=date(2026, 1, 1), gift_date=self.TODAY) == (
+            None,
+            self.TODAY,
+        )
+
+    @pytest.mark.parametrize("recurrence", ["daily", "weekly", "monthly", "yearly"])
+    @pytest.mark.parametrize("first", [date(2024, 1, 31), date(2024, 2, 29)])
+    def test_finds_the_same_occasions_as_the_application(self, recurrence, first):
+        migration = import_module("gift_manager.migrations.0059_relation_occasion_date")
+        occasions = migration.Occasions(first, migration.PERIODS[recurrence])
+        event = Event(schedule_type="recurring", recurrence=recurrence, date=first)
+
+        for offset in range(-40, 1200, 7):
+            day = first + timedelta(days=offset)
+            assert occasions.for_gift_day(day) == event.occasion_for_gift_day(None, day)
+            assert occasions.nearest(day) == event.nearest_occasion(None, day)
+
+    def test_doubtful_plans_are_listed_without_names(self, christmas, capsys):
+        plan = RelationFactory(event=christmas, person__first_name="Zebulon")
+        Relation.objects.filter(pk=plan.pk).update(gift_date=date(2026, 3, 1))
+
+        migration = import_module("gift_manager.migrations.0059_relation_occasion_date")
+        migration.set_occasions(apps, None)
+
+        printed = capsys.readouterr().out
+        assert str(plan.relation_id) in printed
+        assert "Zebulon" not in printed

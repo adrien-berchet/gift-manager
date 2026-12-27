@@ -19,7 +19,6 @@ from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
-from gift_manager.birthdays import PLAN_COVERAGE_DAYS
 from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
@@ -31,6 +30,8 @@ from gift_manager.statuses import RelationStatus
 from gift_manager.statuses import is_abandoned_status
 
 DUPLICATE_OF_PARAM = "duplicate_of"
+# A plan made up to this long before an occasion counts for it
+MAX_LEAD_DAYS = 60
 
 _PERIODS = {
     "daily": relativedelta(days=1),
@@ -45,7 +46,7 @@ class RepeatCandidate:
     """A plan of the last occurrence that can be recreated, with the date of its copy."""
 
     relation: Relation
-    due_date: date | None
+    gift_date: date | None
 
 
 def duplicate_plan_url(relation: Relation) -> str:
@@ -57,14 +58,17 @@ def duplicate_plan_url(relation: Relation) -> str:
 def duplicate_initial(relation: Relation) -> dict:
     """Return the plan form's initial values for a copy of ``relation``.
 
-    The status is left to its default (``Idea``); the reaction, claim and comments are never
-    copied, while the surprise flag is: the recipient is the same.
+    The copy is for the same occasion while it is still to come, else for the next one, which the
+    form chooses with its day. The status is left to its default (``Idea``); the reaction, claim
+    and comments are never copied, while the surprise flag is: the recipient is the same.
     """
+    occasion = relation.occasion_date
     return {
         "recipient": relation.recipient_key,
         "gift": relation.gift_id,
         "event": relation.event_id,
-        "due_date": relation.due_date,
+        "occasion_date": occasion if occasion and occasion >= timezone.localdate() else None,
+        "gift_date": None if occasion else relation.gift_date,
         "comment": relation.comment,
         "url": relation.url,
         "price": relation.price,
@@ -101,6 +105,15 @@ def _next_date(event: Event, relation: Relation, today: date) -> date | None:
     if event.is_birthday:
         return relation.person.next_birthday(today) if relation.person_id else None
     return event.next_occurrence(today)
+
+
+def _plan_day(relation: Relation) -> date | None:
+    """Return the date that tells which occurrence a plan is for.
+
+    The gift day only stands in for a plan without an occasion, such as a birthday plan for a
+    group: a gift can be given after the occasion it is for.
+    """
+    return relation.occasion_date or relation.gift_date
 
 
 def _pair_key(relation: Relation) -> tuple:
@@ -148,21 +161,19 @@ def find_repeat_candidates(user, event: Event, today: date | None = None) -> lis
         next_date = _next_date(event, plans[0], today)
         reference = next_date or today
         previous = reference - period
-        lead = timedelta(days=min(PLAN_COVERAGE_DAYS, (reference - previous).days // 2))
+        lead = timedelta(days=min(MAX_LEAD_DAYS, (reference - previous).days // 2))
         boundary = reference - lead
 
         already_planned = any(
-            plan.due_date >= boundary if plan.due_date else next_date is None for plan in plans
+            day >= boundary if (day := _plan_day(plan)) else next_date is None for plan in plans
         )
         sources = [
-            plan for plan in plans if plan.due_date and previous - lead <= plan.due_date < boundary
+            plan for plan in plans if (day := _plan_day(plan)) and previous - lead <= day < boundary
         ]
         if already_planned or not sources:
             continue
         candidates.append(
-            RepeatCandidate(
-                relation=max(sources, key=lambda plan: plan.due_date), due_date=next_date
-            )
+            RepeatCandidate(relation=max(sources, key=_plan_day), gift_date=next_date)
         )
 
     candidates.sort(
@@ -197,7 +208,7 @@ def repeat_plans(
                 gift=source.gift,
                 event=event,
                 status=RelationStatus.IDEA,
-                due_date=candidate.due_date,
+                gift_date=candidate.gift_date,
                 comment=source.comment,
                 url=source.url,
                 price=source.price,

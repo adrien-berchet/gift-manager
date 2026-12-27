@@ -33,12 +33,12 @@
                     <strong>{{ candidate.relation.gift.name }}</strong>
                     <span class="text-muted">&rarr; {{ candidate.relation.recipient_name }}</span>
                     <span class="d-block small text-muted">
-                        {% trans "Last due:" %} {{ candidate.relation.due_date|date:"DATE_FORMAT" }}
+                        {% trans "Last gift day:" %} {{ candidate.relation.gift_date|default:candidate.relation.occasion_date|date:"DATE_FORMAT" }}
                         &middot;
-                        {% if candidate.due_date %}
-                        {% trans "New due date:" %} {{ candidate.due_date|date:"DATE_FORMAT" }}
+                        {% if candidate.gift_date %}
+                        {% trans "New gift day:" %} {{ candidate.gift_date|date:"DATE_FORMAT" }}
                         {% else %}
-                        {% trans "No due date" %}
+                        {% trans "No gift day" %}
                         {% endif %}
                     </span>
                 </span>

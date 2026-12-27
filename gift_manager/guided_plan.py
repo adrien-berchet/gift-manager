@@ -21,6 +21,7 @@ from gift_manager.forms import RelationForm
 from gift_manager.forms import build_recipient_choices
 from gift_manager.forms import resolve_recipient_choice
 from gift_manager.forms import type_filter_select
+from gift_manager.gift_plan_dates import chosen_gift_day
 from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
@@ -31,7 +32,7 @@ from gift_manager.services import PermissionService
 
 GUIDED_STEPS = ("recipient", "gift", "occasion")
 
-PLAN_FIELD_NAMES = ("due_date", "comment", "status", "url", "price")
+PLAN_FIELD_NAMES = ("occasion_date", "gift_date", "comment", "status", "url", "price")
 
 
 class _GuidedStepForm(BaseFormMixin, forms.Form):
@@ -276,7 +277,7 @@ class GuidedGiftForm(_NewObjectStepForm):
 
 
 class GuidedOccasionForm(_NewObjectStepForm):
-    """Step 3: the event (existing or new), the due date and the plan's own details."""
+    """Step 3: the event (existing or new), the dates and the plan's own details."""
 
     chooser_name = "event"
     new_form_class = EventForm
@@ -303,7 +304,13 @@ class GuidedOccasionForm(_NewObjectStepForm):
 
     @classmethod
     def all_input_names(cls) -> list[str]:
-        return [*super().all_input_names(), *PLAN_FIELD_NAMES, "is_surprise", "surprise_for"]
+        return [
+            *super().all_input_names(),
+            *PLAN_FIELD_NAMES,
+            "offered_occasion",
+            "is_surprise",
+            "surprise_for",
+        ]
 
     def _configure_new_form(self, form: forms.ModelForm) -> None:
         # The step also holds the gift plan's own fields: say which "name", "date", "comment"
@@ -314,7 +321,16 @@ class GuidedOccasionForm(_NewObjectStepForm):
     def __init__(self, data=None, *, user, recipient_value: str = "", **kwargs):
         super().__init__(data, user=user, **kwargs)
         self.fields["event"].queryset = Event.objects.accessible_by(user).order_by(by_name("name"))
-        plan_form = RelationForm(initial={"recipient": recipient_value}, user=user)
+        values = data if data is not None else kwargs.get("initial_values") or {}
+        plan_form = RelationForm(
+            initial={
+                "recipient": recipient_value,
+                "event": values.get("event") if self.mode == "existing" else "",
+                "occasion_date": values.get("occasion_date"),
+                "gift_date": chosen_gift_day(values),
+            },
+            user=user,
+        )
         for name in PLAN_FIELD_NAMES:
             self.fields[name] = plan_form.fields[name]
         self.fields["comment"].label = gettext_lazy("Gift plan comment")
@@ -328,8 +344,7 @@ class GuidedOccasionForm(_NewObjectStepForm):
         self.fields["surprise_for"] = forms.CharField(
             required=False, widget=forms.HiddenInput, initial=recipient_value
         )
-        values = kwargs.get("initial_values")
-        if data is None and values is not None:
+        if data is None and values:
             self._prefill(self, values, prefix="")
             if values.get("surprise_for") != recipient_value:
                 self.initial.pop("is_surprise", None)
@@ -337,6 +352,10 @@ class GuidedOccasionForm(_NewObjectStepForm):
                 # An unchecked checkbox posts nothing: the marker shows this step was filled
                 self.initial["is_surprise"] = False
             self.initial["surprise_for"] = recipient_value
+        for name in ("occasion_date", "gift_date"):
+            self.initial[name] = plan_form.initial.get(name)
+        self.offered_occasion = plan_form.offered_occasion
+        self.gift_day_distance = plan_form.gift_day_distance
 
     @property
     def plan_details_open(self) -> bool:
@@ -346,20 +365,6 @@ class GuidedOccasionForm(_NewObjectStepForm):
         if self["url"].value() or self["price"].value() not in (None, ""):
             return True
         return bool(self["is_surprise"].value()) != bool(self.fields["is_surprise"].initial)
-
-    def clean(self) -> dict:
-        cleaned_data = super().clean()
-        if self.errors or cleaned_data.get("due_date"):
-            return cleaned_data
-        event = cleaned_data.get("event")
-        if event:
-            cleaned_data["due_date"] = event.next_occurrence()
-        elif self.new_requested and self.new_form.is_valid():
-            new_event = self.new_form.instance
-            cleaned_data["due_date"] = (
-                new_event.next_occurrence() or self.new_form.cleaned_data.get("date")
-            )
-        return cleaned_data
 
 
 STEP_FORMS = {
@@ -419,12 +424,14 @@ def create_inline_objects(user, recipient_form, gift_form, occasion_form) -> Inl
 def build_relation_data(user, inline: InlineObjects, occasion_form) -> dict:  # noqa: ARG001
     """Return the POST-like data ``RelationForm`` needs to create the guided plan."""
     cleaned = occasion_form.cleaned_data
-    due_date = cleaned["due_date"]
+    occasion_date = cleaned["occasion_date"]
+    gift_date = cleaned["gift_date"]
     return {
         "recipient": inline.recipient_value,
         "gift": inline.gift.pk,
         "event": inline.event.pk if inline.event else "",
-        "due_date": due_date.isoformat() if due_date else "",
+        "occasion_date": occasion_date.isoformat() if occasion_date else "",
+        "gift_date": gift_date.isoformat() if gift_date else "",
         "comment": cleaned["comment"],
         "status": cleaned["status"],
         "url": cleaned["url"],

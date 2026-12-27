@@ -5,7 +5,8 @@ attached gift plans to it. Gift plans for a birthday now point at one global eve
 every user can view (``Event.objects.get_birthday_event``), so those plans can be moved.
 
 Nothing changes unless ``--apply`` is given: the default is a dry run that lists what would
-be moved. Gift plans keep their due date, status and sharing: every user can already view the
+be moved. Gift plans keep their status and sharing, and their gift day unless it was the date of
+the old event, which becomes the birthday of the recipient: every user can already view the
 global event, so nobody loses sight of the event shown on a plan.
 
 Usage::
@@ -170,7 +171,13 @@ class Command(BaseCommand):
             moved = 0
             deleted = 0
             for event in candidates:
-                count = Relation.objects.filter(event=event).update(event=target)
+                plans = list(Relation.objects.filter(event=event).select_related("person"))
+                count = len(plans)
+                for plan in plans:
+                    # Each plan takes the birthday of its own recipient, of the same year
+                    plan.event = target
+                    plan.occasion_date = target.default_occasion(plan.person, plan.gift_date)
+                    plan.save(update_fields=["event", "occasion_date"])
                 moved += count
                 self.stdout.write(
                     f"  {event.name!r} ({event.event_id}): moved {count} gift plan(s)"

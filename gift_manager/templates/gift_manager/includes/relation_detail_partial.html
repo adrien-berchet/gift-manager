@@ -117,14 +117,14 @@
                 </div>
             </div>
             {% endif %}
-            {% if object.due_date and object.due_date != object.given_on %}
+            {% if object.gift_date and object.gift_date != object.given_on %}
             <div class="col-md-6">
                 <div class="detail-field">
-                    <label class="detail-label">{% trans "Due Date" %}</label>
+                    <label class="detail-label">{% trans "Gift day" %}</label>
                     <div class="detail-value">
                         <span class="gift-plan-due-badge gift-plan-due-badge--{{ gift_plan_urgency_key }}">
                             <i class="fas fa-calendar-day" aria-hidden="true"></i>
-                            {{ object.due_date|date:"DATE_FORMAT" }}
+                            {{ object.gift_date|date:"DATE_FORMAT" }}
                         </span>
                     </div>
                 </div>
@@ -132,7 +132,7 @@
             {% elif not gift_plan_is_given %}
             <div class="col-md-6">
                 <div class="detail-field">
-                    <label class="detail-label">{% trans "Due Date" %}</label>
+                    <label class="detail-label">{% trans "Gift day" %}</label>
                     <div class="detail-value">
                         <span class="gift-plan-due-badge gift-plan-due-badge--no_date">
                             <i class="fas fa-calendar-plus" aria-hidden="true"></i>
@@ -210,7 +210,7 @@
             <div class="d-flex align-items-center mb-2">
                 <i class="fas fa-calendar-alt me-2 text-primary"></i>
                 <a href="{% url 'gift_manager:event_detail' pk=object.event.event_id %}">
-                    <strong>{{ object.event.name }}</strong>
+                    <strong>{{ object.occasion_label }}</strong>
                 </a>
             </div>
 

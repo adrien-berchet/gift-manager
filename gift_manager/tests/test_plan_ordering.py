@@ -44,7 +44,7 @@ def _changed_on(relation: Relation, day: date | None) -> Relation:
 def _plan(user, *, name, status="Planned", due=None, changed=None, **kwargs) -> Relation:
     kwargs.setdefault("event", None)
     relation = RelationFactory(
-        gift=GiftFactory(name=name), status=RelationStatus[status.upper()], due_date=due, **kwargs
+        gift=GiftFactory(name=name), status=RelationStatus[status.upper()], gift_date=due, **kwargs
     )
     create_or_update_permission(user, relation, permission_level=PermissionLevel.OWNER)
     if changed is not None or status in ("Given", "Abandoned"):
@@ -77,7 +77,7 @@ def person(user):
 
 @pytest.mark.django_db
 class TestPlanDate:
-    def test_plan_in_progress_uses_its_due_date(self, user):
+    def test_plan_in_progress_uses_its_gift_date(self, user):
         relation = _plan(user, name="Lamp", due=date(2026, 5, 1), changed=date(2026, 1, 1))
 
         assert relation.plan_date == date(2026, 5, 1)
@@ -91,7 +91,7 @@ class TestPlanDate:
         assert relation.plan_date == date(2026, 6, 2)
 
     @pytest.mark.parametrize("status", ["Given", "Abandoned"])
-    def test_finished_plan_without_status_change_falls_back_to_due_date(self, user, status):
+    def test_finished_plan_without_status_change_falls_back_to_gift_date(self, user, status):
         relation = _plan(user, name="Lamp", status=status, due=date(2026, 5, 1))
 
         assert relation.plan_date == date(2026, 5, 1)
@@ -156,7 +156,7 @@ class TestOrderByPlanDateInDatabase:
         assert list(plans.order_by_plan_date()) == by_plan_date(plans)
 
     def test_given_plan_with_no_date_is_undated(self, user):
-        """Without a status change or a due date, only the Python order uses the event."""
+        """Without a status change or a gift day, only the Python order uses the event."""
         event = EventFactory(
             schedule_type=Event.ScheduleType.ONE_TIME, date=date(2025, 12, 25), recurrence=""
         )
@@ -229,7 +229,7 @@ class TestGroupDetail:
                 group=group,
                 gift=GiftFactory(name=name),
                 status=RelationStatus.PLANNED,
-                due_date=due,
+                gift_date=due,
             )
             create_or_update_permission(user, relation, permission_level=PermissionLevel.OWNER)
         _plan(user, name="Member old", person=member, due=date(2026, 2, 1))
@@ -260,7 +260,11 @@ class TestGiftDetail:
         olds = []
         for recipient, due in ((other, date(2026, 1, 1)), (person, date(2026, 1, 1))):
             relation = RelationFactory(
-                gift=gift, person=recipient, status=RelationStatus.PLANNED, due_date=due, event=None
+                gift=gift,
+                person=recipient,
+                status=RelationStatus.PLANNED,
+                gift_date=due,
+                event=None,
             )
             create_or_update_permission(user, relation, permission_level=PermissionLevel.OWNER)
             olds.append(relation)
@@ -268,7 +272,7 @@ class TestGiftDetail:
             gift=gift,
             person=other,
             status=RelationStatus.PLANNED,
-            due_date=date(2027, 1, 1),
+            gift_date=date(2027, 1, 1),
             event=None,
         )
         create_or_update_permission(user, newest, permission_level=PermissionLevel.OWNER)
@@ -363,7 +367,7 @@ class TestRepeatHint:
                 gift=gift,
                 person=person,
                 status=RelationStatus[status.upper()],
-                due_date=None,
+                gift_date=None,
                 event=None,
             )
             create_or_update_permission(user, relation, permission_level=PermissionLevel.OWNER)

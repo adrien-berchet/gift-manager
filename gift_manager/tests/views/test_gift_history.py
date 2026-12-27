@@ -84,7 +84,7 @@ class TestPersonGiftHistory:
             user,
             self.person,
             event=recurring,
-            due_date=date(2025, 12, 25),
+            gift_date=date(2025, 12, 25),
             given_on=date(2026, 1, 3),
             gift=GiftFactory(name="Late gift"),
         )
@@ -93,8 +93,8 @@ class TestPersonGiftHistory:
 
         assert [group.year for group in response.context["history"]] == [2026]
 
-    def test_year_falls_back_to_due_date_when_given_day_is_unknown(self, client, user):
-        relation = _plan(user, self.person, due_date=date(2022, 6, 1), gift=GiftFactory())
+    def test_year_falls_back_to_gift_date_when_given_day_is_unknown(self, client, user):
+        relation = _plan(user, self.person, gift_date=date(2022, 6, 1), gift=GiftFactory())
         Relation.objects.filter(pk=relation.pk).update(status_changed_at=None)
 
         response = client.get(_history_url(self.person))

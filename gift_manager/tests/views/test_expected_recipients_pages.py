@@ -46,7 +46,9 @@ class TestDashboard:
     def test_section_lists_missing_plans_with_the_shortcut(self, client, user, christmas, anna):
         bob = PersonFactory(first_name="Bobby", family_name="Dupont", shared_with=[user])
         service.add_people(user, christmas, [anna, bob])
-        RelationFactory(person=bob, event=christmas, due_date=None, shared_with=[user])
+        RelationFactory(
+            person=bob, event=christmas, gift_date=date(2026, 12, 28), shared_with=[user]
+        )
 
         response = client.get(HOME_URL)
 
@@ -97,7 +99,7 @@ class TestDashboard:
 
     def test_section_is_absent_when_everyone_is_covered(self, client, user, christmas, anna):
         service.add_people(user, christmas, [anna])
-        RelationFactory(person=anna, event=christmas, due_date=None, shared_with=[user])
+        RelationFactory(person=anna, event=christmas, gift_date=None, shared_with=[user])
 
         response = client.get(HOME_URL)
 

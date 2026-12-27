@@ -1,12 +1,16 @@
 """Tests for the per-recipient status list of one occurrence of an event."""
 
+from datetime import UTC
 from datetime import date
+from datetime import datetime
 
 import pytest
+from django.utils import timezone
 
 from gift_manager.expected_recipients import service
 from gift_manager.expected_recipients.status import build_event_recipient_status
 from gift_manager.models import Event
+from gift_manager.models import Relation
 from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GroupRelationFactory
@@ -18,6 +22,12 @@ from gift_manager.tests.factories import UserFactory
 TODAY = date(2026, 12, 16)
 CHRISTMAS_2026 = date(2026, 12, 25)
 CHRISTMAS_2025 = date(2025, 12, 25)
+
+
+@pytest.fixture(autouse=True)
+def _today(monkeypatch):
+    now = datetime(2026, 12, 16, 10, tzinfo=UTC)
+    monkeypatch.setattr(timezone, "now", lambda: now)
 
 
 @pytest.fixture
@@ -38,7 +48,7 @@ def plan(user, event, recipient=None, *, due=CHRISTMAS_2026, status="Planned", *
     return RelationFactory(
         person=recipient,
         event=event,
-        due_date=due,
+        gift_date=due,
         status=RelationStatus[status.upper()],
         shared_with=[user],
         **kwargs,
@@ -81,7 +91,7 @@ class TestRows:
     def test_several_plans_for_one_person_share_one_row(self, user, christmas):
         claire = person(user, "Claire")
         first = plan(user, christmas, claire, due=date(2026, 12, 22))
-        second = plan(user, christmas, claire, due=None, status="Idea")
+        second = plan(user, christmas, claire, due=date(2026, 12, 28), status="Idea")
 
         status = build_event_recipient_status(user, christmas, TODAY)
 
@@ -96,7 +106,7 @@ class TestRows:
         group_plan = GroupRelationFactory(
             group=kids,
             event=christmas,
-            due_date=CHRISTMAS_2026,
+            gift_date=CHRISTMAS_2026,
             status=RelationStatus.PLANNED,
             shared_with=[user],
         )
@@ -123,7 +133,7 @@ class TestRows:
         group_plan = GroupRelationFactory(
             group=hidden,
             event=christmas,
-            due_date=CHRISTMAS_2026,
+            gift_date=CHRISTMAS_2026,
             status=RelationStatus.PLANNED,
             shared_with=[user],
         )
@@ -149,7 +159,7 @@ class TestRows:
     def test_plans_the_user_cannot_see_are_ignored(self, user, christmas):
         anna = person(user, "Anna")
         service.add_people(user, christmas, [anna])
-        RelationFactory(person=anna, event=christmas, due_date=CHRISTMAS_2026)
+        RelationFactory(person=anna, event=christmas, gift_date=CHRISTMAS_2026)
 
         status = build_event_recipient_status(user, christmas, TODAY)
 
@@ -176,7 +186,7 @@ def group_plan(user, event, group, *, due=CHRISTMAS_2026, status="Planned"):
     return GroupRelationFactory(
         group=group,
         event=event,
-        due_date=due,
+        gift_date=due,
         status=RelationStatus[status.upper()],
         shared_with=[user],
     )
@@ -329,28 +339,28 @@ class TestOccurrences:
         following = build_event_recipient_status(user, weekly, TODAY, date(2026, 12, 29))
         assert row_states(following) == [("Anna", "expected")]
 
-    def test_open_undated_plan_covers_the_next_occurrence_only(self, user, christmas):
+    def test_plan_given_after_the_occurrence_covers_that_one_only(self, user, christmas):
         paul = person(user, "Paul")
-        plan(user, christmas, paul, due=None, status="Idea")
+        plan(user, christmas, paul, due=date(2025, 12, 28), status="Idea")
 
-        assert row_states(build_event_recipient_status(user, christmas, TODAY)) == [
-            ("Paul", "covered")
-        ]
-        assert build_event_recipient_status(user, christmas, TODAY, CHRISTMAS_2025).rows == []
+        last_year = build_event_recipient_status(user, christmas, TODAY, CHRISTMAS_2025)
+        assert row_states(last_year) == [("Paul", "covered")]
+        assert build_event_recipient_status(user, christmas, TODAY).rows == []
 
 
 @pytest.mark.django_db
 class TestOtherGiftPlans:
     def test_plans_under_no_occurrence(self, user, christmas):
         claire = person(user, "Claire")
-        far = plan(user, christmas, claire, due=date(2026, 9, 3), status="Given")
-        given_undated = plan(user, christmas, claire, due=None, status="Given")
+        moved = plan(user, christmas, claire, status="Given")
+        # The event had another date when this plan was made
+        Relation.objects.filter(pk=moved.pk).update(occasion_date=date(2024, 12, 24))
         abandoned = plan(user, christmas, claire, status="Abandoned")
         covering = plan(user, christmas, claire)
 
         status = build_event_recipient_status(user, christmas, TODAY)
 
-        assert plan_ids(status.other_plans) == {far.pk, given_undated.pk, abandoned.pk}
+        assert plan_ids(status.other_plans) == {moved.pk, abandoned.pk}
         assert plan_ids(status.rows[0].plans) == {covering.pk}
 
     def test_every_visible_plan_is_reachable(self, user, christmas):

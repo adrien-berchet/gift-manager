@@ -21,7 +21,7 @@ def make_plan(seed_data_e2e, *, gift_name, status, due_in_days=None, event=True)
         gift=GiftFactory(name=gift_name, shared_with=[seed_data_e2e.alice]),
         event=seed_data_e2e.events["christmas"] if event else None,
         status=RelationStatus[status.upper()],
-        due_date=None
+        gift_date=None
         if due_in_days is None
         else timezone.localdate() + timedelta(days=due_in_days),
         comment="",

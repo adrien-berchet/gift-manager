@@ -7,7 +7,7 @@
     <ul class="mb-0 small">
         {% for relation in repeats %}
         <li>
-            {{ relation.get_status_display }}{% if relation.event %} — {{ relation.event.name }}{% endif %}{% if relation.due_date %} ({{ relation.due_date|date:"DATE_FORMAT" }}){% endif %}
+            {{ relation.get_status_display }}{% if relation.event %} — {{ relation.occasion_label }}{% endif %}{% if relation.gift_date %} ({{ relation.gift_date|date:"DATE_FORMAT" }}){% endif %}
         </li>
         {% endfor %}
     </ul>

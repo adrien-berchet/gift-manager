@@ -251,7 +251,7 @@ class TestDashboardBirthdays:
 
 
 class TestBirthdayPlanShortcut:
-    def test_prefills_recipient_event_and_due_date(self, client_user, user):
+    def test_prefills_recipient_event_and_gift_date(self, client_user, user):
         person = _person_with_birthday_in(10, user=user)
 
         response = client_user.get(
@@ -262,8 +262,8 @@ class TestBirthdayPlanShortcut:
         initial = response.context["form"].initial
         assert initial["recipient"] == f"person:{person.person_id}"
         assert initial["event"] == Event.objects.get_birthday_event().pk
-        assert initial["due_date"] == person.next_birthday()
-        assert initial["due_date"] == timezone.localdate() + timedelta(days=10)
+        assert initial["gift_date"] == person.next_birthday()
+        assert initial["gift_date"] == timezone.localdate() + timedelta(days=10)
 
     def test_prefilled_fields_are_rendered_in_the_offcanvas(self, client_user, user):
         person = _person_with_birthday_in(10, user=user)
@@ -312,7 +312,7 @@ class TestBirthdayPlanShortcut:
         assert response.status_code == 200
         initial = response.context["form"].initial
         assert "recipient" not in initial
-        assert "due_date" not in initial
+        assert "gift_date" not in initial
 
     def test_person_without_birthday_is_ignored(self, client_user, user):
         person = PersonFactory()
@@ -337,7 +337,7 @@ class TestBirthdayPlanShortcut:
         assert response.status_code == 200
         assert "recipient" not in response.context["form"].initial
 
-    def test_prefilled_due_date_renders_in_french_for_a_date_input(self, user):
+    def test_prefilled_gift_date_renders_in_french_for_a_date_input(self, user):
         person = _person_with_birthday_in(10, user=user)
 
         with translation.override("fr"):
@@ -345,10 +345,10 @@ class TestBirthdayPlanShortcut:
                 user=user,
                 initial={
                     "recipient": f"person:{person.person_id}",
-                    "due_date": person.next_birthday(),
+                    "gift_date": person.next_birthday(),
                 },
             )
-            html = str(form["due_date"])
+            html = str(form["gift_date"])
 
         # <input type="date"> only accepts ISO values, not the French dd/mm/yyyy format
         assert f'value="{person.next_birthday().isoformat()}"' in html
@@ -547,7 +547,7 @@ class TestBirthdayEventScheduleDisplay:
     """The Birthday event reads "Repeats yearly, on the recipient's birthday" everywhere."""
 
     SUMMARY = "Repeats yearly, on the recipient's birthday"
-    EXPLANATION = "The due date of a gift plan is the recipient's next birthday."
+    EXPLANATION = "The gift day of a gift plan is the recipient's next birthday."
 
     @pytest.fixture
     def birthday_event(self):
@@ -593,7 +593,7 @@ class TestBirthdayEventScheduleDisplay:
 
         assert "Se répète annuellement, à la date d'anniversaire du destinataire" in content
         assert (
-            "La date limite d'un projet de cadeau est le prochain anniversaire"  # codespell:ignore
+            "Le jour d'un projet de cadeau est le prochain anniversaire"  # codespell:ignore
             in content
         )
 
@@ -647,7 +647,7 @@ class TestDashboardBirthdayCards:
         relation = RelationFactory(
             person=person,
             event=Event.objects.get_birthday_event(),
-            due_date=person.next_birthday(),
+            gift_date=person.next_birthday(),
             shared_with=[user],
         )
         assert relation.person == person

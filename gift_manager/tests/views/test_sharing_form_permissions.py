@@ -112,7 +112,7 @@ def _plan() -> Shared:
         "gift": plan.gift_id,
         "event": plan.event_id,
         "status": plan.status,
-        "due_date": date(2030, 1, 1).isoformat(),
+        "gift_date": date(2030, 1, 1).isoformat(),
         "comment": EDITED,
     }
     return Shared(plan, "relation", "relation_id", "comment", data)

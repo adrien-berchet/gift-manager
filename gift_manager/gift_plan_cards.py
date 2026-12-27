@@ -39,17 +39,17 @@ GIFT_PLAN_DUE_DAYS_LIMIT = 13
 GIFT_PLAN_DUE_WEEKS_LIMIT = 62
 
 
-def gift_plan_due_relative_label(due_date: date, today: date) -> str:
-    """Return how far a due date is from today, such as "in 6 days" or "3 weeks late".
+def gift_plan_due_relative_label(gift_date: date, today: date) -> str:
+    """Return how far a gift day is from today, such as "in 6 days" or "3 weeks late".
 
     Days are used up to 13 days, weeks up to 62 days and calendar months after that,
     always rounded down, in both directions.
     """
-    delta = (due_date - today).days
+    delta = (gift_date - today).days
     if delta == 0:
-        return pgettext("due date", "Today")
+        return pgettext("gift day", "Today")
     if delta == 1:
-        return pgettext("due date", "Tomorrow")
+        return pgettext("gift day", "Tomorrow")
 
     days = abs(delta)
     if days <= GIFT_PLAN_DUE_DAYS_LIMIT:
@@ -65,7 +65,7 @@ def gift_plan_due_relative_label(due_date: date, today: date) -> str:
         else:
             label = ngettext("%(count)s week late", "%(count)s weeks late", count)
     else:
-        span = relativedelta(max(due_date, today), min(due_date, today))
+        span = relativedelta(max(gift_date, today), min(gift_date, today))
         count = span.years * 12 + span.months
         if delta > 0:
             label = ngettext("in %(count)s month", "in %(count)s months", count)
@@ -74,9 +74,9 @@ def gift_plan_due_relative_label(due_date: date, today: date) -> str:
     return label % {"count": count}
 
 
-def gift_plan_due_date_display(due_date: date, today: date) -> str:
-    """Return a short due date, with the year only when it is not the current year."""
-    if due_date.year == today.year:
+def gift_plan_gift_date_display(gift_date: date, today: date) -> str:
+    """Return a short gift day, with the year only when it is not the current year."""
+    if gift_date.year == today.year:
         # Translators: PHP-style date format (Django "date" filter) for a day and a short month,
         # such as "Dec. 24". Keep the format characters, only change their order.
         date_pattern = pgettext("short date without year", "N j")
@@ -84,7 +84,7 @@ def gift_plan_due_date_display(due_date: date, today: date) -> str:
         # Translators: PHP-style date format (Django "date" filter) for a day, a short month and
         # a year, such as "Feb. 14, 2027". Keep the format characters, only change their order.
         date_pattern = pgettext("short date with year", "N j, Y")
-    return date_format(due_date, date_pattern)
+    return date_format(gift_date, date_pattern)
 
 
 def build_gift_plan_card(
@@ -100,15 +100,18 @@ def build_gift_plan_card(
 
     Permission lookup stays with the caller so prefetched workspace permissions
     can be reused without adding a query for every card. ``today`` defaults to the
-    local date and drives the relative due date label.
+    local date and drives the relative gift day label.
     """
     if today is None:
         today = timezone.localdate()
     is_given = is_given_status(relation.status)
-    # A given plan shows when it was given instead of its due date
-    shows_due_date = relation.due_date is not None and not is_given
-    # A given or abandoned plan is over: "3 days late" would mean nothing there
-    shows_relative_due = shows_due_date and not is_terminal_status(relation.status)
+    # A given plan shows when it was given instead of its gift day
+    shows_gift_date = relation.gift_date is not None and not is_given
+    # "3 days late" would mean nothing for a given or abandoned plan, nor for an idea
+    is_never_late = is_terminal_status(relation.status) or (
+        is_idea_status(relation.status) and shows_gift_date and relation.gift_date < today
+    )
+    shows_relative_due = shows_gift_date and not is_never_late
     can_edit = permission >= PermissionLevel.EDITOR
     quick_actions = build_gift_plan_quick_actions(relation, urgency_key, can_edit=can_edit)
     has_planning_action = any(action["kind"] == "planning" for action in quick_actions)
@@ -142,11 +145,11 @@ def build_gift_plan_card(
         and relation.reaction_rating is None,
         "can_edit_reaction": can_edit and relation.has_visible_reaction,
         "reaction_is_estimate": is_abandoned_status(relation.status),
-        "due_relative_label": gift_plan_due_relative_label(relation.due_date, today)
+        "due_relative_label": gift_plan_due_relative_label(relation.gift_date, today)
         if shows_relative_due
         else "",
-        "due_date_display": gift_plan_due_date_display(relation.due_date, today)
-        if shows_due_date
+        "gift_date_display": gift_plan_gift_date_display(relation.gift_date, today)
+        if shows_gift_date
         else "",
     }
 
@@ -204,15 +207,19 @@ def _classify_dashboard_group_key(
     due_soon_end: date,
     stale_before,
 ) -> str | None:
-    """Return the active dashboard bucket key for a non-terminal plan, or None."""
-    if relation.due_date and relation.due_date < today:
-        return "overdue"
-    if relation.due_date and relation.due_date <= due_soon_end:
+    """Return the active dashboard bucket key for a non-terminal plan, or None.
+
+    Ideas follow the rule of ``gift_plan_urgency_key``: they are listed only when due soon.
+    """
+    is_past = relation.gift_date is not None and relation.gift_date < today
+    if relation.gift_date and not is_past and relation.gift_date <= due_soon_end:
         return "upcoming"
-    if relation.due_date is None and is_idea_status(relation.status):
+    if is_idea_status(relation.status):
         return None
+    if is_past:
+        return "overdue"
     if gift_plan_requires_planning_fields(relation) and (
-        relation.due_date is None or relation.event_id is None
+        relation.gift_date is None or relation.event_id is None
     ):
         return "incomplete"
     if relation.creation_date and relation.creation_date <= stale_before:

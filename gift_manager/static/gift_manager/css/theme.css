@@ -107,7 +107,7 @@
     --field-tone-event: #be185d;
     --field-tone-person: var(--color-info-text);
     --field-tone-group: var(--color-success-text);
-    --field-tone-due-date: #c2410c;
+    --field-tone-gift-date: #c2410c;
 
     /* Spacing Scale */
     --space-1: 0.25rem;
@@ -166,7 +166,7 @@
     --field-tone-event: #f472b6;
     --field-tone-person: #93c5fd;
     --field-tone-group: #6ee7b7;
-    --field-tone-due-date: #fb923c;
+    --field-tone-gift-date: #fb923c;
     --color-primary: #a5b4fc;
     --color-primary-hover: #c7d2fe;
     --color-primary-light: #312e81;
@@ -2407,7 +2407,7 @@ h4, h5, h6 {
     }
 }
 
-/* Status and due date - bottom section, no background band */
+/* Status and gift day - bottom section, no background band */
 [data-view="card"] .gridjs-td[data-label*="tatus"],
 [data-view="card"] .gridjs-td[data-label*="tat"] {
     order: 10;
@@ -2532,7 +2532,7 @@ h4, h5, h6 {
 [data-view="card"] .gridjs-td[data-card-icon="group"] { --card-field-icon: "\f5fd\2002"; --card-field-icon-color: var(--field-tone-group); }
 [data-view="card"] .gridjs-td[data-card-icon="members"] { --card-field-icon: "\f0c0\2002"; --card-field-icon-color: var(--field-tone-group); }
 [data-view="card"] .gridjs-td[data-card-icon="status"] { --card-field-icon: "\f042\2002"; }
-[data-view="card"] .gridjs-td[data-card-icon="due-date"] { --card-field-icon: "\f017\2002"; --card-field-icon-color: var(--field-tone-due-date); }
+[data-view="card"] .gridjs-td[data-card-icon="gift-date"] { --card-field-icon: "\f017\2002"; --card-field-icon-color: var(--field-tone-gift-date); }
 
 /* Card title: same typography as .gift-plan-card-title, led by the entity icon, and opens the
    details on click (filter-panel.js) */
@@ -2634,7 +2634,7 @@ h4, h5, h6 {
 /* Badge-like values (status select, due badge) are centered on the label line */
 @media (min-width: 577px) {
     [data-view="card"] .gridjs-td[data-card-icon="status"],
-    [data-view="card"] .gridjs-td[data-card-icon="due-date"] {
+    [data-view="card"] .gridjs-td[data-card-icon="gift-date"] {
         align-items: center;
     }
 }
@@ -2650,8 +2650,8 @@ h4, h5, h6 {
     line-height: 1.1;
 }
 
-/* Due date: dashboard urgency badge in cards, plain text in the list view */
-[data-view="list"] .grid-due-date {
+/* Gift day: dashboard urgency badge in cards, plain text in the list view */
+[data-view="list"] .grid-gift-date {
     display: inline;
     min-height: 0;
     padding: 0;

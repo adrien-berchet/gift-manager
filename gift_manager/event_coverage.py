@@ -1,47 +1,37 @@
 """Which occurrence of an event a gift plan belongs to, and whether it covers it.
 
-One rule shared by the reminder email, the event page and the dashboard, so they always agree:
-
-- an abandoned plan never covers an occurrence;
-- a dated plan belongs to the first occurrence on or after its due date (so after the previous
-  one), when it is due at most ``PLAN_COVERAGE_DAYS`` before it: a daily, weekly or monthly plan
-  therefore covers one occurrence only;
-- an undated plan covers the event's next occurrence while it is still open.
+One rule shared by the reminder email, the event page and the dashboard, so they always agree: a
+plan covers the occasion it is for, whatever day the gift is given, unless it is abandoned.
 
 An unscheduled event has no occurrence: every live plan covers it.
 """
 
 from datetime import date
 
-from gift_manager.birthdays import PLAN_COVERAGE_DAYS
 from gift_manager.models import Event
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
 from gift_manager.statuses import is_abandoned_status
-from gift_manager.statuses import is_terminal_status
 
 
-def plan_occurrence(event: Event, plan: Relation, today: date) -> date | None:
+def plan_occurrence(event: Event, plan: Relation) -> date | None:
     """Return the occurrence of ``event`` that ``plan`` covers, or None when it covers none.
 
-    Unscheduled events have no occurrence: see ``plan_covers``.
+    A plan made for a date the event no longer has covers none. Unscheduled events have no
+    occurrence: see ``plan_covers``.
     """
-    if not event.is_scheduled or is_abandoned_status(plan.status):
+    occasion = plan.occasion_date
+    if not event.is_scheduled or occasion is None or is_abandoned_status(plan.status):
         return None
-    if plan.due_date is None:
-        return None if is_terminal_status(plan.status) else event.next_occurrence(today)
-    occurrence = event.next_occurrence(plan.due_date)
-    if occurrence is None or (occurrence - plan.due_date).days > PLAN_COVERAGE_DAYS:
-        return None
-    return occurrence
+    return occasion if event.is_occasion(plan.person, occasion) else None
 
 
-def plan_covers(event: Event, plan: Relation, occurrence: date | None, today: date) -> bool:
+def plan_covers(event: Event, plan: Relation, occurrence: date | None) -> bool:
     """Return whether ``plan`` covers ``occurrence`` of ``event`` (None for unscheduled events)."""
     if not event.is_scheduled:
         return occurrence is None and not is_abandoned_status(plan.status)
-    return occurrence is not None and plan_occurrence(event, plan, today) == occurrence
+    return occurrence is not None and plan_occurrence(event, plan) == occurrence
 
 
 def visible_group_members(user, group_ids) -> dict[int, set[int]]:

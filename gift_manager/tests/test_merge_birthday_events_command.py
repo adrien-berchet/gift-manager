@@ -14,6 +14,7 @@ from gift_manager.models import RelationPermission
 from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GroupRelationFactory
+from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import UserFactory
 
@@ -70,11 +71,48 @@ class TestApply:
         assert _plans_on(old_event) == set()
         assert "Moved 3 gift plan(s)" in output
 
+    def test_each_plan_takes_the_birthday_of_its_recipient(self, global_event, old_event):
+        plans = [
+            RelationFactory(
+                event=old_event,
+                person=PersonFactory(birthday_day=day, birthday_month=6),
+                gift_date=date(2026, 6, day),
+            )
+            for day in (3, 17)
+        ]
+
+        _run("--apply")
+
+        for plan, day in zip(plans, (3, 17), strict=True):
+            plan.refresh_from_db()
+            assert plan.occasion_date == plan.gift_date == date(2026, 6, day)
+
+    @pytest.mark.parametrize(
+        ("status", "gift_day"),
+        [(RelationStatus.GIVEN, date(2025, 3, 4)), (RelationStatus.PLANNED, date(2025, 3, 5))],
+    )
+    def test_a_past_plan_stays_in_its_year(self, global_event, status, gift_day):
+        """The old event was a day off the birthday."""
+        event = EventFactory(name="Birthday", date=date(2020, 3, 4), recurrence="yearly")
+        plan = RelationFactory(
+            event=event,
+            person=PersonFactory(birthday_day=5, birthday_month=3),
+            status=status,
+            occasion_date=date(2025, 3, 4),
+            gift_date=date(2025, 3, 4),
+        )
+
+        _run("--apply")
+
+        plan.refresh_from_db()
+        assert plan.occasion_date == date(2025, 3, 5)
+        assert plan.gift_date == gift_day
+
     def test_gift_plans_keep_their_data_and_sharing(self, global_event, old_event):
         user = UserFactory()
         status = RelationStatus.PURCHASED
         plan = RelationFactory(
-            event=old_event, status=status, due_date=date(2026, 12, 25), comment="Wrapped"
+            event=old_event, status=status, gift_date=date(2026, 12, 25), comment="Wrapped"
         )
         RelationPermission.objects.create(
             user=user, relation=plan, permission_type=PermissionLevel.EDITOR
@@ -84,7 +122,7 @@ class TestApply:
 
         plan.refresh_from_db()
         assert plan.event == global_event
-        assert plan.due_date == date(2026, 12, 25)
+        assert plan.gift_date == date(2026, 12, 25)
         assert plan.status == status
         assert plan.comment == "Wrapped"
         assert RelationPermission.objects.get(user=user, relation=plan).permission_type == (
