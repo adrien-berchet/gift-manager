@@ -113,8 +113,7 @@ Recommended starting context:
   global Birthday event reads in the active language ("Anniversaire" in French) everywhere:
   `Event.name` returns the translated name for events flagged `is_birthday` (see
   `EventNameField`), saving never writes the translation back, and server-side searches also
-  match the translated name (`birthday_event_name_q`). Places that read the database directly
-  (`values()`) use the `event_display_name` template filter. A superuser renaming the event
+  match the translated name (`birthday_event_name_q`). A superuser renaming the event
   does not change what users read: it is system-managed.
 - **Known limits:** a superuser can delete the event (plans then lose their event and a new one
   is created on next use), and birthdays are stored in plain text, unlike emails, because their

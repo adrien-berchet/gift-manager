@@ -7,7 +7,8 @@ GIVEN = 4
 def set_given_days(apps, schema_editor):
     """Give each given plan the day it was given, as when a plan is marked as given.
 
-    Its planned day, or the day of the click when it had none or was given earlier.
+    Its planned day, or the day of the click when it had none or was given earlier. A planned day
+    to come cannot be the one it was given: without a click nor a past occasion, it is unknown.
     """
     relation_model = apps.get_model("gift_manager", "Relation")
     changed = []

@@ -15,22 +15,22 @@ STATUSES = [
 def copy_statuses_to_field(apps, schema_editor):
     """Store the status of each gift plan as a number.
 
-    A status without an equivalent stops the migration: guessing one would change the plans
-    that use it.
+    A status without an equivalent stops the migration when plans use it: guessing one would
+    change them.
     """
     RelationStatus = apps.get_model("gift_manager", "RelationStatus")
     Relation = apps.get_model("gift_manager", "Relation")
     values = {name: value for name, _, value in STATUSES}
     names = {
-        status.pk: status.status_en or status.status for status in RelationStatus.objects.all()
+        status.pk: status.status_en or status.status
+        for status in RelationStatus.objects.filter(pk__in=Relation.objects.values("status"))
     }
 
     unknown = sorted(name for name in names.values() if name not in values)
     if unknown:
         msg = (
             f"Unknown gift plan statuses: {', '.join(unknown)}. With the previous release, move "
-            f"their gift plans to one of {', '.join(values)} and delete them in the admin, then "
-            "run the migration again."
+            f"their gift plans to one of {', '.join(values)}, then run the migration again."
         )
         raise ValueError(msg)
 

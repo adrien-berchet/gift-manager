@@ -74,7 +74,6 @@ from gift_manager.gift_plan_cards import build_gift_plan_card
 from gift_manager.gift_plan_cards import gift_plan_status_class
 from gift_manager.gift_plan_dates import OTHER_OCCASION
 from gift_manager.gift_plan_dates import chosen_gift_day
-from gift_manager.gift_plan_dates import parse_day
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.mixins.permissions import delete_state_context
 from gift_manager.models import Event
@@ -103,7 +102,7 @@ from gift_manager.statuses import can_rate_status
 from gift_manager.statuses import is_abandoned_status
 from gift_manager.statuses import is_given_status
 from gift_manager.statuses import is_terminal_status
-from gift_manager.templatetags.custom_filters import event_display_name
+from gift_manager.validators import parse_day
 from gift_manager.views.base import BaseCreateView
 from gift_manager.views.base import BaseDeleteView
 from gift_manager.views.base import BaseDetailView
@@ -394,8 +393,6 @@ class RelationListView(PermissionContextMixin, BaseListView):
                 "recipient_type",
                 "person__person_id",
                 "group__group_id",
-                "event__name",
-                "event__is_birthday",
                 "event__event_id",
                 "status",
                 "gift_date",
@@ -582,6 +579,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
             "due_soon": gettext("Due soon"),
         }
         return {
+            "occasion_label": relation.occasion_label,
             "urgency_key": urgency_key,
             "needs_attention": needs_attention,
             "attention_label": attention_labels.get(urgency_key, "") if needs_attention else "",
@@ -616,6 +614,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
             if relation is None:
                 row.update(
                     {
+                        "occasion_label": "",
                         "urgency_key": "unknown",
                         "needs_attention": False,
                         "attention_label": "",
@@ -675,11 +674,9 @@ class RelationListView(PermissionContextMixin, BaseListView):
 
             event_id = item.get("event__event_id")
             if event_id:
-                raw_event_name = item.get("event__name") or ""
-                event_name = event_display_name(raw_event_name, item.get("event__is_birthday"))
                 event_data = {
                     "id": str(event_id),
-                    "name": event_name,
+                    "name": item.get("occasion_label") or "",
                     "url": reverse("gift_manager:event_detail", args=[event_id]),
                 }
             else:

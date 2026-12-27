@@ -139,6 +139,18 @@ class TestUnplannedEvents:
         assert [item["event"] for item in items] == [event]
         assert items[0]["date"] == TODAY + timedelta(days=4)
 
+    def test_queries_do_not_depend_on_the_number_of_plans(self, user, django_assert_num_queries):
+        birthdays = Event.objects.get_birthday_event()
+        birthdays.shared_with.add(user)
+        events = EventFactory.create_batch(3, date=TODAY + timedelta(days=4), shared_with=[user])
+        for event in events:
+            RelationFactory.create_batch(
+                2, event=event, occasion_date=event.date, shared_with=[user]
+            )
+
+        with django_assert_num_queries(2):
+            assert build_unplanned_events(user, TODAY, 14) == []
+
     def test_only_the_next_occurrence_of_a_recurring_event_is_considered(self, user):
         # Christmas-like yearly event first set up in 2020: the next one is in the window,
         # the ones after it never are

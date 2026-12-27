@@ -96,7 +96,11 @@ def set_occasions(apps, schema_editor):
             occasions = plan_occasions(plan)
             if occasions is None:
                 continue
-            plan.occasion_date, is_doubtful = find_occasion(plan, occasions, today)
+            try:
+                plan.occasion_date, is_doubtful = find_occasion(plan, occasions, today)
+            except (ValueError, OverflowError):
+                # The next occasion is after the year 9999: the plan keeps its day only
+                continue
             if is_doubtful:
                 doubtful.append(plan)
         if plan.gift_date is None and plan.status not in (GIVEN, ABANDONED):

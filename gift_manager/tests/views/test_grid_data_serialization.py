@@ -3,7 +3,6 @@
 import datetime as dt
 import json
 import re
-import uuid
 from decimal import Decimal
 
 import pytest
@@ -306,8 +305,7 @@ class TestRelationGridDataSerialization:
                 "related_object": "Alice Smith",
                 "recipient_type": "person",
                 "event__event_id": event.event_id,
-                "event__name": event.name,
-                "event__is_birthday": True,
+                "occasion_label": "Birthday 2026",
                 "comment": "Special gift",
                 "status": status,
                 "gift_date": None,
@@ -340,7 +338,7 @@ class TestRelationGridDataSerialization:
         }
         assert row[3] == {
             "id": str(event.event_id),
-            "name": "Birthday",
+            "name": "Birthday 2026",
             "url": reverse("gift_manager:event_detail", args=[event.event_id]),
         }
         assert row[4] == "Special gift"
@@ -397,8 +395,6 @@ class TestRelationGridDataSerialization:
                 "related_object": "Alice",
                 "recipient_type": "person",
                 "event__event_id": None,
-                "event__name": None,
-                "event__is_birthday": False,
                 "comment": "",
                 "status": status,
                 "gift_date": gift_date,
@@ -421,43 +417,19 @@ class TestRelationGridDataSerialization:
             "iso": "2026-12-25",
         }
 
-    def test_relation_grid_data_translates_birthday(self, user):
-        """Global Birthday events translate according to the active language."""
-        event_id = uuid.uuid4()
-        view = RelationListView()
-        items = [
-            {
-                "relation_id": uuid.uuid4(),
-                "gift__gift_id": None,
-                "gift__name": None,
-                "person__person_id": None,
-                "group__group_id": None,
-                "related_object": "Alice",
-                "recipient_type": "person",
-                "event__event_id": event_id,
-                "event__name": "Birthday",
-                "event__is_birthday": True,
-                "comment": "",
-                "status": RelationStatus.IDEA,
-                "gift_date": None,
-                "urgency_key": "ideas",
-                "needs_attention": False,
-                "attention_label": "",
-                "has_missing_data": False,
-                "missing_data_label": "",
-                "has_missing_gift_date": False,
-                "missing_gift_date_label": "",
-                "has_missing_event": False,
-                "missing_event_label": "",
-            }
-        ]
-        with translation.override("fr"):
-            rows = view.get_grid_data(items)
-            assert rows[0][3]["name"] == "Anniversaire"
+    @pytest.mark.parametrize(("language", "name"), [("en", "Birthday"), ("fr", "Anniversaire")])
+    def test_the_event_column_names_the_occasion(self, authenticated_client, user, language, name):
+        relation = RelationFactory(
+            person=PersonFactory(birthday_day=3, birthday_month=4, shared_with=[user]),
+            event=Event.objects.get_birthday_event(),
+            shared_with=[user],
+        )
 
-        with translation.override("en"):
-            rows = view.get_grid_data(items)
-            assert rows[0][3]["name"] == "Birthday"
+        with translation.override(language):
+            response = authenticated_client.get(reverse("gift_manager:relation_advanced_list"))
+
+        rows = _extract_grid_data_json(response.content.decode())
+        assert rows[0][3]["name"] == f"{name} {relation.occasion_date.year}"
 
 
 @pytest.mark.django_db

@@ -37,8 +37,8 @@ day it is given (the *gift day*, 28 December).
 - An occasion that does not belong to the plan's event and recipient is computed again when the
   event, recipient or occasion changes. An unchanged past occasion is kept, even when the event
   has moved since.
-- The gift day follows a new occasion when it was empty or equal to the previous one, unless the
-  plan is given or abandoned.
+- The gift day follows a new occasion when it was empty or equal to the previous one (and not
+  chosen along with the new occasion), unless the plan is given or abandoned.
 - When the date of an event or a birthday changes: a one-time event takes all its plans along;
   otherwise upcoming occasions move to the nearest new one and past ones stay. Live plans without
   an occasion get the next one. An event that loses its date clears the occasions, not the gift

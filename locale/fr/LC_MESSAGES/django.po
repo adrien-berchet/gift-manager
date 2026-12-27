@@ -859,7 +859,7 @@ msgstr "Projet de cadeau marqué comme acheté."
 msgid "Gift plan abandoned."
 msgstr "Projet de cadeau abandonné."
 
-#: gift_manager/gift_plan_dates.py
+#: gift_manager/validators.py
 #, python-format
 msgid "Enter a date between %(first)s and %(last)s."
 msgstr "Saisissez une date entre %(first)s et %(last)s."
@@ -8809,6 +8809,10 @@ msgstr "Prêts à offrir, et le jour du cadeau est passé"
 #: gift_manager/templates/gift_manager/email/digest.html
 msgid "The gift day is past. Were these gifts given?"
 msgstr "Le jour du cadeau est passé. Ces cadeaux ont-ils été offerts ?"
+
+#: gift_manager/models.py
+msgid "Enter the day this gift was given."
+msgstr "Indiquez le jour où ce cadeau a été offert."
 
 #: gift_manager/models.py
 msgid "A gift that was given cannot have a day to come."

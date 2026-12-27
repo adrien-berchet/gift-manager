@@ -55,6 +55,7 @@ from .statuses import is_abandoned_status
 from .statuses import is_given_status
 from .statuses import is_terminal_status
 from .validators import validate_http_url
+from .validators import validate_year
 
 _PERMISSION_LEVEL_DICT = {"none": 0, "viewer": 10, "editor": 20, "owner": 30}
 _PERMISSION_LABEL_DICT = {
@@ -1389,13 +1390,11 @@ class Event(LoadedValuesMixin, models.Model):
                     "Leave the recurrence empty for unscheduled events."
                 )
         elif self.schedule_type == self.ScheduleType.ONE_TIME:
-            if self.date is None:
-                errors["date"] = gettext_lazy("Choose a date.")
+            errors.update(self._date_errors())
             if self.recurrence:
                 errors["recurrence"] = gettext_lazy("One-time events cannot have a recurrence.")
         elif self.schedule_type == self.ScheduleType.RECURRING:
-            if self.date is None:
-                errors["date"] = gettext_lazy("Choose a date.")
+            errors.update(self._date_errors())
             if not self.recurrence:
                 errors["recurrence"] = gettext_lazy("Choose a recurrence.")
         else:
@@ -1403,6 +1402,16 @@ class Event(LoadedValuesMixin, models.Model):
 
         if errors:
             raise ValidationError(errors)
+
+    def _date_errors(self) -> dict:
+        """Return what is wrong with the date of a scheduled event."""
+        if self.date is None:
+            return {"date": gettext_lazy("Choose a date.")}
+        try:
+            validate_year(self.date)
+        except ValidationError as error:
+            return {"date": error}
+        return {}
 
     @property
     def is_one_time(self) -> bool:
@@ -1787,6 +1796,9 @@ class Relation(LoadedValuesMixin, models.Model):
     objects = RelationManager()
 
     tracked_fields = ("status", "event_id", "person_id", "occasion_date", "gift_date")
+    # Set when the user chose the gift day along with the occasion: it then stays, even when it is
+    # the day of the previous occasion
+    gift_day_is_chosen = False
 
     class Meta:
         verbose_name = gettext_lazy("Relation")
@@ -1850,7 +1862,9 @@ class Relation(LoadedValuesMixin, models.Model):
         kept even when the event has moved since: it is the one the plan was made for.
         """
         previous = getattr(self, "_loaded_values", {}).get("occasion_date")
-        follows = self.gift_date is None or self.gift_date == previous
+        follows = self.gift_date is None or (
+            self.gift_date == previous and not self.gift_day_is_chosen
+        )
         if self.event is None:
             self.occasion_date = None
         elif self.occasion_date is None or (
@@ -1924,15 +1938,15 @@ class Relation(LoadedValuesMixin, models.Model):
                 gettext_lazy("Choose exactly one recipient: a person or a group.")
             )
         # A plan that is being marked as given takes today instead of its planned day (see save)
-        if (
-            is_given_status(self.status)
-            and not self._status_has_changed()
-            and self.gift_date is not None
-            and self.gift_date > timezone.localdate()
-        ):
-            raise ValidationError(
-                {"gift_date": gettext_lazy("A gift that was given cannot have a day to come.")}
-            )
+        if is_given_status(self.status) and not self._status_has_changed():
+            if self.gift_date is None and self._has_changed("gift_date"):
+                raise ValidationError(
+                    {"gift_date": gettext_lazy("Enter the day this gift was given.")}
+                )
+            if self.gift_date is not None and self.gift_date > timezone.localdate():
+                raise ValidationError(
+                    {"gift_date": gettext_lazy("A gift that was given cannot have a day to come.")}
+                )
         if self.wish_id is not None:
             if self.group_id is not None:
                 raise ValidationError(

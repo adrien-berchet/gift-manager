@@ -462,6 +462,20 @@ class TestCanonicalStatusNamesMigration:
         assert status.status_fr == french_label
         assert relation.status_id == status.pk
 
+    def test_moves_the_plans_when_both_names_exist(self, apps_with_status_table):
+        status_model = apps_with_status_table.get_model("gift_manager", "RelationStatus")
+        planned = status_model.objects.get(status_en="Planned")
+        legacy = status_model.objects.create(
+            status="To buy / prepare", status_en="To buy / prepare"
+        )
+        relation = _create_plan(apps_with_status_table, legacy)
+
+        self._run_migration(apps_with_status_table)
+
+        relation.refresh_from_db()
+        assert relation.status == planned
+        assert not status_model.objects.filter(pk=legacy.pk).exists()
+
     def test_leaves_other_statuses_unchanged(self, apps_with_status_table):
         status_model = apps_with_status_table.get_model("gift_manager", "RelationStatus")
         status_model.objects.get_or_create(status_en="Idea")
@@ -497,6 +511,14 @@ class TestFixedRelationStatusesMigration:
 
         old_relation = apps_with_status_table.get_model("gift_manager", "Relation")
         assert dict(old_relation.objects.values_list("pk", "status__status")) == plans
+
+    def test_ignores_an_unknown_status_without_plans(self, apps_with_status_table):
+        status_model = apps_with_status_table.get_model("gift_manager", "RelationStatus")
+        status_model.objects.create(status="Ordered", status_en="Ordered")
+
+        self._migrate("0057_fixed_relation_statuses")
+
+        assert Relation.objects.count() == 0
 
     def test_stops_on_an_unknown_status(self, apps_with_status_table):
         status_model = apps_with_status_table.get_model("gift_manager", "RelationStatus")
@@ -604,6 +626,11 @@ class TestRelationOccasionDateMigration:
             None,
         )
 
+    def test_a_day_without_a_next_occasion_does_not_stop_the_migration(self, christmas):
+        day = date(9999, 12, 31)
+
+        assert self._convert(christmas, created=date(2026, 1, 1), gift_date=day) == (None, day)
+
     def test_a_plan_without_event_is_unchanged(self):
         assert self._convert(None, created=date(2026, 1, 1), gift_date=self.TODAY) == (
             None,
@@ -644,6 +671,7 @@ class TestRelationOccasionDateMigration:
         (date(2026, 1, 1), None, None, date(2026, 1, 1)),
         (None, None, date(2025, 12, 25), date(2025, 12, 25)),
         (None, None, date(2999, 12, 25), None),
+        (date(2999, 12, 25), None, date(2999, 12, 25), None),
         (None, None, None, None),
     ],
 )

@@ -7,7 +7,6 @@ from datetime import date
 from datetime import timedelta
 
 from dateutil.relativedelta import relativedelta
-from django.core.exceptions import ValidationError
 from django.utils import formats
 from django.utils import timezone
 from django.utils.dates import WEEKDAYS_ABBR
@@ -17,12 +16,11 @@ from django.utils.translation import ngettext
 from gift_manager.gift_plan_cards import gift_plan_gift_date_display
 from gift_manager.models import Event
 from gift_manager.models import Person
+from gift_manager.validators import PLAN_YEARS
 
 # Value of the choice that opens the other dates of the event
 OTHER_OCCASION = "other"
 YEARS_PER_PAGE = 12
-# Years a plan can be for: a birthday has no first or last occurrence
-PLAN_YEARS = range(1900, 2100)
 
 
 def occasion_choices(
@@ -167,26 +165,21 @@ def chosen_occasion(values, name: str = "occasion_date") -> str | None:
     return values.get(f"other_{name}") or occasion if occasion == OTHER_OCCASION else occasion
 
 
+def with_offered_dates(data, occasion: date | None, *, day_follows: bool):
+    """Return the submitted values with the dates offered for the submitted event and recipient.
+
+    Without JavaScript, the dates of the previous event or occasion are sent with the new one. A
+    typed date is kept, to be checked.
+    """
+    data = data.copy()
+    if data.get("occasion_date") != OTHER_OCCASION:
+        data["occasion_date"] = occasion
+    if day_follows:
+        data["gift_date"] = occasion
+    return data
+
+
 def chosen_gift_day(values) -> str | None:
     """Return the submitted gift day, or "" when it was only filled in from the occasion."""
     gift_day = values.get("gift_date")
     return "" if gift_day == values.get("offered_occasion") else gift_day
-
-
-def parse_day(value) -> date | None:
-    """Return a form value as a date, or None when it is empty or not a date a plan can have."""
-    try:
-        day = value if isinstance(value, date) else date.fromisoformat(value or "")
-        validate_year(day)
-    except (ValueError, ValidationError):
-        return None
-    return day
-
-
-def validate_year(day: date) -> None:
-    """Refuse the dates whose neighbouring occasions may not exist, such as in the year 9999."""
-    if day.year not in PLAN_YEARS:
-        raise ValidationError(
-            gettext("Enter a date between %(first)s and %(last)s."),
-            params={"first": PLAN_YEARS[0], "last": PLAN_YEARS[-1]},
-        )

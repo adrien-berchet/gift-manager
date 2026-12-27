@@ -21,12 +21,12 @@ from .email_encoding import decode_email
 from .email_encoding import encode_email
 from .gift_plan_dates import OTHER_OCCASION
 from .gift_plan_dates import OccasionPage
+from .gift_plan_dates import chosen_gift_day
 from .gift_plan_dates import chosen_occasion
 from .gift_plan_dates import gift_day_distance
 from .gift_plan_dates import occasion_choices
 from .gift_plan_dates import occasion_page
-from .gift_plan_dates import parse_day
-from .gift_plan_dates import validate_year
+from .gift_plan_dates import with_offered_dates
 from .group_hierarchy_service import GroupHierarchyService
 from .models import Event
 from .models import Gift
@@ -54,7 +54,9 @@ from .statuses import can_rate_status
 from .statuses import is_abandoned_status
 from .statuses import is_given_status
 from .statuses import is_terminal_status
+from .validators import parse_day
 from .validators import validate_http_url
+from .validators import validate_year
 
 
 class BaseFormMixin:
@@ -940,9 +942,13 @@ class BaseRelationScopedForm(
         self.offered_occasion = None
         self.gift_day_distance = ""
         choices = []
+        # The day of a finished plan is a fact: it does not follow a new occasion
+        is_finished = is_terminal_status(self.instance.status)
+        day_follows = self.is_bound and not is_finished and not chosen_gift_day(self.data)
+        self.instance.gift_day_is_chosen = self.is_bound and not day_follows
         if event is not None:
             person = self._chosen_person()
-            gift_day = parse_day(self._entered("gift_date"))
+            gift_day = None if day_follows else parse_day(self._entered("gift_date"))
             occasion = parse_day(self._entered("occasion_date"))
             # The event may have moved since: the occasion the plan was made for stays
             is_stored = (event.pk, person, occasion) == (
@@ -952,13 +958,17 @@ class BaseRelationScopedForm(
             )
             if occasion is None or not (is_stored or event.is_occasion(person, occasion)):
                 occasion = event.default_occasion(person, gift_day)
-            if gift_day is None and not is_terminal_status(self.instance.status):
+            if gift_day is None and not is_finished:
                 gift_day = occasion
             if occasion and gift_day:
                 self.gift_day_distance = gift_day_distance(event, occasion, gift_day)
             choices = occasion_choices(event, person, occasion)
             self.initial.update(occasion_date=occasion, gift_date=gift_day)
             self.offered_occasion = occasion
+        if self.is_bound:
+            self.data = with_offered_dates(
+                self.data, self.offered_occasion, day_follows=day_follows
+            )
         if choices:
             field.widget.choices = choices
             field.widget.default = occasion
