@@ -1,6 +1,6 @@
 <div id="repeat-gift-hint"
      hx-get="{% url 'gift_manager:repeat_gift_hint' %}{% if form.instance.pk %}?relation={{ form.instance.relation_id }}{% endif %}"
      hx-trigger="load, change from:#{{ form.recipient.id_for_label }}, change from:#{{ form.gift.id_for_label }}"
-     hx-include="#{{ form.recipient.id_for_label }}, #{{ form.gift.id_for_label }}"
+     hx-include=".{{ form_surface }}-form :is([name='recipient'], [name='gift'])"
      hx-target="this"
      hx-swap="innerHTML"></div>

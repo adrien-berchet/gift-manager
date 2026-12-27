@@ -337,6 +337,33 @@ def test_an_untouched_page_is_left_without_a_warning(
     expect(page).not_to_have_url(form_url)
 
 
+def open_plan_over_page(page: Page) -> tuple:
+    """Open the form of a second plan in the side panel, from a gift created over the page."""
+    page.keyboard.press("Control+k")
+    page.locator("a[href$='/gifts/create/']:visible").click()
+    panel = page.locator("#editPanel")
+    panel.locator("#id_name").fill("Blue scarf")
+    panel.locator("[name='after_save']").click()
+    expect(panel.locator("#id_recipient_filter")).to_be_visible()
+    page.wait_for_load_state("networkidle")
+    return page.locator("#main-form"), panel
+
+
+def test_the_hints_of_a_plan_in_the_panel_are_not_those_of_the_page(
+    page: Page, live_server, seed_data_e2e
+):
+    plan = seed_data_e2e.relations[0]
+    login(page, live_server.url)
+    page.goto(f"{live_server.url}/relations/{plan.relation_id}/edit/", wait_until="networkidle")
+    with page.expect_response("**/relations/repeat-gift-hint/**") as gift_hint:
+        _, panel = open_plan_over_page(page)
+    assert gift_hint.value.url.count("recipient=") == gift_hint.value.url.count("gift=") == 1
+
+    with page.expect_response("**/relations/surprise-default/**") as surprise:
+        panel.locator("#id_recipient").select_option(index=1)
+    assert surprise.value.url.count("recipient=") == 1
+
+
 def test_without_javascript(browser, live_server, seed_data_e2e):
     context = browser.new_context(java_script_enabled=False)
     try:

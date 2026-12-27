@@ -1,8 +1,11 @@
 {# The occasion and the gift day of a plan form (``dates_form``): they follow its event and recipient. #}
+{# A plan form can be open in the side panel over the one of the page, with the same ids: #}
+{# ``form_surface`` tells which one the request is for. #}
 <div id="gift-plan-dates"
      hx-get="{% url 'gift_manager:gift_plan_dates' %}{% if dates_form.instance.pk %}?relation={{ dates_form.instance.relation_id }}{% endif %}"
      hx-trigger="change from:closest form target:([name='event'], [name='recipient'], [name='occasion_date'], [name='new_event-date'], [name='new_event-schedule_type'], [name='new_event-recurrence'])"
-     hx-include=".relation-form :is([name='event'], [name='recipient'], [name='occasion_date'], [name='offered_occasion'], [name='gift_date'], [name^='new_event-']:not([name$='-comment']))"
+     hx-include=".{{ form_surface }}-form :is([name='event'], [name='recipient'], [name='occasion_date'], [name='offered_occasion'], [name='gift_date'], [name^='new_event-']:not([name$='-comment']))"
+     hx-vals='{"form_surface": "{{ form_surface }}"}'
      hx-target="this"
      hx-swap="innerHTML">
   {% include "gift_manager/includes/forms/gift_plan_dates_fields.html" %}

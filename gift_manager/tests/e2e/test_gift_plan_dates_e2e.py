@@ -16,6 +16,7 @@ from gift_manager.models import Relation
 from gift_manager.statuses import RelationStatus
 from gift_manager.tests.e2e.test_new_gift_plan_e2e import name_new
 from gift_manager.tests.e2e.test_new_gift_plan_e2e import open_new_plan
+from gift_manager.tests.e2e.test_new_gift_plan_e2e import open_plan_over_page
 
 pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.frontend, pytest.mark.e2e]
 
@@ -79,6 +80,42 @@ def test_christmas_given_a_few_days_later(page: Page, live_server, seed_data_e2e
     expect(gift_day).to_have_value(first.isoformat())
     # The calendars of the replaced fields are gone: the gift day and the date of a new event remain
     expect(page.locator(".flatpickr-calendar")).to_have_count(2)
+
+
+def test_a_plan_in_the_panel_and_one_in_the_page_do_not_mix(page: Page, live_server, seed_data_e2e):
+    birthday = seed_data_e2e.events["mom_birthday"]
+    birthday_day = birthday.next_occurrence(timezone.localdate()).isoformat()
+    christmas = seed_data_e2e.events["christmas"]
+    _login(page, live_server.url)
+    page.goto(f"{live_server.url}/relations/create/", wait_until="networkidle")
+    _pick_day(page, date(2030, 1, 2))
+    page_form, panel = open_plan_over_page(page)
+    page_day = page_form.locator("[name='gift_date']")
+    panel_day = panel.locator("[name='gift_date']")
+
+    with _wait_for_dates(page):
+        panel.locator("#id_event").select_option(str(birthday.pk))
+    expect(panel_day).to_have_value(birthday_day)
+    expect(page_day).to_have_value("2030-01-02")
+    with _wait_for_dates(page):
+        _pick_day(page, date(2031, 5, 4))
+    with _wait_for_dates(page):
+        panel.get_by_role("button", name="Back to").click()
+    expect(panel_day).to_have_value(birthday_day)
+
+    # The form of the closed panel is still there, before the one of the page
+    panel.locator(".btn-close").first.click()
+    page.locator("#discard-changes-btn").click()
+    expect(panel).to_be_hidden()
+    expect(page_form.locator("#id_recipient_filter")).to_be_focused()
+    name_new(page_form, "gift", "Red scarf")
+    expect(page_form.locator("#plan-price-link")).to_have_attribute("disabled", "")
+    with _wait_for_dates(page):
+        page_form.locator("#id_event").select_option(str(christmas.pk))
+    expect(page_day).to_have_value("2030-01-02")
+    with _wait_for_dates(page):
+        page_form.get_by_role("button", name="Back to").click()
+    expect(page_day).to_have_value("2029-12-25")
 
 
 def test_any_date_of_the_event_can_be_chosen(page: Page, live_server, seed_data_e2e):

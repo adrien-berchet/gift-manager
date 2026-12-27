@@ -29,7 +29,7 @@
     <div id="surprise-field"
          hx-get="{% url 'gift_manager:surprise_default_hint' %}"
          hx-trigger="change from:#{{ form.recipient.id_for_label }}"
-         hx-include="#{{ form.recipient.id_for_label }}"
+         hx-include=".{{ form_surface }}-form [name='recipient']"
          hx-target="this"
          hx-swap="innerHTML">
       {% if form.is_surprise %}{% include "gift_manager/includes/forms/surprise_field.html" with show=True checked=form.is_surprise.value %}{% endif %}

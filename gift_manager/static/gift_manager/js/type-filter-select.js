@@ -258,7 +258,8 @@
             const { isNew, newObject } = this;
             newObject.hidden = newObject.disabled = !isNew;
             this.newTag.hidden = !isNew || this.isOpen;
-            const replaced = document.getElementById(newObject.dataset.replaces);
+            // Another form of the page can have the same ids
+            const replaced = newObject.form.elements[newObject.dataset.replaces];
             if (replaced) replaced.hidden = replaced.disabled = isNew;
         }
 

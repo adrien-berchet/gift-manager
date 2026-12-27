@@ -1116,6 +1116,7 @@ def gift_plan_dates(request):
             "occasion_page": page,
             "only_occasion": "only_occasion" in values,
             "moves_gift_day": plan is None and "only_occasion" not in values,
+            "form_surface": values.get("form_surface"),
         },
     )
 

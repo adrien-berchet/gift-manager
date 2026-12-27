@@ -39,10 +39,10 @@
           class="btn btn-link btn-sm p-0 align-baseline"
           hx-get="{% url 'gift_manager:gift_plan_dates' %}{% if dates_form.instance.pk %}?relation={{ dates_form.instance.relation_id }}{% endif %}"
           hx-vals='{"gift_date": "{{ dates_form.offered_occasion|date:'Y-m-d' }}"}'
-          hx-target="#gift-plan-dates"
+          hx-target="closest #gift-plan-dates"
           hx-select="unset"
           hx-swap="innerHTML">{% blocktrans with day=dates_form.offered_occasion|date:"MONTH_DAY_FORMAT" %}Back to {{ day }}{% endblocktrans %}</button>
   {% endif %}
 </div>
 {% endif %}
-{% if moves_gift_day %}{% include "gift_manager/includes/forms/gift_day_without_event.html" with hx_swap_oob=True %}{% endif %}
+{% if moves_gift_day %}{% include "gift_manager/includes/forms/gift_day_without_event.html" with replaces_in=form_surface %}{% endif %}
