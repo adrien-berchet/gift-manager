@@ -860,6 +860,28 @@ msgid "Gift plan abandoned."
 msgstr "Projet de cadeau abandonné."
 
 #: gift_manager/gift_plan_dates.py
+#, python-format
+msgid "Enter a date between %(first)s and %(last)s."
+msgstr "Saisissez une date entre %(first)s et %(last)s."
+
+#: gift_manager/forms.py
+#, python-format
+msgid "%(event)s is not on this day. The closest date is %(date)s."
+msgstr "%(event)s n'a pas lieu ce jour-là. La date la plus proche est le %(date)s."
+
+#: gift_manager/templates/gift_manager/includes/forms/gift_plan_dates_fields.html
+msgid "The plan is for the date of the event around the gift day, or for the next one when you leave the gift day empty."
+msgstr "Le projet concerne la date de l'événement proche du jour du cadeau, ou la prochaine si vous laissez le jour du cadeau vide."
+
+#: gift_manager/templates/gift_manager/includes/forms/gift_plan_dates_fields.html
+msgid "Other date"
+msgstr "Autre date"
+
+#: gift_manager/templates/gift_manager/includes/forms/gift_plan_dates_fields.html
+msgid "Only used when “Other date…” is chosen in the list."
+msgstr "Utilisée seulement si « Autre date… » est choisie dans la liste."
+
+#: gift_manager/gift_plan_dates.py
 msgid "Other date…"
 msgstr "Autre date…"
 

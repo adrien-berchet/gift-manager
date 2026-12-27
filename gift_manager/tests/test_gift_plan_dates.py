@@ -232,6 +232,84 @@ class TestSaving:
         )
 
 
+class TestTypedOccasion:
+    """Without JavaScript, another date is typed in a field of its own."""
+
+    def _form(self, user, christmas, person, typed, **values):
+        plan = RelationFactory(event=christmas, person=person, gift_date=None)
+        data = {
+            "recipient": f"person:{person.person_id}",
+            "gift": plan.gift.pk,
+            "event": christmas.pk,
+            "occasion_date": "other",
+            "other_occasion_date": typed,
+            "gift_date": plan.gift_date.isoformat(),
+            "status": plan.status,
+            **values,
+        }
+        create_or_update_permission(user, plan.gift, permission_level=PermissionLevel.OWNER)
+        return RelationForm(data, instance=Relation.objects.get(pk=plan.pk), user=user)
+
+    def test_any_date_of_the_event(self, user, christmas, person):
+        form = self._form(user, christmas, person, "2031-12-25")
+
+        assert form.is_valid(), form.errors
+        plan = form.save()
+        assert plan.occasion_date == plan.gift_date == date(2031, 12, 25)
+
+    def test_a_day_without_the_event_names_the_closest_date(self, user, christmas, person):
+        form = self._form(user, christmas, person, "2031-12-20")
+
+        assert form.errors == {
+            "occasion_date": ["Christmas is not on this day. The closest date is Dec. 25, 2031."]
+        }
+        assert '<option value="other" selected>' in str(form["occasion_date"])
+
+    def test_a_rejected_form_shows_the_next_occasion(self, user, christmas):
+        form = RelationForm({"event": christmas.pk, "occasion_date": ""}, user=user)
+
+        assert not form.is_valid()
+        assert '<option value="2026-12-25" selected>' in str(form["occasion_date"])
+
+    @pytest.mark.parametrize("typed", ["", "nonsense", "9999-12-31"])
+    def test_an_unusable_date_is_refused(self, user, christmas, person, typed):
+        assert "occasion_date" in self._form(user, christmas, person, typed).errors
+
+    def test_a_far_gift_day_is_refused(self, user, christmas, person):
+        form = self._form(user, christmas, person, "2031-12-25", gift_date="9999-12-31")
+
+        assert form.errors == {"gift_date": ["Enter a date between 1900 and 2099."]}
+
+    def test_an_event_changed_at_the_same_time(self, user, christmas, person, wedding):
+        form = self._form(user, christmas, person, "2031-12-25", event=wedding.pk)
+
+        assert form.is_valid(), form.errors
+        assert form.save().occasion_date == wedding.date
+
+    @pytest.mark.parametrize(("typed", "saved"), [("2031-12-25", True), ("2031-12-20", False)])
+    def test_guided_form(self, client, user, christmas, person, typed, saved):
+        client.force_login(user)
+
+        response = client.post(
+            reverse("gift_manager:relation_guided_create"),
+            {
+                "step": 3,
+                "recipient_mode": "existing",
+                "recipient": f"person:{person.person_id}",
+                "gift_mode": "new",
+                "new_gift-name": "Book",
+                "event_mode": "existing",
+                "event": christmas.pk,
+                "occasion_date": "other",
+                "other_occasion_date": typed,
+                "status": RelationStatus.IDEA,
+            },
+        )
+
+        assert Relation.objects.filter(occasion_date="2031-12-25").exists() == saved
+        assert ("The closest date is" in response.content.decode()) != saved
+
+
 class TestDatesFragment:
     def _get(self, client, **values):
         response = client.get(reverse("gift_manager:gift_plan_dates"), values)

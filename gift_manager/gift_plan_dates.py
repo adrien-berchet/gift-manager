@@ -7,6 +7,7 @@ from datetime import date
 from datetime import timedelta
 
 from dateutil.relativedelta import relativedelta
+from django.core.exceptions import ValidationError
 from django.utils import formats
 from django.utils import timezone
 from django.utils.dates import WEEKDAYS_ABBR
@@ -20,8 +21,8 @@ from gift_manager.models import Person
 # Value of the choice that opens the other dates of the event
 OTHER_OCCASION = "other"
 YEARS_PER_PAGE = 12
-# Years the other dates can be browsed in: a birthday has no first or last occurrence
-BROWSED_YEARS = range(1900, 2100)
+# Years a plan can be for: a birthday has no first or last occurrence
+PLAN_YEARS = range(1900, 2100)
 
 
 def occasion_choices(
@@ -69,7 +70,7 @@ class OccasionPage:
 
 def occasion_page(event: Event, person: Person | None, day: date | None) -> OccasionPage:
     """Return the page of the dates of ``event`` around ``day``."""
-    if day is None or day.year not in BROWSED_YEARS:
+    if day is None or day.year not in PLAN_YEARS:
         day = timezone.localdate()
     if event.has_yearly_occasions:
         kind, step = "years", relativedelta(years=1)
@@ -130,7 +131,7 @@ def occasion_page(event: Event, person: Person | None, day: date | None) -> Occa
 
 
 def _page_start(day: date) -> date | None:
-    return day if day.year in BROWSED_YEARS else None
+    return day if day.year in PLAN_YEARS else None
 
 
 def _choice_label(event: Event, day: date) -> str:
@@ -157,6 +158,15 @@ def gift_day_distance(event: Event, occasion: date, gift_day: date) -> str:
     return text % values
 
 
+def chosen_occasion(values, name: str = "occasion_date") -> str | None:
+    """Return the submitted occasion.
+
+    Without JavaScript, the choice of another date comes with a field to type it in.
+    """
+    occasion = values.get(name)
+    return values.get(f"other_{name}") or occasion if occasion == OTHER_OCCASION else occasion
+
+
 def chosen_gift_day(values) -> str | None:
     """Return the submitted gift day, or "" when it was only filled in from the occasion."""
     gift_day = values.get("gift_date")
@@ -164,10 +174,19 @@ def chosen_gift_day(values) -> str | None:
 
 
 def parse_day(value) -> date | None:
-    """Return a form value as a date, or None when it is empty or not a date."""
-    if isinstance(value, date):
-        return value
+    """Return a form value as a date, or None when it is empty or not a date a plan can have."""
     try:
-        return date.fromisoformat(value or "")
-    except ValueError:
+        day = value if isinstance(value, date) else date.fromisoformat(value or "")
+        validate_year(day)
+    except (ValueError, ValidationError):
         return None
+    return day
+
+
+def validate_year(day: date) -> None:
+    """Refuse the dates whose neighbouring occasions may not exist, such as in the year 9999."""
+    if day.year not in PLAN_YEARS:
+        raise ValidationError(
+            gettext("Enter a date between %(first)s and %(last)s."),
+            params={"first": PLAN_YEARS[0], "last": PLAN_YEARS[-1]},
+        )

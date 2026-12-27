@@ -19,11 +19,14 @@ from django.utils.translation import gettext_lazy
 
 from .email_encoding import decode_email
 from .email_encoding import encode_email
+from .gift_plan_dates import OTHER_OCCASION
 from .gift_plan_dates import OccasionPage
+from .gift_plan_dates import chosen_occasion
 from .gift_plan_dates import gift_day_distance
 from .gift_plan_dates import occasion_choices
 from .gift_plan_dates import occasion_page
 from .gift_plan_dates import parse_day
+from .gift_plan_dates import validate_year
 from .group_hierarchy_service import GroupHierarchyService
 from .models import Event
 from .models import Gift
@@ -855,6 +858,21 @@ class RelationReassignmentMixin:
             return super().save(commit=commit)
 
 
+class OccasionSelect(forms.Select):
+    """List of occasions whose last choice stands for a date typed in without JavaScript."""
+
+    # Shown when the form was sent before there was an occasion to choose
+    default: date | None = None
+
+    def value_from_datadict(self, data, files, name):  # noqa: ARG002
+        return chosen_occasion(data, name)
+
+    def format_value(self, value):
+        chosen = super().format_value(value or self.default)
+        offered = {str(choice) for choice, _ in self.choices}
+        return chosen if offered.intersection(chosen) else [OTHER_OCCASION]
+
+
 class BaseRelationScopedForm(
     SurpriseFieldMixin,
     GiftDefaultsPlaceholderMixin,
@@ -883,7 +901,7 @@ class BaseRelationScopedForm(
             "status": forms.Select(attrs={"class": "form-select"}),
             "comment": forms.Textarea(attrs={"rows": 3}),
             **link_price_widgets(),
-            "occasion_date": forms.Select(attrs={"class": "form-select"}),
+            "occasion_date": OccasionSelect(attrs={"class": "form-select"}),
             # ISO format: an <input type="date"> ignores values in the locale's format
             "gift_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         }
@@ -916,6 +934,8 @@ class BaseRelationScopedForm(
         """Offer the occasions of the chosen event, and fill in the dates of an unsent form."""
         event = self._chosen_event()
         field = self.fields["occasion_date"]
+        for name in ("occasion_date", "gift_date"):
+            self.fields[name].validators.append(validate_year)
         self.offered_occasion = None
         self.gift_day_distance = ""
         choices = []
@@ -940,9 +960,12 @@ class BaseRelationScopedForm(
             self.offered_occasion = occasion
         if choices:
             field.widget.choices = choices
+            field.widget.default = occasion
         else:
             field.widget = forms.DateInput(format="%Y-%m-%d")
             field.widget.input_type = "hidden"
+            # A date sent for another event does not count
+            field.disabled = True
 
     def other_occasions(self, day: date | None) -> OccasionPage | None:
         """Return the page of the event's dates around ``day``, by default the chosen occasion."""
@@ -953,7 +976,10 @@ class BaseRelationScopedForm(
 
     def _entered(self, name: str) -> object:
         """Return the submitted value of a field, or its initial one while nothing is submitted."""
-        return self.data.get(self.add_prefix(name)) if self.is_bound else self.initial.get(name)
+        if not self.is_bound:
+            return self.initial.get(name)
+        widget = self.fields[name].widget
+        return widget.value_from_datadict(self.data, self.files, self.add_prefix(name))
 
     def _chosen_event(self) -> Event | None:
         try:
@@ -979,8 +1005,25 @@ class BaseRelationScopedForm(
             widget=forms.TextInput(attrs={"class": "form-input-text w-100", "autocomplete": "off"}),
         )
 
+    def _check_typed_occasion(self, event: Event | None, day: date | None) -> None:
+        """Refuse a typed date that is not one of the event's, and name the closest one."""
+        typed = self.data.get(self.add_prefix("occasion_date")) == OTHER_OCCASION
+        if not typed or day is None or self.fields["occasion_date"].widget.is_hidden:
+            return
+        person = self._chosen_person()
+        if not event.is_occasion(person, day):
+            self.add_error(
+                "occasion_date",
+                gettext("%(event)s is not on this day. The closest date is %(date)s.")
+                % {
+                    "event": event.name,
+                    "date": formats.date_format(event.nearest_occasion(person, day)),
+                },
+            )
+
     def clean(self):
         cleaned_data = super().clean()
+        self._check_typed_occasion(cleaned_data.get("event"), cleaned_data.get("occasion_date"))
         if "new_gift_name" in self.fields:
             name = (cleaned_data.get("new_gift_name") or "").strip()
             cleaned_data["new_gift_name"] = name
