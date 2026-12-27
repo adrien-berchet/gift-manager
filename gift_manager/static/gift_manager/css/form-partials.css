@@ -837,3 +837,74 @@ select[multiple] option:checked {
         outline-offset: -2px;
     }
 }
+
+/* Other dates of an event, in the gift plan forms */
+.occasion-page {
+    max-width: 24rem;
+    padding: 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+
+.occasion-page-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 600;
+}
+
+.occasion-page-nav .btn {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+.occasion-page-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.25rem;
+    text-align: center;
+}
+
+.occasion-page-grid--months {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.occasion-page-grid--days {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.occasion-page-weekday {
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+}
+
+.occasion-page-date,
+.occasion-page-empty {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+}
+
+.occasion-page-date {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.occasion-page-date:hover {
+    background: var(--color-primary-light);
+    color: var(--color-primary-dark);
+}
+
+.occasion-page-date[aria-current="date"] {
+    background: var(--color-primary);
+    color: var(--text-inverse);
+}
+
+.occasion-page-empty {
+    color: var(--text-muted);
+    opacity: 0.6;
+}

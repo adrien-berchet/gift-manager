@@ -1,5 +1,25 @@
 {% load i18n %}
 {% include "gift_manager/includes/forms/field.html" with field=dates_form.occasion_date %}
+{% if occasion_page %}{% include "gift_manager/includes/forms/occasion_page.html" with page=occasion_page %}{% endif %}
+{# htmx would insert the content of noscript as real fields #}
+{% if not request.META.HTTP_HX_REQUEST %}
+<noscript>
+  {% if dates_form.occasion_date.is_hidden %}
+  <p class="form-text">{% trans "The plan is for the date of the event around the gift day, or for the next one when you leave the gift day empty." %}</p>
+  {% else %}
+  <div class="form-group form-field mb-3">
+    <label for="id_other_occasion_date" class="form-label">{% trans "Other date" %}</label>
+    <input type="date"
+           name="other_occasion_date"
+           id="id_other_occasion_date"
+           class="form-control"
+           value="{{ dates_form.occasion_date.value|default_if_none:''|stringformat:'s' }}"
+           aria-describedby="other-occasion-help">
+    <div id="other-occasion-help" class="form-text">{% trans "Only used when “Other date…” is chosen in the list." %}</div>
+  </div>
+  {% endif %}
+</noscript>
+{% endif %}
 {# The occasion the gift day was filled in for: the day follows a new occasion only when it is the same #}
 <input type="hidden" name="offered_occasion" value="{{ dates_form.offered_occasion|date:'Y-m-d' }}">
 {% include "gift_manager/includes/forms/field.html" with field=dates_form.gift_date %}

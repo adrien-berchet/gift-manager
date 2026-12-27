@@ -9,8 +9,10 @@ from django.utils import timezone
 from playwright.sync_api import Page
 from playwright.sync_api import expect
 
+from gift_manager.gift_plan_dates import YEARS_PER_PAGE
 from gift_manager.models import Event
 from gift_manager.models import Relation
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.e2e.test_guided_plan import choose_mode
 from gift_manager.tests.e2e.test_guided_plan import click_next
 from gift_manager.tests.e2e.test_guided_plan import open_guided_flow
@@ -40,8 +42,8 @@ def _login(page: Page, base_url: str):
     page.goto(f"{base_url}/accounts/login/")
     page.fill('input[name="login"]', "alice")
     page.fill('input[name="password"]', "alice_password")
-    page.click('button[type="submit"]')
-    page.wait_for_load_state("networkidle")
+    page.press('input[name="password"]', "Enter")
+    page.wait_for_url(lambda url: "/login/" not in url)
 
 
 def test_christmas_given_a_few_days_later(page: Page, live_server, seed_data_e2e):
@@ -75,6 +77,97 @@ def test_christmas_given_a_few_days_later(page: Page, live_server, seed_data_e2e
     with _wait_for_dates(page):
         page.get_by_role("button", name="Back to").click()
     expect(gift_day).to_have_value(first.isoformat())
+
+
+def test_any_date_of_the_event_can_be_chosen(page: Page, live_server, seed_data_e2e):
+    christmas = seed_data_e2e.events["christmas"]
+    first = christmas.next_occurrence(timezone.localdate())
+    _login(page, live_server.url)
+    page.goto(f"{live_server.url}/relations/create/", wait_until="networkidle")
+    occasion = page.locator("#id_occasion_date")
+    other_dates = page.get_by_role("group", name="Other dates")
+    with _wait_for_dates(page):
+        page.locator("select[name='event']").select_option(str(christmas.pk), force=True)
+
+    with _wait_for_dates(page):
+        occasion.select_option(label="Other date…")
+    expect(occasion).to_have_value(first.isoformat())
+    expect(other_dates.get_by_role("status")).to_be_in_viewport()
+    expect(other_dates.locator("[aria-current='date']")).to_have_text(str(first.year))
+    with _wait_for_dates(page):
+        page.get_by_role("button", name="Later dates").click()
+    expect(page.get_by_role("button", name="Later dates")).to_be_focused()
+    chosen = other_dates.locator(".occasion-page-date").last
+    year = int(chosen.inner_text())
+    assert year > first.year + YEARS_PER_PAGE
+    with _wait_for_dates(page):
+        chosen.press("Enter")
+
+    expect(other_dates).to_have_count(0)
+    expect(occasion).to_be_focused()
+    expect(occasion).to_have_value(first.replace(year=year).isoformat())
+    expect(page.locator("input[name='gift_date']")).to_have_value(
+        first.replace(year=year).isoformat()
+    )
+
+
+def test_any_date_can_be_typed_without_javascript(
+    browser, browser_context_args, live_server, seed_data_e2e
+):
+    christmas = seed_data_e2e.events["christmas"]
+    plan = seed_data_e2e.relations[0]
+    plan.event = christmas
+    plan.save()
+    chosen = christmas.date.replace(year=timezone.localdate().year + 10)
+    context = browser.new_context(**browser_context_args, java_script_enabled=False)
+    page = context.new_page()
+    _login(page, live_server.url)
+    page.goto(f"{live_server.url}/relations/{plan.relation_id}/edit/")
+
+    page.get_by_label("Occasion").select_option(label="Other date…")
+    page.get_by_label("Other date").fill((chosen - timedelta(days=2)).isoformat())
+    page.get_by_role("button", name="Save").click()
+    expect(page.get_by_text("The closest date is").first).to_be_visible()
+    expect(page.get_by_label("Occasion")).to_have_value("other")
+    page.get_by_label("Other date").fill(chosen.isoformat())
+    page.get_by_role("button", name="Save").click()
+    page.wait_for_url(lambda url: "/edit/" not in url)
+    context.close()
+
+    plan.refresh_from_db()
+    assert plan.occasion_date == chosen
+
+
+def test_the_day_of_a_given_plan_stays_when_browsing_dates(page: Page, live_server, seed_data_e2e):
+    """Browse from the form of a plan, up to the first dates of its event."""
+    christmas = seed_data_e2e.events["christmas"]
+    given_on = christmas.date + timedelta(days=2)
+    plan = seed_data_e2e.relations[0]
+    plan.event = christmas
+    plan.occasion_date = christmas.date
+    plan.gift_date = given_on
+    plan.status = RelationStatus.GIVEN
+    plan.save()
+    _login(page, live_server.url)
+    page.goto(f"{live_server.url}/relations/{plan.relation_id}/edit/", wait_until="networkidle")
+    other_dates = page.get_by_role("group", name="Other dates")
+    earlier = page.get_by_role("button", name="Earlier dates")
+
+    with _wait_for_dates(page):
+        page.locator("#id_occasion_date").select_option(label="Other date…")
+    while earlier.get_attribute("aria-disabled") is None:
+        with _wait_for_dates(page):
+            earlier.press("Enter")
+        expect(earlier).to_be_focused()
+    chosen = other_dates.locator(".occasion-page-date").nth(1)
+    year = int(chosen.inner_text())
+    with _wait_for_dates(page):
+        chosen.click()
+
+    expect(page.locator("#id_occasion_date")).to_have_value(
+        christmas.date.replace(year=year).isoformat()
+    )
+    expect(page.locator("input[name='gift_date']")).to_have_value(given_on.isoformat())
 
 
 def test_a_birthday_follows_the_recipient(page: Page, live_server, seed_data_e2e):

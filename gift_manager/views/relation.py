@@ -72,7 +72,9 @@ from gift_manager.gift_plan_actions import relation_undo_state
 from gift_manager.gift_plan_actions import restore_relation_from_undo
 from gift_manager.gift_plan_cards import build_gift_plan_card
 from gift_manager.gift_plan_cards import gift_plan_status_class
+from gift_manager.gift_plan_dates import OTHER_OCCASION
 from gift_manager.gift_plan_dates import chosen_gift_day
+from gift_manager.gift_plan_dates import parse_day
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.mixins.permissions import delete_state_context
 from gift_manager.models import Event
@@ -1092,9 +1094,11 @@ def gift_plan_dates(request):
     """Return the occasion and gift day fields for the event and recipient chosen in a plan form.
 
     A gift day that was only filled in from the occasion is filled in again, unless the plan being
-    edited is finished: its day is a fact.
+    edited is finished: its day is a fact. The choice of another date keeps the current one, and
+    opens the dates of the event on the page asked for.
     """
     values = request.GET
+    asks_other = values.get("occasion_date") == OTHER_OCCASION or "occasion_page" in values
     # The guided form keeps what was entered in its other modes
     event = values.get("event") if values.get("event_mode", "existing") == "existing" else ""
     recipient = (
@@ -1114,13 +1118,16 @@ def gift_plan_dates(request):
         initial={
             "event": event,
             "recipient": recipient or "",
-            "occasion_date": values.get("occasion_date"),
+            "occasion_date": values.get("offered_occasion" if asks_other else "occasion_date"),
             "gift_date": values.get("gift_date") if is_finished else chosen_gift_day(values),
         },
         user=request.user,
     )
+    page = form.other_occasions(parse_day(values.get("occasion_page"))) if asks_other else None
     return render(
-        request, "gift_manager/includes/forms/gift_plan_dates_fields.html", {"dates_form": form}
+        request,
+        "gift_manager/includes/forms/gift_plan_dates_fields.html",
+        {"dates_form": form, "occasion_page": page},
     )
 
 

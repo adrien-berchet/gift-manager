@@ -22,6 +22,7 @@ from gift_manager.forms import build_recipient_choices
 from gift_manager.forms import resolve_recipient_choice
 from gift_manager.forms import type_filter_select
 from gift_manager.gift_plan_dates import chosen_gift_day
+from gift_manager.gift_plan_dates import chosen_occasion
 from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
@@ -307,6 +308,7 @@ class GuidedOccasionForm(_NewObjectStepForm):
         return [
             *super().all_input_names(),
             *PLAN_FIELD_NAMES,
+            "other_occasion_date",
             "offered_occasion",
             "is_surprise",
             "surprise_for",
@@ -326,7 +328,7 @@ class GuidedOccasionForm(_NewObjectStepForm):
             initial={
                 "recipient": recipient_value,
                 "event": values.get("event") if self.mode == "existing" else "",
-                "occasion_date": values.get("occasion_date"),
+                "occasion_date": chosen_occasion(values),
                 "gift_date": chosen_gift_day(values),
             },
             user=user,
@@ -424,13 +426,14 @@ def create_inline_objects(user, recipient_form, gift_form, occasion_form) -> Inl
 def build_relation_data(user, inline: InlineObjects, occasion_form) -> dict:  # noqa: ARG001
     """Return the POST-like data ``RelationForm`` needs to create the guided plan."""
     cleaned = occasion_form.cleaned_data
-    occasion_date = cleaned["occasion_date"]
     gift_date = cleaned["gift_date"]
     return {
         "recipient": inline.recipient_value,
         "gift": inline.gift.pk,
         "event": inline.event.pk if inline.event else "",
-        "occasion_date": occasion_date.isoformat() if occasion_date else "",
+        # As submitted: the plan form checks a typed date
+        "occasion_date": occasion_form.data.get("occasion_date", ""),
+        "other_occasion_date": occasion_form.data.get("other_occasion_date", ""),
         "gift_date": gift_date.isoformat() if gift_date else "",
         "comment": cleaned["comment"],
         "status": cleaned["status"],

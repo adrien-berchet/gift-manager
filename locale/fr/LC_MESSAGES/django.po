@@ -861,6 +861,49 @@ msgstr "Projet de cadeau abandonné."
 
 #: gift_manager/gift_plan_dates.py
 #, python-format
+msgid "Enter a date between %(first)s and %(last)s."
+msgstr "Saisissez une date entre %(first)s et %(last)s."
+
+#: gift_manager/forms.py
+#, python-format
+msgid "%(event)s is not on this day. The closest date is %(date)s."
+msgstr "%(event)s n'a pas lieu ce jour-là. La date la plus proche est le %(date)s."
+
+#: gift_manager/templates/gift_manager/includes/forms/gift_plan_dates_fields.html
+msgid "The plan is for the date of the event around the gift day, or for the next one when you leave the gift day empty."
+msgstr "Le projet concerne la date de l'événement proche du jour du cadeau, ou la prochaine si vous laissez le jour du cadeau vide."
+
+#: gift_manager/templates/gift_manager/includes/forms/gift_plan_dates_fields.html
+msgid "Other date"
+msgstr "Autre date"
+
+#: gift_manager/templates/gift_manager/includes/forms/gift_plan_dates_fields.html
+msgid "Only used when “Other date…” is chosen in the list."
+msgstr "Utilisée seulement si « Autre date… » est choisie dans la liste."
+
+#: gift_manager/gift_plan_dates.py
+msgid "Other date…"
+msgstr "Autre date…"
+
+#: gift_manager/gift_plan_dates.py
+#, python-format
+msgid "%(first)s to %(last)s"
+msgstr "%(first)s à %(last)s"
+
+#: gift_manager/templates/gift_manager/includes/forms/occasion_page.html
+msgid "Other dates"
+msgstr "Autres dates"
+
+#: gift_manager/templates/gift_manager/includes/forms/occasion_page.html
+msgid "Earlier dates"
+msgstr "Dates précédentes"
+
+#: gift_manager/templates/gift_manager/includes/forms/occasion_page.html
+msgid "Later dates"
+msgstr "Dates suivantes"
+
+#: gift_manager/gift_plan_dates.py
+#, python-format
 msgid "%(days)s day after %(occasion)s."
 msgid_plural "%(days)s days after %(occasion)s."
 msgstr[0] "%(days)s jour après %(occasion)s."

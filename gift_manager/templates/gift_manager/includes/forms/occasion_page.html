@@ -1,0 +1,40 @@
+{% load i18n %}
+{# The dates of the event of a plan form (``page``), one page at a time: choosing one closes them. #}
+{# The focus goes back to the list of dates, which stays when the page of dates closes. #}
+{# Without the loading state, which disables the buttons, the arrows keep the focus. #}
+{# An arrow without a page keeps it too: it is only marked as disabled #}
+{% url 'gift_manager:gift_plan_dates' as dates_url %}
+<div class="occasion-page mb-3"
+     data-no-button-loading
+     role="group"
+     aria-label="{% trans 'Other dates' %}">
+  <div class="occasion-page-nav">
+    <button type="button"
+            id="occasion-page-previous"
+            class="btn btn-link text-decoration-none{% if not page.previous %} disabled{% endif %}"
+            {% if page.previous %}hx-get="{{ dates_url }}?occasion_page={{ page.previous|date:'Y-m-d' }}&amp;relation={{ dates_form.instance.relation_id }}"{% else %}aria-disabled="true"{% endif %}
+            aria-label="{% trans 'Earlier dates' %}"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+    <span role="status">{{ page.title }}</span>
+    <button type="button"
+            id="occasion-page-next"
+            class="btn btn-link text-decoration-none{% if not page.following %} disabled{% endif %}"
+            {% if page.following %}hx-get="{{ dates_url }}?occasion_page={{ page.following|date:'Y-m-d' }}&amp;relation={{ dates_form.instance.relation_id }}"{% else %}aria-disabled="true"{% endif %}
+            aria-label="{% trans 'Later dates' %}"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+  </div>
+  <div class="occasion-page-grid occasion-page-grid--{{ page.kind }}">
+    {% for weekday in page.weekdays %}<span class="occasion-page-weekday">{{ weekday }}</span>{% endfor %}
+    {% for cell in page.cells %}
+    {% if cell.day %}
+    <button type="button"
+            class="occasion-page-date"
+            aria-label="{{ cell.day|date:'DATE_FORMAT' }}"
+            {% if cell.day == dates_form.offered_occasion %}aria-current="date"{% endif %}
+            hx-get="{{ dates_url }}?relation={{ dates_form.instance.relation_id }}"
+            hx-vals='{"occasion_date": "{{ cell.day|date:'Y-m-d' }}"}'
+            hx-on:click="document.getElementById('{{ dates_form.occasion_date.id_for_label }}').focus()">{{ cell.label }}</button>
+    {% else %}
+    <span class="occasion-page-empty">{{ cell.label }}</span>
+    {% endif %}
+    {% endfor %}
+  </div>
+</div>

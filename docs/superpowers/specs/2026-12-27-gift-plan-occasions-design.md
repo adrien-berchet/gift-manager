@@ -47,7 +47,10 @@ day it is given (the *gift day*, 28 December).
 ## Screens
 
 - Choosing an event fills the occasion (previous, next and following ones, plus the stored one) and
-  the gift day. A one-time event shows no occasion field. A hint says how far the gift day is from
+  the gift day. "Other date…" opens all the dates of the event: 12 years a page for yearly events
+  and birthdays, the months of a year for monthly ones, the days of a month for weekly and daily
+  ones. Without JavaScript, the date is typed in a field of its own, and a day that is not one of
+  the event's is refused with the closest one. A one-time event shows no occasion field. A hint says how far the gift day is from
   the occasion and offers to go back to it.
 - Date label, never a status change: to prepare, past day: "2 days late"; to give, past
   day: "Given?"; given: "Given on"; abandoned: the date without alert. "Given?" plans get their own
