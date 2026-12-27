@@ -321,7 +321,7 @@ class TestDuplicatePlan:
         plan = _plan(
             user,
             event,
-            gift_date=date(2030, 5, 1),
+            gift_date=date(2025, 5, 1),
             comment="Wrap it",
             url="https://example.com/g",
             price="12.50",
@@ -335,8 +335,9 @@ class TestDuplicatePlan:
         assert initial["recipient"] == f"person:{plan.person.person_id}"
         assert initial["gift"] == plan.gift_id
         assert initial["event"] == event.pk
-        assert initial["occasion_date"] == plan.occasion_date
-        assert initial["gift_date"] == plan.occasion_date
+        next_occasion = event.next_occasion(plan.person)
+        assert initial["occasion_date"] == next_occasion
+        assert initial["gift_date"] == next_occasion
         assert initial["comment"] == "Wrap it"
         assert "reaction_rating" not in initial
         assert "status" not in initial

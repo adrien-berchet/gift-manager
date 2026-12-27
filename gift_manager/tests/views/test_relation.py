@@ -447,9 +447,11 @@ class TestRelationQuickActionUndo:
         assert "undo" not in json.loads(response["HX-Trigger"])["showNotification"]
 
     @override_settings(USE_I18N=False)
-    def test_undo_restores_status_and_status_changed_at(self):
+    def test_undo_restores_status_and_dates(self):
+        planned_day = self.relation.gift_date
         undo = self.do_action(action="given")
         self.relation.refresh_from_db()
+        assert self.relation.gift_date == timezone.localdate()
         assert self.relation.status_changed_at > self.original_changed_at
 
         response = self.undo(undo)
@@ -461,6 +463,7 @@ class TestRelationQuickActionUndo:
         self.relation.refresh_from_db()
         assert self.relation.status == RelationStatus.PLANNED
         assert self.relation.status_changed_at == self.original_changed_at
+        assert self.relation.gift_date == planned_day
 
     @override_settings(USE_I18N=False)
     def test_undo_restores_empty_gift_date(self):

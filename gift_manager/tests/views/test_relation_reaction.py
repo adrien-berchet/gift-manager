@@ -1,10 +1,12 @@
 """Tests for the gift plan reaction prompt, endpoint and edit form section."""
 
 import json
+from datetime import timedelta
 
 import pytest
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 
 from gift_manager.forms import RelationForm
 from gift_manager.models import PermissionLevel
@@ -300,6 +302,59 @@ class TestRelationReactionView:
 
 
 @pytest.mark.django_db
+class TestGivenDayInReactionPanel:
+    @pytest.fixture(autouse=True)
+    def setup(self):
+        self.today = timezone.localdate()
+        self.user = UserFactory()
+        self.client = Client()
+        self.client.force_login(self.user)
+
+    def _make(self, status=RelationStatus.GIVEN):
+        relation = RelationFactory(status=status, gift_date=self.today - timedelta(days=3))
+        create_or_update_permission(self.user, relation, permission_level=PermissionLevel.EDITOR)
+        return relation
+
+    def _post(self, relation, **data):
+        response = self.client.post(_reaction_url(relation), data, HTTP_HX_REQUEST="true")
+        relation.refresh_from_db()
+        return response
+
+    def test_the_day_can_be_corrected_without_a_rating(self):
+        relation = self._make()
+        assert "Given on" in self.client.get(_reaction_url(relation)).content.decode()
+
+        self._post(relation, gift_date=self.today - timedelta(days=1))
+
+        assert relation.given_on == self.today - timedelta(days=1)
+
+    def test_a_day_to_come_is_refused(self):
+        relation = self._make()
+
+        response = self._post(relation, gift_date=self.today + timedelta(days=1))
+
+        assert "cannot have a day to come" in response.content.decode()
+        assert "rating" not in response["HX-Trigger"]
+        assert relation.given_on == self.today - timedelta(days=3)
+
+    def test_rating_on_a_card_keeps_the_day(self):
+        relation = self._make()
+
+        self._post(relation, reaction_rating=4, inline="1")
+
+        assert relation.reaction_rating == 4
+        assert relation.given_on == self.today - timedelta(days=3)
+
+    def test_an_abandoned_plan_has_no_given_day(self):
+        relation = self._make(RelationStatus.ABANDONED)
+        assert "gift_date" not in self.client.get(_reaction_url(relation)).content.decode()
+
+        self._post(relation, gift_date=self.today, reaction_rating=2)
+
+        assert relation.gift_date == self.today - timedelta(days=3)
+
+
+@pytest.mark.django_db
 class TestReactionPromptAfterQuickAction:
     @pytest.fixture(autouse=True)
     def setup(self, settings):
@@ -497,31 +552,16 @@ class TestReactionDashboardGroup:
 
         assert group is None
 
-    def test_old_given_plan_leaves_the_group(self):
-        from datetime import timedelta
-
-        from django.utils import timezone
-
-        relation = self._make()
-        type(relation).objects.filter(pk=relation.pk).update(
-            status_changed_at=timezone.now() - timedelta(days=45)
-        )
-
-        group, _ = self._group()
-
-        assert group is None
-
-    def test_plan_without_timestamp_falls_back_to_gift_date(self):
+    def test_only_recently_given_plans_are_listed(self):
         from datetime import timedelta
 
         from django.utils import timezone
 
         recent = self._make(gift_date=timezone.localdate() - timedelta(days=3))
-        old = self._make(gift_date=timezone.localdate() - timedelta(days=90))
-        no_date = self._make(gift_date=None)
-        type(recent).objects.filter(pk__in=[recent.pk, old.pk, no_date.pk]).update(
-            status_changed_at=None
-        )
+        self._make(gift_date=timezone.localdate() - timedelta(days=90))
+        no_date = self._make()
+        no_date.gift_date = None
+        no_date.save()
 
         group, _ = self._group()
 

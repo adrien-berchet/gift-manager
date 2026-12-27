@@ -57,6 +57,7 @@
 
 .gift-plan-focus-note {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
@@ -118,6 +119,7 @@
     color: var(--color-danger);
 }
 
+.gift-plan-urgency-section--to_confirm .gift-plan-urgency-heading h3 i,
 .gift-plan-urgency-section--due_soon .gift-plan-urgency-heading h3 i {
     color: var(--color-warning);
 }
@@ -383,6 +385,7 @@
     border-left-color: var(--color-danger);
 }
 
+.gift-plan-card--to_confirm,
 .gift-plan-card--due_soon,
 .gift-plan-card--needs_details {
     border-left-color: var(--color-warning);
@@ -946,6 +949,8 @@
     background-color: var(--color-danger-light);
 }
 
+#relation-grid .gridjs-tr.gift-plan-grid-row--to_confirm td.gridjs-td,
+#relation-grid .gridjs-tr.gift-plan-grid-row--to_confirm:hover td.gridjs-td,
 #relation-grid .gridjs-tr.gift-plan-grid-row--due_soon td.gridjs-td,
 #relation-grid .gridjs-tr.gift-plan-grid-row--due_soon:hover td.gridjs-td {
     background-color: var(--color-warning-light);
@@ -955,6 +960,7 @@
     box-shadow: inset 3px 0 0 var(--color-danger);
 }
 
+#relation-grid .gridjs-tr.gift-plan-grid-row--to_confirm td.gridjs-td:first-child,
 #relation-grid .gridjs-tr.gift-plan-grid-row--due_soon td.gridjs-td:first-child {
     box-shadow: inset 3px 0 0 var(--color-warning);
 }
@@ -975,6 +981,7 @@
     --card-accent-color: var(--color-danger);
 }
 
+#relation-grid[data-view="card"] .gridjs-tr.gift-plan-grid-row--to_confirm,
 #relation-grid[data-view="card"] .gridjs-tr.gift-plan-grid-row--due_soon,
 #relation-grid[data-view="card"] .gridjs-tr.gift-plan-grid-row--needs_details {
     --card-accent-color: var(--color-warning);

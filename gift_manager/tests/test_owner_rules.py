@@ -156,7 +156,12 @@ def test_undoing_an_abandon_needs_the_wish_free_or_claimed_by_an_owner(
         payload = {
             "field": "status",
             "current": relation_undo_state(plan, field="status"),
-            "previous": {"status": idea, "status_changed_at": None},
+            "previous": {
+                "status": idea,
+                "status_changed_at": None,
+                "gift_date": None,
+                "occasion_date": None,
+            },
         }
 
         assert restore_relation_from_undo(plan, payload) is restored

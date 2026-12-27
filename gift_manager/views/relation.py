@@ -336,13 +336,14 @@ class RelationListView(PermissionContextMixin, BaseListView):
     workspace_window_days = 7
     workspace_group_order = (
         "overdue",
+        "to_confirm",
         "due_soon",
         "needs_details",
         "later",
         "ideas",
         "completed",
     )
-    attention_urgency_keys = frozenset(("overdue", "due_soon"))
+    attention_urgency_keys = frozenset(("overdue", "to_confirm", "due_soon"))
     show_workspace = True
     show_advanced_list = False
 
@@ -436,6 +437,13 @@ class RelationListView(PermissionContextMixin, BaseListView):
                 "label": gettext("Overdue"),
                 "description": gettext("Due before today"),
                 "icon": "fa-triangle-exclamation",
+                "cards": [],
+            },
+            "to_confirm": {
+                "key": "to_confirm",
+                "label": gettext("To confirm"),
+                "description": gettext("Ready to give, and the gift day is past"),
+                "icon": "fa-circle-question",
                 "cards": [],
             },
             "due_soon": {
@@ -541,8 +549,8 @@ class RelationListView(PermissionContextMixin, BaseListView):
         """Return compact counts for the workspace summary strip."""
         counts = {group["key"]: len(group["cards"]) for group in workspace_groups}
         total = sum(counts.values())
-        attention = (
-            counts.get("overdue", 0) + counts.get("due_soon", 0) + counts.get("needs_details", 0)
+        attention = sum(
+            counts.get(key, 0) for key in (*self.attention_urgency_keys, "needs_details")
         )
         return {
             "total": total,
@@ -570,6 +578,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
             missing_data_labels.append(gettext("Missing event"))
         attention_labels = {
             "overdue": gettext("Overdue"),
+            "to_confirm": gettext("To confirm"),
             "due_soon": gettext("Due soon"),
         }
         return {
@@ -1214,7 +1223,9 @@ def relation_reaction(request, pk):
             [
                 {
                     "showNotification": {
-                        "message": gettext("Choose a rating from 1 to 5."),
+                        "message": gettext("Please correct the errors below.")
+                        if "gift_date" in form.errors
+                        else gettext("Choose a rating from 1 to 5."),
                         "type": "error",
                     }
                 }

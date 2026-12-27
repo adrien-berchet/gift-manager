@@ -49,9 +49,9 @@ from gift_manager.name_ordering import by_name
 
 from .email_encoding import decode_email
 from .email_encoding import encode_email
-from .statuses import TERMINAL_STATUSES
 from .statuses import RelationStatus
 from .statuses import can_rate_status
+from .statuses import is_abandoned_status
 from .statuses import is_given_status
 from .statuses import is_terminal_status
 from .validators import validate_http_url
@@ -376,14 +376,11 @@ class RelationQuerySet(UserPermissionQuerySet):
         """Return the plans newest first, then by gift name, sorting in the database.
 
         The SQL counterpart of ``Relation.plan_date``, for queries that keep only the first
-        rows (``plan_ordering.by_plan_date`` sorts plans already loaded): the gift day of a plan
-        in progress, the day the status of a given or abandoned plan changed, else its gift day.
-        Given plans whose status change was never recorded and that have no gift day are
-        undated here, while ``plan_date`` falls back to their occasion.
+        rows (``plan_ordering.by_plan_date`` sorts plans already loaded).
         """
         plan_date = Case(
             When(
-                status__in=TERMINAL_STATUSES,
+                status=RelationStatus.ABANDONED,
                 then=Coalesce(TruncDate("status_changed_at"), F("gift_date")),
             ),
             default=F("gift_date"),
@@ -1830,6 +1827,9 @@ class Relation(LoadedValuesMixin, models.Model):
         if self._status_has_changed():
             self.status_changed_at = timezone.now()
             updated.add("status_changed_at")
+            if is_given_status(self.status):
+                today = timezone.localdate()
+                self.gift_date = min(self.gift_date or self.occasion_date or today, today)
         if self._state.adding or self._has_changed(
             "event_id", "person_id", "occasion_date", "gift_date"
         ):
@@ -1923,6 +1923,16 @@ class Relation(LoadedValuesMixin, models.Model):
             raise ValidationError(
                 gettext_lazy("Choose exactly one recipient: a person or a group.")
             )
+        # A plan that is being marked as given takes today instead of its planned day (see save)
+        if (
+            is_given_status(self.status)
+            and not self._status_has_changed()
+            and self.gift_date is not None
+            and self.gift_date > timezone.localdate()
+        ):
+            raise ValidationError(
+                {"gift_date": gettext_lazy("A gift that was given cannot have a day to come.")}
+            )
         if self.wish_id is not None:
             if self.group_id is not None:
                 raise ValidationError(
@@ -1941,34 +1951,18 @@ class Relation(LoadedValuesMixin, models.Model):
 
     @property
     def given_on(self) -> date_class | None:
-        """Return the day a Given plan was given, or None when unknown or not given.
-
-        The day the status became Given. Plans whose status change was never recorded fall
-        back to their gift day, then to their occasion.
-        """
-        if not is_given_status(self.status):
-            return None
-        if self.status_changed_at:
-            return timezone.localdate(self.status_changed_at)
-        if self.gift_date:
-            return self.gift_date
-        # A given plan was given already: an occasion still to come says nothing
-        if self.occasion_date and self.occasion_date <= timezone.localdate():
-            return self.occasion_date
-        return None
+        """Return the day a Given plan was given, or None when unknown or not given."""
+        return self.gift_date if is_given_status(self.status) else None
 
     @property
     def completed_on(self) -> date_class | None:
         """Return the day a finished (given or abandoned) plan was finished, or None if unknown.
 
-        A given plan uses ``given_on``; an abandoned one the day its status changed, falling
-        back to its gift day.
+        An abandoned plan uses the day its status changed, falling back to its gift day.
         """
         if not is_terminal_status(self.status):
             return None
-        if self.given_on:
-            return self.given_on
-        if self.status_changed_at:
+        if is_abandoned_status(self.status) and self.status_changed_at:
             return timezone.localdate(self.status_changed_at)
         return self.gift_date
 

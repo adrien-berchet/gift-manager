@@ -52,6 +52,7 @@ from .sharing_service import SharingService
 from .statuses import TERMINAL_STATUSES
 from .statuses import can_rate_status
 from .statuses import is_abandoned_status
+from .statuses import is_given_status
 from .statuses import is_terminal_status
 from .validators import validate_http_url
 
@@ -1317,19 +1318,31 @@ def _reaction_field_omitted(form, name: str) -> bool:
 
 
 class RelationReactionForm(BaseFormMixin, forms.ModelForm):
-    """Rate how a recipient reacted to (or would have liked) a gift plan."""
+    """Rate how a recipient reacted to (or would have liked) a gift plan.
+
+    The panel opens when a plan is marked as given: the day it was given can be corrected there.
+    """
 
     reaction_rating = build_reaction_rating_field()
     reaction_note = build_reaction_note_field()
 
     class Meta:
         model = Relation
-        fields = list(REACTION_FIELD_NAMES)
+        fields = ["gift_date", *REACTION_FIELD_NAMES]
+        labels = {"gift_date": gettext_lazy("Given on")}
+        widgets = {"gift_date": BaseRelationScopedForm.Meta.widgets["gift_date"]}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if is_given_status(self.instance.status):
+            self.fields["gift_date"].validators.append(validate_year)
+        else:
+            del self.fields["gift_date"]
 
     def clean(self):
         """Leave stored values untouched for fields the client did not submit."""
         cleaned_data = super().clean()
-        for name in REACTION_FIELD_NAMES:
+        for name in self.fields:
             if _reaction_field_omitted(self, name):
                 cleaned_data.pop(name, None)
         return cleaned_data

@@ -8794,6 +8794,26 @@ msgstr "Réservé par un ami"
 msgid "Only the wisher can delete this wish."
 msgstr "Seul l'auteur du souhait peut le supprimer."
 
+#: gift_manager/gift_plan_cards.py
+msgid "To confirm"
+msgstr "À confirmer"
+
+#: gift_manager/gift_plan_cards.py
+msgid "Given?"
+msgstr "Offert ?"
+
+#: gift_manager/views/relation.py
+msgid "Ready to give, and the gift day is past"
+msgstr "Prêts à offrir, et le jour du cadeau est passé"
+
+#: gift_manager/templates/gift_manager/email/digest.html
+msgid "The gift day is past. Were these gifts given?"
+msgstr "Le jour du cadeau est passé. Ces cadeaux ont-ils été offerts ?"
+
+#: gift_manager/models.py
+msgid "A gift that was given cannot have a day to come."
+msgstr "Un cadeau déjà offert ne peut pas avoir une date à venir."
+
 #~ msgid "Add the first"
 #~ msgstr "Ajoutez le premier"
 

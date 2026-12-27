@@ -51,10 +51,6 @@ class DigestRun:
     dry_run: bool = False
 
 
-def _attention_count(digest: Digest) -> int:
-    return len(digest.overdue) + len(digest.due_soon) + len(digest.birthdays) + len(digest.events)
-
-
 def due_users(today: date, *, include_weekly: bool = False, username: str | None = None):
     """Return the active users whose digest is due today, whether or not it was sent already."""
     weekly_due = Q(profile__digest_frequency=Profile.DIGEST_WEEKLY)
@@ -101,7 +97,7 @@ def _build_message(user, digest: Digest, recipient: str) -> EmailMultiAlternativ
         "unsubscribe_url": link,
         "LANGUAGE_CODE": translation.get_language(),
     }
-    count = _attention_count(digest)
+    count = digest.attention_count
     subject = ngettext(
         "Gift Manager: %(count)d item needs your attention",
         "Gift Manager: %(count)d items need your attention",

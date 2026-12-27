@@ -165,6 +165,38 @@ def test_time_passing_does_not_move_a_plan(christmas, monkeypatch):
     assert _dates(plan) == (CHRISTMAS_2026, CHRISTMAS_2026)
 
 
+@pytest.mark.parametrize(
+    ("planned", "given_on"),
+    [
+        (CHRISTMAS_2026, date(2026, 12, 13)),
+        (date(2026, 12, 10), date(2026, 12, 10)),
+    ],
+)
+def test_marking_as_given_keeps_a_past_day_and_the_occasion(christmas, planned, given_on):
+    """A gift given early is given today, and is still for the occasion it was planned for."""
+    plan = _plan(christmas, gift_date=planned, status=RelationStatus.PURCHASED)
+
+    plan.status = RelationStatus.GIVEN
+    plan.save(update_fields=["status"])
+
+    assert _dates(plan) == (CHRISTMAS_2026, given_on)
+
+
+def test_marking_a_plan_without_a_day_as_given_uses_today():
+    plan = _plan(status=RelationStatus.PURCHASED)
+
+    plan.status = RelationStatus.GIVEN
+    plan.save()
+
+    assert _dates(plan) == (None, date(2026, 12, 13))
+
+
+def test_recording_a_gift_given_for_a_past_occasion_uses_its_date(christmas):
+    plan = _plan(christmas, occasion_date=date(2024, 12, 25), status=RelationStatus.GIVEN)
+
+    assert _dates(plan) == (date(2024, 12, 25), date(2024, 12, 25))
+
+
 class TestEventDatesChange:
     def _move(self, event, **values):
         event = Event.objects.get(pk=event.pk)

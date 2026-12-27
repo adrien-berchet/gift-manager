@@ -479,6 +479,20 @@ class TestContent:
         # Links follow the language of the recipient too
         assert f"{BASE_URL}/fr/relations/" in message.body
 
+    def test_gifts_to_confirm_have_their_own_section(self, user):
+        plan = overdue_plan(user)
+        plan.status = RelationStatus.PURCHASED
+        plan.save()
+        opt_in(user, preferred_language="fr")
+
+        run()
+
+        message = mail.outbox[0]
+        for body in (message.body, message.alternatives[0][0]):
+            assert "À confirmer" in body
+            assert plan.gift.name in body
+            assert "En retard" not in body
+
     def test_default_language_is_english(self, user):
         overdue_plan(user)
         opt_in(user)

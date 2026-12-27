@@ -16,6 +16,7 @@ from gift_manager.gift_plan_actions import build_gift_plan_quick_actions
 from gift_manager.gift_plan_actions import gift_plan_has_contextual_edit_action
 from gift_manager.gift_plan_actions import gift_plan_has_missing_event
 from gift_manager.gift_plan_actions import gift_plan_requires_planning_fields
+from gift_manager.gift_plan_actions import past_plan_urgency_key
 from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
@@ -112,6 +113,11 @@ def build_gift_plan_card(
         is_idea_status(relation.status) and shows_gift_date and relation.gift_date < today
     )
     shows_relative_due = shows_gift_date and not is_never_late
+    due_relative_label = ""
+    if urgency_key == "to_confirm":
+        due_relative_label = gettext("Given?")
+    elif shows_relative_due:
+        due_relative_label = gift_plan_due_relative_label(relation.gift_date, today)
     can_edit = permission >= PermissionLevel.EDITOR
     quick_actions = build_gift_plan_quick_actions(relation, urgency_key, can_edit=can_edit)
     has_planning_action = any(action["kind"] == "planning" for action in quick_actions)
@@ -145,9 +151,7 @@ def build_gift_plan_card(
         and relation.reaction_rating is None,
         "can_edit_reaction": can_edit and relation.has_visible_reaction,
         "reaction_is_estimate": is_abandoned_status(relation.status),
-        "due_relative_label": gift_plan_due_relative_label(relation.gift_date, today)
-        if shows_relative_due
-        else "",
+        "due_relative_label": due_relative_label,
         "gift_date_display": gift_plan_gift_date_display(relation.gift_date, today)
         if shows_gift_date
         else "",
@@ -157,8 +161,8 @@ def build_gift_plan_card(
 DASHBOARD_QUICK_ACTION_DUE_SOON_DAYS = 7
 DASHBOARD_STALE_AFTER_DAYS = 30
 DASHBOARD_REACTION_WINDOW_DAYS = 30
-DASHBOARD_PAGINATED_ACTION_GROUPS = frozenset(("overdue", "upcoming", "incomplete"))
-DASHBOARD_COMPACT_ACTION_GROUPS = frozenset(("overdue", "upcoming", "incomplete"))
+DASHBOARD_PAGINATED_ACTION_GROUPS = frozenset(("overdue", "to_confirm", "upcoming", "incomplete"))
+DASHBOARD_COMPACT_ACTION_GROUPS = frozenset(("overdue", "to_confirm", "upcoming", "incomplete"))
 DASHBOARD_MAX_RENDERED_ACTIONS_PER_GROUP = 24
 
 
@@ -209,7 +213,7 @@ def _classify_dashboard_group_key(
 ) -> str | None:
     """Return the active dashboard bucket key for a non-terminal plan, or None.
 
-    Ideas follow the rule of ``gift_plan_urgency_key``: they are listed only when due soon.
+    Ideas are listed only when due soon.
     """
     is_past = relation.gift_date is not None and relation.gift_date < today
     if relation.gift_date and not is_past and relation.gift_date <= due_soon_end:
@@ -217,7 +221,7 @@ def _classify_dashboard_group_key(
     if is_idea_status(relation.status):
         return None
     if is_past:
-        return "overdue"
+        return past_plan_urgency_key(relation)
     if gift_plan_requires_planning_fields(relation) and (
         relation.gift_date is None or relation.event_id is None
     ):
@@ -247,6 +251,12 @@ def build_gift_plan_action_groups(
             "key": "overdue",
             "label": gettext("Overdue"),
             "icon": "fa-triangle-exclamation",
+            "items": [],
+        },
+        "to_confirm": {
+            "key": "to_confirm",
+            "label": gettext("To confirm"),
+            "icon": "fa-circle-question",
             "items": [],
         },
         "upcoming": {
@@ -309,7 +319,7 @@ def build_gift_plan_action_groups(
                 )
             )
 
-    group_order = ("overdue", "upcoming", "incomplete", "stale", "reaction")
+    group_order = ("overdue", "to_confirm", "upcoming", "incomplete", "stale", "reaction")
     action_groups = [groups[key] for key in group_order if groups[key]["items"]]
     for group in action_groups:
         is_paginated = group["key"] in DASHBOARD_PAGINATED_ACTION_GROUPS
@@ -317,6 +327,7 @@ def build_gift_plan_action_groups(
         group["is_compact"] = group["key"] in DASHBOARD_COMPACT_ACTION_GROUPS
         group["workspace_focus"] = {
             "overdue": "overdue",
+            "to_confirm": "to_confirm",
             "upcoming": "due_soon",
             "incomplete": "needs_details",
         }.get(group["key"], "")
@@ -334,6 +345,7 @@ def build_dashboard_summary(action_groups: list[dict], unassigned_gift_count: in
     return {
         "attention": attention_count,
         "overdue": action_counts.get("overdue", 0),
+        "to_confirm": action_counts.get("to_confirm", 0),
         "upcoming": action_counts.get("upcoming", 0),
         "incomplete": action_counts.get("incomplete", 0),
         "stale": action_counts.get("stale", 0),

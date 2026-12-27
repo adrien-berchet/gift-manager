@@ -170,6 +170,7 @@ class TestRelationList:
         assert hidden_relation.relation_id not in rendered_ids
         assert {group["key"] for group in workspace_groups} == {
             "overdue",
+            "to_confirm",
             "needs_details",
             "later",
             "ideas",
@@ -730,14 +731,16 @@ class TestRelationList:
                 person=self.relation.person,
                 status=status,
                 event=None,
-                gift_date=None if due_days_ago is None else today - timedelta(days=due_days_ago),
             )
             changed_at = (
                 None
                 if changed_days_ago is None
                 else timezone.now() - timedelta(days=changed_days_ago)
             )
-            relation.__class__.objects.filter(pk=relation.pk).update(status_changed_at=changed_at)
+            relation.__class__.objects.filter(pk=relation.pk).update(
+                status_changed_at=changed_at,
+                gift_date=None if due_days_ago is None else today - timedelta(days=due_days_ago),
+            )
             create_or_update_permission(
                 self.user, relation, permission_level=PermissionLevel.VIEWER
             )
@@ -746,9 +749,9 @@ class TestRelationList:
         self.relation.delete()
         undated = plan(given)
         oldest = plan(given, due_days_ago=300)
-        latest = plan(given, changed_days_ago=2)
+        latest = plan(given, changed_days_ago=50, due_days_ago=2)
         dropped = plan(abandoned, changed_days_ago=40)
-        middle = plan(given, changed_days_ago=10, due_days_ago=400)
+        middle = plan(given, changed_days_ago=1, due_days_ago=10)
 
         response = self.client.get(reverse("gift_manager:relations"))
 

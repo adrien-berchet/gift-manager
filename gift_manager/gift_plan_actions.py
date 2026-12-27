@@ -91,9 +91,10 @@ def build_gift_plan_quick_actions(relation, urgency_key: str, *, can_edit: bool)
         return []
 
     current_status_is_terminal = is_terminal_status(relation.status)
+    needs_answer = urgency_key in {"overdue", "to_confirm", "due_soon"}
     actions = []
 
-    if urgency_key in {"overdue", "due_soon"} and not current_status_is_terminal:
+    if needs_answer and not current_status_is_terminal:
         actions.append(
             _status_action(
                 "given",
@@ -117,7 +118,7 @@ def build_gift_plan_quick_actions(relation, urgency_key: str, *, can_edit: bool)
             )
         )
 
-    if urgency_key in {"overdue", "due_soon"} and gift_plan_has_missing_event(relation):
+    if needs_answer and gift_plan_has_missing_event(relation):
         actions.append(_edit_action())
 
     if urgency_key == "needs_details":
@@ -151,11 +152,21 @@ UNDOABLE_QUICK_ACTIONS = frozenset(("given", "purchased", "abandoned", "set_date
 REACTION_PROMPT_ACTIONS = frozenset(("given", "abandoned"))
 
 
+def past_plan_urgency_key(relation) -> str:
+    """Return the urgency bucket of a plan whose gift day is past.
+
+    An idea is no commitment: it is never late. A gift that was ready was most likely given:
+    only the user can tell.
+    """
+    if is_idea_status(relation.status):
+        return "ideas"
+    return "to_confirm" if relation.status == RelationStatus.PURCHASED else "overdue"
+
+
 def gift_plan_urgency_key(relation, *, today=None, window_days=7) -> str:
     """Return the urgency bucket for a gift plan.
 
-    An idea is no commitment: it is never late, and only its last days make it urgent, when it is
-    time to choose.
+    Only the last days of an idea make it urgent, when it is time to choose.
     """
     today = today or timezone.localdate()
     is_idea = is_idea_status(relation.status)
@@ -164,7 +175,7 @@ def gift_plan_urgency_key(relation, *, today=None, window_days=7) -> str:
     elif relation.gift_date is None:
         urgency_key = "ideas" if is_idea else "needs_details"
     elif relation.gift_date < today:
-        urgency_key = "ideas" if is_idea else "overdue"
+        urgency_key = past_plan_urgency_key(relation)
     elif relation.gift_date <= today + timedelta(days=window_days):
         urgency_key = "due_soon"
     elif is_idea:
@@ -190,6 +201,9 @@ def relation_undo_state(relation, *, field: str) -> dict:
     return {
         "status": relation.status,
         "status_changed_at": changed_at.isoformat() if changed_at else None,
+        # Marking a plan as given can change its day
+        "gift_date": relation.gift_date.isoformat() if relation.gift_date else None,
+        "occasion_date": relation.occasion_date.isoformat() if relation.occasion_date else None,
         # A reaction saved meanwhile must block the undo: it would stay on the reverted plan
         "reaction_rating": relation.reaction_rating,
         "reaction_note": relation.reaction_note or "",
@@ -333,6 +347,8 @@ def restore_relation_from_undo(relation, payload: dict) -> bool:
         updates = {
             "status": previous["status"],
             "status_changed_at": datetime.fromisoformat(changed_at) if changed_at else None,
+            "gift_date": previous["gift_date"],
+            "occasion_date": previous["occasion_date"],
         }
         # A queryset update keeps status_changed_at: save() would stamp it with now().
         Relation.objects.filter(pk=relation.pk).update(**updates)

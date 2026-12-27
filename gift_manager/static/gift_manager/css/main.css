@@ -260,6 +260,7 @@
     color: var(--color-danger-text);
 }
 
+.gift-plan-due-badge--to_confirm,
 .gift-plan-due-badge--due_soon,
 .gift-plan-due-badge--needs_details {
     background-color: var(--color-warning-light);
