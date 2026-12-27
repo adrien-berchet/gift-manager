@@ -964,8 +964,8 @@ class BaseRelationScopedForm(
         else:
             field.widget = forms.DateInput(format="%Y-%m-%d")
             field.widget.input_type = "hidden"
-            # A date sent for another event does not count
-            field.disabled = True
+            # A date typed for the previous event does not count
+            field.disabled = self._occasion_is_typed
 
     def other_occasions(self, day: date | None) -> OccasionPage | None:
         """Return the page of the event's dates around ``day``, by default the chosen occasion."""
@@ -1005,10 +1005,17 @@ class BaseRelationScopedForm(
             widget=forms.TextInput(attrs={"class": "form-input-text w-100", "autocomplete": "off"}),
         )
 
+    @property
+    def _occasion_is_typed(self) -> bool:
+        return self.data.get(self.add_prefix("occasion_date")) == OTHER_OCCASION
+
     def _check_typed_occasion(self, event: Event | None, day: date | None) -> None:
         """Refuse a typed date that is not one of the event's, and name the closest one."""
-        typed = self.data.get(self.add_prefix("occasion_date")) == OTHER_OCCASION
-        if not typed or day is None or self.fields["occasion_date"].widget.is_hidden:
+        if (
+            not self._occasion_is_typed
+            or day is None
+            or self.fields["occasion_date"].widget.is_hidden
+        ):
             return
         person = self._chosen_person()
         if not event.is_occasion(person, day):

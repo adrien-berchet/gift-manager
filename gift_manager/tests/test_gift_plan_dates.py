@@ -85,6 +85,16 @@ class TestForm:
         assert form["occasion_date"].value() == old
         assert _choices(form)[0] == old.isoformat()
 
+    def test_a_hidden_occasion_is_sent_back(self, user, wedding, person):
+        """The event may have moved since: only the form knows what the plan was made for."""
+        plan = RelationFactory(event=wedding, person=person, gift_date=None)
+
+        occasion = str(RelationForm(instance=plan, user=user)["occasion_date"])
+
+        assert 'type="hidden"' in occasion
+        assert 'value="2027-06-05"' in occasion
+        assert "disabled" not in occasion
+
     def test_nothing_to_choose_without_several_dates(self, user, wedding):
         for event in ("", wedding.pk):
             form = RelationForm(initial={"event": event}, user=user)
