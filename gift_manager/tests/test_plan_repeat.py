@@ -41,7 +41,7 @@ def _christmas():
     )
 
 
-def _plan(user, event, *, due_date, status="Given", level=PermissionLevel.OWNER, **kwargs):
+def _plan(user, event, *, gift_date, status="Given", level=PermissionLevel.OWNER, **kwargs):
     """Create a plan on the event with every related object visible to the user."""
     person = kwargs.pop("person", None) or PersonFactory()
     gift = kwargs.pop("gift", None) or GiftFactory()
@@ -51,7 +51,7 @@ def _plan(user, event, *, due_date, status="Given", level=PermissionLevel.OWNER,
         person=person,
         gift=gift,
         event=event,
-        due_date=due_date,
+        gift_date=gift_date,
         status=RelationStatus[status.upper()],
         **kwargs,
     )
@@ -73,26 +73,26 @@ class TestSupportsPlanAgain:
 
 class TestFindRepeatCandidates:
     def test_offers_last_occurrence_plan_with_next_date(self, user, event):
-        plan = _plan(user, event, due_date=date(2025, 12, 24))
+        plan = _plan(user, event, gift_date=date(2025, 12, 24))
 
         [candidate] = find_repeat_candidates(user, event, TODAY)
 
         assert candidate.relation == plan
-        assert candidate.due_date == date(2026, 12, 25)
+        assert candidate.gift_date == date(2026, 12, 25)
 
     def test_ignores_older_occurrences_and_abandoned_plans(self, user, event):
-        _plan(user, event, due_date=date(2023, 12, 25))
-        _plan(user, event, due_date=date(2025, 12, 25), status="Abandoned")
-        _plan(user, event, due_date=None)
+        _plan(user, event, gift_date=date(2023, 12, 25))
+        _plan(user, event, gift_date=date(2025, 12, 25), status="Abandoned")
+        _plan(user, event, gift_date=None)
 
         assert find_repeat_candidates(user, event, TODAY) == []
 
     def test_skips_pairs_already_planned_for_the_next_occurrence(self, user, event):
-        old = _plan(user, event, due_date=date(2025, 12, 25))
+        old = _plan(user, event, gift_date=date(2025, 12, 25))
         _plan(
             user,
             event,
-            due_date=date(2026, 12, 20),
+            gift_date=date(2026, 12, 20),
             status="Idea",
             person=old.person,
             gift=old.gift,
@@ -101,11 +101,11 @@ class TestFindRepeatCandidates:
         assert find_repeat_candidates(user, event, TODAY) == []
 
     def test_an_abandoned_next_plan_does_not_count_as_repeated(self, user, event):
-        old = _plan(user, event, due_date=date(2025, 12, 25))
+        old = _plan(user, event, gift_date=date(2025, 12, 25))
         _plan(
             user,
             event,
-            due_date=date(2026, 12, 25),
+            gift_date=date(2026, 12, 25),
             status="Abandoned",
             person=old.person,
             gift=old.gift,
@@ -114,7 +114,7 @@ class TestFindRepeatCandidates:
         assert [c.relation for c in find_repeat_candidates(user, event, TODAY)] == [old]
 
     def test_only_plans_the_user_can_see(self, user, event):
-        hidden = RelationFactory(event=event, due_date=date(2025, 12, 25))
+        hidden = RelationFactory(event=event, gift_date=date(2025, 12, 25))
         _grant(user, event, PermissionLevel.VIEWER)
 
         assert hidden.relation_id not in [
@@ -122,14 +122,14 @@ class TestFindRepeatCandidates:
         ]
 
     def test_needs_access_to_the_gift_and_the_recipient(self, user, event):
-        plan = _plan(user, event, due_date=date(2025, 12, 25))
+        plan = _plan(user, event, gift_date=date(2025, 12, 25))
         plan.gift.shared_with.clear()
 
         assert find_repeat_candidates(user, event, TODAY) == []
 
     def test_group_recipients_are_supported(self, user, event):
         group_plan = GroupRelationFactory(
-            event=event, due_date=date(2025, 12, 25), status=RelationStatus.GIVEN
+            event=event, gift_date=date(2025, 12, 25), status=RelationStatus.GIVEN
         )
         for obj in (event, group_plan.group, group_plan.gift):
             _grant(user, obj, PermissionLevel.VIEWER)
@@ -138,47 +138,47 @@ class TestFindRepeatCandidates:
         [candidate] = find_repeat_candidates(user, event, TODAY)
 
         assert candidate.relation == group_plan
-        assert candidate.due_date == date(2026, 12, 25)
+        assert candidate.gift_date == date(2026, 12, 25)
 
     def test_one_time_events_have_nothing_to_repeat(self, user):
         one_time = EventFactory(schedule_type="one_time", recurrence=None, date=date(2025, 1, 1))
-        _plan(user, one_time, due_date=date(2025, 1, 1))
+        _plan(user, one_time, gift_date=date(2025, 1, 1))
 
         assert find_repeat_candidates(user, one_time, TODAY) == []
 
     def test_monthly_event_uses_a_one_month_window(self, user):
         monthly = EventFactory(recurrence="monthly", date=date(2025, 1, 15))
-        _plan(user, monthly, due_date=date(2026, 9, 15))  # last occurrence
-        _plan(user, monthly, due_date=date(2026, 7, 15))  # two occurrences ago
+        _plan(user, monthly, gift_date=date(2026, 9, 15))  # last occurrence
+        _plan(user, monthly, gift_date=date(2026, 7, 15))  # two occurrences ago
 
         [candidate] = find_repeat_candidates(user, monthly, TODAY)
 
-        assert candidate.relation.due_date == date(2026, 9, 15)
-        assert candidate.due_date == date(2026, 10, 15)
+        assert candidate.relation.gift_date == date(2026, 9, 15)
+        assert candidate.gift_date == date(2026, 10, 15)
 
     def test_birthday_plans_use_the_recipients_next_birthday(self, user):
         birthday = Event.objects.get_birthday_event()
         person = PersonFactory(birthday_day=3, birthday_month=12)
-        plan = _plan(user, birthday, due_date=date(2025, 12, 3), person=person)
+        plan = _plan(user, birthday, gift_date=date(2025, 12, 3), person=person)
 
         [candidate] = find_repeat_candidates(user, birthday, TODAY)
 
         assert candidate.relation == plan
-        assert candidate.due_date == date(2026, 12, 3)
+        assert candidate.gift_date == date(2026, 12, 3)
 
     def test_birthday_plans_without_a_known_birthday_get_no_date(self, user):
         birthday = Event.objects.get_birthday_event()
         person = PersonFactory(birthday_day=None, birthday_month=None, birthday_year=None)
-        _plan(user, birthday, due_date=date(2026, 1, 1), person=person)
+        _plan(user, birthday, gift_date=date(2026, 1, 1), person=person)
 
         [candidate] = find_repeat_candidates(user, birthday, TODAY)
 
-        assert candidate.due_date is None
+        assert candidate.gift_date is None
 
     def test_undated_copy_is_not_offered_twice(self, user):
         birthday = Event.objects.get_birthday_event()
         person = PersonFactory(birthday_day=None, birthday_month=None, birthday_year=None)
-        old = _plan(user, birthday, due_date=date(2026, 1, 1), person=person)
+        old = _plan(user, birthday, gift_date=date(2026, 1, 1), person=person)
 
         repeat_plans(user, birthday, [old.relation_id], TODAY)
 
@@ -190,7 +190,7 @@ class TestRepeatPlans:
         source = _plan(
             user,
             event,
-            due_date=date(2025, 12, 25),
+            gift_date=date(2025, 12, 25),
             comment="Wrap it",
             url="https://example.com/gift",
             price="42.00",
@@ -205,7 +205,7 @@ class TestRepeatPlans:
         copy.refresh_from_db()
         assert copy.pk != source.pk
         assert is_idea_status(copy.status)
-        assert copy.due_date == date(2026, 12, 25)
+        assert copy.gift_date == date(2026, 12, 25)
         assert (copy.person, copy.gift, copy.event) == (source.person, source.gift, event)
         assert (copy.comment, copy.url, str(copy.price)) == ("Wrap it", source.url, "42.00")
         assert copy.reaction_rating is None
@@ -217,14 +217,14 @@ class TestRepeatPlans:
         assert source.reaction_rating == 5
 
     def test_ignores_identifiers_that_are_not_candidates(self, user, event):
-        outsider = RelationFactory(event=event, due_date=date(2025, 12, 25))
+        outsider = RelationFactory(event=event, gift_date=date(2025, 12, 25))
 
         assert repeat_plans(user, event, [outsider.relation_id], TODAY) == []
         assert Relation.objects.count() == 1
 
     def test_only_selected_candidates_are_created(self, user, event):
-        first = _plan(user, event, due_date=date(2025, 12, 25))
-        _plan(user, event, due_date=date(2025, 12, 25))
+        first = _plan(user, event, gift_date=date(2025, 12, 25))
+        _plan(user, event, gift_date=date(2025, 12, 25))
 
         assert len(repeat_plans(user, event, [first.relation_id], TODAY)) == 1
         assert Relation.objects.count() == 3
@@ -243,7 +243,7 @@ class TestEventPlanAgainView:
         assert client.get(self._url(event)).status_code == 302
 
     def test_lists_candidates(self, client, user, event):
-        plan = _plan(user, event, due_date=date(2025, 12, 25))
+        plan = _plan(user, event, gift_date=date(2025, 12, 25))
         client.force_login(user)
 
         response = client.get(self._url(event))
@@ -253,7 +253,7 @@ class TestEventPlanAgainView:
         assert str(plan.relation_id) in response.content.decode()
 
     def test_post_creates_plans_and_redirects_to_the_event(self, client, user, event):
-        plan = _plan(user, event, due_date=date(2025, 12, 25))
+        plan = _plan(user, event, gift_date=date(2025, 12, 25))
         client.force_login(user)
 
         response = client.post(self._url(event), {"relations": [str(plan.relation_id), "junk"]})
@@ -263,7 +263,7 @@ class TestEventPlanAgainView:
         assert Relation.objects.filter(event=event).count() == 2
 
     def test_post_without_selection_creates_nothing(self, client, user, event):
-        _plan(user, event, due_date=date(2025, 12, 25))
+        _plan(user, event, gift_date=date(2025, 12, 25))
         client.force_login(user)
 
         assert client.post(self._url(event), {}).status_code == 302
@@ -284,7 +284,7 @@ class TestEventPlanAgainView:
         assert client.get(self._url(one_time)).status_code == 404
 
     def test_viewer_of_the_event_can_plan_again_into_their_own_plans(self, client, user, event):
-        plan = _plan(user, event, due_date=date(2025, 12, 25), level=PermissionLevel.VIEWER)
+        plan = _plan(user, event, gift_date=date(2025, 12, 25), level=PermissionLevel.VIEWER)
         client.force_login(user)
 
         client.post(self._url(event), {"relations": [str(plan.relation_id)]})
@@ -314,7 +314,7 @@ class TestDuplicatePlan:
         plan = _plan(
             user,
             event,
-            due_date=date(2030, 5, 1),
+            gift_date=date(2030, 5, 1),
             comment="Wrap it",
             url="https://example.com/g",
             price="12.50",
@@ -328,13 +328,13 @@ class TestDuplicatePlan:
         assert initial["recipient"] == f"person:{plan.person.person_id}"
         assert initial["gift"] == plan.gift_id
         assert initial["event"] == event.pk
-        assert initial["due_date"] == date(2030, 5, 1)
+        assert initial["gift_date"] == date(2030, 5, 1)
         assert initial["comment"] == "Wrap it"
         assert "reaction_rating" not in initial
         assert "status" not in initial
 
     def test_posting_the_form_creates_a_new_plan_and_keeps_the_original(self, client, user, event):
-        plan = _plan(user, event, due_date=date(2030, 5, 1), reaction_rating=4)
+        plan = _plan(user, event, gift_date=date(2030, 5, 1), reaction_rating=4)
         client.force_login(user)
         form = client.get(self._create_url(plan)).context["form"]
 
@@ -345,7 +345,7 @@ class TestDuplicatePlan:
                 "gift": plan.gift_id,
                 "event": event.pk,
                 "status": RelationStatus.IDEA,
-                "due_date": "2030-05-01",
+                "gift_date": "2030-05-01",
                 "comment": form.initial["comment"],
             },
         )
@@ -374,7 +374,7 @@ class TestDuplicatePlan:
         assert "gift" not in response.context["form"].initial
 
     def test_detail_and_card_link_to_the_duplicate_form(self, client, user, event):
-        plan = _plan(user, event, due_date=date(2030, 5, 1))
+        plan = _plan(user, event, gift_date=date(2030, 5, 1))
         client.force_login(user)
         url = self._create_url(plan)
 
@@ -386,7 +386,7 @@ class TestDuplicatePlan:
 
     @pytest.mark.parametrize("headers", [{}, {"HX-Request": "true"}])
     def test_detail_page_and_panel_both_offer_duplicate_once(self, client, user, event, headers):
-        plan = _plan(user, event, due_date=date(2025, 12, 25), level=PermissionLevel.VIEWER)
+        plan = _plan(user, event, gift_date=date(2025, 12, 25), level=PermissionLevel.VIEWER)
         client.force_login(user)
         url = reverse("gift_manager:relation_detail", kwargs={"pk": plan.relation_id})
 
@@ -397,7 +397,7 @@ class TestDuplicatePlan:
 
 class TestCoordinationCarryOver:
     def test_repeat_keeps_the_surprise_flag_but_not_the_claim_or_comments(self, user, event):
-        source = _plan(user, event, due_date=date(2025, 12, 25), is_surprise=True)
+        source = _plan(user, event, gift_date=date(2025, 12, 25), is_surprise=True)
         Relation.objects.filter(pk=source.pk).update(claimed_by=user, claimed_at=timezone.now())
         RelationComment.objects.create(relation=source, author=user, text="I will buy it")
 

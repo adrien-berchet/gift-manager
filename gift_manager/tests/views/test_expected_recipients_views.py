@@ -266,7 +266,7 @@ class TestRemove:
     def test_remove_never_touches_gift_plans(self, client, owner, christmas):
         anna = PersonFactory(shared_with=[owner])
         service.add_people(owner, christmas, [anna])
-        plan = RelationFactory(person=anna, event=christmas, due_date=date(2026, 12, 20))
+        plan = RelationFactory(person=anna, event=christmas, gift_date=date(2026, 12, 20))
         PermissionService.create_or_update_permission(
             owner, plan, permission_level=PermissionLevel.OWNER
         )
@@ -428,7 +428,7 @@ class TestManageUi:
     def test_always_expect_a_group(self, client, owner, christmas):
         family = PersonGroupFactory(shared_with=[owner])
         plan = RelationFactory(
-            person=None, group=family, event=christmas, due_date=date(2026, 12, 20)
+            person=None, group=family, event=christmas, gift_date=date(2026, 12, 20)
         )
         PermissionService.create_or_update_permission(
             owner, plan, permission_level=PermissionLevel.VIEWER
@@ -447,7 +447,7 @@ class TestManageUi:
 
     def test_always_expect_only_on_recurring_events(self, client, owner, christmas):
         marie = PersonFactory(shared_with=[owner])
-        plan = RelationFactory(person=marie, event=christmas, due_date=date(2026, 12, 20))
+        plan = RelationFactory(person=marie, event=christmas, gift_date=date(2026, 12, 20))
         PermissionService.create_or_update_permission(
             owner, plan, permission_level=PermissionLevel.VIEWER
         )

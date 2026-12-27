@@ -26,7 +26,7 @@
 {% include "gift_manager/includes/forms/link_price_section.html" %}
 {% include "gift_manager/includes/forms/field.html" with field=form.event %}
 {% include "gift_manager/includes/forms/field.html" with field=form.status %}
-{% include "gift_manager/includes/forms/field.html" with field=form.due_date %}
+{% include "gift_manager/includes/forms/field.html" with field=form.gift_date %}
 {% if form.is_surprise or form.recipient and not form.instance.pk %}
 <div id="surprise-field"
      {% if form.recipient and not form.instance.pk %}hx-get="{% url 'gift_manager:surprise_default_hint' %}"

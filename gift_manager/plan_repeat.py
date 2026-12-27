@@ -45,7 +45,7 @@ class RepeatCandidate:
     """A plan of the last occurrence that can be recreated, with the date of its copy."""
 
     relation: Relation
-    due_date: date | None
+    gift_date: date | None
 
 
 def duplicate_plan_url(relation: Relation) -> str:
@@ -64,7 +64,7 @@ def duplicate_initial(relation: Relation) -> dict:
         "recipient": relation.recipient_key,
         "gift": relation.gift_id,
         "event": relation.event_id,
-        "due_date": relation.due_date,
+        "gift_date": relation.gift_date,
         "comment": relation.comment,
         "url": relation.url,
         "price": relation.price,
@@ -152,16 +152,18 @@ def find_repeat_candidates(user, event: Event, today: date | None = None) -> lis
         boundary = reference - lead
 
         already_planned = any(
-            plan.due_date >= boundary if plan.due_date else next_date is None for plan in plans
+            plan.gift_date >= boundary if plan.gift_date else next_date is None for plan in plans
         )
         sources = [
-            plan for plan in plans if plan.due_date and previous - lead <= plan.due_date < boundary
+            plan
+            for plan in plans
+            if plan.gift_date and previous - lead <= plan.gift_date < boundary
         ]
         if already_planned or not sources:
             continue
         candidates.append(
             RepeatCandidate(
-                relation=max(sources, key=lambda plan: plan.due_date), due_date=next_date
+                relation=max(sources, key=lambda plan: plan.gift_date), gift_date=next_date
             )
         )
 
@@ -197,7 +199,7 @@ def repeat_plans(
                 gift=source.gift,
                 event=event,
                 status=RelationStatus.IDEA,
-                due_date=candidate.due_date,
+                gift_date=candidate.gift_date,
                 comment=source.comment,
                 url=source.url,
                 price=source.price,

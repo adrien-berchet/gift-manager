@@ -258,7 +258,7 @@
         };
         const editorPermission = 20;
         const statusReadonlyMessage = "{% trans 'You do not have permission to edit this gift plan' %}";
-        const missingDueDateLabel = "{% trans 'Missing due date' %}";
+        const missingGiftDateLabel = "{% trans 'Missing gift day' %}";
         const missingEventLabel = "{% trans 'Missing event' %}";
         const relationStatusOptions = [
             {% for status in relation_statuses %}
@@ -369,8 +369,8 @@
                     const attentionLabel = escapeHtml(rowState.label || '');
                     const hasMissingData = rowState.missingData ? 'true' : 'false';
                     const missingDataLabel = escapeHtml(rowState.missingDataLabel || '');
-                    const hasMissingDueDate = rowState.missingDueDate ? 'true' : 'false';
-                    const missingDueDateLabel = escapeHtml(rowState.missingDueDateLabel || '');
+                    const hasMissingGiftDate = rowState.missingGiftDate ? 'true' : 'false';
+                    const missingGiftDateLabel = escapeHtml(rowState.missingGiftDateLabel || '');
                     const hasMissingEvent = rowState.missingEvent ? 'true' : 'false';
                     const missingEventLabel = escapeHtml(rowState.missingEventLabel || '');
                     const rowStateHtml = `
@@ -381,8 +381,8 @@
                               data-attention-label="${attentionLabel}"
                               data-has-missing-data="${hasMissingData}"
                               data-missing-data-label="${missingDataLabel}"
-                              data-has-missing-due-date="${hasMissingDueDate}"
-                              data-missing-due-date-label="${missingDueDateLabel}"
+                              data-has-missing-gift-date="${hasMissingGiftDate}"
+                              data-missing-gift-date-label="${missingGiftDateLabel}"
                               data-has-missing-event="${hasMissingEvent}"
                               data-missing-event-label="${missingEventLabel}">${attentionLabel || missingDataLabel}</span>
                     `;
@@ -404,16 +404,16 @@
                 hidden: true
             },
             {
-                id: 'due_date',
-                name: '{{ column_names.due_date|escapejs }}',
-                attributes: { 'data-card-icon': 'due-date' },
+                id: 'gift_date',
+                name: '{{ column_names.gift_date|escapejs }}',
+                attributes: { 'data-card-icon': 'gift-date' },
                 sort: {
                     compare: GridUtils.sortDateObject()
                 },
                 formatter: function (cell, row) {
                     const rowState = row.cells[8].data || {};
-                    if (!cell && rowState.missingDueDate) {
-                        const rawLabel = rowState.missingDueDateLabel || missingDueDateLabel;
+                    if (!cell && rowState.missingGiftDate) {
+                        const rawLabel = rowState.missingGiftDateLabel || missingGiftDateLabel;
                         const label = escapeHtml(rawLabel);
                         return gridjs.html(`
                             <span class="gift-plan-missing-data-badge"
@@ -427,7 +427,7 @@
                     // Same urgency colors as the dashboard due badge (styled in card view only)
                     const urgencyKey = String(rowState.urgencyKey || 'unknown').replace(/[^a-z_]/g, '');
                     return gridjs.html(
-                        `<span class="grid-due-date gift-plan-due-badge gift-plan-due-badge--${urgencyKey}">`
+                        `<span class="grid-gift-date gift-plan-due-badge gift-plan-due-badge--${urgencyKey}">`
                         + `${GridUtils.escapeHtml(GridUtils.dateObjectFormatter(cell))}</span>`
                     );
                 }
@@ -464,7 +464,7 @@
         const editState = { inlineEditingInitialized: false };
         const inlineEditingMapping = {
             4: 'comment',
-            7: 'due_date'
+            7: 'gift_date'
         };
 
         // Initialize Grid.js with all features using the standard helper
@@ -494,7 +494,7 @@
                         completed: "{{ bulk_status_completed_label|escapejs }}"
                     }
                 },
-                inlineEditing: { mapping: { 4: 'comment', 7: 'due_date' } },
+                inlineEditing: { mapping: { 4: 'comment', 7: 'gift_date' } },
                 advancedControls: true,
                 realTimeSearch: true,
                 dynamicFilters: true,
@@ -520,7 +520,7 @@
         document.addEventListener('inline-edit:success', function (event) {
             if (
                 event.detail?.entityType === 'relation' &&
-                event.detail?.fieldName === 'due_date'
+                event.detail?.fieldName === 'gift_date'
             ) {
                 document.dispatchEvent(new CustomEvent('list:update'));
             }

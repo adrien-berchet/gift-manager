@@ -122,7 +122,7 @@ def build_gift_plan_quick_actions(relation, urgency_key: str, *, can_edit: bool)
 
     if urgency_key == "needs_details":
         actions.append(_edit_action())
-        if relation.due_date is None:
+        if relation.gift_date is None:
             actions.append(_date_action())
 
     if urgency_key == "ideas" and not current_status_is_terminal:
@@ -156,11 +156,11 @@ def gift_plan_urgency_key(relation, *, today=None, window_days=7) -> str:
     today = today or timezone.localdate()
     if is_terminal_status(relation.status):
         urgency_key = "completed"
-    elif relation.due_date is None:
+    elif relation.gift_date is None:
         urgency_key = "ideas" if is_idea_status(relation.status) else "needs_details"
-    elif relation.due_date < today:
+    elif relation.gift_date < today:
         urgency_key = "overdue"
-    elif relation.due_date <= today + timedelta(days=window_days):
+    elif relation.gift_date <= today + timedelta(days=window_days):
         urgency_key = "due_soon"
     elif gift_plan_requires_planning_fields(relation) and relation.event_id is None:
         urgency_key = "needs_details"
@@ -169,15 +169,15 @@ def gift_plan_urgency_key(relation, *, today=None, window_days=7) -> str:
     return urgency_key
 
 
-def gift_plan_has_missing_due_date(relation) -> bool:
-    """Return whether an active gift plan is missing a due date."""
-    return gift_plan_requires_planning_fields(relation) and relation.due_date is None
+def gift_plan_has_missing_gift_date(relation) -> bool:
+    """Return whether an active gift plan is missing a gift day."""
+    return gift_plan_requires_planning_fields(relation) and relation.gift_date is None
 
 
 def relation_undo_state(relation, *, field: str) -> dict:
     """Return the JSON-safe values an undo token tracks for a relation."""
-    if field == "due_date":
-        return {"due_date": relation.due_date.isoformat() if relation.due_date else None}
+    if field == "gift_date":
+        return {"gift_date": relation.gift_date.isoformat() if relation.gift_date else None}
     changed_at = relation.status_changed_at
     revealed_at = relation.revealed_at
     return {
@@ -193,7 +193,7 @@ def relation_undo_state(relation, *, field: str) -> dict:
 
 def build_quick_action_undo(relation, user, action: str, previous: dict) -> dict:
     """Return the notification payload that lets the user revert a quick action."""
-    field = "due_date" if action == "set_date" else "status"
+    field = "gift_date" if action == "set_date" else "status"
     token = signing.dumps(
         {
             "relation": str(relation.relation_id),
@@ -220,12 +220,12 @@ def available_relation_quick_action_names(relation) -> set[str]:
     return {action["name"] for action in actions if action["kind"] != "edit"}
 
 
-def set_relation_quick_action_due_date(relation, due_date_value: str | None) -> None:
-    """Set a relation due date from a quick-action date value."""
-    if not due_date_value:
+def set_relation_quick_action_gift_date(relation, gift_date_value: str | None) -> None:
+    """Set a relation gift day from a quick-action date value."""
+    if not gift_date_value:
         raise ValueError
-    relation.due_date = date.fromisoformat(due_date_value)
-    relation.save(update_fields=["due_date"])
+    relation.gift_date = date.fromisoformat(gift_date_value)
+    relation.save(update_fields=["gift_date"])
 
 
 def set_relation_quick_action_status(relation, action: str) -> None:
@@ -239,14 +239,14 @@ def set_relation_quick_action_plan(
     user,
     *,
     event_id: str | None,
-    due_date_value: str | None,
+    gift_date_value: str | None,
 ) -> None:
     """Set concrete planning fields and mark an idea as planned."""
-    if not event_id or not due_date_value:
+    if not event_id or not gift_date_value:
         raise ValueError
 
     try:
-        due_date = date.fromisoformat(due_date_value)
+        gift_date = date.fromisoformat(gift_date_value)
         event = Event.objects.accessible_by(user).get(event_id=event_id)
     except (Event.DoesNotExist, ValidationError, ValueError) as exc:
         raise ValueError from exc
@@ -254,11 +254,11 @@ def set_relation_quick_action_plan(
     previous_related_ids = SharingService.relation_related_ids(relation)
     relation.status = RelationStatus.PLANNED
     relation.event = event
-    relation.due_date = due_date
+    relation.gift_date = gift_date
     with transaction.atomic():
         # The new event is shown to everyone the gift plan is shared with
         SharingService.cascade_relation_reassignment(user, relation, previous_related_ids)
-        relation.save(update_fields=["status", "event", "due_date"])
+        relation.save(update_fields=["status", "event", "gift_date"])
 
 
 def apply_relation_quick_action(relation, user, action: str, post_data) -> str:
@@ -269,10 +269,10 @@ def apply_relation_quick_action(relation, user, action: str, post_data) -> str:
                 relation,
                 user,
                 event_id=post_data.get("event"),
-                due_date_value=post_data.get("due_date"),
+                gift_date_value=post_data.get("gift_date"),
             )
         except ValueError as exc:
-            msg = gettext("Choose a valid event and due date.")
+            msg = gettext("Choose a valid event and gift day.")
             raise ValueError(msg) from exc
         except RelationExposureDenied as exc:
             raise ValueError(str(exc.message)) from exc
@@ -280,11 +280,11 @@ def apply_relation_quick_action(relation, user, action: str, post_data) -> str:
 
     if action == "set_date":
         try:
-            set_relation_quick_action_due_date(relation, post_data.get("due_date"))
+            set_relation_quick_action_gift_date(relation, post_data.get("gift_date"))
         except ValueError as exc:
-            msg = gettext("Choose a valid due date.")
+            msg = gettext("Choose a valid gift day.")
             raise ValueError(msg) from exc
-        return gettext("Due date updated.")
+        return gettext("Gift day updated.")
 
     set_relation_quick_action_status(relation, action)
     messages = {
@@ -303,9 +303,11 @@ def restore_relation_from_undo(relation, payload: dict) -> bool:
         return False
 
     previous = payload["previous"]
-    if field == "due_date":
+    if field == "gift_date":
         updates = {
-            "due_date": date.fromisoformat(previous["due_date"]) if previous["due_date"] else None
+            "gift_date": date.fromisoformat(previous["gift_date"])
+            if previous["gift_date"]
+            else None
         }
         Relation.objects.filter(pk=relation.pk).update(**updates)
         return True

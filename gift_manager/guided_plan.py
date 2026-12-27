@@ -31,7 +31,7 @@ from gift_manager.services import PermissionService
 
 GUIDED_STEPS = ("recipient", "gift", "occasion")
 
-PLAN_FIELD_NAMES = ("due_date", "comment", "status", "url", "price")
+PLAN_FIELD_NAMES = ("gift_date", "comment", "status", "url", "price")
 
 
 class _GuidedStepForm(BaseFormMixin, forms.Form):
@@ -276,7 +276,7 @@ class GuidedGiftForm(_NewObjectStepForm):
 
 
 class GuidedOccasionForm(_NewObjectStepForm):
-    """Step 3: the event (existing or new), the due date and the plan's own details."""
+    """Step 3: the event (existing or new), the gift day and the plan's own details."""
 
     chooser_name = "event"
     new_form_class = EventForm
@@ -349,14 +349,14 @@ class GuidedOccasionForm(_NewObjectStepForm):
 
     def clean(self) -> dict:
         cleaned_data = super().clean()
-        if self.errors or cleaned_data.get("due_date"):
+        if self.errors or cleaned_data.get("gift_date"):
             return cleaned_data
         event = cleaned_data.get("event")
         if event:
-            cleaned_data["due_date"] = event.next_occurrence()
+            cleaned_data["gift_date"] = event.next_occurrence()
         elif self.new_requested and self.new_form.is_valid():
             new_event = self.new_form.instance
-            cleaned_data["due_date"] = (
+            cleaned_data["gift_date"] = (
                 new_event.next_occurrence() or self.new_form.cleaned_data.get("date")
             )
         return cleaned_data
@@ -419,12 +419,12 @@ def create_inline_objects(user, recipient_form, gift_form, occasion_form) -> Inl
 def build_relation_data(user, inline: InlineObjects, occasion_form) -> dict:  # noqa: ARG001
     """Return the POST-like data ``RelationForm`` needs to create the guided plan."""
     cleaned = occasion_form.cleaned_data
-    due_date = cleaned["due_date"]
+    gift_date = cleaned["gift_date"]
     return {
         "recipient": inline.recipient_value,
         "gift": inline.gift.pk,
         "event": inline.event.pk if inline.event else "",
-        "due_date": due_date.isoformat() if due_date else "",
+        "gift_date": gift_date.isoformat() if gift_date else "",
         "comment": cleaned["comment"],
         "status": cleaned["status"],
         "url": cleaned["url"],

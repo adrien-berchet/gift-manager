@@ -245,7 +245,7 @@ class RelationFactory(DjangoModelFactory):
     event = factory.SubFactory(EventFactory)
     status = RelationStatus.IDEA
     comment = factory.Faker("sentence")
-    due_date = factory.LazyFunction(lambda: date.today() + timedelta(days=30))
+    gift_date = factory.LazyFunction(lambda: date.today() + timedelta(days=30))
     wish = None
 
     @factory.post_generation

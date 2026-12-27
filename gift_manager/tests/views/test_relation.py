@@ -124,7 +124,7 @@ class TestRelationQuickAction:
         self.client.force_login(user)
         self.relation = person_relation
         self.relation.event = event_factory()
-        self.relation.due_date = timezone.localdate() + timedelta(days=2)
+        self.relation.gift_date = timezone.localdate() + timedelta(days=2)
         self.relation.status = RelationStatus.PLANNED
         self.relation.save()
 
@@ -138,15 +138,15 @@ class TestRelationQuickAction:
         idea_status = RelationStatus.IDEA
         self.relation.status = idea_status
         self.relation.event = None
-        self.relation.due_date = None
-        self.relation.save(update_fields=["status", "event", "due_date"])
+        self.relation.gift_date = None
+        self.relation.save(update_fields=["status", "event", "gift_date"])
 
     @override_settings(USE_I18N=False)
     @pytest.mark.parametrize("due_in_days", [-1, 2], ids=["overdue", "due_soon"])
     @pytest.mark.parametrize("action", ["given", "purchased"])
     def test_status_quick_action_updates_relation_and_refreshes_cards(self, due_in_days, action):
-        self.relation.due_date = timezone.localdate() + timedelta(days=due_in_days)
-        self.relation.save(update_fields=["due_date"])
+        self.relation.gift_date = timezone.localdate() + timedelta(days=due_in_days)
+        self.relation.save(update_fields=["gift_date"])
         url = reverse(
             "gift_manager:relation_quick_action", kwargs={"pk": self.relation.relation_id}
         )
@@ -166,16 +166,16 @@ class TestRelationQuickAction:
         assert RelationStatus(self.relation.status).slug == action
 
     @override_settings(USE_I18N=False)
-    def test_set_date_quick_action_updates_due_date(self):
-        self.relation.due_date = None
-        self.relation.save(update_fields=["due_date"])
+    def test_set_date_quick_action_updates_gift_date(self):
+        self.relation.gift_date = None
+        self.relation.save(update_fields=["gift_date"])
 
         url = reverse(
             "gift_manager:relation_quick_action", kwargs={"pk": self.relation.relation_id}
         )
         response = self.client.post(
             url,
-            {"action": "set_date", "due_date": "2026-08-15"},
+            {"action": "set_date", "gift_date": "2026-08-15"},
             HTTP_HX_REQUEST="true",
         )
 
@@ -183,10 +183,10 @@ class TestRelationQuickAction:
         assert "list:update" in json.loads(response["HX-Trigger"])
 
         self.relation.refresh_from_db()
-        assert self.relation.due_date.isoformat() == "2026-08-15"
+        assert self.relation.gift_date.isoformat() == "2026-08-15"
 
     @override_settings(USE_I18N=False)
-    def test_plan_quick_action_sets_status_event_and_due_date(self, event_factory):
+    def test_plan_quick_action_sets_status_event_and_gift_date(self, event_factory):
         self.make_relation_idea()
         event = event_factory(shared_with=[self.user])
 
@@ -198,7 +198,7 @@ class TestRelationQuickAction:
             {
                 "action": "plan",
                 "event": str(event.event_id),
-                "due_date": "2026-08-15",
+                "gift_date": "2026-08-15",
             },
             HTTP_HX_REQUEST="true",
         )
@@ -209,7 +209,7 @@ class TestRelationQuickAction:
         self.relation.refresh_from_db()
         assert self.relation.status == RelationStatus.PLANNED
         assert self.relation.event == event
-        assert self.relation.due_date.isoformat() == "2026-08-15"
+        assert self.relation.gift_date.isoformat() == "2026-08-15"
 
     def test_plan_quick_action_rejects_inaccessible_event(self, event_factory):
         self.make_relation_idea()
@@ -223,7 +223,7 @@ class TestRelationQuickAction:
             {
                 "action": "plan",
                 "event": str(private_event.event_id),
-                "due_date": "2026-08-15",
+                "gift_date": "2026-08-15",
             },
         )
 
@@ -231,9 +231,9 @@ class TestRelationQuickAction:
         self.relation.refresh_from_db()
         assert self.relation.status == RelationStatus.IDEA
         assert self.relation.event is None
-        assert self.relation.due_date is None
+        assert self.relation.gift_date is None
 
-    def test_plan_quick_action_rejects_missing_due_date(self, event_factory):
+    def test_plan_quick_action_rejects_missing_gift_date(self, event_factory):
         self.make_relation_idea()
         event = event_factory(shared_with=[self.user])
 
@@ -245,7 +245,7 @@ class TestRelationQuickAction:
             {
                 "action": "plan",
                 "event": str(event.event_id),
-                "due_date": "",
+                "gift_date": "",
             },
         )
 
@@ -253,7 +253,7 @@ class TestRelationQuickAction:
         self.relation.refresh_from_db()
         assert self.relation.status == RelationStatus.IDEA
         assert self.relation.event is None
-        assert self.relation.due_date is None
+        assert self.relation.gift_date is None
 
     def test_plan_quick_action_requires_edit_permission(self, event_factory):
         self.make_relation_idea()
@@ -272,7 +272,7 @@ class TestRelationQuickAction:
             {
                 "action": "plan",
                 "event": str(event.event_id),
-                "due_date": "2026-08-15",
+                "gift_date": "2026-08-15",
             },
         )
 
@@ -281,9 +281,9 @@ class TestRelationQuickAction:
         assert self.relation.status == RelationStatus.IDEA
 
     def test_plan_quick_action_rejects_non_idea_relation(self, event_factory):
-        self.relation.due_date = None
+        self.relation.gift_date = None
         self.relation.event = None
-        self.relation.save(update_fields=["due_date", "event"])
+        self.relation.save(update_fields=["gift_date", "event"])
         event = event_factory(shared_with=[self.user])
 
         url = reverse(
@@ -294,7 +294,7 @@ class TestRelationQuickAction:
             {
                 "action": "plan",
                 "event": str(event.event_id),
-                "due_date": "2026-08-15",
+                "gift_date": "2026-08-15",
             },
         )
 
@@ -302,11 +302,11 @@ class TestRelationQuickAction:
         self.relation.refresh_from_db()
         assert self.relation.status == RelationStatus.PLANNED
         assert self.relation.event is None
-        assert self.relation.due_date is None
+        assert self.relation.gift_date is None
 
     def test_set_date_quick_action_requires_csrf_token_in_middleware_flow(self):
-        self.relation.due_date = None
-        self.relation.save(update_fields=["due_date"])
+        self.relation.gift_date = None
+        self.relation.save(update_fields=["gift_date"])
 
         csrf_client = Client(enforce_csrf_checks=True)
         csrf_client.force_login(self.user)
@@ -316,29 +316,29 @@ class TestRelationQuickAction:
 
         response = csrf_client.post(
             url,
-            {"action": "set_date", "due_date": "2026-08-15"},
+            {"action": "set_date", "gift_date": "2026-08-15"},
             HTTP_HX_REQUEST="true",
         )
 
         assert response.status_code == 403
         self.relation.refresh_from_db()
-        assert self.relation.due_date is None
+        assert self.relation.gift_date is None
 
         csrf_client.cookies[settings.CSRF_COOKIE_NAME] = "a" * 32
         response = csrf_client.post(
             url,
-            {"action": "set_date", "due_date": "2026-08-15"},
+            {"action": "set_date", "gift_date": "2026-08-15"},
             HTTP_HX_REQUEST="true",
             HTTP_X_CSRFTOKEN="a" * 32,
         )
 
         assert response.status_code == 200
         self.relation.refresh_from_db()
-        assert self.relation.due_date.isoformat() == "2026-08-15"
+        assert self.relation.gift_date.isoformat() == "2026-08-15"
 
     def test_quick_action_rejects_unavailable_action(self):
-        self.relation.due_date = None
-        self.relation.save(update_fields=["due_date"])
+        self.relation.gift_date = None
+        self.relation.save(update_fields=["gift_date"])
 
         url = reverse(
             "gift_manager:relation_quick_action", kwargs={"pk": self.relation.relation_id}
@@ -372,15 +372,15 @@ class TestRelationQuickAction:
         assert self.relation.status == RelationStatus.PLANNED
 
     def test_quick_action_rejects_invalid_date(self):
-        self.relation.due_date = None
-        self.relation.save(update_fields=["due_date"])
+        self.relation.gift_date = None
+        self.relation.save(update_fields=["gift_date"])
 
         url = reverse(
             "gift_manager:relation_quick_action", kwargs={"pk": self.relation.relation_id}
         )
         response = self.client.post(
             url,
-            {"action": "set_date", "due_date": "not-a-date"},
+            {"action": "set_date", "gift_date": "not-a-date"},
         )
 
         assert response.status_code == 400
@@ -397,7 +397,7 @@ class TestRelationQuickActionUndo:
         self.client.force_login(user)
         self.relation = person_relation
         self.relation.event = event_factory()
-        self.relation.due_date = timezone.localdate() + timedelta(days=2)
+        self.relation.gift_date = timezone.localdate() + timedelta(days=2)
         self.relation.status = RelationStatus.PLANNED
         self.relation.save()
         # Backdate so a restore that stamps "now" would be detected
@@ -434,13 +434,13 @@ class TestRelationQuickActionUndo:
         idea = RelationStatus.IDEA
         self.relation.status = idea
         self.relation.event = None
-        self.relation.due_date = None
-        self.relation.save(update_fields=["status", "event", "due_date"])
+        self.relation.gift_date = None
+        self.relation.save(update_fields=["status", "event", "gift_date"])
         event = event_factory(shared_with=[self.user])
 
         response = self.client.post(
             self.action_url,
-            {"action": "plan", "event": str(event.event_id), "due_date": "2026-08-15"},
+            {"action": "plan", "event": str(event.event_id), "gift_date": "2026-08-15"},
             HTTP_HX_REQUEST="true",
         )
 
@@ -463,19 +463,19 @@ class TestRelationQuickActionUndo:
         assert self.relation.status_changed_at == self.original_changed_at
 
     @override_settings(USE_I18N=False)
-    def test_undo_restores_empty_due_date(self):
-        # "Set date" is only offered to plans without a due date
-        self.relation.due_date = None
-        self.relation.save(update_fields=["due_date"])
-        undo = self.do_action(action="set_date", due_date="2026-08-15")
+    def test_undo_restores_empty_gift_date(self):
+        # "Set date" is only offered to plans without a gift day
+        self.relation.gift_date = None
+        self.relation.save(update_fields=["gift_date"])
+        undo = self.do_action(action="set_date", gift_date="2026-08-15")
         self.relation.refresh_from_db()
-        assert self.relation.due_date is not None
+        assert self.relation.gift_date is not None
 
         response = self.undo(undo)
 
         assert response.status_code == 200
         self.relation.refresh_from_db()
-        assert self.relation.due_date is None
+        assert self.relation.gift_date is None
 
     @override_settings(USE_I18N=False)
     def test_undo_fails_when_status_changed_meanwhile(self):
@@ -491,19 +491,19 @@ class TestRelationQuickActionUndo:
         assert self.relation.status == RelationStatus.GIVEN
 
     @override_settings(USE_I18N=False)
-    def test_undo_fails_when_due_date_changed_meanwhile(self):
-        self.relation.due_date = None
-        self.relation.save(update_fields=["due_date"])
-        undo = self.do_action(action="set_date", due_date="2026-08-15")
+    def test_undo_fails_when_gift_date_changed_meanwhile(self):
+        self.relation.gift_date = None
+        self.relation.save(update_fields=["gift_date"])
+        undo = self.do_action(action="set_date", gift_date="2026-08-15")
         self.relation.refresh_from_db()
-        self.relation.due_date = timezone.localdate() + timedelta(days=30)
-        self.relation.save(update_fields=["due_date"])
+        self.relation.gift_date = timezone.localdate() + timedelta(days=30)
+        self.relation.save(update_fields=["gift_date"])
 
         response = self.undo(undo)
 
         assert response.status_code == 409
         self.relation.refresh_from_db()
-        assert self.relation.due_date == timezone.localdate() + timedelta(days=30)
+        assert self.relation.gift_date == timezone.localdate() + timedelta(days=30)
 
     @override_settings(USE_I18N=False)
     def test_undo_fails_when_permission_lost(self):
@@ -650,7 +650,7 @@ class TestRelationQuickActionUndo:
 
         idea_status = RelationStatus.IDEA
         self.relation.status = idea_status
-        self.relation.due_date = None
+        self.relation.gift_date = None
         create_or_update_permission(
             self.user, self.relation, permission_level=PermissionLevel.OWNER
         )
@@ -676,7 +676,7 @@ class TestRelationQuickActionUndo:
     def test_abandoned_plan_cannot_be_abandoned_again(self):
         """The undo of "Abandon" relies on it: the plan it restores was not abandoned."""
         self.relation.status = RelationStatus.ABANDONED
-        self.relation.due_date = None
+        self.relation.gift_date = None
         self.relation.save()
 
         response = self.client.post(
@@ -717,7 +717,7 @@ class TestRelationUpdateView:
                 "comment": "Updated from the edit panel",
                 "event": "",
                 "status": self.new_status,
-                "due_date": "2026-08-15",
+                "gift_date": "2026-08-15",
             },
             HTTP_HX_REQUEST="true",
         )
@@ -844,8 +844,8 @@ class TestRelationStatusDetailView:
             ("Soon B", today + timedelta(days=2)),
             ("Soon A", today + timedelta(days=2)),
         ]
-        for name, due_date in specs:
-            relation = RelationFactory(status=status, gift__name=name, due_date=due_date)
+        for name, gift_date in specs:
+            relation = RelationFactory(status=status, gift__name=name, gift_date=gift_date)
             create_or_update_permission(self.user, relation, permission_level=PermissionLevel.OWNER)
 
         response = self.client.get(self.status_detail_url(status), HTTP_HX_REQUEST="true")

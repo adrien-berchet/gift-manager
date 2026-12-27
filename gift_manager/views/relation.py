@@ -64,8 +64,8 @@ from gift_manager.gift_plan_actions import apply_relation_quick_action
 from gift_manager.gift_plan_actions import available_relation_quick_action_names
 from gift_manager.gift_plan_actions import build_gift_plan_quick_actions
 from gift_manager.gift_plan_actions import build_quick_action_undo
-from gift_manager.gift_plan_actions import gift_plan_has_missing_due_date
 from gift_manager.gift_plan_actions import gift_plan_has_missing_event
+from gift_manager.gift_plan_actions import gift_plan_has_missing_gift_date
 from gift_manager.gift_plan_actions import gift_plan_urgency_key
 from gift_manager.gift_plan_actions import relation_undo_state
 from gift_manager.gift_plan_actions import restore_relation_from_undo
@@ -349,7 +349,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
             "related_object": gettext("Recipient"),
             "event": gettext("Event"),
             "status": gettext("Status"),
-            "due_date": gettext("Due date"),
+            "gift_date": gettext("Gift day"),
         }
 
     def get_queryset(self):
@@ -392,7 +392,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
                 "event__is_birthday",
                 "event__event_id",
                 "status",
-                "due_date",
+                "gift_date",
             )
         )
 
@@ -412,7 +412,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
                     to_attr="current_user_permissions",
                 ),
             )
-            .order_by("due_date", "status", by_name("gift__name"))
+            .order_by("gift_date", "status", by_name("gift__name"))
         )
 
     def get_workspace_groups(self, relations):
@@ -450,7 +450,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
             "needs_details": {
                 "key": "needs_details",
                 "label": gettext("Needs details"),
-                "description": gettext("Missing due date or event"),
+                "description": gettext("Missing gift day or event"),
                 "icon": "fa-list-check",
                 "cards": [],
             },
@@ -479,7 +479,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
             )
             groups[card["urgency_key"]]["cards"].append(card)
 
-        # The other groups keep the due date order; finished plans are most useful latest first
+        # The other groups keep the gift day order; finished plans are most useful latest first
         groups["completed"]["cards"].sort(
             key=lambda card: card["relation"].completed_on or date.min, reverse=True
         )
@@ -556,11 +556,11 @@ class RelationListView(PermissionContextMixin, BaseListView):
             window_days=self.workspace_window_days,
         )
         needs_attention = urgency_key in self.attention_urgency_keys
-        has_missing_due_date = gift_plan_has_missing_due_date(relation)
+        has_missing_gift_date = gift_plan_has_missing_gift_date(relation)
         has_missing_event = gift_plan_has_missing_event(relation)
         missing_data_labels = []
-        if has_missing_due_date:
-            missing_data_labels.append(gettext("Missing due date"))
+        if has_missing_gift_date:
+            missing_data_labels.append(gettext("Missing gift day"))
         if has_missing_event:
             missing_data_labels.append(gettext("Missing event"))
         attention_labels = {
@@ -571,10 +571,10 @@ class RelationListView(PermissionContextMixin, BaseListView):
             "urgency_key": urgency_key,
             "needs_attention": needs_attention,
             "attention_label": attention_labels.get(urgency_key, "") if needs_attention else "",
-            "has_missing_data": has_missing_due_date or has_missing_event,
+            "has_missing_data": has_missing_gift_date or has_missing_event,
             "missing_data_label": ", ".join(missing_data_labels),
-            "has_missing_due_date": has_missing_due_date,
-            "missing_due_date_label": gettext("Missing due date") if has_missing_due_date else "",
+            "has_missing_gift_date": has_missing_gift_date,
+            "missing_gift_date_label": gettext("Missing gift day") if has_missing_gift_date else "",
             "has_missing_event": has_missing_event,
             "missing_event_label": gettext("Missing event") if has_missing_event else "",
         }
@@ -607,8 +607,8 @@ class RelationListView(PermissionContextMixin, BaseListView):
                         "attention_label": "",
                         "has_missing_data": False,
                         "missing_data_label": "",
-                        "has_missing_due_date": False,
-                        "missing_due_date_label": "",
+                        "has_missing_gift_date": False,
+                        "missing_gift_date_label": "",
                         "has_missing_event": False,
                         "missing_event_label": "",
                     }
@@ -671,14 +671,14 @@ class RelationListView(PermissionContextMixin, BaseListView):
             else:
                 event_data = None
 
-            due_date = item.get("due_date")
-            if due_date:
-                due_date_data = {
-                    "iso": due_date.strftime("%Y-%m-%d"),
-                    "display": date_format(due_date),
+            gift_date = item.get("gift_date")
+            if gift_date:
+                gift_date_data = {
+                    "iso": gift_date.strftime("%Y-%m-%d"),
+                    "display": date_format(gift_date),
                 }
             else:
-                due_date_data = None
+                gift_date_data = None
 
             status = RelationStatus(item["status"])
 
@@ -688,8 +688,8 @@ class RelationListView(PermissionContextMixin, BaseListView):
                 "label": item.get("attention_label") or "",
                 "missingData": bool(item.get("has_missing_data")),
                 "missingDataLabel": item.get("missing_data_label") or "",
-                "missingDueDate": bool(item.get("has_missing_due_date")),
-                "missingDueDateLabel": item.get("missing_due_date_label") or "",
+                "missingGiftDate": bool(item.get("has_missing_gift_date")),
+                "missingGiftDateLabel": item.get("missing_gift_date_label") or "",
                 "missingEvent": bool(item.get("has_missing_event")),
                 "missingEventLabel": item.get("missing_event_label") or "",
             }
@@ -703,7 +703,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
                     item.get("comment") or "",
                     str(status.value),
                     status.label,
-                    due_date_data,
+                    gift_date_data,
                     attention_data,
                     relation_id,
                     reverse("gift_manager:relation_detail", args=[relation_id]),
@@ -793,7 +793,7 @@ class RelationCreateView(RevealOfferMixin, BaseCreateView):
         return duplicate_initial(source) if source else {}
 
     def _birthday_initial(self) -> dict:
-        """Pre-fill recipient, Birthday event and due date for a person's next birthday.
+        """Pre-fill recipient, Birthday event and gift day for a person's next birthday.
 
         The occasion is computed from the person's birthday: no event is created for it.
         Unknown, invalid or inaccessible people are ignored, like any other bad query value.
@@ -808,7 +808,7 @@ class RelationCreateView(RevealOfferMixin, BaseCreateView):
         return {
             "recipient": f"person:{person.person_id}",
             "event": Event.objects.get_birthday_event().pk,
-            "due_date": person.next_birthday(),
+            "gift_date": person.next_birthday(),
         }
 
     def get_form_kwargs(self):
@@ -984,7 +984,7 @@ def relation_quick_action(request, pk):
             status=400,
         )
 
-    field = "due_date" if action == "set_date" else "status"
+    field = "gift_date" if action == "set_date" else "status"
     previous = relation_undo_state(relation, field=field)
     try:
         message = apply_relation_quick_action(relation, request.user, action, request.POST)

@@ -77,7 +77,7 @@ class Scene:
             event=self.event,
             comment=COMMENT,
             is_surprise=True,
-            due_date=date.today() + timedelta(days=3),
+            gift_date=date.today() + timedelta(days=3),
             **recipient_kwargs,
         )
         _grant(self.plan, self.recipient, PermissionLevel.VIEWER, "relation")
@@ -191,7 +191,7 @@ def test_list_pages_do_not_show_the_hidden_plan(client, scene):
 def test_gift_history_ignores_the_hidden_plan(client, scene):
     Relation.objects.filter(pk=scene.plan.pk).update(
         status=RelationStatus.GIVEN,
-        due_date=date.today() - timedelta(days=400),
+        gift_date=date.today() - timedelta(days=400),
     )
     if scene.kind == "person":
         url = reverse("gift_manager:person_gift_history", kwargs={"pk": scene.person.person_id})
@@ -236,7 +236,7 @@ def test_birthday_planning_ignores_the_hidden_plan(scene):
     scene.person.birthday_day, scene.person.birthday_month = birthday.day, birthday.month
     scene.person.save()
     Relation.objects.filter(pk=scene.plan.pk).update(
-        person=scene.person, group=None, due_date=birthday
+        person=scene.person, group=None, gift_date=birthday
     )
 
     def has_plan(user) -> bool:
@@ -281,7 +281,7 @@ def test_plan_again_candidates_ignore_the_hidden_plan(scene):
     Event.objects.filter(pk=scene.event.pk).update(
         schedule_type=Event.ScheduleType.RECURRING, recurrence="yearly", date=last_occurrence
     )
-    Relation.objects.filter(pk=scene.plan.pk).update(due_date=last_occurrence)
+    Relation.objects.filter(pk=scene.plan.pk).update(gift_date=last_occurrence)
     scene.event.refresh_from_db()
 
     def candidate_plans(user):

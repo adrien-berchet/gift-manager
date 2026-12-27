@@ -35,7 +35,7 @@ def events_by_uid_prefix(calendar, prefix):
 
 def plan_for(user, *, due, status="Planned", **kwargs):
     return RelationFactory(
-        due_date=due,
+        gift_date=due,
         status=RelationStatus[status.upper()],
         shared_with=[user],
         **kwargs,
@@ -55,7 +55,7 @@ class TestDocument:
         assert build_calendar(user, today=TODAY).endswith("END:VCALENDAR\r\n")
         assert "\n" not in build_calendar(user, today=TODAY).replace("\r\n", "")
 
-    def test_plan_is_an_all_day_event_on_its_due_date(self, user):
+    def test_plan_is_an_all_day_event_on_its_gift_date(self, user):
         plan = plan_for(user, due=TODAY + timedelta(days=3), gift=GiftFactory(name="Red scarf"))
 
         (event,) = events_by_uid_prefix(parse(user), "plan-")
@@ -65,7 +65,7 @@ class TestDocument:
         assert event["DTEND"].dt == TODAY + timedelta(days=4)
         assert "Red scarf" in event["SUMMARY"]
 
-    def test_plans_without_due_date_or_already_finished_are_left_out(self, user):
+    def test_plans_without_gift_date_or_already_finished_are_left_out(self, user):
         plan_for(user, due=None)
         plan_for(user, due=TODAY, status="Given")
         plan_for(user, due=TODAY, status="Abandoned")

@@ -35,7 +35,7 @@ def create_idea_plans(seed_data_e2e, *, person_key: str, prefix: str, count: int
             gift=GiftFactory(name=f"{prefix} {index:02d}"),
             event=None,
             status=RelationStatus.IDEA,
-            due_date=None,
+            gift_date=None,
             comment="",
             shared_with=[seed_data_e2e.alice],
         )
@@ -194,17 +194,17 @@ class TestRelationWorkspacePagination:
                 gift=GiftFactory(name=f"Soon filler {index:02d}"),
                 event=seed_data_e2e.events["christmas"],
                 status=RelationStatus.PLANNED,
-                due_date=today + timedelta(days=1),
+                gift_date=today + timedelta(days=1),
                 comment="",
                 shared_with=[seed_data_e2e.alice],
             )
-        # The latest due date sorts this plan onto the last page of "Due soon".
+        # The latest gift day sorts this plan onto the last page of "Due soon".
         target = RelationFactory(
             person=seed_data_e2e.persons["dad"],
             gift=GiftFactory(name="Last page target"),
             event=seed_data_e2e.events["christmas"],
             status=RelationStatus.PLANNED,
-            due_date=today + timedelta(days=7),
+            gift_date=today + timedelta(days=7),
             comment="",
         )
         create_or_update_permission(

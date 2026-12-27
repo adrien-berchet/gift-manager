@@ -38,7 +38,7 @@ def plan(user, event, recipient=None, *, due=CHRISTMAS_2026, status="Planned", *
     return RelationFactory(
         person=recipient,
         event=event,
-        due_date=due,
+        gift_date=due,
         status=RelationStatus[status.upper()],
         shared_with=[user],
         **kwargs,
@@ -96,7 +96,7 @@ class TestRows:
         group_plan = GroupRelationFactory(
             group=kids,
             event=christmas,
-            due_date=CHRISTMAS_2026,
+            gift_date=CHRISTMAS_2026,
             status=RelationStatus.PLANNED,
             shared_with=[user],
         )
@@ -123,7 +123,7 @@ class TestRows:
         group_plan = GroupRelationFactory(
             group=hidden,
             event=christmas,
-            due_date=CHRISTMAS_2026,
+            gift_date=CHRISTMAS_2026,
             status=RelationStatus.PLANNED,
             shared_with=[user],
         )
@@ -149,7 +149,7 @@ class TestRows:
     def test_plans_the_user_cannot_see_are_ignored(self, user, christmas):
         anna = person(user, "Anna")
         service.add_people(user, christmas, [anna])
-        RelationFactory(person=anna, event=christmas, due_date=CHRISTMAS_2026)
+        RelationFactory(person=anna, event=christmas, gift_date=CHRISTMAS_2026)
 
         status = build_event_recipient_status(user, christmas, TODAY)
 
@@ -176,7 +176,7 @@ def group_plan(user, event, group, *, due=CHRISTMAS_2026, status="Planned"):
     return GroupRelationFactory(
         group=group,
         event=event,
-        due_date=due,
+        gift_date=due,
         status=RelationStatus[status.upper()],
         shared_with=[user],
     )

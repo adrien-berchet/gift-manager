@@ -877,7 +877,7 @@ class TestRevealShortcutsAndFlows:
             gift=GiftFactory(),
             person=person,
             status=planned_status,
-            due_date=date.today() - timedelta(days=1),
+            gift_date=date.today() - timedelta(days=1),
         )
         PermissionService.create_or_update_permission(
             owner, relation, permission_level=PermissionLevel.OWNER
@@ -912,7 +912,7 @@ class TestRevealShortcutsAndFlows:
             gift=GiftFactory(),
             person=person,
             status=planned_status,
-            due_date=date.today() - timedelta(days=1),
+            gift_date=date.today() - timedelta(days=1),
         )
         PermissionService.create_or_update_permission(
             owner, relation, permission_level=PermissionLevel.OWNER
@@ -1120,7 +1120,7 @@ class TestRevealShortcutsAndFlows:
                 gift=gift,
                 person=person,
                 status=given_status,
-                due_date=date.today(),
+                gift_date=date.today(),
             )
             PermissionService.create_or_update_permission(
                 owner, rel, permission_level=PermissionLevel.OWNER
@@ -1154,7 +1154,7 @@ class TestRevealShortcutsAndFlows:
                 gift=gift,
                 person=person,
                 status=given_status,
-                due_date=date.today(),
+                gift_date=date.today(),
             )
             PermissionService.create_or_update_permission(
                 owner, rel, permission_level=PermissionLevel.OWNER

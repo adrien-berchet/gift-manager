@@ -240,7 +240,7 @@ def build_help_sample_data(lang: str) -> HelpSampleData:
         event=event,
         status=RelationStatus.PLANNED,
         comment="",
-        due_date=today + timedelta(days=12),
+        gift_date=today + timedelta(days=12),
     )
     shared_plan = Relation.objects.create(
         person=grandma,
@@ -248,7 +248,7 @@ def build_help_sample_data(lang: str) -> HelpSampleData:
         event=event,
         status=RelationStatus.PLANNED,
         comment="",
-        due_date=today + timedelta(days=12),
+        gift_date=today + timedelta(days=12),
     )
     _own(
         user,

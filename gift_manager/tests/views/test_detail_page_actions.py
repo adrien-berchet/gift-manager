@@ -109,9 +109,9 @@ def test_share_action_of_the_group_tree_selects_the_group(authenticated_client, 
     }
 
 
-def _plan(user, level, *, status="Planned", due_date=None):
+def _plan(user, level, *, status="Planned", gift_date=None):
     status = RelationStatus[status.upper()]
-    return _grant(user, RelationFactory(status=status, due_date=due_date), level)
+    return _grant(user, RelationFactory(status=status, gift_date=gift_date), level)
 
 
 @SURFACES
@@ -124,7 +124,7 @@ class TestPlanQuickActions:
         return [re.search(r'name="action" value="(\w+)"', form).group(1) for form in forms]
 
     def test_editor_gets_the_status_actions_of_the_card(self, authenticated_client, user, headers):
-        plan = _plan(user, PermissionLevel.EDITOR, due_date=timezone.localdate())
+        plan = _plan(user, PermissionLevel.EDITOR, gift_date=timezone.localdate())
         assert self.actions(authenticated_client, plan, headers) == ["given", "purchased"]
 
     def test_actions_that_need_a_picker_stay_on_the_card(self, authenticated_client, user, headers):
@@ -132,7 +132,7 @@ class TestPlanQuickActions:
         assert self.actions(authenticated_client, plan, headers) == ["abandoned"]
 
     def test_viewer_gets_none(self, authenticated_client, user, headers):
-        plan = _plan(user, PermissionLevel.VIEWER, due_date=timezone.localdate())
+        plan = _plan(user, PermissionLevel.VIEWER, gift_date=timezone.localdate())
         assert self.actions(authenticated_client, plan, headers) == []
 
 

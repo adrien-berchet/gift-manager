@@ -70,7 +70,7 @@ class TestHomeDashboard:
         relation = RelationFactory(
             status=RelationStatus.PLANNED,
             event=EventFactory() if has_event else None,
-            due_date=(
+            gift_date=(
                 timezone.localdate() + timedelta(days=due_in_days)
                 if due_in_days is not None
                 else None
@@ -114,54 +114,54 @@ class TestHomeDashboard:
         RelationFactory(
             gift=GiftFactory(name="Overdue scarf"),
             status=idea,
-            due_date=today - timedelta(days=1),
+            gift_date=today - timedelta(days=1),
             shared_with=[self.user],
         )
         RelationFactory(
             gift=GiftFactory(name="Soon puzzle"),
             status=idea,
-            due_date=today + timedelta(days=3),
+            gift_date=today + timedelta(days=3),
             shared_with=[self.user],
         )
         RelationFactory(
             gift=GiftFactory(name="Missing date"),
             event=None,
             status=planned,
-            due_date=None,
+            gift_date=None,
             shared_with=[self.user],
         )
         RelationFactory(
             gift=GiftFactory(name="Someday telescope"),
             event=None,
             status=idea,
-            due_date=None,
+            gift_date=None,
             shared_with=[self.user],
         )
         RelationFactory(
             gift=GiftFactory(name="Loose future idea"),
             event=None,
             status=idea,
-            due_date=today + timedelta(days=70),
+            gift_date=today + timedelta(days=70),
             shared_with=[self.user],
         )
         RelationFactory(
             gift=GiftFactory(name="Later planned gift"),
             event=stale_event,
             status=planned,
-            due_date=today + timedelta(days=20),
+            gift_date=today + timedelta(days=20),
             shared_with=[self.user],
         )
         RelationFactory(
             gift=GiftFactory(name="Rejected gadget"),
             status=abandoned,
-            due_date=today - timedelta(days=5),
+            gift_date=today - timedelta(days=5),
             shared_with=[self.user],
         )
         stale_plan = RelationFactory(
             gift=GiftFactory(name="Old idea"),
             event=stale_event,
             status=idea,
-            due_date=today + timedelta(days=70),
+            gift_date=today + timedelta(days=70),
             shared_with=[self.user],
         )
         stale_plan.__class__.objects.filter(pk=stale_plan.pk).update(
@@ -170,13 +170,13 @@ class TestHomeDashboard:
         RelationFactory(
             gift=GiftFactory(name="Already done"),
             status=completed,
-            due_date=today - timedelta(days=2),
+            gift_date=today - timedelta(days=2),
             shared_with=[self.user],
         )
         RelationFactory(
             gift=GiftFactory(name="Private plan"),
             status=idea,
-            due_date=today - timedelta(days=2),
+            gift_date=today - timedelta(days=2),
         )
 
         response = self.client.get(reverse("gift_manager:home"))
@@ -254,20 +254,20 @@ class TestHomeDashboard:
             RelationFactory(
                 gift=GiftFactory(name=f"Overdue paginated item {index}"),
                 status=planned,
-                due_date=today - timedelta(days=index + 1),
+                gift_date=today - timedelta(days=index + 1),
                 shared_with=[self.user],
             )
             RelationFactory(
                 gift=GiftFactory(name=f"Due soon paginated item {index}"),
                 status=planned,
-                due_date=today + timedelta(days=index + 1),
+                gift_date=today + timedelta(days=index + 1),
                 shared_with=[self.user],
             )
             RelationFactory(
                 gift=GiftFactory(name=f"Needs details paginated item {index}"),
                 event=None,
                 status=planned,
-                due_date=None,
+                gift_date=None,
                 shared_with=[self.user],
             )
 
@@ -294,20 +294,20 @@ class TestHomeDashboard:
             RelationFactory(
                 gift=GiftFactory(name=f"Overdue capped item {index}"),
                 status=planned,
-                due_date=today - timedelta(days=index + 1),
+                gift_date=today - timedelta(days=index + 1),
                 shared_with=[self.user],
             )
             RelationFactory(
                 gift=GiftFactory(name=f"Due soon capped item {index}"),
                 status=planned,
-                due_date=today + timedelta(days=(index % 7) + 1),
+                gift_date=today + timedelta(days=(index % 7) + 1),
                 shared_with=[self.user],
             )
             RelationFactory(
                 gift=GiftFactory(name=f"Needs details capped item {index}"),
                 event=None,
                 status=planned,
-                due_date=None,
+                gift_date=None,
                 shared_with=[self.user],
             )
 
@@ -334,42 +334,42 @@ class TestHomeDashboard:
             gift=GiftFactory(name="Dashboard overdue action"),
             event=event,
             status=planned,
-            due_date=today - timedelta(days=1),
+            gift_date=today - timedelta(days=1),
             shared_with=[self.user],
         )
         due_soon_relation = RelationFactory(
             gift=GiftFactory(name="Dashboard soon action"),
             event=event,
             status=planned,
-            due_date=today + timedelta(days=2),
+            gift_date=today + timedelta(days=2),
             shared_with=[self.user],
         )
         later_upcoming_relation = RelationFactory(
             gift=GiftFactory(name="Dashboard later upcoming action"),
             event=event,
             status=planned,
-            due_date=today + timedelta(days=20),
+            gift_date=today + timedelta(days=20),
             shared_with=[self.user],
         )
         missing_event_upcoming_relation = RelationFactory(
             gift=GiftFactory(name="Dashboard missing event upcoming action"),
             event=None,
             status=planned,
-            due_date=today + timedelta(days=20),
+            gift_date=today + timedelta(days=20),
             shared_with=[self.user],
         )
         needs_details_relation = RelationFactory(
             gift=GiftFactory(name="Dashboard details action"),
             event=None,
             status=planned,
-            due_date=None,
+            gift_date=None,
             shared_with=[self.user],
         )
         stale_relation = RelationFactory(
             gift=GiftFactory(name="Dashboard stale action"),
             event=event,
             status=planned,
-            due_date=today + timedelta(days=60),
+            gift_date=today + timedelta(days=60),
             shared_with=[self.user],
         )
         stale_relation.__class__.objects.filter(pk=stale_relation.pk).update(
@@ -469,7 +469,7 @@ class TestHomeDashboard:
             gift=assigned_gift,
             event=event,
             status=idea,
-            due_date=today + timedelta(days=4),
+            gift_date=today + timedelta(days=4),
             shared_with=[self.user],
         )
 
@@ -932,13 +932,13 @@ class TestDashboardEmptyState:
         plan = RelationFactory(
             gift=GiftFactory(name="Far plan"),
             status=RelationStatus.PLANNED,
-            due_date=today + timedelta(days=90),
+            gift_date=today + timedelta(days=90),
             shared_with=[self.user],
         )
         RelationFactory(
             gift=GiftFactory(name="Farther plan"),
             status=RelationStatus.PLANNED,
-            due_date=today + timedelta(days=120),
+            gift_date=today + timedelta(days=120),
             shared_with=[self.user],
         )
 
@@ -957,7 +957,7 @@ class TestDashboardEmptyState:
         RelationFactory(
             gift=GiftFactory(name="Far plan"),
             status=RelationStatus.PLANNED,
-            due_date=today + timedelta(days=90),
+            gift_date=today + timedelta(days=90),
             shared_with=[self.user],
         )
         event = EventFactory(
@@ -976,7 +976,7 @@ class TestDashboardEmptyState:
     def test_next_upcoming_item_not_computed_when_actions_exist(self):
         RelationFactory(
             status=RelationStatus.PLANNED,
-            due_date=timezone.localdate() - timedelta(days=1),
+            gift_date=timezone.localdate() - timedelta(days=1),
             shared_with=[self.user],
         )
 
@@ -1047,7 +1047,7 @@ class TestDashboardEmptyState:
         RelationFactory(
             gift=GiftFactory(name="Already given"),
             status=RelationStatus.GIVEN,
-            due_date=timezone.localdate() + timedelta(days=90),
+            gift_date=timezone.localdate() + timedelta(days=90),
             shared_with=[self.user],
         )
 
@@ -1062,7 +1062,7 @@ class TestDashboardEmptyState:
         RelationFactory(
             gift=GiftFactory(name="Private plan"),
             status=RelationStatus.PLANNED,
-            due_date=today + timedelta(days=90),
+            gift_date=today + timedelta(days=90),
         )
         EventFactory(
             name="Private event",

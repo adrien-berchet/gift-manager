@@ -335,17 +335,17 @@ class RelationQuerySet(UserPermissionQuerySet):
         """Return the plans newest first, then by gift name, sorting in the database.
 
         The SQL counterpart of ``Relation.plan_date``, for queries that keep only the first
-        rows (``plan_ordering.by_plan_date`` sorts plans already loaded): the due date of a plan
-        in progress, the day the status of a given or abandoned plan changed, else its due date.
-        Given plans whose status change was never recorded and that have no due date are
+        rows (``plan_ordering.by_plan_date`` sorts plans already loaded): the gift day of a plan
+        in progress, the day the status of a given or abandoned plan changed, else its gift day.
+        Given plans whose status change was never recorded and that have no gift day are
         undated here, while ``plan_date`` falls back to their event's occasion.
         """
         plan_date = Case(
             When(
                 status__in=TERMINAL_STATUSES,
-                then=Coalesce(TruncDate("status_changed_at"), F("due_date")),
+                then=Coalesce(TruncDate("status_changed_at"), F("gift_date")),
             ),
-            default=F("due_date"),
+            default=F("gift_date"),
             output_field=models.DateField(),
         )
         return self.order_by(plan_date.desc(nulls_last=True), by_name("gift__name"), "pk")
@@ -1573,7 +1573,7 @@ class Relation(models.Model):
     status = models.PositiveSmallIntegerField(
         choices=RelationStatus.choices, default=RelationStatus.IDEA
     )
-    due_date = models.DateField(unique=False, null=True, blank=True)
+    gift_date = models.DateField(unique=False, null=True, blank=True)
     comment = models.TextField(unique=False, null=True, blank=True)
     # Optional overrides of the gift's link and price for this plan
     url = models.URLField(
@@ -1749,20 +1749,20 @@ class Relation(models.Model):
         """Return the day a Given plan was given, or None when unknown or not given.
 
         The day the status became Given. Plans whose status change was never recorded fall
-        back to their due date, then to the date of their event.
+        back to their gift day, then to the date of their event.
         """
         if not is_given_status(self.status):
             return None
         if self.status_changed_at:
             return timezone.localdate(self.status_changed_at)
-        return self.due_date or self._past_event_occasion()
+        return self.gift_date or self._past_event_occasion()
 
     @property
     def completed_on(self) -> date_class | None:
         """Return the day a finished (given or abandoned) plan was finished, or None if unknown.
 
         A given plan uses ``given_on``; an abandoned one the day its status changed, falling
-        back to its due date.
+        back to its gift day.
         """
         if not is_terminal_status(self.status):
             return None
@@ -1770,19 +1770,19 @@ class Relation(models.Model):
             return self.given_on
         if self.status_changed_at:
             return timezone.localdate(self.status_changed_at)
-        return self.due_date
+        return self.gift_date
 
     @property
     def plan_date(self) -> date_class | None:
         """Return the date lists of gift plans are sorted by (newest first), or None if unknown.
 
-        The due date while the plan is in progress, the day it was given once given and the
+        The gift day while the plan is in progress, the day it was given once given and the
         day it was abandoned once abandoned (``completed_on``). ``RelationQuerySet``'s
         ``order_by_plan_date`` sorts by the same date in the database.
         """
         if is_terminal_status(self.status):
             return self.completed_on
-        return self.due_date
+        return self.gift_date
 
     def _past_event_occasion(self) -> date_class | None:
         """Return the occasion of the plan's event it was made for, or None when unknown.

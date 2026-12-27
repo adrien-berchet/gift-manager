@@ -155,13 +155,13 @@ def user_is_plan_owner(relation: Relation, user: User) -> bool:
 
 
 def _resolve_reveal_date(relation: Relation, received_on: date | None) -> date:
-    """Return the reveal date, falling back to status change, due date, or today."""
+    """Return the reveal date, falling back to status change, gift day, or today."""
     if received_on is not None:
         return received_on
     if relation.status_changed_at:
         return timezone.localdate(relation.status_changed_at)
-    if relation.due_date:
-        return relation.due_date
+    if relation.gift_date:
+        return relation.gift_date
     return timezone.localdate()
 
 

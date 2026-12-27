@@ -84,7 +84,7 @@ class TestExpectedRecipientsWorkflow:
         expect(entry).to_contain_text("In 10 days")
         entry.get_by_role("link", name="New gift plan for Colleague Work").click()
 
-        # The form opens pre-filled: recipient, event and the event's date as due date
+        # The form opens pre-filled: recipient, event and the event's date as gift day
         panel = page.locator("#editPanel")
         form = panel.locator("form")
         expect(form.locator("#id_recipient")).to_have_value(f"person:{colleague.person_id}")
@@ -96,7 +96,7 @@ class TestExpectedRecipientsWorkflow:
         plan = Relation.objects.get(gift__name="Plant pot")
         assert plan.person == colleague
         assert plan.event == housewarming
-        assert plan.due_date == housewarming.date
+        assert plan.gift_date == housewarming.date
 
         # Everyone is covered now: the event leaves the dashboard section
         expect(entry).to_have_count(0)
@@ -124,7 +124,7 @@ class TestExpectedRecipientsWorkflow:
         row = recipients.locator(".event-recipient-row", has_text="Colleague Work")
         expect(row).to_contain_text("Plant pot")
         plan = Relation.objects.get(gift__name="Plant pot")
-        assert (plan.event, plan.due_date) == (housewarming, housewarming.date)
+        assert (plan.event, plan.gift_date) == (housewarming, housewarming.date)
 
     def test_expect_a_group_then_create_its_plan(
         self, page: Page, live_server, seed_data_e2e, housewarming

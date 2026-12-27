@@ -11,8 +11,8 @@ from django.test import RequestFactory
 from django.utils import translation
 
 from gift_manager.gift_plan_cards import build_gift_plan_card
-from gift_manager.gift_plan_cards import gift_plan_due_date_display
 from gift_manager.gift_plan_cards import gift_plan_due_relative_label
+from gift_manager.gift_plan_cards import gift_plan_gift_date_display
 from gift_manager.models import PermissionLevel
 from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
@@ -84,17 +84,17 @@ class TestDueRelativeLabel:
         assert gift_plan_due_relative_label(date(2027, 4, 30), date(2027, 1, 31)) == "in 3 months"
 
 
-class TestDueDateDisplay:
+class TestGiftDateDisplay:
     def test_hides_the_current_year(self):
-        assert gift_plan_due_date_display(date(2026, 12, 24), TODAY) == "Dec. 24"
+        assert gift_plan_gift_date_display(date(2026, 12, 24), TODAY) == "Dec. 24"
 
     def test_shows_another_year(self):
-        assert gift_plan_due_date_display(date(2027, 2, 14), TODAY) == "Feb. 14, 2027"
+        assert gift_plan_gift_date_display(date(2027, 2, 14), TODAY) == "Feb. 14, 2027"
 
     def test_french(self):
         with translation.override("fr"):
-            assert gift_plan_due_date_display(date(2026, 12, 24), TODAY) == "24 déc."
-            assert gift_plan_due_date_display(date(2027, 2, 14), TODAY) == "14 fév. 2027"
+            assert gift_plan_gift_date_display(date(2026, 12, 24), TODAY) == "24 déc."
+            assert gift_plan_gift_date_display(date(2027, 2, 14), TODAY) == "14 fév. 2027"
 
 
 @pytest.fixture
@@ -131,33 +131,35 @@ def _person_plan(**kwargs):
 @pytest.mark.django_db
 class TestCardDueBadge:
     def test_late_plan(self, user):
-        html = _render(user, _person_plan(due_date=TODAY - timedelta(days=3)))
+        html = _render(user, _person_plan(gift_date=TODAY - timedelta(days=3)))
         assert _due_badge_text(html) == "3 days late · Dec. 15"
 
     def test_plan_due_today(self, user):
-        html = _render(user, _person_plan(due_date=TODAY))
+        html = _render(user, _person_plan(gift_date=TODAY))
         assert _due_badge_text(html) == "Today · Dec. 18"
 
     def test_plan_due_next_year(self, user):
-        html = _render(user, _person_plan(due_date=TODAY + timedelta(days=58)))
+        html = _render(user, _person_plan(gift_date=TODAY + timedelta(days=58)))
         assert _due_badge_text(html) == "in 8 weeks · Feb. 14, 2027"
 
     def test_french(self, user):
-        html = _render(user, _person_plan(due_date=TODAY + timedelta(days=6)), language="fr")
+        html = _render(user, _person_plan(gift_date=TODAY + timedelta(days=6)), language="fr")
         assert _due_badge_text(html) == "dans 6 jours · 24 déc."
 
     def test_abandoned_plan_shows_only_the_date(self, user):
-        relation = _person_plan(due_date=TODAY - timedelta(days=3), status=RelationStatus.ABANDONED)
+        relation = _person_plan(
+            gift_date=TODAY - timedelta(days=3), status=RelationStatus.ABANDONED
+        )
         assert _due_badge_text(_render(user, relation)) == "Dec. 15"
 
     def test_given_plan_has_no_due_badge(self, user):
-        relation = _person_plan(due_date=TODAY - timedelta(days=3), status=RelationStatus.GIVEN)
+        relation = _person_plan(gift_date=TODAY - timedelta(days=3), status=RelationStatus.GIVEN)
         html = _render(user, relation)
         assert "gift-plan-due-badge" not in html
         assert "gift-plan-due-relative" not in html
 
     def test_plan_without_date(self, user):
-        html = _render(user, _person_plan(due_date=None))
+        html = _render(user, _person_plan(gift_date=None))
         assert "gift-plan-due-badge--no_date" in html
         assert "No date" in html
         assert "gift-plan-due-text" not in html

@@ -145,7 +145,7 @@ def test_relation_cards_hide_private_tags(client, viewer, gift):
 
 
 def test_dashboard_gift_plan_cards_hide_private_tags(client, viewer, gift):
-    RelationFactory(gift=gift, shared_with=[viewer], due_date=date.today() + timedelta(days=2))
+    RelationFactory(gift=gift, shared_with=[viewer], gift_date=date.today() + timedelta(days=2))
 
     response = client.get(reverse("gift_manager:home"))
 

@@ -228,9 +228,9 @@ class TestOccasionForm:
 
         assert form.is_valid(), form.errors
         assert form.cleaned_data["event"] is None
-        assert form.cleaned_data["due_date"] is None
+        assert form.cleaned_data["gift_date"] is None
 
-    def test_occasion_form_defaults_due_date_from_event(self, user):
+    def test_occasion_form_defaults_gift_date_from_event(self, user):
         event = EventFactory(shared_with=[user], date=date(2030, 12, 25))
 
         form = GuidedOccasionForm(
@@ -238,15 +238,15 @@ class TestOccasionForm:
         )
 
         assert form.is_valid(), form.errors
-        assert form.cleaned_data["due_date"] == date(2030, 12, 25)
+        assert form.cleaned_data["gift_date"] == date(2030, 12, 25)
 
-    def test_occasion_form_explicit_due_date_wins(self, user):
+    def test_occasion_form_explicit_gift_date_wins(self, user):
         event = EventFactory(shared_with=[user], date=date(2030, 12, 25))
 
         form = GuidedOccasionForm(
             {
                 "event": event.pk,
-                "due_date": "2030-12-01",
+                "gift_date": "2030-12-01",
                 "status": RelationStatus.IDEA,
                 "is_surprise": "false",
             },
@@ -254,15 +254,15 @@ class TestOccasionForm:
         )
 
         assert form.is_valid(), form.errors
-        assert form.cleaned_data["due_date"] == date(2030, 12, 1)
+        assert form.cleaned_data["gift_date"] == date(2030, 12, 1)
 
-    def test_occasion_form_defaults_due_date_from_new_event_date(self, user):
+    def test_occasion_form_defaults_gift_date_from_new_event_date(self, user):
         form = GuidedOccasionForm(
             {**_event_data(), "status": RelationStatus.IDEA, "is_surprise": "false"}, user=user
         )
 
         assert form.is_valid(), (form.errors, form.new_form.errors)
-        assert form.cleaned_data["due_date"] == date(2030, 5, 4)
+        assert form.cleaned_data["gift_date"] == date(2030, 5, 4)
 
     def test_occasion_form_new_event_defaults_to_one_time(self, user):
         form = GuidedOccasionForm(user=user)
@@ -330,7 +330,7 @@ class TestOccasionForm:
         assert not form.is_valid()
         assert "event" in form.errors
 
-    def test_occasion_form_birthday_event_without_date_leaves_due_date_empty(self, user):
+    def test_occasion_form_birthday_event_without_date_leaves_gift_date_empty(self, user):
         birthday = Event.objects.get_birthday_event()
 
         form = GuidedOccasionForm(
@@ -338,7 +338,7 @@ class TestOccasionForm:
         )
 
         assert form.is_valid(), form.errors
-        assert form.cleaned_data["due_date"] is None
+        assert form.cleaned_data["gift_date"] is None
 
     def test_occasion_form_plan_fields_defaults(self, user):
         idea = RelationStatus.IDEA
@@ -376,7 +376,7 @@ class TestOccasionForm:
     def test_occasion_form_input_names_include_prefixed_fields(self, user):
         names = GuidedOccasionForm(user=user).input_names()
 
-        assert {"event", "due_date", "comment", "status", "url", "price", "is_surprise"} <= set(
+        assert {"event", "gift_date", "comment", "status", "url", "price", "is_surprise"} <= set(
             names
         )
         assert {"new_event-name", "new_event-date", "new_event-schedule_type"} <= set(names)
@@ -438,7 +438,7 @@ class TestOccasionPlanDetails:
 
         assert form.is_valid(), form.errors
         assert form.cleaned_data["event"] is None
-        assert form.cleaned_data["due_date"] is None
+        assert form.cleaned_data["gift_date"] is None
 
     def test_occasion_form_default_schedule_alone_is_not_a_new_event(self, user):
         form = GuidedOccasionForm(

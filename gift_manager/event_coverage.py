@@ -3,7 +3,7 @@
 One rule shared by the reminder email, the event page and the dashboard, so they always agree:
 
 - an abandoned plan never covers an occurrence;
-- a dated plan belongs to the first occurrence on or after its due date (so after the previous
+- a dated plan belongs to the first occurrence on or after its gift day (so after the previous
   one), when it is due at most ``PLAN_COVERAGE_DAYS`` before it: a daily, weekly or monthly plan
   therefore covers one occurrence only;
 - an undated plan covers the event's next occurrence while it is still open.
@@ -29,10 +29,10 @@ def plan_occurrence(event: Event, plan: Relation, today: date) -> date | None:
     """
     if not event.is_scheduled or is_abandoned_status(plan.status):
         return None
-    if plan.due_date is None:
+    if plan.gift_date is None:
         return None if is_terminal_status(plan.status) else event.next_occurrence(today)
-    occurrence = event.next_occurrence(plan.due_date)
-    if occurrence is None or (occurrence - plan.due_date).days > PLAN_COVERAGE_DAYS:
+    occurrence = event.next_occurrence(plan.gift_date)
+    if occurrence is None or (occurrence - plan.gift_date).days > PLAN_COVERAGE_DAYS:
         return None
     return occurrence
 

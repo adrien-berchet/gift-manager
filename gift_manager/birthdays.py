@@ -3,7 +3,7 @@
 Birthdays are never stored as ``Event`` rows: they are derived from the optional birthday
 of each ``Person`` the user can view, so the number of events does not grow with the
 number of people or years. Gift plans created for a birthday point at the global
-Birthday event (``Event.objects.get_birthday_event``) and use the next birthday as due date.
+Birthday event (``Event.objects.get_birthday_event``) and use the next birthday as gift day.
 """
 
 from datetime import date
@@ -29,23 +29,23 @@ def birthday_plan_url(person: Person) -> str:
     return f"{reverse('gift_manager:relation_create')}?{query}"
 
 
-def _covering_due_dates(user, people: list[Person], since: date, until: date) -> dict:
-    """Return, per person pk, the (due date, uses Birthday event) of their live plans.
+def _covering_gift_dates(user, people: list[Person], since: date, until: date) -> dict:
+    """Return, per person pk, the (gift day, uses Birthday event) of their live plans.
 
     Only plans the user can see count, and abandoned plans never cover a birthday.
     """
     plans = (
         Relation.objects.accessible_by(user)
-        .filter(person_id__in=[person.pk for person in people], due_date__range=(since, until))
+        .filter(person_id__in=[person.pk for person in people], gift_date__range=(since, until))
         .select_related("event")
     )
-    due_dates: dict[int, list[tuple[date, bool]]] = {}
+    gift_dates: dict[int, list[tuple[date, bool]]] = {}
     for plan in plans:
         if is_abandoned_status(plan.status):
             continue
         is_birthday_event = plan.event is not None and plan.event.is_birthday
-        due_dates.setdefault(plan.person_id, []).append((plan.due_date, is_birthday_event))
-    return due_dates
+        gift_dates.setdefault(plan.person_id, []).append((plan.gift_date, is_birthday_event))
+    return gift_dates
 
 
 def build_upcoming_birthdays(
@@ -80,7 +80,7 @@ def build_upcoming_birthdays(
     if not upcoming:
         return []
 
-    due_dates = _covering_due_dates(
+    gift_dates = _covering_gift_dates(
         user,
         [person for _, person in upcoming],
         since=today - timedelta(days=PLAN_COVERAGE_DAYS),
@@ -99,9 +99,9 @@ def build_upcoming_birthdays(
                 "days_until": days_until,
                 "is_today": days_until == 0,
                 "has_plan": any(
-                    occurrence - timedelta(days=PLAN_COVERAGE_DAYS) <= due_date <= occurrence
-                    and (is_birthday_event or due_date == occurrence)
-                    for due_date, is_birthday_event in due_dates.get(person.pk, [])
+                    occurrence - timedelta(days=PLAN_COVERAGE_DAYS) <= gift_date <= occurrence
+                    and (is_birthday_event or gift_date == occurrence)
+                    for gift_date, is_birthday_event in gift_dates.get(person.pk, [])
                 ),
                 "create_url": birthday_plan_url(person),
             }

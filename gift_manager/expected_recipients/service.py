@@ -219,7 +219,7 @@ def expected_plan_initial(user, recipient: str, event_id: str, occurrence: str) 
     initial["event"] = event.pk
     day = parse_occurrence(occurrence)
     if day is not None and event.is_scheduled and event.next_occurrence(day) == day:
-        initial["due_date"] = day
+        initial["gift_date"] = day
     return initial
 
 

@@ -21,7 +21,7 @@ def relation_form_data(*, recipient, gift, status, **overrides):
         "comment": "Maybe for the next occasion",
         "event": "",
         "status": str(status),
-        "due_date": "",
+        "gift_date": "",
     }
     data.update(overrides)
     return data
@@ -82,7 +82,7 @@ def test_gift_relation_form_uses_single_recipient_control_for_groups():
             "comment": "",
             "event": "",
             "status": str(status),
-            "due_date": "",
+            "gift_date": "",
         },
         gift_id=gift.gift_id,
         user=user,
@@ -109,7 +109,7 @@ def test_gift_relation_create_rejects_inaccessible_url_gift(client):
             "comment": "",
             "event": "",
             "status": str(status),
-            "due_date": "",
+            "gift_date": "",
         },
     )
 

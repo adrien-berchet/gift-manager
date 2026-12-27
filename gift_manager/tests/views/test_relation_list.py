@@ -70,7 +70,7 @@ class TestRelationList:
         event = event_factory(name="Birthday")
         tag = gift_tag_factory(name="Books", shared_with=[self.user])
         self.relation.event = event
-        self.relation.due_date = timezone.localdate() - timedelta(days=1)
+        self.relation.gift_date = timezone.localdate() - timedelta(days=1)
         self.relation.gift.tags.add(tag)
         self.relation.save()
 
@@ -101,7 +101,7 @@ class TestRelationList:
         planned_status = RelationStatus.PLANNED
         self.relation.status = planned_status
         self.relation.event = event_factory(name="Anniversary")
-        self.relation.due_date = timezone.localdate() + timedelta(days=2)
+        self.relation.gift_date = timezone.localdate() + timedelta(days=2)
         self.relation.save()
 
         response = self.client.get(reverse("gift_manager:relations"), {"focus": "due_soon"})
@@ -119,7 +119,7 @@ class TestRelationList:
     ):
         """Every accessible plan gets exactly one card, whatever its status, recipient or dates.
 
-        Covers each status, person and group recipients, with and without event and due date,
+        Covers each status, person and group recipients, with and without event and gift day,
         and plans both owned by and only shared with the user.
         """
         today = timezone.localdate()
@@ -131,12 +131,12 @@ class TestRelationList:
         relations = [self.relation]
         for status in RelationStatus:
             for recipient in recipients:
-                for due_date in (None, today - timedelta(days=2), today + timedelta(days=40)):
+                for gift_date in (None, today - timedelta(days=2), today + timedelta(days=40)):
                     for plan_event in (None, event):
                         for owned in (False, True):
                             relation = relation_factory(
                                 status=status,
-                                due_date=due_date,
+                                gift_date=gift_date,
                                 event=plan_event,
                                 shared_with=[self.user],
                                 **recipient,
@@ -149,7 +149,7 @@ class TestRelationList:
         relations.extend(
             relation_factory(
                 status=RelationStatus.IDEA,
-                due_date=None,
+                gift_date=None,
                 event=None,
                 shared_with=[self.user],
             )
@@ -197,7 +197,7 @@ class TestRelationList:
 
     def test_workspace_focus_shows_the_whole_section_without_pagination(self):
         """A focused section is alone on the page, so it lists all of its cards."""
-        self.relation.due_date = None
+        self.relation.gift_date = None
         self.relation.save()
 
         response = self.client.get(reverse("gift_manager:relations"), {"focus": "ideas"})
@@ -211,13 +211,13 @@ class TestRelationList:
 
     def test_ideas_group_exposes_recipient_filter_options(self, person_factory, relation_factory):
         """The Ideas section offers a recipient filter built from its own cards."""
-        self.relation.due_date = None
+        self.relation.gift_date = None
         self.relation.save()
         other_person = person_factory(first_name="Alice", family_name="Zephyr")
         other_relation = relation_factory(
             person=other_person,
             status=self.relation.status,
-            due_date=None,
+            gift_date=None,
             shared_with=[self.user],
         )
 
@@ -243,7 +243,7 @@ class TestRelationList:
         planned_status = RelationStatus.PLANNED
         self.relation.status = planned_status
         self.relation.event = event_factory(name="Anniversary")
-        self.relation.due_date = timezone.localdate() + timedelta(days=2)
+        self.relation.gift_date = timezone.localdate() + timedelta(days=2)
         self.relation.save()
 
         response = self.client.get(reverse("gift_manager:relations"))
@@ -327,38 +327,38 @@ class TestRelationList:
         due_soon_relation.gift.save()
         due_soon_relation.status = planned_status
         due_soon_relation.event = event_factory()
-        due_soon_relation.due_date = today + timedelta(days=2)
+        due_soon_relation.gift_date = today + timedelta(days=2)
         due_soon_relation.save()
 
         overdue_missing_event_relation = relation_factory(
             gift=gift_factory(name="Overdue missing event quick action gift"),
             event=None,
             status=planned_status,
-            due_date=today - timedelta(days=2),
+            gift_date=today - timedelta(days=2),
         )
         due_soon_missing_event_relation = relation_factory(
             gift=gift_factory(name="Due soon missing event quick action gift"),
             event=None,
             status=planned_status,
-            due_date=today + timedelta(days=2),
+            gift_date=today + timedelta(days=2),
         )
         later_relation = relation_factory(
             gift=gift_factory(name="Later quick action gift"),
             event=event_factory(),
             status=planned_status,
-            due_date=today + timedelta(days=20),
+            gift_date=today + timedelta(days=20),
         )
         needs_details_relation = relation_factory(
             gift=gift_factory(name="Needs details quick action gift"),
             event=event_factory(),
             status=planned_status,
-            due_date=None,
+            gift_date=None,
         )
         idea_relation = relation_factory(
             gift=gift_factory(name="Idea quick action gift"),
             event=None,
             status=idea_status,
-            due_date=None,
+            gift_date=None,
         )
         planning_event = event_factory(name="Visible planning event", shared_with=[self.user])
         private_event = event_factory(name="Hidden planning event")
@@ -472,14 +472,14 @@ class TestRelationList:
         assert "disabledTitle: statusReadonlyMessage" in content
         assert "currentValue: statusPk" in content
         assert "inline-edit:success" in content
-        assert "event.detail?.fieldName === 'due_date'" in content
+        assert "event.detail?.fieldName === 'gift_date'" in content
         assert "{ columnSelector: 'th:nth-child(6)' },  // Status" in content
         assert "{ columnSelector: 'th:nth-child(3)', shift: true }  // Recipient" in content
         assert "compare: GridUtils.sortNumber()" in content
 
     def test_advanced_grid_marks_overdue_rows_as_needing_attention(self):
         """The advanced list exposes row metadata for overdue attention styling."""
-        self.relation.due_date = timezone.localdate() - timedelta(days=1)
+        self.relation.gift_date = timezone.localdate() - timedelta(days=1)
         self.relation.save()
 
         response = self.client.get(reverse("gift_manager:relation_advanced_list"))
@@ -495,11 +495,11 @@ class TestRelationList:
         assert "data-grid-row-state" in content
         assert "rowStateMarkers" in content
 
-    def test_advanced_grid_does_not_mark_open_ideas_without_due_date(self):
-        """Open-ended ideas without due dates should stay unmarked in the advanced list."""
+    def test_advanced_grid_does_not_mark_open_ideas_without_gift_date(self):
+        """Open-ended ideas without gift days should stay unmarked in the advanced list."""
         idea_status = RelationStatus.IDEA
         self.relation.status = idea_status
-        self.relation.due_date = None
+        self.relation.gift_date = None
         self.relation.save()
 
         response = self.client.get(reverse("gift_manager:relation_advanced_list"))
@@ -512,8 +512,8 @@ class TestRelationList:
         assert row["attention_label"] == ""
         assert row["has_missing_data"] is False
         assert row["missing_data_label"] == ""
-        assert row["has_missing_due_date"] is False
-        assert row["missing_due_date_label"] == ""
+        assert row["has_missing_gift_date"] is False
+        assert row["missing_gift_date_label"] == ""
         assert row["has_missing_event"] is False
         assert row["missing_event_label"] == ""
         assert '"urgencyKey": "ideas"' in content
@@ -524,7 +524,7 @@ class TestRelationList:
         """Open-ended ideas should not appear in the actionable details bucket."""
         planned_status = RelationStatus.PLANNED
         self.relation.status = RelationStatus.IDEA
-        self.relation.due_date = None
+        self.relation.gift_date = None
         self.relation.event = None
         self.relation.save()
 
@@ -533,7 +533,7 @@ class TestRelationList:
             gift=gift_factory(name="Deadline Needed Gift"),
             event=event_factory(name="Birthday"),
             status=planned_status,
-            due_date=None,
+            gift_date=None,
         )
         create_or_update_permission(
             self.user,
@@ -556,11 +556,13 @@ class TestRelationList:
         assert "gift-plan-urgency-section--needs_details" in content
         assert "Deadline Needed Gift" in content
 
-    def test_advanced_grid_marks_planned_rows_without_due_date_as_missing_data(self, event_factory):
-        """Active gift plans without due dates should show missing-data metadata."""
+    def test_advanced_grid_marks_planned_rows_without_gift_date_as_missing_data(
+        self, event_factory
+    ):
+        """Active gift plans without gift days should show missing-data metadata."""
         planned_status = RelationStatus.PLANNED
         self.relation.status = planned_status
-        self.relation.due_date = None
+        self.relation.gift_date = None
         self.relation.event = event_factory()
         self.relation.save()
 
@@ -572,25 +574,25 @@ class TestRelationList:
         assert row["urgency_key"] == "needs_details"
         assert row["needs_attention"] is False
         assert row["has_missing_data"] is True
-        assert row["missing_data_label"] == "Missing due date"
-        assert row["has_missing_due_date"] is True
-        assert row["missing_due_date_label"] == "Missing due date"
+        assert row["missing_data_label"] == "Missing gift day"
+        assert row["has_missing_gift_date"] is True
+        assert row["missing_gift_date_label"] == "Missing gift day"
         assert row["has_missing_event"] is False
         assert row["missing_event_label"] == ""
         assert '"missingData": true' in content
-        assert '"missingDataLabel": "Missing due date"' in content
-        assert '"missingDueDate": true' in content
+        assert '"missingDataLabel": "Missing gift day"' in content
+        assert '"missingGiftDate": true' in content
         assert '"missingEvent": false' in content
         assert "gift-plan-missing-data-badge" in content
         assert "fa-triangle-exclamation" in content
 
-    def test_advanced_grid_marks_purchased_rows_without_due_date_as_missing_data(
+    def test_advanced_grid_marks_purchased_rows_without_gift_date_as_missing_data(
         self, event_factory
     ):
-        """Purchased gift plans should still expose missing due-date data."""
+        """Purchased gift plans should still expose missing gift-date data."""
         purchased_status = RelationStatus.PURCHASED
         self.relation.status = purchased_status
-        self.relation.due_date = None
+        self.relation.gift_date = None
         self.relation.event = event_factory()
         self.relation.save()
 
@@ -601,16 +603,16 @@ class TestRelationList:
         assert row["urgency_key"] == "needs_details"
         assert row["needs_attention"] is False
         assert row["has_missing_data"] is True
-        assert row["has_missing_due_date"] is True
+        assert row["has_missing_gift_date"] is True
         assert row["has_missing_event"] is False
-        assert row["missing_due_date_label"] == "Missing due date"
+        assert row["missing_gift_date_label"] == "Missing gift day"
         assert row["missing_event_label"] == ""
 
-    def test_advanced_grid_marks_active_rows_with_due_date_and_event_missing_data(self):
-        """Rows missing both due date and event should expose both column warnings."""
+    def test_advanced_grid_marks_active_rows_with_gift_date_and_event_missing_data(self):
+        """Rows missing both gift day and event should expose both column warnings."""
         planned_status = RelationStatus.PLANNED
         self.relation.status = planned_status
-        self.relation.due_date = None
+        self.relation.gift_date = None
         self.relation.event = None
         self.relation.save()
 
@@ -622,20 +624,20 @@ class TestRelationList:
         assert row["urgency_key"] == "needs_details"
         assert row["needs_attention"] is False
         assert row["has_missing_data"] is True
-        assert row["missing_data_label"] == "Missing due date, Missing event"
-        assert row["has_missing_due_date"] is True
-        assert row["missing_due_date_label"] == "Missing due date"
+        assert row["missing_data_label"] == "Missing gift day, Missing event"
+        assert row["has_missing_gift_date"] is True
+        assert row["missing_gift_date_label"] == "Missing gift day"
         assert row["has_missing_event"] is True
         assert row["missing_event_label"] == "Missing event"
-        assert '"missingDueDate": true' in content
+        assert '"missingGiftDate": true' in content
         assert '"missingEvent": true' in content
         assert '"missingEventLabel": "Missing event"' in content
 
     def test_advanced_grid_marks_planned_rows_without_event_as_missing_data(self):
-        """Active gift plans with due dates should still show missing event data."""
+        """Active gift plans with gift days should still show missing event data."""
         planned_status = RelationStatus.PLANNED
         self.relation.status = planned_status
-        self.relation.due_date = timezone.localdate() + timedelta(days=20)
+        self.relation.gift_date = timezone.localdate() + timedelta(days=20)
         self.relation.event = None
         self.relation.save()
 
@@ -648,19 +650,19 @@ class TestRelationList:
         assert row["needs_attention"] is False
         assert row["has_missing_data"] is True
         assert row["missing_data_label"] == "Missing event"
-        assert row["has_missing_due_date"] is False
-        assert row["missing_due_date_label"] == ""
+        assert row["has_missing_gift_date"] is False
+        assert row["missing_gift_date_label"] == ""
         assert row["has_missing_event"] is True
         assert row["missing_event_label"] == "Missing event"
-        assert '"missingDueDate": false' in content
+        assert '"missingGiftDate": false' in content
         assert '"missingEvent": true' in content
         assert '"missingEventLabel": "Missing event"' in content
 
-    def test_advanced_grid_does_not_mark_terminal_rows_without_due_date(self):
-        """Terminal gift plans should not ask for a due date."""
+    def test_advanced_grid_does_not_mark_terminal_rows_without_gift_date(self):
+        """Terminal gift plans should not ask for a gift day."""
         given_status = RelationStatus.GIVEN
         self.relation.status = given_status
-        self.relation.due_date = None
+        self.relation.gift_date = None
         self.relation.save()
 
         response = self.client.get(reverse("gift_manager:relation_advanced_list"))
@@ -671,16 +673,16 @@ class TestRelationList:
         assert row["needs_attention"] is False
         assert row["has_missing_data"] is False
         assert row["missing_data_label"] == ""
-        assert row["has_missing_due_date"] is False
+        assert row["has_missing_gift_date"] is False
         assert row["has_missing_event"] is False
 
-    def test_advanced_grid_does_not_mark_active_rows_with_due_date_and_event_as_missing_data(
+    def test_advanced_grid_does_not_mark_active_rows_with_gift_date_and_event_as_missing_data(
         self, event_factory
     ):
-        """Active gift plans with due date and event should not show a missing-data warning."""
+        """Active gift plans with gift day and event should not show a missing-data warning."""
         planned_status = RelationStatus.PLANNED
         self.relation.status = planned_status
-        self.relation.due_date = timezone.localdate() + timedelta(days=20)
+        self.relation.gift_date = timezone.localdate() + timedelta(days=20)
         self.relation.event = event_factory()
         self.relation.save()
 
@@ -692,14 +694,14 @@ class TestRelationList:
         assert row["needs_attention"] is False
         assert row["has_missing_data"] is False
         assert row["missing_data_label"] == ""
-        assert row["has_missing_due_date"] is False
+        assert row["has_missing_gift_date"] is False
         assert row["has_missing_event"] is False
 
-    def test_completed_workspace_group_wins_over_overdue_due_date(self):
+    def test_completed_workspace_group_wins_over_overdue_gift_date(self):
         """Completed statuses should not stay in the attention bucket."""
         completed_status = RelationStatus.GIVEN
         self.relation.status = completed_status
-        self.relation.due_date = timezone.localdate() - timedelta(days=3)
+        self.relation.gift_date = timezone.localdate() - timedelta(days=3)
         self.relation.save()
 
         response = self.client.get(reverse("gift_manager:relations"))
@@ -722,7 +724,7 @@ class TestRelationList:
                 person=self.relation.person,
                 status=status,
                 event=None,
-                due_date=None if due_days_ago is None else today - timedelta(days=due_days_ago),
+                gift_date=None if due_days_ago is None else today - timedelta(days=due_days_ago),
             )
             changed_at = (
                 None
@@ -754,11 +756,11 @@ class TestRelationList:
             undated.pk,
         ]
 
-    def test_abandoned_workspace_group_wins_over_missing_due_date(self):
+    def test_abandoned_workspace_group_wins_over_missing_gift_date(self):
         """Abandoned ideas should stay visible without requiring attention."""
         abandoned_status = RelationStatus.ABANDONED
         self.relation.status = abandoned_status
-        self.relation.due_date = None
+        self.relation.gift_date = None
         self.relation.save()
 
         response = self.client.get(reverse("gift_manager:relations"))
@@ -773,7 +775,7 @@ class TestRelationList:
 
     def test_detail_panel_uses_shared_status_and_due_badges(self):
         """Quick details should match the workspace card visual language."""
-        self.relation.due_date = timezone.localdate() + timedelta(days=2)
+        self.relation.gift_date = timezone.localdate() + timedelta(days=2)
         self.relation.save()
 
         response = self.client.get(

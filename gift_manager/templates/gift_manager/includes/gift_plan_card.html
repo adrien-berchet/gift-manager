@@ -21,11 +21,11 @@
         </span>
         {% endif %}
         {% if not card.is_given %}
-        {% if card.relation.due_date %}
+        {% if card.relation.gift_date %}
         <span class="gift-plan-due-badge gift-plan-due-badge--{{ card.urgency_key }}"
-              title="{% if card.due_relative_label %}{{ card.due_relative_label }} · {% endif %}{{ card.due_date_display }}">
+              title="{% if card.due_relative_label %}{{ card.due_relative_label }} · {% endif %}{{ card.gift_date_display }}">
             <i class="fas fa-calendar-day" aria-hidden="true"></i>
-            <span class="gift-plan-due-text">{% if card.due_relative_label %}<span class="gift-plan-due-relative">{{ card.due_relative_label }}</span> · {% endif %}<span class="gift-plan-due-date">{{ card.due_date_display }}</span></span>
+            <span class="gift-plan-due-text">{% if card.due_relative_label %}<span class="gift-plan-due-relative">{{ card.due_relative_label }}</span> · {% endif %}<span class="gift-plan-gift-date">{{ card.gift_date_display }}</span></span>
         </span>
         {% else %}
         <span class="gift-plan-due-badge gift-plan-due-badge--no_date">
@@ -192,7 +192,7 @@
                         class="btn btn-sm {{ action.button_class }} gift-plan-date-action-button"
                         data-action="quick-{{ action.name }}"
                         data-gift-plan-date-picker-button
-                        data-current-due-date="{{ card.relation.due_date|date:'Y-m-d' }}"
+                        data-current-gift-date="{{ card.relation.gift_date|date:'Y-m-d' }}"
                         aria-haspopup="dialog"
                         aria-expanded="false">
                     <i class="fas {{ action.icon }} me-1" aria-hidden="true"></i>{{ action.label }}
@@ -210,9 +210,9 @@
                         data-action="quick-{{ action.name }}"
                         data-gift-plan-planning-button
                         data-current-event="{% if card.relation.event %}{{ card.relation.event.event_id }}{% endif %}"
-                        data-current-due-date="{{ card.relation.due_date|date:'Y-m-d' }}"
+                        data-current-gift-date="{{ card.relation.gift_date|date:'Y-m-d' }}"
                         data-event-label="{% trans 'Event' %}"
-                        data-due-date-label="{% trans 'Due date' %}"
+                        data-gift-date-label="{% trans 'Gift day' %}"
                         data-choose-event-label="{% trans 'Choose event' %}"
                         data-cancel-label="{% trans 'Cancel' %}"
                         data-save-label="{% trans 'Save' %}"

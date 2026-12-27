@@ -46,7 +46,7 @@ class TestGiftDetailsWorkflow:
             ),
             event=seed_data_e2e.events["christmas"],
             status=RelationStatus.PLANNED,
-            due_date=timezone.localdate() + timedelta(days=1),
+            gift_date=timezone.localdate() + timedelta(days=1),
             comment="",
         )
         create_or_update_permission(
@@ -222,7 +222,7 @@ class TestDashboardCardWithDetails:
             ),
             event=seed_data_e2e.events["christmas"],
             status=RelationStatus.PLANNED,
-            due_date=timezone.localdate() + timedelta(days=1),
+            gift_date=timezone.localdate() + timedelta(days=1),
             comment="A comment that should stay readable on the card",
         )
         create_or_update_permission(alice, relation, permission_level=PermissionLevel.OWNER)

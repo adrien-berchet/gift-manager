@@ -212,7 +212,7 @@ class TestEventMode:
 
         assert form.is_valid(), (form.errors, form.new_form.errors)
         assert form.new_requested
-        assert str(form.cleaned_data["due_date"]) == "2030-05-04"
+        assert str(form.cleaned_data["gift_date"]) == "2030-05-04"
 
 
 class TestModeLabels:

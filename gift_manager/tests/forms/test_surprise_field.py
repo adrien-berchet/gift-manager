@@ -42,7 +42,7 @@ def _data(gift, **overrides):
         "comment": "",
         "event": "",
         "status": str(RelationStatus.IDEA),
-        "due_date": "",
+        "gift_date": "",
     }
     data.update(overrides)
     return data

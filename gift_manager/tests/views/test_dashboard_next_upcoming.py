@@ -31,7 +31,7 @@ def test_yearly_event_started_years_ago_beats_later_gift_plan(client, user, days
     RelationFactory(
         gift=GiftFactory(name="Later plan"),
         status=RelationStatus.PLANNED,
-        due_date=next_occurrence + timedelta(days=30),
+        gift_date=next_occurrence + timedelta(days=30),
         shared_with=[user],
     )
 

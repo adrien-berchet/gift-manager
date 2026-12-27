@@ -260,7 +260,7 @@ class TestFinalSubmit:
         assert plan.gift == gift
         assert plan.event == event
         assert plan.status == idea_status
-        assert plan.due_date == date(2030, 12, 25)
+        assert plan.gift_date == date(2030, 12, 25)
         assert plan.comment == "Wrap it"
         assert PermissionService.get_effective_permission(plan, user) == PermissionLevel.OWNER
 
@@ -308,7 +308,7 @@ class TestFinalSubmit:
                 "url": "https://example.com/override",
                 "price": "12.50",
                 "comment": "Notes",
-                "due_date": "2030-06-01",
+                "gift_date": "2030-06-01",
                 "is_surprise": "false",
             },
         )
@@ -331,7 +331,7 @@ class TestFinalSubmit:
         assert plan.url == "https://example.com/override"
         assert plan.price == Decimal("12.50")
         assert plan.comment == "Notes"
-        assert plan.due_date == date(2030, 6, 1)
+        assert plan.gift_date == date(2030, 6, 1)
         assert PermissionService.get_effective_permission(person, user) == PermissionLevel.OWNER
         assert PermissionService.get_effective_permission(plan, user) == PermissionLevel.OWNER
 
@@ -358,13 +358,13 @@ class TestFinalSubmit:
                 "gift": gift.pk,
                 "event": event.pk,
                 "status": idea_status,
-                "due_date": "2030-12-25",
+                "gift_date": "2030-12-25",
                 "comment": "Wrap it",
             },
         )
         full = Relation.objects.get()
 
-        for field in ("person", "group", "gift", "event", "status", "due_date", "comment"):
+        for field in ("person", "group", "gift", "event", "status", "gift_date", "comment"):
             assert getattr(full, field) == getattr(guided, field), field
         assert full.is_surprise == guided.is_surprise
 
@@ -391,13 +391,13 @@ class TestFinalSubmit:
                 "gift": gift.pk,
                 "event": event.pk,
                 "status": idea_status,
-                "due_date": "2030-05-04",
+                "gift_date": "2030-05-04",
                 "comment": "Wrap it",
             },
         )
         full = Relation.objects.get()
 
-        for field in ("person", "gift", "event", "status", "due_date", "comment", "is_surprise"):
+        for field in ("person", "gift", "event", "status", "gift_date", "comment", "is_surprise"):
             assert getattr(full, field) == getattr(guided, field), field
 
     def test_group_recipient_works(self, authenticated_client, url, user, idea_status):
@@ -613,7 +613,7 @@ class TestNewObjectBlocks:
             "new_event-comment",
             "new_event-schedule_type",
             "new_event-recurrence",
-            "due_date",
+            "gift_date",
             "comment",
             "status",
             "url",
@@ -672,7 +672,7 @@ class TestStepThreeSections:
         for name in ("event", "new_event-name", "new_event-date", "new_event-comment"):
             assert f'name="{name}"' in event_part, name
             assert f'name="{name}"' not in plan_part, name
-        for name in ("due_date", "comment", "status", "url", "price", "is_surprise"):
+        for name in ("gift_date", "comment", "status", "url", "price", "is_surprise"):
             assert f'name="{name}"' in plan_part, name
             assert f'name="{name}"' not in event_part, name
 
@@ -956,7 +956,7 @@ class TestStatusAndSurpriseMarkup:
         plan_part = self._plan_part(authenticated_client, url)
 
         assert plan_part.index('name="status"') < plan_part.index("More gift plan details")
-        assert plan_part.index('name="due_date"') < plan_part.index('name="status"')
+        assert plan_part.index('name="gift_date"') < plan_part.index('name="status"')
 
     def test_link_price_and_surprise_stay_in_the_details(self, authenticated_client, url):
         plan_part = self._plan_part(authenticated_client, url)

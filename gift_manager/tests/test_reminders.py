@@ -21,9 +21,9 @@ TODAY = date(2026, 9, 30)
 
 
 def make_plan(user, *, due_in=None, status="Planned", **kwargs):
-    """Create a plan visible to user, due ``due_in`` days from TODAY (no due date if None)."""
+    """Create a plan visible to user, due ``due_in`` days from TODAY (no gift day if None)."""
     return RelationFactory(
-        due_date=None if due_in is None else TODAY + timedelta(days=due_in),
+        gift_date=None if due_in is None else TODAY + timedelta(days=due_in),
         status=RelationStatus[status.upper()],
         shared_with=[user],
         **kwargs,
@@ -75,7 +75,7 @@ class TestPermissionFiltering:
     def test_plans_of_other_users_are_never_listed(self, user):
         stranger = UserFactory()
         RelationFactory(
-            due_date=TODAY - timedelta(days=2),
+            gift_date=TODAY - timedelta(days=2),
             status=RelationStatus.PLANNED,
             shared_with=[stranger],
         )
@@ -201,7 +201,7 @@ class TestUnplannedEvents:
         event = EventFactory(date=TODAY + timedelta(days=4), shared_with=[user])
         RelationFactory(
             event=event,
-            due_date=TODAY + timedelta(days=4),
+            gift_date=TODAY + timedelta(days=4),
             status=RelationStatus.PLANNED,
             shared_with=[UserFactory()],
         )

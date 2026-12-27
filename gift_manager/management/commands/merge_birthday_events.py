@@ -5,7 +5,7 @@ attached gift plans to it. Gift plans for a birthday now point at one global eve
 every user can view (``Event.objects.get_birthday_event``), so those plans can be moved.
 
 Nothing changes unless ``--apply`` is given: the default is a dry run that lists what would
-be moved. Gift plans keep their due date, status and sharing: every user can already view the
+be moved. Gift plans keep their gift day, status and sharing: every user can already view the
 global event, so nobody loses sight of the event shown on a plan.
 
 Usage::

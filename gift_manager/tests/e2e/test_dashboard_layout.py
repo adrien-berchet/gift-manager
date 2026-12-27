@@ -41,18 +41,18 @@ def create_dashboard_action_plans(
     """Create deterministic dashboard action cards for layout checks."""
     today = timezone.localdate()
     for index in range(count):
-        due_date = None
+        gift_date = None
         if overdue:
-            due_date = today - timedelta(days=(index % 7) + 1)
+            gift_date = today - timedelta(days=(index % 7) + 1)
         elif due_soon:
-            due_date = today + timedelta(days=(index % 7) + 1)
+            gift_date = today + timedelta(days=(index % 7) + 1)
 
         RelationFactory(
             person=seed_data_e2e.persons["dad"],
             gift=GiftFactory(name=f"{prefix} {index}"),
             event=None,
             status=RelationStatus.PLANNED,
-            due_date=due_date,
+            gift_date=gift_date,
             comment=first_comment if index == 0 else "",
             shared_with=[seed_data_e2e.alice],
         )
@@ -474,7 +474,7 @@ class TestDashboardLayout:
             gift=GiftFactory(name="Dashboard Inline Purchase"),
             event=seed_data_e2e.events["christmas"],
             status=RelationStatus.PLANNED,
-            due_date=timezone.localdate() + timedelta(days=due_in_days),
+            gift_date=timezone.localdate() + timedelta(days=due_in_days),
             comment="Ready to purchase",
         )
         create_or_update_permission(
@@ -530,7 +530,7 @@ class TestDashboardLayout:
             gift=GiftFactory(name="Consistent card width gift"),
             event=seed_data_e2e.events["christmas"],
             status=RelationStatus.PLANNED,
-            due_date=timezone.localdate() + timedelta(days=1),
+            gift_date=timezone.localdate() + timedelta(days=1),
             comment="Ready to purchase",
         )
         create_or_update_permission(
@@ -568,7 +568,7 @@ class TestDashboardLayout:
             gift=GiftFactory(name="Single row action gift"),
             event=seed_data_e2e.events["christmas"],
             status=RelationStatus.PLANNED,
-            due_date=timezone.localdate() + timedelta(days=1),
+            gift_date=timezone.localdate() + timedelta(days=1),
             comment="Ready to purchase",
         )
         create_or_update_permission(
@@ -629,7 +629,7 @@ class TestDashboardLayout:
             gift=GiftFactory(name="Dashboard Refresh Kite"),
             event=None,
             status=RelationStatus.PLANNED,
-            due_date=None,
+            gift_date=None,
             comment="Created after the dashboard loaded",
             shared_with=[seed_data_e2e.alice],
         )
@@ -689,7 +689,7 @@ class TestDashboardLayout:
             gift=GiftFactory(name="Dashboard Race Kite"),
             event=seed_data_e2e.events["christmas"],
             status=RelationStatus.PLANNED,
-            due_date=timezone.localdate() + timedelta(days=1),
+            gift_date=timezone.localdate() + timedelta(days=1),
             shared_with=[seed_data_e2e.alice],
         )
         login(page, live_server.url)

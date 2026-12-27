@@ -32,7 +32,7 @@ def opted_in_user_with_overdue_plan(user=None):
     user = user or UserFactory()
     Profile.objects.filter(user=user).update(digest_frequency=Profile.DIGEST_DAILY)
     RelationFactory(
-        due_date=timezone.localdate() - timedelta(days=3),
+        gift_date=timezone.localdate() - timedelta(days=3),
         status=RelationStatus.PLANNED,
         shared_with=[user],
     )

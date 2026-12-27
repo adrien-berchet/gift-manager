@@ -74,7 +74,7 @@ class TestApply:
         user = UserFactory()
         status = RelationStatus.PURCHASED
         plan = RelationFactory(
-            event=old_event, status=status, due_date=date(2026, 12, 25), comment="Wrapped"
+            event=old_event, status=status, gift_date=date(2026, 12, 25), comment="Wrapped"
         )
         RelationPermission.objects.create(
             user=user, relation=plan, permission_type=PermissionLevel.EDITOR
@@ -84,7 +84,7 @@ class TestApply:
 
         plan.refresh_from_db()
         assert plan.event == global_event
-        assert plan.due_date == date(2026, 12, 25)
+        assert plan.gift_date == date(2026, 12, 25)
         assert plan.status == status
         assert plan.comment == "Wrapped"
         assert RelationPermission.objects.get(user=user, relation=plan).permission_type == (

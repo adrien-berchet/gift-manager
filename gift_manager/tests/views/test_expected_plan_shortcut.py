@@ -40,7 +40,7 @@ def initial_for(client, **params):
     return response.context["form"].initial
 
 
-def test_prefills_recipient_event_and_due_date(client, anna, christmas):
+def test_prefills_recipient_event_and_gift_date(client, anna, christmas):
     initial = initial_for(
         client,
         expected_for=str(anna.person_id),
@@ -50,7 +50,7 @@ def test_prefills_recipient_event_and_due_date(client, anna, christmas):
 
     assert initial["recipient"] == f"person:{anna.person_id}"
     assert initial["event"] == christmas.pk
-    assert initial["due_date"] == date(2026, 12, 25)
+    assert initial["gift_date"] == date(2026, 12, 25)
 
 
 def test_url_built_by_the_status_list_prefills_the_form(client, anna, christmas):
@@ -59,7 +59,7 @@ def test_url_built_by_the_status_list_prefills_the_form(client, anna, christmas)
     initial = response.context["form"].initial
     assert initial["recipient"] == f"person:{anna.person_id}"
     assert initial["event"] == christmas.pk
-    assert initial["due_date"] == date(2025, 12, 25)
+    assert initial["gift_date"] == date(2025, 12, 25)
 
 
 def test_prefills_a_group_recipient(client, user, christmas):
@@ -70,7 +70,7 @@ def test_prefills_a_group_recipient(client, user, christmas):
     initial = response.context["form"].initial
     assert initial["recipient"] == f"group:{family.group_id}"
     assert initial["event"] == christmas.pk
-    assert initial["due_date"] == date(2026, 12, 25)
+    assert initial["gift_date"] == date(2026, 12, 25)
 
 
 @pytest.mark.parametrize("prefix", ["group:", "person:", "unknown:"])
@@ -107,7 +107,7 @@ def test_prefilled_fields_are_rendered_in_the_offcanvas(client, anna, christmas)
     assert "2026-12-25" in content
 
 
-def test_undated_event_has_no_due_date(client, user, anna):
+def test_undated_event_has_no_gift_date(client, user, anna):
     someday = EventFactory(
         schedule_type=Event.ScheduleType.UNSCHEDULED,
         date=None,
@@ -119,7 +119,7 @@ def test_undated_event_has_no_due_date(client, user, anna):
 
     assert initial["recipient"] == f"person:{anna.person_id}"
     assert initial["event"] == someday.pk
-    assert "due_date" not in initial
+    assert "gift_date" not in initial
 
 
 def test_date_that_is_not_an_occurrence_is_ignored(client, anna, christmas):
@@ -131,7 +131,7 @@ def test_date_that_is_not_an_occurrence_is_ignored(client, anna, christmas):
     )
 
     assert initial["event"] == christmas.pk
-    assert "due_date" not in initial
+    assert "gift_date" not in initial
 
 
 def test_inaccessible_person_is_ignored(client, christmas):
@@ -160,7 +160,7 @@ def test_inaccessible_event_is_ignored_with_its_date(client, anna):
 
     assert initial["recipient"] == f"person:{anna.person_id}"
     assert "event" not in initial
-    assert "due_date" not in initial
+    assert "gift_date" not in initial
 
 
 def test_birthday_event_is_ignored(client, anna):
@@ -184,17 +184,17 @@ def test_invalid_values_are_ignored(client, user, expected_for, for_event, occur
 
     assert "recipient" not in initial
     assert "event" not in initial
-    assert "due_date" not in initial
+    assert "gift_date" not in initial
 
 
 def test_date_alone_is_ignored(client, user):
-    assert "due_date" not in initial_for(client, occurrence="2026-12-25")
+    assert "gift_date" not in initial_for(client, occurrence="2026-12-25")
 
 
-def test_url_without_a_recipient_prefills_the_event_and_due_date(client, christmas):
+def test_url_without_a_recipient_prefills_the_event_and_gift_date(client, christmas):
     response = client.get(expected_plan_url(None, christmas, date(2026, 12, 25)))
 
     initial = response.context["form"].initial
     assert "recipient" not in initial
     assert initial["event"] == christmas.pk
-    assert initial["due_date"] == date(2026, 12, 25)
+    assert initial["gift_date"] == date(2026, 12, 25)

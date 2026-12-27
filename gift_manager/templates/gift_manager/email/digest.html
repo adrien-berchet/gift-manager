@@ -7,13 +7,13 @@
 {% if digest.overdue %}
 <h3 style="color: #b02a37;">{% trans "Overdue" %}</h3>
 <ul>
-{% for plan in digest.overdue %}<li><a href="{{ base_url }}{% url 'gift_manager:relation_detail' plan.relation_id %}">{{ plan.gift.name }} → {{ plan.recipient_name }}</a> ({{ plan.due_date|date:"DATE_FORMAT" }})</li>
+{% for plan in digest.overdue %}<li><a href="{{ base_url }}{% url 'gift_manager:relation_detail' plan.relation_id %}">{{ plan.gift.name }} → {{ plan.recipient_name }}</a> ({{ plan.gift_date|date:"DATE_FORMAT" }})</li>
 {% endfor %}</ul>
 {% endif %}
 {% if digest.due_soon %}
 <h3>{% blocktrans count days=digest.lookahead_days %}Due in the next day{% plural %}Due in the next {{ days }} days{% endblocktrans %}</h3>
 <ul>
-{% for plan in digest.due_soon %}<li><a href="{{ base_url }}{% url 'gift_manager:relation_detail' plan.relation_id %}">{{ plan.gift.name }} → {{ plan.recipient_name }}</a> ({{ plan.due_date|date:"DATE_FORMAT" }})</li>
+{% for plan in digest.due_soon %}<li><a href="{{ base_url }}{% url 'gift_manager:relation_detail' plan.relation_id %}">{{ plan.gift.name }} → {{ plan.recipient_name }}</a> ({{ plan.gift_date|date:"DATE_FORMAT" }})</li>
 {% endfor %}</ul>
 {% endif %}
 {% if digest.birthdays %}

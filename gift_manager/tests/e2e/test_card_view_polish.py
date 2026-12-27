@@ -320,21 +320,21 @@ def test_actions_are_translated(logged_in_page: Page, live_server, seed_data_e2e
     expect(bar.locator('[data-action="delete"] span')).to_have_text("Supprimer")
 
 
-def test_gift_plan_due_date_and_status_read_as_dashboard_badges(
+def test_gift_plan_gift_date_and_status_read_as_dashboard_badges(
     logged_in_page: Page, live_server, seed_data_e2e
 ):
     relation = RelationFactory(
         person=seed_data_e2e.persons["dad"],
         gift=GiftFactory(name="Late plan gift"),
         status=RelationStatus.PLANNED,
-        due_date=date.today() - timedelta(days=3),
+        gift_date=date.today() - timedelta(days=3),
     )
     _own(seed_data_e2e.alice, relation, relation.gift, relation.event)
     page = logged_in_page
 
     rows = _open_list(page, live_server, "relations/advanced", "relation-grid", "card")
     card = rows.filter(has_text="Late plan gift")
-    due = card.locator(".grid-due-date")
+    due = card.locator(".grid-gift-date")
     assert "gift-plan-due-badge--overdue" in (due.get_attribute("class") or "")
     assert due.evaluate("el => getComputedStyle(el).backgroundColor") not in (
         "rgba(0, 0, 0, 0)",
@@ -372,7 +372,7 @@ def test_gift_plan_due_date_and_status_read_as_dashboard_badges(
 
     _set_view(page, "relation-grid", "list")
     due = page.locator("#relation-grid .gridjs-tr", has_text="Late plan gift").locator(
-        ".grid-due-date"
+        ".grid-gift-date"
     )
     assert due.evaluate("el => getComputedStyle(el).backgroundColor") == "rgba(0, 0, 0, 0)"
 
@@ -497,7 +497,7 @@ def test_field_icons_share_one_color_per_kind_across_pages(
         status=RelationStatus.PLANNED,
         # Due soon, so the plan and its comment show on the dashboard (cards without a comment
         # have no note row)
-        due_date=timezone.localdate() + timedelta(days=2),
+        gift_date=timezone.localdate() + timedelta(days=2),
         comment="Toned plan comment",
     )
     _own(seed_data_e2e.alice, relation, relation.gift, relation.event)

@@ -68,7 +68,7 @@ def test_reveal_panel_is_readable_in_dark_mode_and_does_not_scroll_sideways(
 def test_reveal_toast_link_stays_until_closed(page: Page, live_server, seed_data_e2e):
     plan = _given_plan(seed_data_e2e, "Lingering Toast Mug")
     plan.status = RelationStatus.PLANNED
-    plan.due_date = date.today() - timedelta(days=1)
+    plan.gift_date = date.today() - timedelta(days=1)
     plan.event = seed_data_e2e.events["christmas"]
     plan.save()
     login_as(page, live_server.url, "alice")

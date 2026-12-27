@@ -181,10 +181,10 @@
                         </div>
                         {% endif %}
 
-                        {% if relation.due_date %}
+                        {% if relation.gift_date %}
                         <div class="text-muted small mb-1">
                             <i class="fas fa-clock me-1"></i>
-                            {% trans "Due:" %} {{ relation.due_date|date:"DATE_FORMAT" }}
+                            {% trans "Gift day:" %} {{ relation.gift_date|date:"DATE_FORMAT" }}
                         </div>
                         {% endif %}
 

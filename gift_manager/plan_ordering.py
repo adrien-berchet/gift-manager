@@ -1,6 +1,6 @@
 """Sort keys for lists of gift plans.
 
-Lists of gift plans show the newest plans first, by ``Relation.plan_date``: the due date of a
+Lists of gift plans show the newest plans first, by ``Relation.plan_date``: the gift day of a
 plan in progress, the day a given plan was given and the day an abandoned plan was abandoned.
 A list may sort by other keys first (status, recipient...) and use the date to order the plans
 those keys leave tied. Plans without a date come after the dated ones.

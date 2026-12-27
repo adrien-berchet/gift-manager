@@ -67,7 +67,7 @@ def test_advanced_list_keeps_newest_first_within_status_and_recipient(
         ("Mid lamp", alice, date(2028, 1, 1)),
     ):
         relation = RelationFactory(
-            person=person, gift=GiftFactory(name=name), status=planned, due_date=due, event=None
+            person=person, gift=GiftFactory(name=name), status=planned, gift_date=due, event=None
         )
         _own(user, relation, relation.gift)
 
@@ -91,7 +91,7 @@ def test_group_gifts_grid_keeps_newest_first_within_status(logged_in_page: Page,
         ("Mid lamp", date(2028, 1, 1)),
     ):
         relation = GroupRelationFactory(
-            group=group, gift=GiftFactory(name=name), status=planned, due_date=due, event=None
+            group=group, gift=GiftFactory(name=name), status=planned, gift_date=due, event=None
         )
         _own(user, relation, relation.gift)
 

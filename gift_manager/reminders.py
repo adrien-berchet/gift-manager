@@ -129,7 +129,7 @@ def build_digest(user, today: date | None = None, lookahead_days: int | None = N
     plans = list(
         Relation.objects.accessible_by(user)
         .with_related_objects()
-        .order_by("due_date", "creation_date", by_name("gift__name"))
+        .order_by("gift_date", "creation_date", by_name("gift__name"))
     )
     groups = {
         group["key"]: [item["relation"] for item in group["items"]]

@@ -1019,8 +1019,8 @@
             row.removeAttribute('data-attention-label');
             row.removeAttribute('data-has-missing-data');
             row.removeAttribute('data-missing-data-label');
-            row.removeAttribute('data-has-missing-due-date');
-            row.removeAttribute('data-missing-due-date-label');
+            row.removeAttribute('data-has-missing-gift-date');
+            row.removeAttribute('data-missing-gift-date-label');
             row.removeAttribute('data-has-missing-event');
             row.removeAttribute('data-missing-event-label');
         }
@@ -1038,8 +1038,8 @@
                 const attentionLabel = marker.dataset.attentionLabel || '';
                 const hasMissingData = marker.dataset.hasMissingData === 'true';
                 const missingDataLabel = marker.dataset.missingDataLabel || '';
-                const hasMissingDueDate = marker.dataset.hasMissingDueDate === 'true';
-                const missingDueDateLabel = marker.dataset.missingDueDateLabel || '';
+                const hasMissingGiftDate = marker.dataset.hasMissingGiftDate === 'true';
+                const missingGiftDateLabel = marker.dataset.missingGiftDateLabel || '';
                 const hasMissingEvent = marker.dataset.hasMissingEvent === 'true';
                 const missingEventLabel = marker.dataset.missingEventLabel || '';
 
@@ -1059,9 +1059,9 @@
                 if (missingDataLabel) {
                     row.setAttribute('data-missing-data-label', missingDataLabel);
                 }
-                row.setAttribute('data-has-missing-due-date', hasMissingDueDate ? 'true' : 'false');
-                if (missingDueDateLabel) {
-                    row.setAttribute('data-missing-due-date-label', missingDueDateLabel);
+                row.setAttribute('data-has-missing-gift-date', hasMissingGiftDate ? 'true' : 'false');
+                if (missingGiftDateLabel) {
+                    row.setAttribute('data-missing-gift-date-label', missingGiftDateLabel);
                 }
                 row.setAttribute('data-has-missing-event', hasMissingEvent ? 'true' : 'false');
                 if (missingEventLabel) {

@@ -79,7 +79,7 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
     HelpTopic(
         slug="reminders",
         title=_("Reminders and calendar feed"),
-        summary=_("Get reminder emails before due dates and see your gift plans in your calendar."),
+        summary=_("Get reminder emails before gift days and see your gift plans in your calendar."),
         icon="fas fa-calendar-alt",
         template=_template("reminders"),
     ),

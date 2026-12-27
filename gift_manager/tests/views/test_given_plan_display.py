@@ -1,4 +1,4 @@
-"""A given gift plan shows when it was given instead of a missing due date."""
+"""A given gift plan shows when it was given instead of a missing gift day."""
 
 import re
 from datetime import UTC
@@ -35,7 +35,7 @@ def user(client):
 
 
 def _plan(user, status_name, **kwargs):
-    kwargs.setdefault("due_date", None)
+    kwargs.setdefault("gift_date", None)
     return RelationFactory(
         person=PersonFactory(first_name="Ada", family_name="Lovelace", shared_with=[user]),
         gift=GiftFactory(name="Book", shared_with=[user]),
@@ -52,14 +52,14 @@ def _set_status_date(relation, value):
 
 @pytest.mark.django_db
 def test_given_on_is_the_day_the_plan_became_given(user):
-    relation = _plan(user, "Given", due_date=date(2026, 3, 1))
+    relation = _plan(user, "Given", gift_date=date(2026, 3, 1))
     _set_status_date(relation, GIVEN_AT)
     assert relation.given_on == date(2026, 3, 14)
 
 
 @pytest.mark.django_db
-def test_given_on_falls_back_to_the_due_date_then_to_nothing(user):
-    relation = _plan(user, "Given", due_date=date(2026, 3, 1))
+def test_given_on_falls_back_to_the_gift_date_then_to_nothing(user):
+    relation = _plan(user, "Given", gift_date=date(2026, 3, 1))
     _set_status_date(relation, None)
     assert relation.given_on == date(2026, 3, 1)
 
@@ -69,7 +69,7 @@ def test_given_on_falls_back_to_the_due_date_then_to_nothing(user):
 
 
 def _undated_given_plan(user, event, created_on, **kwargs):
-    """Return a Given plan without due date nor status change, created on ``created_on``."""
+    """Return a Given plan without gift day nor status change, created on ``created_on``."""
     relation = _plan(user, "Given", event=event, **kwargs)
     Relation.objects.filter(pk=relation.pk).update(
         status_changed_at=None,
@@ -116,9 +116,9 @@ def test_given_on_skips_an_event_occasion_still_to_come(user):
 
 
 @pytest.mark.django_db
-def test_given_on_prefers_the_due_date_over_the_event(user):
+def test_given_on_prefers_the_gift_date_over_the_event(user):
     event = EventFactory(schedule_type=Event.ScheduleType.ONE_TIME, date=date(2025, 6, 20))
-    relation = _undated_given_plan(user, event, date(2025, 3, 1), due_date=date(2025, 6, 1))
+    relation = _undated_given_plan(user, event, date(2025, 3, 1), gift_date=date(2025, 6, 1))
     assert relation.given_on == date(2025, 6, 1)
 
 
@@ -131,7 +131,7 @@ def test_given_on_is_empty_for_an_unscheduled_event(user):
 
 @pytest.mark.django_db
 def test_given_on_is_empty_while_the_plan_is_not_given(user):
-    relation = _plan(user, "Planned", due_date=date(2026, 3, 1))
+    relation = _plan(user, "Planned", gift_date=date(2026, 3, 1))
     assert relation.given_on is None
 
 
@@ -147,12 +147,12 @@ def test_detail_page_shows_given_on_instead_of_no_date(client, user):
     assert "Given on" in content
     assert "March 14, 2026" in content
     assert "No date" not in content
-    assert "Due Date" not in content
+    assert "Gift day" not in content
 
 
 @pytest.mark.django_db
-def test_detail_page_keeps_the_due_date_of_a_given_plan(client, user):
-    relation = _plan(user, "Given", due_date=date(2026, 3, 1))
+def test_detail_page_keeps_the_gift_date_of_a_given_plan(client, user):
+    relation = _plan(user, "Given", gift_date=date(2026, 3, 1))
     _set_status_date(relation, GIVEN_AT)
 
     content = client.get(
@@ -160,13 +160,13 @@ def test_detail_page_keeps_the_due_date_of_a_given_plan(client, user):
     ).content.decode()
 
     assert "Given on" in content
-    assert "Due Date" in content
+    assert "Gift day" in content
     assert "March 1, 2026" in content
 
 
 @pytest.mark.django_db
-def test_detail_page_does_not_repeat_a_given_date_taken_from_the_due_date(client, user):
-    relation = _plan(user, "Given", due_date=date(2026, 3, 1))
+def test_detail_page_does_not_repeat_a_given_date_taken_from_the_gift_date(client, user):
+    relation = _plan(user, "Given", gift_date=date(2026, 3, 1))
     _set_status_date(relation, None)
 
     content = client.get(
@@ -174,7 +174,7 @@ def test_detail_page_does_not_repeat_a_given_date_taken_from_the_due_date(client
     ).content.decode()
 
     assert "Given on" in content
-    assert "Due Date" not in content
+    assert "Gift day" not in content
     assert content.count("March 1, 2026") == 1
 
 

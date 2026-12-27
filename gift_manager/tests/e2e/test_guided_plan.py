@@ -66,7 +66,7 @@ class TestGuidedPlanWorkflow:
         assert plan.status == RelationStatus.IDEA
         assert plan.event.name == "Guided Housewarming"
         assert plan.event.schedule_type == Event.ScheduleType.ONE_TIME
-        assert plan.due_date == date(2031, 5, 4)
+        assert plan.gift_date == date(2031, 5, 4)
         assert plan.comment == "Wrap it nicely"
 
     def test_validation_error_stays_on_step(self, page: Page, live_server, seed_data_e2e):

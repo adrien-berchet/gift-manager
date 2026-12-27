@@ -31,8 +31,8 @@ def unscheduled() -> Event:
     return Event(name="Someday", schedule_type=Event.ScheduleType.UNSCHEDULED)
 
 
-def plan(due_date: date | None, status: str = "Planned") -> Relation:
-    return Relation(due_date=due_date, status=RelationStatus[status.upper()])
+def plan(gift_date: date | None, status: str = "Planned") -> Relation:
+    return Relation(gift_date=gift_date, status=RelationStatus[status.upper()])
 
 
 CHRISTMAS = recurring(date(2020, 12, 25), "yearly")
@@ -40,7 +40,7 @@ CHRISTMAS = recurring(date(2020, 12, 25), "yearly")
 
 class TestDatedPlans:
     @pytest.mark.parametrize(
-        ("due_date", "expected"),
+        ("gift_date", "expected"),
         [
             (date(2026, 12, 25), date(2026, 12, 25)),
             (date(2026, 10, 26), date(2026, 12, 25)),  # 60 days before
@@ -51,8 +51,8 @@ class TestDatedPlans:
             (date(2020, 10, 1), None),
         ],
     )
-    def test_yearly(self, due_date, expected):
-        assert plan_occurrence(CHRISTMAS, plan(due_date), TODAY) == expected
+    def test_yearly(self, gift_date, expected):
+        assert plan_occurrence(CHRISTMAS, plan(gift_date), TODAY) == expected
 
     def test_last_years_plan_does_not_cover_this_year(self):
         last_year = plan(date(2025, 12, 20), "Given")
@@ -60,7 +60,7 @@ class TestDatedPlans:
         assert not plan_covers(CHRISTMAS, last_year, date(2026, 12, 25), TODAY)
         assert plan_covers(CHRISTMAS, last_year, date(2025, 12, 25), TODAY)
 
-    def test_monthly_plan_covers_only_the_first_occurrence_on_or_after_its_due_date(self):
+    def test_monthly_plan_covers_only_the_first_occurrence_on_or_after_its_gift_date(self):
         event = recurring(date(2026, 1, 15), "monthly")
         monthly_plan = plan(date(2026, 3, 1))
 

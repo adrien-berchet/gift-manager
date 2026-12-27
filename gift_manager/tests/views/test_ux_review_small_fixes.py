@@ -42,7 +42,7 @@ def test_dashboard_invites_to_create_a_first_plan_only_without_plans(client, use
         person=PersonFactory(shared_with=[user]),
         gift=GiftFactory(shared_with=[user]),
         status=RelationStatus.GIVEN,
-        due_date=None,
+        gift_date=None,
         shared_with=[user],
     )
     assert invitation not in client.get(reverse("gift_manager:home")).content.decode()

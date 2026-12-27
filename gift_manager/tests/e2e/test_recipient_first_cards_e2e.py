@@ -112,20 +112,20 @@ def create_cards(seed_data_e2e, *kinds: str):
                 url="https://shop.example/scarf",
                 tags=tags,
             ),
-            due_date=today - timedelta(days=5),
+            gift_date=today - timedelta(days=5),
             comment="Hand-knitted, grey",
         ),
         "long": lambda: RelationFactory(
             person=long_person,
             gift=GiftFactory(name=LONG_GIFT, shared_with=[alice]),
-            due_date=today - timedelta(days=4),
+            gift_date=today - timedelta(days=4),
             comment="",
         ),
         "group": lambda: RelationFactory(
             person=None,
             group=seed_data_e2e.groups["family"],
             gift=GiftFactory(name=GROUP_GIFT, shared_with=[alice]),
-            due_date=today - timedelta(days=3),
+            gift_date=today - timedelta(days=3),
             comment="",
         ),
     }

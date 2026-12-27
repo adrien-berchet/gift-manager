@@ -176,7 +176,7 @@
         const actionInput = form.querySelector('input[name="action"]');
 
         formData.set("action", (actionInput && actionInput.value) || "set_date");
-        formData.set("due_date", dateValue);
+        formData.set("gift_date", dateValue);
 
         return new URLSearchParams(formData);
     }
@@ -209,11 +209,11 @@
                 dispatchHxTriggerEvents(response);
             })
             .catch((error) => {
-                console.error("Could not update gift plan due date:", error);
+                console.error("Could not update gift plan gift day:", error);
                 resetActiveButton();
                 isSubmitting = false;
                 cancelPendingScrollRestore();
-                notifyError("Could not update the due date. Please try again.");
+                notifyError("Could not update the gift day. Please try again.");
             });
     }
 
@@ -221,11 +221,11 @@
         const formData = new FormData(form);
         const actionInput = form.querySelector('input[name="action"]');
         const eventInput = panelForm.querySelector('[name="event"]');
-        const dueDateInput = panelForm.querySelector('[name="due_date"]');
+        const giftDateInput = panelForm.querySelector('[name="gift_date"]');
 
         formData.set("action", (actionInput && actionInput.value) || "plan");
         formData.set("event", eventInput ? eventInput.value : "");
-        formData.set("due_date", dueDateInput ? dueDateInput.value : "");
+        formData.set("gift_date", giftDateInput ? giftDateInput.value : "");
 
         return new URLSearchParams(formData);
     }
@@ -267,15 +267,15 @@
 
     function updatePlanningSaveState(panel) {
         const eventInput = panel.querySelector('[name="event"]');
-        const dueDateInput = panel.querySelector('[name="due_date"]');
+        const giftDateInput = panel.querySelector('[name="gift_date"]');
         const saveButton = panel.querySelector("[data-gift-plan-plan-save]");
 
         if (!saveButton) return;
         saveButton.disabled = !(
             eventInput &&
             eventInput.value &&
-            dueDateInput &&
-            dueDateInput.value
+            giftDateInput &&
+            giftDateInput.value
         );
     }
 
@@ -298,7 +298,7 @@
     }
 
     function getDefaultDate(button) {
-        return button.dataset.currentDueDate || new Date();
+        return button.dataset.currentGiftDate || new Date();
     }
 
     function getFlatpickrLocale() {
@@ -373,7 +373,7 @@
     function createPlanningPanel(form, button) {
         const labels = {
             event: button.dataset.eventLabel || "Event",
-            dueDate: button.dataset.dueDateLabel || "Due date",
+            giftDate: button.dataset.giftDateLabel || "Gift day",
             chooseEvent: button.dataset.chooseEventLabel || "Choose event",
             cancel: button.dataset.cancelLabel || "Cancel",
             save: button.dataset.saveLabel || "Save",
@@ -398,11 +398,11 @@
                     </select>
                 </div>
                 <div class="gift-plan-plan-field">
-                    <label class="form-label" for="gift-plan-plan-due-date">${escapeHtml(
-                        labels.dueDate
+                    <label class="form-label" for="gift-plan-plan-gift-date">${escapeHtml(
+                        labels.giftDate
                     )}</label>
-                    <input id="gift-plan-plan-due-date"
-                           name="due_date"
+                    <input id="gift-plan-plan-gift-date"
+                           name="gift_date"
                            type="text"
                            class="form-control form-control-sm"
                            required>
@@ -420,14 +420,14 @@
 
         const panelForm = panel.querySelector(".gift-plan-plan-panel-form");
         const eventInput = panel.querySelector('[name="event"]');
-        const dueDateInput = panel.querySelector('[name="due_date"]');
+        const giftDateInput = panel.querySelector('[name="gift_date"]');
         const cancelButton = panel.querySelector("[data-gift-plan-plan-cancel]");
 
         if (eventInput && button.dataset.currentEvent) {
             eventInput.value = button.dataset.currentEvent;
         }
-        if (dueDateInput && button.dataset.currentDueDate) {
-            dueDateInput.value = button.dataset.currentDueDate;
+        if (giftDateInput && button.dataset.currentGiftDate) {
+            giftDateInput.value = button.dataset.currentGiftDate;
         }
 
         panelForm.addEventListener("submit", function (event) {
@@ -437,9 +437,9 @@
         eventInput.addEventListener("change", function () {
             updatePlanningSaveState(panel);
         });
-        dueDateInput.addEventListener("input", function () {
+        giftDateInput.addEventListener("input", function () {
             updatePlanningSaveState(panel);
-            if (activePlanPicker && dueDateInput.value) {
+            if (activePlanPicker && giftDateInput.value) {
                 activePlanPicker.close();
             }
         });
@@ -447,17 +447,17 @@
 
         document.body.appendChild(panel);
 
-        if (window.flatpickr && dueDateInput) {
-            activePlanPicker = window.flatpickr(dueDateInput, {
+        if (window.flatpickr && giftDateInput) {
+            activePlanPicker = window.flatpickr(giftDateInput, {
                 allowInput: true,
                 appendTo: document.body,
                 dateFormat: "Y-m-d",
-                defaultDate: button.dataset.currentDueDate || null,
+                defaultDate: button.dataset.currentGiftDate || null,
                 disableMobile: true,
                 locale: getFlatpickrLocale(),
-                positionElement: dueDateInput,
+                positionElement: giftDateInput,
                 onChange: function (_selectedDates, dateStr, instance) {
-                    dueDateInput.value = dateStr;
+                    giftDateInput.value = dateStr;
                     updatePlanningSaveState(panel);
                     if (dateStr) {
                         instance.close();

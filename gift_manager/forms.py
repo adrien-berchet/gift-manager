@@ -859,7 +859,7 @@ class BaseRelationScopedForm(
 
     class Meta:
         model = Relation
-        fields = ["gift", "comment", "url", "price", "event", "status", "due_date", "is_surprise"]
+        fields = ["gift", "comment", "url", "price", "event", "status", "gift_date", "is_surprise"]
         widgets = {
             "gift": type_filter_select(),
             "event": type_filter_select(),
@@ -867,14 +867,14 @@ class BaseRelationScopedForm(
             "comment": forms.Textarea(attrs={"rows": 3}),
             **link_price_widgets(),
             # ISO format: an <input type="date"> ignores values in the locale's format
-            "due_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "gift_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         }
         labels = {
             "gift": gettext_lazy("Gift"),
             "comment": gettext_lazy("Comment"),
             "event": gettext_lazy("Event"),
             "status": gettext_lazy("Status"),
-            "due_date": gettext_lazy("Due date"),
+            "gift_date": gettext_lazy("Gift day"),
             "is_surprise": gettext_lazy("Surprise"),
         }
 
@@ -1063,7 +1063,7 @@ class GiftRelationForm(BaseRelationScopedForm):
             "price",
             "event",
             "status",
-            "due_date",
+            "gift_date",
             "is_surprise",
         ]
 

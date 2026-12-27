@@ -15,7 +15,7 @@
             </span>
             {% endif %}
             <span>
-                <i class="fas fa-clock me-1" aria-hidden="true"></i>{% if relation.due_date %}{% trans "Due:" %} {{ relation.due_date|date:"DATE_FORMAT" }}{% else %}{% trans "No due date" %}{% endif %}
+                <i class="fas fa-clock me-1" aria-hidden="true"></i>{% if relation.gift_date %}{% trans "Gift day:" %} {{ relation.gift_date|date:"DATE_FORMAT" }}{% else %}{% trans "No gift day" %}{% endif %}
             </span>
             {% if relation.comment %}
             <span><i class="fas fa-comment me-1" aria-hidden="true"></i>{{ relation.comment|truncatechars:100 }}</span>

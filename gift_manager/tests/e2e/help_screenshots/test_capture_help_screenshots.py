@@ -50,7 +50,7 @@ pytestmark = [
 ]
 
 STATIC_DIR = Path(help_figures.__file__).resolve().parent / "static"
-# Every capture runs at this instant (Dec. 13, 2026 in Paris), so due dates, claim and receipt
+# Every capture runs at this instant (Dec. 13, 2026 in Paris), so gift days, claim and receipt
 # dates and relative labels ("in 12 days") stay the same on each run. The sample Christmas
 # event, 12 days later, then falls on Dec. 25.
 FROZEN_NOW = datetime(2026, 12, 13, 9, 0, tzinfo=UTC)

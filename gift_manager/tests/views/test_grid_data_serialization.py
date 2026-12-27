@@ -310,14 +310,14 @@ class TestRelationGridDataSerialization:
                 "event__is_birthday": True,
                 "comment": "Special gift",
                 "status": status,
-                "due_date": None,
+                "gift_date": None,
                 "urgency_key": "ideas",
                 "needs_attention": False,
                 "attention_label": "",
                 "has_missing_data": False,
                 "missing_data_label": "",
-                "has_missing_due_date": False,
-                "missing_due_date_label": "",
+                "has_missing_gift_date": False,
+                "missing_gift_date_label": "",
                 "has_missing_event": False,
                 "missing_event_label": "",
             }
@@ -346,7 +346,7 @@ class TestRelationGridDataSerialization:
         assert row[4] == "Special gift"
         assert row[5] == str(status)
         assert row[6] == "To prepare"
-        assert row[7] is None  # due_date
+        assert row[7] is None  # gift_date
         assert row[8]["urgencyKey"] == "ideas"
         assert row[9] == str(relation.relation_id)
         assert row[10] == reverse("gift_manager:relation_detail", args=[relation.relation_id])
@@ -372,17 +372,17 @@ class TestRelationGridDataSerialization:
         assert len(grid_data) >= 1
         assert str(relation.relation_id) in perms
 
-    def test_relation_grid_data_due_date_formatting(self, user):
-        """Due dates format into display and iso representations."""
+    def test_relation_grid_data_gift_date_formatting(self, user):
+        """Gift days format into display and iso representations."""
         gift = GiftFactory(shared_with=[user])
         person = PersonFactory(shared_with=[user])
         status = RelationStatus.IDEA
-        due_date = dt.date(2026, 12, 25)
+        gift_date = dt.date(2026, 12, 25)
         relation = RelationFactory(
             gift=gift,
             person=person,
             status=status,
-            due_date=due_date,
+            gift_date=gift_date,
             shared_with=[user],
         )
 
@@ -401,14 +401,14 @@ class TestRelationGridDataSerialization:
                 "event__is_birthday": False,
                 "comment": "",
                 "status": status,
-                "due_date": due_date,
+                "gift_date": gift_date,
                 "urgency_key": "due_soon",
                 "needs_attention": False,
                 "attention_label": "",
                 "has_missing_data": False,
                 "missing_data_label": "",
-                "has_missing_due_date": False,
-                "missing_due_date_label": "",
+                "has_missing_gift_date": False,
+                "missing_gift_date_label": "",
                 "has_missing_event": False,
                 "missing_event_label": "",
             }
@@ -417,7 +417,7 @@ class TestRelationGridDataSerialization:
         assert len(rows) == 1
         due_data = rows[0][7]
         assert due_data == {
-            "display": formats.date_format(due_date, "DATE_FORMAT"),
+            "display": formats.date_format(gift_date, "DATE_FORMAT"),
             "iso": "2026-12-25",
         }
 
@@ -439,14 +439,14 @@ class TestRelationGridDataSerialization:
                 "event__is_birthday": True,
                 "comment": "",
                 "status": RelationStatus.IDEA,
-                "due_date": None,
+                "gift_date": None,
                 "urgency_key": "ideas",
                 "needs_attention": False,
                 "attention_label": "",
                 "has_missing_data": False,
                 "missing_data_label": "",
-                "has_missing_due_date": False,
-                "missing_due_date_label": "",
+                "has_missing_gift_date": False,
+                "missing_gift_date_label": "",
                 "has_missing_event": False,
                 "missing_event_label": "",
             }

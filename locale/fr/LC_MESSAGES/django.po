@@ -458,8 +458,10 @@ msgstr "Statut"
 #: gift_manager/views/relation.py:363
 #: gift_manager/templates/gift_manager/person_group_detail.html:593
 #: gift_manager/templates/gift_manager/person_group_detail.html:729
-msgid "Due date"
-msgstr "Échéance"
+#: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:116
+#: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:128
+msgid "Gift day"
+msgstr "Jour du cadeau"
 
 #: gift_manager/forms.py:877 gift_manager/guided_plan.py:327
 #: gift_manager/templates/gift_manager/includes/forms/surprise_field.html:5
@@ -830,20 +832,20 @@ msgid "Undo"
 msgstr "Annuler"
 
 #: gift_manager/gift_plan_actions.py:285
-msgid "Choose a valid event and due date."
-msgstr "Choisissez un événement et une échéance valides."
+msgid "Choose a valid event and gift day."
+msgstr "Choisissez un événement et un jour valides."
 
 #: gift_manager/gift_plan_actions.py:289 gift_manager/gift_plan_actions.py:303
 msgid "Gift plan moved to \"To prepare\"."
 msgstr "Projet de cadeau passé en « À préparer »."
 
 #: gift_manager/gift_plan_actions.py:295
-msgid "Choose a valid due date."
-msgstr "Choisissez une échéance valide."
+msgid "Choose a valid gift day."
+msgstr "Choisissez un jour du cadeau valide."
 
 #: gift_manager/gift_plan_actions.py:297
-msgid "Due date updated."
-msgstr "Échéance mise à jour."
+msgid "Gift day updated."
+msgstr "Jour du cadeau mis à jour."
 
 #: gift_manager/gift_plan_actions.py:301 gift_manager/views/relation.py:142
 msgid "Gift plan marked as given."
@@ -858,12 +860,12 @@ msgid "Gift plan abandoned."
 msgstr "Projet de cadeau abandonné."
 
 #: gift_manager/gift_plan_cards.py:50
-msgctxt "due date"
+msgctxt "gift day"
 msgid "Today"
 msgstr "Aujourd'hui"
 
 #: gift_manager/gift_plan_cards.py:52
-msgctxt "due date"
+msgctxt "gift day"
 msgid "Tomorrow"
 msgstr "Demain"
 
@@ -1120,9 +1122,9 @@ msgstr ""
 
 #: gift_manager/help_figures.py:34
 msgid ""
-"A gift plan card showing its status, due date, recipient, gift and occasion"
+"A gift plan card showing its status, gift day, recipient, gift and occasion"
 msgstr ""
-"Une carte de projet de cadeau avec son statut, son échéance, le "
+"Une carte de projet de cadeau avec son statut, son jour, le "
 "destinataire, le cadeau et l'occasion"
 
 #: gift_manager/help_figures.py:38
@@ -1323,10 +1325,10 @@ msgstr "Rappels et flux de calendrier"
 
 #: gift_manager/help_topics.py:82
 msgid ""
-"Get reminder emails before due dates and see your gift plans in your "
+"Get reminder emails before gift days and see your gift plans in your "
 "calendar."
 msgstr ""
-"Recevez des e-mails de rappel avant les échéances et voyez vos projets de "
+"Recevez des e-mails de rappel avant le jour des cadeaux et voyez vos projets de "
 "cadeaux dans votre agenda."
 
 #: gift_manager/templates/gift_manager/includes/grid_noscript.html:5
@@ -3362,17 +3364,17 @@ msgstr ""
 "recréer comme nouvelles idées."
 
 #: gift_manager/templates/gift_manager/event_plan_again.html:36
-msgid "Last due:"
-msgstr "Dernière échéance :"
+msgid "Last gift day:"
+msgstr "Dernier jour du cadeau :"
 
 #: gift_manager/templates/gift_manager/event_plan_again.html:39
-msgid "New due date:"
-msgstr "Nouvelle échéance :"
+msgid "New gift day:"
+msgstr "Nouveau jour du cadeau :"
 
 #: gift_manager/templates/gift_manager/event_plan_again.html:41
 #: gift_manager/templates/gift_manager/includes/event_plan_item.html:18
-msgid "No due date"
-msgstr "Sans échéance"
+msgid "No gift day"
+msgstr "Sans jour prévu"
 
 #: gift_manager/templates/gift_manager/event_plan_again.html:49
 msgid "Create selected gift plans"
@@ -3631,13 +3633,11 @@ msgstr ""
 
 #: gift_manager/templates/gift_manager/help/topics/event-recipients.html:11
 msgid ""
-"A gift plan counts for the first date of the event on or after its due date. "
-"A plan without a due date counts for the next date. A plan for a group "
-"counts for each of its members."
+"A gift plan counts for the occasion it is for, even when you give the gift on "
+"another day. A plan for a group counts for each of its members."
 msgstr ""
-"Un projet de cadeau compte pour la première date de l'événement à partir de "
-"son échéance. Un projet sans échéance compte pour la prochaine date. Un "
-"projet pour un groupe compte pour chacun de ses membres."
+"Un projet de cadeau compte pour son occasion, même si vous offrez le cadeau un "
+"autre jour. Un projet pour un groupe compte pour chacun de ses membres."
 
 #: gift_manager/templates/gift_manager/help/topics/event-recipients.html:12
 msgid ""
@@ -3822,17 +3822,22 @@ msgstr "Événements et anniversaires"
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:36
 msgid ""
 "Events are the occasions you give gifts for, such as Christmas or a wedding. "
-"They can repeat every year. For a birthday, pick the Birthday event: the due "
-"date is the recipient's next birthday."
+"They can repeat every year. For a birthday, pick the Birthday event: the "
+"gift day is the recipient's next birthday."
 msgstr ""
 "Les événements sont les occasions pour lesquelles vous offrez des cadeaux, "
 "comme Noël ou un mariage. Ils peuvent se répéter chaque année. Pour un "
-"anniversaire, choisissez l'événement Anniversaire : l'échéance est le "
+"anniversaire, choisissez l'événement Anniversaire : le jour du cadeau est le "
 "prochain anniversaire du destinataire."
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:37
-msgid "Linking a gift plan to an event gives it a due date."
-msgstr "Relier un projet de cadeau à un événement lui donne une échéance."
+msgid ""
+"Linking a gift plan to an event fills in the occasion, such as Christmas "
+"2026, and the gift day. Change the gift day when you celebrate on another day."
+msgstr ""
+"Relier un projet de cadeau à un événement remplit l'occasion, par exemple "
+"Noël 2026, et le jour du cadeau. Changez ce jour si vous fêtez l'événement à "
+"une autre date."
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:38
 msgid ""
@@ -4288,10 +4293,10 @@ msgstr "N'oubliez jamais"
 
 #: gift_manager/templates/gift_manager/home.html:327
 msgid ""
-"Set up events and due dates to remember birthdays, holidays, and special "
+"Set up events and gift days to remember birthdays, holidays, and special "
 "occasions."
 msgstr ""
-"Configurez des événements et des dates limites pour vous souvenir des "
+"Configurez des événements et des jours de cadeau pour vous souvenir des "
 "anniversaires, des fêtes et des occasions spéciales."
 
 #: gift_manager/templates/gift_manager/home.html:331
@@ -4542,9 +4547,9 @@ msgid "Created"
 msgstr "Créé"
 
 #: gift_manager/templates/gift_manager/includes/event_detail_info.html:43
-msgid "The due date of a gift plan is the recipient's next birthday."
+msgid "The gift day of a gift plan is the recipient's next birthday."
 msgstr ""
-"La date limite d'un projet de cadeau est le prochain anniversaire du "
+"Le jour d'un projet de cadeau est le prochain anniversaire du "
 "destinataire."
 
 #: gift_manager/templates/gift_manager/includes/event_plan_item.html:8
@@ -4567,8 +4572,8 @@ msgstr "Destinataire :"
 #: gift_manager/templates/gift_manager/includes/person_group_detail_partial.html:180
 #: gift_manager/templates/gift_manager/includes/relation_cards_partial.html:103
 #: gift_manager/templates/gift_manager/includes/relation_status_detail_partial.html:57
-msgid "Due:"
-msgstr "Échéance :"
+msgid "Gift day:"
+msgstr "Jour du cadeau :"
 
 #: gift_manager/templates/gift_manager/includes/event_plan_item.html:31
 #: gift_manager/templates/gift_manager/includes/event_plan_item.html:32
@@ -5894,8 +5899,8 @@ msgid "Sort: Gift A–Z"
 msgstr "Tri : cadeau A-Z"
 
 #: gift_manager/templates/gift_manager/includes/relation_cards_partial.html:24
-msgid "Sort: Due date"
-msgstr "Tri : échéance"
+msgid "Sort: Gift day"
+msgstr "Tri : jour du cadeau"
 
 #: gift_manager/templates/gift_manager/includes/relation_cards_partial.html:30
 msgid "Add a new gift plan for this person"
@@ -5964,11 +5969,6 @@ msgstr "Révéler le projet"
 msgid "Share this gift with the recipient so they can log it."
 msgstr ""
 "Partagez ce cadeau avec le destinataire pour qu'il puisse l'enregistrer."
-
-#: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:116
-#: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:128
-msgid "Due Date"
-msgstr "Échéance"
 
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:141
 msgid "Given on"
@@ -7105,8 +7105,8 @@ msgstr "Mise à jour groupée des statuts terminée"
 
 #: gift_manager/templates/gift_manager/relation_list.html:261
 #: gift_manager/views/relation.py:574 gift_manager/views/relation.py:588
-msgid "Missing due date"
-msgstr "Échéance manquante"
+msgid "Missing gift day"
+msgstr "Jour du cadeau manquant"
 
 #: gift_manager/templates/gift_manager/relation_reveal.html:4
 #: gift_manager/templates/gift_manager/relation_reveal.html:9
@@ -8310,8 +8310,8 @@ msgid "Due after the next 7 days"
 msgstr "Échéance au-delà des 7 prochains jours"
 
 #: gift_manager/views/relation.py:464
-msgid "Missing due date or event"
-msgstr "Échéance ou événement manquant"
+msgid "Missing gift day or event"
+msgstr "Jour du cadeau ou événement manquant"
 
 #: gift_manager/views/relation.py:471
 msgid "Open-ended ideas to revisit later"

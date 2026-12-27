@@ -525,8 +525,8 @@ def reveal_initial_data(relation: Relation) -> dict:
 
     if relation.status_changed_at:
         initial_date = timezone.localdate(relation.status_changed_at)
-    elif relation.due_date:
-        initial_date = relation.due_date
+    elif relation.gift_date:
+        initial_date = relation.gift_date
     else:
         initial_date = timezone.localdate()
 
