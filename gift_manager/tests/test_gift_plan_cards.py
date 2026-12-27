@@ -14,13 +14,13 @@ from gift_manager.gift_plan_cards import build_gift_plan_card
 from gift_manager.gift_plan_cards import gift_plan_due_date_display
 from gift_manager.gift_plan_cards import gift_plan_due_relative_label
 from gift_manager.models import PermissionLevel
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import GroupRelationFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 TODAY = date(2026, 12, 18)
@@ -123,7 +123,7 @@ def _due_badge_text(html):
 def _person_plan(**kwargs):
     kwargs.setdefault("person", PersonFactory(first_name="Claire", family_name="Dubois"))
     kwargs.setdefault("gift", GiftFactory(name="Merino wool scarf"))
-    kwargs.setdefault("status", RelationStatusFactory(status="Planned"))
+    kwargs.setdefault("status", RelationStatus.PLANNED)
     kwargs.setdefault("comment", "")
     return RelationFactory(**kwargs)
 
@@ -147,15 +147,11 @@ class TestCardDueBadge:
         assert _due_badge_text(html) == "dans 6 jours · 24 déc."
 
     def test_abandoned_plan_shows_only_the_date(self, user):
-        relation = _person_plan(
-            due_date=TODAY - timedelta(days=3), status=RelationStatusFactory(status="Abandoned")
-        )
+        relation = _person_plan(due_date=TODAY - timedelta(days=3), status=RelationStatus.ABANDONED)
         assert _due_badge_text(_render(user, relation)) == "Dec. 15"
 
     def test_given_plan_has_no_due_badge(self, user):
-        relation = _person_plan(
-            due_date=TODAY - timedelta(days=3), status=RelationStatusFactory(status="Given")
-        )
+        relation = _person_plan(due_date=TODAY - timedelta(days=3), status=RelationStatus.GIVEN)
         html = _render(user, relation)
         assert "gift-plan-due-badge" not in html
         assert "gift-plan-due-relative" not in html

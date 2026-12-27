@@ -17,11 +17,11 @@ from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 GIVEN_AT = datetime(2026, 3, 14, 12, 0, tzinfo=UTC)
@@ -39,7 +39,7 @@ def _plan(user, status_name, **kwargs):
     return RelationFactory(
         person=PersonFactory(first_name="Ada", family_name="Lovelace", shared_with=[user]),
         gift=GiftFactory(name="Book", shared_with=[user]),
-        status=RelationStatusFactory(status=status_name),
+        status=RelationStatus[status_name.upper()],
         shared_with=[user],
         **kwargs,
     )

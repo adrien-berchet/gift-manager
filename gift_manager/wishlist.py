@@ -62,7 +62,7 @@ def _active_plans_owned_by(wish: Wish, user: User) -> list[Relation]:
         user=user,
         permission_type=PermissionLevel.OWNER,
         relation__wish=wish,
-    ).select_related("relation__status")
+    ).select_related("relation")
     return [p.relation for p in permissions if reserves_wish(p.relation)]
 
 
@@ -77,11 +77,7 @@ def purge_if_orphaned(wish: Wish) -> bool:
         return False
     if wish.claimed_by_id is not None:
         return False
-    active = [
-        plan
-        for plan in wish.fulfilling_plans.select_related("status")
-        if not is_abandoned_status(plan.status)
-    ]
+    active = [plan for plan in wish.fulfilling_plans.all() if not is_abandoned_status(plan.status)]
     if not active:
         wish.delete()
         return True
@@ -286,7 +282,7 @@ def _wish_is_fulfilled(wish: Wish, active_plans: Iterable[Relation]) -> bool:
 
 def recompute_wish_fulfilled(wish: Wish) -> bool:
     """Recompute and save ``wish.is_fulfilled`` from fulfilling plans and received gifts."""
-    plans = Relation.objects.filter(wish=wish).select_related("status")
+    plans = Relation.objects.filter(wish=wish)
     active = [plan for plan in plans if not is_abandoned_status(plan.status)]
     fulfilled = _wish_is_fulfilled(wish, active)
 
@@ -313,7 +309,7 @@ def sync_wish_on_plan_change(relation: Relation, *, is_deleted: bool = False) ->
         if wish is None:
             return
 
-        plans = Relation.objects.filter(wish=wish).select_related("status")
+        plans = Relation.objects.filter(wish=wish)
         if is_deleted:
             plans = plans.exclude(pk=relation.pk)
         plans = list(plans)
@@ -378,7 +374,7 @@ def wish_reservation_warning(plans: Iterable[Relation], user: User) -> str:
         Relation.objects.filter(pk__in=[plan.pk for plan in plans], wish__isnull=False)
         .exclude(wish__wisher=user)
         .exclude(Exists(claimed_by_owner))
-        .select_related("gift", "status", "wish")
+        .select_related("gift", "wish")
     )
     unreserved, reserved_by_other = set(), set()
     for plan in not_held:
@@ -516,9 +512,7 @@ def delete_wish(wish: Wish, actor: User) -> None:
     with transaction.atomic():
         wish = _lock(wish)
         active = [
-            plan
-            for plan in wish.fulfilling_plans.select_related("status")
-            if not is_abandoned_status(plan.status)
+            plan for plan in wish.fulfilling_plans.all() if not is_abandoned_status(plan.status)
         ]
         if wish.claimed_by_id is not None or active:
             wish.is_deleted_by_wisher = True

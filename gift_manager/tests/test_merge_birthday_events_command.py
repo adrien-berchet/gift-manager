@@ -11,10 +11,10 @@ from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.models import RelationPermission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GroupRelationFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -72,7 +72,7 @@ class TestApply:
 
     def test_gift_plans_keep_their_data_and_sharing(self, global_event, old_event):
         user = UserFactory()
-        status = RelationStatusFactory(status="Purchased")
+        status = RelationStatus.PURCHASED
         plan = RelationFactory(
             event=old_event, status=status, due_date=date(2026, 12, 25), comment="Wrapped"
         )

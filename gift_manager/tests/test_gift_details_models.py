@@ -6,10 +6,8 @@ from django.db import IntegrityError
 from django.db import transaction
 
 from gift_manager.models import Profile
-from gift_manager.statuses import is_purchased_status
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 from gift_manager.validators import validate_http_url
 
@@ -79,10 +77,3 @@ class TestPriceConstraint:
 def test_profile_currency_defaults_to_eur():
     profile = Profile.objects.get(user=UserFactory())
     assert profile.currency == "EUR"
-
-
-@pytest.mark.django_db
-def test_is_purchased_status():
-    assert is_purchased_status(RelationStatusFactory(status="Purchased"))
-    assert not is_purchased_status(RelationStatusFactory(status="Idea"))
-    assert not is_purchased_status(None)

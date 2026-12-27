@@ -4,10 +4,10 @@ import pytest
 from django.urls import reverse
 from django.utils import translation
 
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 
@@ -41,7 +41,7 @@ def test_dashboard_invites_to_create_a_first_plan_only_without_plans(client, use
     RelationFactory(
         person=PersonFactory(shared_with=[user]),
         gift=GiftFactory(shared_with=[user]),
-        status=RelationStatusFactory(status="Given"),
+        status=RelationStatus.GIVEN,
         due_date=None,
         shared_with=[user],
     )

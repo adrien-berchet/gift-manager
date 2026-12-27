@@ -9,11 +9,11 @@ from gift_manager.permissions import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.services import BudgetService
 from gift_manager.services import BudgetSummary
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -34,7 +34,7 @@ def _plan(owner, person, *, status="Idea", price=None, gift_price=None, event=No
         person=person,
         event=event or EventFactory(),
         gift=GiftFactory(price=Decimal(gift_price) if gift_price is not None else None),
-        status=RelationStatusFactory(status=status),
+        status=RelationStatus[status.upper()],
         price=Decimal(price) if price is not None else None,
         **extra,
     )

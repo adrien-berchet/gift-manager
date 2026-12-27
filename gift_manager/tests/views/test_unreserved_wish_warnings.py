@@ -12,9 +12,9 @@ from gift_manager.gift_plan_actions import build_quick_action_undo
 from gift_manager.gift_plan_actions import relation_undo_state
 from gift_manager.models import PermissionLevel
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 from gift_manager.tests.factories import WishFactory
 from gift_manager.wishlist import claim_wish
@@ -37,7 +37,7 @@ def user(client):
 
 @pytest.fixture
 def idea():
-    return RelationStatusFactory(status="Idea")
+    return RelationStatus.IDEA
 
 
 @pytest.fixture
@@ -45,9 +45,7 @@ def plan(user):
     """An abandoned plan of ``user``, who is no friend of the wisher."""
     wish = WishFactory()
     person = PersonFactory(account=wish.wisher)
-    plan = RelationFactory(
-        person=person, wish=wish, event=None, status=RelationStatusFactory(status="Abandoned")
-    )
+    plan = RelationFactory(person=person, wish=wish, event=None, status=RelationStatus.ABANDONED)
     for obj in (plan, person, plan.gift):
         _own(user, obj)
     return plan
@@ -66,7 +64,7 @@ def _edit(client, plan, status, headers=HX, **extra):
     data = {
         "recipient": plan.recipient_key,
         "gift": plan.gift_id,
-        "status": status.pk,
+        "status": status,
         "comment": "Edited",
         **extra,
     }
@@ -75,7 +73,7 @@ def _edit(client, plan, status, headers=HX, **extra):
 
 
 def _select_in_list(client, plan, status):
-    data = {"relation_id": plan.relation_id, "new_status": status.pk}
+    data = {"relation_id": plan.relation_id, "new_status": status}
     return client.post(reverse("gift_manager:relation_status_update"), data, headers=HX)
 
 
@@ -84,14 +82,14 @@ def _bulk_update(client, plan, status):
         "action": "bulk_update_status",
         "entity_type": "relation",
         "entity_ids": [str(plan.relation_id)],
-        "new_status": status.pk,
+        "new_status": status,
     }
     url = reverse("gift_manager:bulk_operations")
     return client.post(url, json.dumps(data), content_type="application/json", headers=HX)
 
 
 def _undo_abandon(client, plan, status):
-    previous = {**relation_undo_state(plan, field="status"), "status": status.pk}
+    previous = {**relation_undo_state(plan, field="status"), "status": status}
     [owner] = plan.shared_with.all()
     undo = build_quick_action_undo(plan, owner, "abandoned", previous)
     return client.post(undo["url"], {"token": undo["token"]}, headers=HX)

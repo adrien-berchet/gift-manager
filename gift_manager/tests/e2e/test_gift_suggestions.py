@@ -15,18 +15,14 @@ from playwright.sync_api import expect
 
 from gift_manager.models import GiftSuggestion
 from gift_manager.models import PermissionLevel
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.e2e.base_test import BaseE2ETest
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.suggestions.conftest import FakeAIClient
-
-
-def _status(name: str) -> RelationStatus:
-    return RelationStatus.objects.get_or_create(status_en=name, defaults={"status": name})[0]
 
 
 def _share(user, *objects, level=PermissionLevel.OWNER):
@@ -45,7 +41,7 @@ class TestGiftSuggestions(BaseE2ETest):
         given_plan = RelationFactory(
             person=person,
             gift=past_gift,
-            status=_status("Given"),
+            status=RelationStatus.GIVEN,
             reaction_rating=5,
         )
         novel = GiftFactory(name="Novel", tags=[tag])
@@ -105,7 +101,7 @@ class TestGiftSuggestions(BaseE2ETest):
         given_plan = RelationFactory(
             person=person,
             gift=past_gift,
-            status=_status("Given"),
+            status=RelationStatus.GIVEN,
             reaction_rating=5,
         )
         pan = GiftFactory(name="Cast Iron Skillet", tags=[tag])
@@ -143,7 +139,7 @@ class TestGiftSuggestions(BaseE2ETest):
         given_plan = RelationFactory(
             person=person,
             gift=past_gift,
-            status=_status("Given"),
+            status=RelationStatus.GIVEN,
             reaction_rating=5,
         )
         headphones = GiftFactory(name="Studio Headphones", tags=[tag])
@@ -427,7 +423,7 @@ class TestGiftSuggestions(BaseE2ETest):
         given_plan = RelationFactory(
             person=person,
             gift=past_gift,
-            status=_status("Given"),
+            status=RelationStatus.GIVEN,
             reaction_rating=5,
         )
         pen = GiftFactory(name="Fountain Pen", tags=[tag])
@@ -504,7 +500,7 @@ class TestGiftSuggestions(BaseE2ETest):
         given_plan = RelationFactory(
             person=person,
             gift=past_gift,
-            status=_status("Given"),
+            status=RelationStatus.GIVEN,
             reaction_rating=5,
         )
         canvas = GiftFactory(name="Oil Canvas", tags=[tag])
@@ -568,7 +564,7 @@ class TestGiftSuggestions(BaseE2ETest):
         given_plan = RelationFactory(
             person=person,
             gift=past_gift,
-            status=_status("Given"),
+            status=RelationStatus.GIVEN,
             reaction_rating=5,
         )
         telescope = GiftFactory(name="Pocket Telescope", tags=[tag])
@@ -613,7 +609,7 @@ class TestGiftSuggestions(BaseE2ETest):
         given_plan = RelationFactory(
             person=person,
             gift=past_gift,
-            status=_status("Given"),
+            status=RelationStatus.GIVEN,
             reaction_rating=5,
         )
         tandem = GiftFactory(name="Tandem Paragliding Flight", tags=[tag])
@@ -690,7 +686,7 @@ class TestGiftSuggestions(BaseE2ETest):
         given_plan = RelationFactory(
             person=person,
             gift=past_gift,
-            status=_status("Given"),
+            status=RelationStatus.GIVEN,
             reaction_rating=5,
         )
         kit = GiftFactory(name="Arduino Starter Kit", tags=[tag])

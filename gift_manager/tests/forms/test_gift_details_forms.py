@@ -86,7 +86,7 @@ def test_relation_form_rejects_unsafe_url(url):
         {
             "recipient": relation.recipient_key,
             "gift": relation.gift.pk,
-            "status": relation.status.pk,
+            "status": relation.status,
             "url": url,
         },
         instance=relation,
@@ -104,7 +104,7 @@ def test_relation_form_clearing_override_reverts_to_gift():
         {
             "recipient": relation.recipient_key,
             "gift": gift.pk,
-            "status": relation.status.pk,
+            "status": relation.status,
             "price": "",
             "url": "",
         },

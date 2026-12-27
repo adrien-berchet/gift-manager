@@ -10,7 +10,6 @@ from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.models import PersonGroupPermission
-from gift_manager.models import RelationStatus
 from gift_manager.services import PermissionService
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import PersonGroupFactory
@@ -203,9 +202,7 @@ def _row_permissions(user, objects) -> dict:
 
 
 def test_rows_of_a_model_without_sharing_get_no_permissions(user):
-    status = RelationStatus.objects.create(status="Unshared model")
-
-    assert _row_permissions(user, [status]) == {}
+    assert _row_permissions(user, [user]) == {}
 
 
 @pytest.mark.parametrize("error", [AttributeError, TypeError])

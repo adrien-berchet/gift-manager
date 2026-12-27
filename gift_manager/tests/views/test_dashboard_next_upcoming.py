@@ -7,10 +7,10 @@ from django.urls import reverse
 from django.utils import timezone
 
 from gift_manager.models import Event
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 
 
 @pytest.mark.django_db
@@ -30,7 +30,7 @@ def test_yearly_event_started_years_ago_beats_later_gift_plan(client, user, days
     )
     RelationFactory(
         gift=GiftFactory(name="Later plan"),
-        status=RelationStatusFactory(status="Planned"),
+        status=RelationStatus.PLANNED,
         due_date=next_occurrence + timedelta(days=30),
         shared_with=[user],
     )

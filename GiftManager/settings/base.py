@@ -70,7 +70,6 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.sites",
     "gift_manager",
-    "modeltranslation",
     "allauth",
     "allauth.account",
 ]

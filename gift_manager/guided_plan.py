@@ -26,7 +26,6 @@ from gift_manager.models import Gift
 from gift_manager.models import GiftTag
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
-from gift_manager.models import RelationStatus
 from gift_manager.name_ordering import by_name
 from gift_manager.services import PermissionService
 
@@ -319,10 +318,6 @@ class GuidedOccasionForm(_NewObjectStepForm):
         for name in PLAN_FIELD_NAMES:
             self.fields[name] = plan_form.fields[name]
         self.fields["comment"].label = gettext_lazy("Gift plan comment")
-        status = self.fields["status"]
-        status.empty_label = None
-        status.widget.attrs["class"] = "form-select"
-        status.initial = RelationStatus.get_default_pk()
         self.fields["is_surprise"] = forms.BooleanField(
             label=gettext_lazy("Surprise"),
             required=False,
@@ -431,7 +426,7 @@ def build_relation_data(user, inline: InlineObjects, occasion_form) -> dict:  # 
         "event": inline.event.pk if inline.event else "",
         "due_date": due_date.isoformat() if due_date else "",
         "comment": cleaned["comment"],
-        "status": cleaned["status"].pk,
+        "status": cleaned["status"],
         "url": cleaned["url"],
         "price": cleaned["price"],
         "is_surprise": bool(cleaned["is_surprise"]),

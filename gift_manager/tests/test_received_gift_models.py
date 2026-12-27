@@ -8,8 +8,8 @@ from gift_manager.gift_history import find_regift_warnings
 from gift_manager.models import PermissionLevel
 from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
@@ -212,7 +212,7 @@ def test_claimer_label_shows_claimed_by_you_when_friend_gave_the_gift():
     # Friend has an active Given plan for this wish
     from gift_manager.tests.factories import GiftFactory
 
-    given_status, _ = RelationStatus.objects.get_or_create(status_en="Given")
+    given_status = RelationStatus.GIVEN
     plan = Relation.objects.create(
         person=person,
         gift=GiftFactory(),
@@ -333,7 +333,7 @@ def test_plan_change_does_not_mark_received_a_wish_whose_gift_opted_out():
     ReceivedGift.objects.create(
         recipient_user=user, title="Chocolate", wish=wish, fulfills_wish=False
     )
-    planned_status, _ = RelationStatus.objects.get_or_create(status_en="Planned")
+    planned_status = RelationStatus.PLANNED
 
     # Saving a (not given) plan for the wish re-derives its fulfilled flag
     Relation.objects.create(

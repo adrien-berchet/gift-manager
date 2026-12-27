@@ -26,9 +26,9 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.plan_coordination import default_surprise_for
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.statuses import is_abandoned_status
 from gift_manager.suggestions.ai.client import get_ai_client
 from gift_manager.suggestions.ai.prompt import PROMPT_VERSION
@@ -574,7 +574,7 @@ class GiftSuggestionService:
         if gift is None:
             return None
         existing_plans = self._existing_plans(gift)
-        for plan in existing_plans.select_related("status"):
+        for plan in existing_plans:
             if not is_abandoned_status(plan.status):
                 return plan
         return existing_plans.first()
@@ -588,7 +588,7 @@ class GiftSuggestionService:
             else:
                 PersonGroup.objects.select_for_update().filter(pk=self.recipient.pk).first()
 
-            for plan in self._existing_plans(gift).select_related("status"):
+            for plan in self._existing_plans(gift):
                 if not is_abandoned_status(plan.status):
                     if record_catalogue_acceptance:
                         self._upsert_accepted_suggestion(gift)
@@ -601,7 +601,7 @@ class GiftSuggestionService:
             )
             plan = Relation.objects.create(
                 gift=gift,
-                status_id=RelationStatus.get_default_pk(),
+                status=RelationStatus.IDEA,
                 is_surprise=default_surprise_for(self.recipient, self.user),
                 **create_kwargs,
             )

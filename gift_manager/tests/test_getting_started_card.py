@@ -8,10 +8,10 @@ from django.urls import reverse
 from gift_manager.getting_started import compute_getting_started
 from gift_manager.models import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import WishFactory
 
 CARD_ID = 'id="getting-started"'
@@ -29,7 +29,7 @@ def _card_html(client):
 
 def _complete_every_step(user, user_factory):
     PersonFactory(owner=user)
-    for obj in (GiftFactory(), RelationFactory(status=RelationStatusFactory(status="Given"))):
+    for obj in (GiftFactory(), RelationFactory(status=RelationStatus.GIVEN)):
         create_or_update_permission(user, obj, permission_level=PermissionLevel.OWNER)
     WishFactory(wisher=user)
     user.profile.friends.add(user_factory().profile)

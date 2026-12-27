@@ -64,7 +64,7 @@ def history_year(relation: Relation) -> int | None:
 def _base_queryset(user) -> QuerySet:
     return (
         Relation.objects.accessible_by(user)
-        .select_related("status", "gift", "event", "person", "group")
+        .select_related("gift", "event", "person", "group")
         .distinct()
     )
 
@@ -172,7 +172,7 @@ def find_repeat_gift_plans(
         return []
     if exclude is not None and exclude.pk is not None:
         queryset = queryset.exclude(pk=exclude.pk)
-    queryset = queryset.select_related("status", "event", "person")
+    queryset = queryset.select_related("event", "person")
     return sorted(
         (relation for relation in queryset if not is_abandoned_status(relation.status)),
         key=newest_first,

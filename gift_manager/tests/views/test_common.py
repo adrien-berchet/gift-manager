@@ -16,6 +16,7 @@ from gift_manager.models import Event
 from gift_manager.models import GiftTagPermission
 from gift_manager.models import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
@@ -23,7 +24,6 @@ from gift_manager.tests.factories import GroupRelationFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.views import home
 
 
@@ -68,7 +68,7 @@ class TestHomeDashboard:
     ):
         """Both pages should present the same plan and respect the same edit permission."""
         relation = RelationFactory(
-            status=RelationStatusFactory(status="Planned"),
+            status=RelationStatus.PLANNED,
             event=EventFactory() if has_event else None,
             due_date=(
                 timezone.localdate() + timedelta(days=due_in_days)
@@ -99,10 +99,10 @@ class TestHomeDashboard:
 
     def test_dashboard_prioritizes_action_groups_and_filters_private_plans(self):
         today = timezone.localdate()
-        idea = RelationStatusFactory(status="Idea")
-        planned = RelationStatusFactory(status="Planned")
-        abandoned = RelationStatusFactory(status="Abandoned")
-        completed = RelationStatusFactory(status="Given")
+        idea = RelationStatus.IDEA
+        planned = RelationStatus.PLANNED
+        abandoned = RelationStatus.ABANDONED
+        completed = RelationStatus.GIVEN
         stale_event = EventFactory(
             name="Winter party",
             schedule_type=Event.ScheduleType.RECURRING,
@@ -248,7 +248,7 @@ class TestHomeDashboard:
 
     def test_dashboard_paginated_action_groups_render_all_items(self):
         today = timezone.localdate()
-        planned = RelationStatusFactory(status="Planned")
+        planned = RelationStatus.PLANNED
 
         for index in range(5):
             RelationFactory(
@@ -288,7 +288,7 @@ class TestHomeDashboard:
 
     def test_dashboard_caps_rendered_paginated_cards_per_group(self):
         today = timezone.localdate()
-        planned = RelationStatusFactory(status="Planned")
+        planned = RelationStatus.PLANNED
 
         for index in range(DASHBOARD_MAX_RENDERED_ACTIONS_PER_GROUP + 3):
             RelationFactory(
@@ -328,7 +328,7 @@ class TestHomeDashboard:
 
     def test_dashboard_cards_expose_editor_quick_actions(self):
         today = timezone.localdate()
-        planned = RelationStatusFactory(status="Planned")
+        planned = RelationStatus.PLANNED
         event = EventFactory(shared_with=[self.user])
         overdue_relation = RelationFactory(
             gift=GiftFactory(name="Dashboard overdue action"),
@@ -449,7 +449,7 @@ class TestHomeDashboard:
 
     def test_dashboard_keeps_summary_count_without_support_cards(self):
         today = timezone.localdate()
-        idea = RelationStatusFactory(status="Idea")
+        idea = RelationStatus.IDEA
         GiftFactory(name="Loose puzzle", shared_with=[self.user])
         assigned_gift = GiftFactory(name="Assigned candle", shared_with=[self.user])
         event = EventFactory(
@@ -931,13 +931,13 @@ class TestDashboardEmptyState:
         today = timezone.localdate()
         plan = RelationFactory(
             gift=GiftFactory(name="Far plan"),
-            status=RelationStatusFactory(status="Planned"),
+            status=RelationStatus.PLANNED,
             due_date=today + timedelta(days=90),
             shared_with=[self.user],
         )
         RelationFactory(
             gift=GiftFactory(name="Farther plan"),
-            status=RelationStatusFactory(status="Planned"),
+            status=RelationStatus.PLANNED,
             due_date=today + timedelta(days=120),
             shared_with=[self.user],
         )
@@ -956,7 +956,7 @@ class TestDashboardEmptyState:
         today = timezone.localdate()
         RelationFactory(
             gift=GiftFactory(name="Far plan"),
-            status=RelationStatusFactory(status="Planned"),
+            status=RelationStatus.PLANNED,
             due_date=today + timedelta(days=90),
             shared_with=[self.user],
         )
@@ -975,7 +975,7 @@ class TestDashboardEmptyState:
 
     def test_next_upcoming_item_not_computed_when_actions_exist(self):
         RelationFactory(
-            status=RelationStatusFactory(status="Planned"),
+            status=RelationStatus.PLANNED,
             due_date=timezone.localdate() - timedelta(days=1),
             shared_with=[self.user],
         )
@@ -1046,7 +1046,7 @@ class TestDashboardEmptyState:
     def test_empty_state_ignores_terminal_status_plans(self):
         RelationFactory(
             gift=GiftFactory(name="Already given"),
-            status=RelationStatusFactory(status="Given"),
+            status=RelationStatus.GIVEN,
             due_date=timezone.localdate() + timedelta(days=90),
             shared_with=[self.user],
         )
@@ -1061,7 +1061,7 @@ class TestDashboardEmptyState:
         today = timezone.localdate()
         RelationFactory(
             gift=GiftFactory(name="Private plan"),
-            status=RelationStatusFactory(status="Planned"),
+            status=RelationStatus.PLANNED,
             due_date=today + timedelta(days=90),
         )
         EventFactory(

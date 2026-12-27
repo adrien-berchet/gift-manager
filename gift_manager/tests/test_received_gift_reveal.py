@@ -15,7 +15,6 @@ from django.utils import timezone
 from gift_manager.models import PermissionLevel
 from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.plan_coordination import hidden_recipient_ids
 from gift_manager.plan_coordination import plan_recipient_account_ids
 from gift_manager.received_gifts import ShareReactionResult
@@ -27,6 +26,7 @@ from gift_manager.received_gifts import reveal_target_ids_by_relation
 from gift_manager.received_gifts import revealable_relation_pks
 from gift_manager.received_gifts import share_reaction_feedback
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
@@ -36,18 +36,14 @@ from gift_manager.tests.factories import WishFactory
 User = get_user_model()
 
 
-def _status(name: str) -> RelationStatus:
-    return RelationStatus.objects.get_or_create(status_en=name, defaults={"status": name})[0]
-
-
 @pytest.fixture
 def given_status(db):
-    return _status("Given")
+    return RelationStatus.GIVEN
 
 
 @pytest.fixture
 def planned_status(db):
-    return _status("Planned")
+    return RelationStatus.PLANNED
 
 
 @pytest.mark.django_db
@@ -649,7 +645,7 @@ class TestRelationRevealViews:
         relation = Relation.objects.create(
             gift=gift,
             person=person,
-            status=_status("Planned"),
+            status=RelationStatus.PLANNED,
         )
         PermissionService.create_or_update_permission(
             owner, relation, permission_level=PermissionLevel.OWNER
@@ -857,7 +853,7 @@ class TestRevealShortcutsAndFlows:
                     r_revealed.pk,
                     r_planned.pk,
                 ]
-            ).select_related("status", "person", "group")
+            ).select_related("person", "group")
         )
 
         with django_assert_num_queries(4):
@@ -902,7 +898,7 @@ class TestRevealShortcutsAndFlows:
         undo_resp = client.post(undo["url"], {"token": undo["token"]}, HTTP_HX_REQUEST="true")
         assert undo_resp.status_code == 409
         relation.refresh_from_db()
-        assert relation.status_id == given_status.pk
+        assert relation.status == given_status
         assert relation.revealed_at is not None
 
     def test_undo_quick_action_still_allowed_after_empty_reaction_before_reveal(
@@ -945,7 +941,7 @@ class TestRevealShortcutsAndFlows:
         undo_resp = client.post(undo["url"], {"token": undo["token"]}, HTTP_HX_REQUEST="true")
         assert undo_resp.status_code == 200
         relation.refresh_from_db()
-        assert relation.status_id == planned_status.pk
+        assert relation.status == planned_status
         assert relation.revealed_at is None
 
     def test_relation_reaction_chains_into_reveal_and_skips_for_inline(self, client, given_status):
@@ -1050,7 +1046,7 @@ class TestRevealShortcutsAndFlows:
             {
                 "gift": gift.pk,
                 "recipient": f"person:{person.person_id}",
-                "status": given_status.pk,
+                "status": given_status,
             },
             HTTP_HX_REQUEST="true",
         )
@@ -1064,7 +1060,7 @@ class TestRevealShortcutsAndFlows:
             {
                 "gift": gift.pk,
                 "recipient": f"person:{person.person_id}",
-                "status": given_status.pk,
+                "status": given_status,
                 "comment": "Updated note only",
             },
             HTTP_HX_REQUEST="true",

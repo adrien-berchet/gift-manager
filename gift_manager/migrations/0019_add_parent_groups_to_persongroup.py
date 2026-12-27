@@ -4,8 +4,6 @@ import django.db.models.deletion
 from django.db import migrations
 from django.db import models
 
-import gift_manager.models
-
 
 class Migration(migrations.Migration):
     dependencies = [
@@ -24,7 +22,6 @@ class Migration(migrations.Migration):
             model_name="relation",
             name="status",
             field=models.ForeignKey(
-                default=gift_manager.models.RelationStatus.get_default_pk,
                 on_delete=django.db.models.deletion.PROTECT,
                 to="gift_manager.relationstatus",
             ),

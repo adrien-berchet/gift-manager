@@ -276,10 +276,10 @@ class GiftDetailView(BaseDetailView):
         relations = sorted(
             Relation.objects.accessible_by(self.request.user)
             .filter(gift=self.object)
-            .select_related("status", "person", "group", "event")
+            .select_related("person", "group", "event")
             .with_edit_flag(self.request.user),
             key=lambda r: (
-                r.status_id,
+                r.status,
                 newest_first(r),
                 name_sort_key(r.recipient_name),
                 name_sort_key(r.event.name if r.event_id else ""),

@@ -7,13 +7,13 @@ from django.urls import reverse
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 from gift_manager.views.bulk_operations import BulkOperationView
 
@@ -141,13 +141,11 @@ class TestBulkOperations:
 
     def test_bulk_update_status_updates_editor_relations_by_public_id(self):
         """Bulk status updates should update editable gift plans by relation_id."""
-        new_status = RelationStatusFactory(status="Purchased")
+        new_status = RelationStatus.PURCHASED
         relations = self.create_entities("relation", 2)
         relation_ids = [self.get_entity_id("relation", relation) for relation in relations]
 
-        response = self.bulk(
-            "bulk_update_status", "relation", relation_ids, new_status=new_status.pk
-        )
+        response = self.bulk("bulk_update_status", "relation", relation_ids, new_status=new_status)
 
         response_data = response.json()
         assert response.status_code == 200
@@ -160,7 +158,7 @@ class TestBulkOperations:
 
     def test_bulk_update_status_skips_reader_relations(self):
         """Reader-shared gift plans should remain unchanged during bulk status updates."""
-        new_status = RelationStatusFactory(status="Given")
+        new_status = RelationStatus.GIVEN
         relation = self.create_entities("relation", 1)[0]
         original_status = relation.status
         PermissionService.create_or_update_permission(
@@ -170,9 +168,7 @@ class TestBulkOperations:
         )
         relation_id = self.get_entity_id("relation", relation)
 
-        response = self.bulk(
-            "bulk_update_status", "relation", [relation_id], new_status=new_status.pk
-        )
+        response = self.bulk("bulk_update_status", "relation", [relation_id], new_status=new_status)
 
         response_data = response.json()
         assert response.status_code == 200
@@ -186,7 +182,7 @@ class TestBulkOperations:
 
     def test_bulk_update_status_partially_updates_mixed_selection(self):
         """Bulk status updates should update editable rows and report skipped rows."""
-        new_status = RelationStatusFactory(status="Given")
+        new_status = RelationStatus.GIVEN
         editable_relation = self.create_entities("relation", 1)[0]
         viewer_relation = self.create_entities("relation", 1)[0]
         inaccessible_relation = RelationFactory()
@@ -206,7 +202,7 @@ class TestBulkOperations:
             "bulk_update_status",
             "relation",
             [editable_id, viewer_id, inaccessible_id],
-            new_status=new_status.pk,
+            new_status=new_status,
         )
 
         response_data = response.json()
@@ -223,7 +219,8 @@ class TestBulkOperations:
         assert viewer_relation.status == viewer_original_status
         assert inaccessible_relation.status == inaccessible_original_status
 
-    def test_bulk_update_status_rejects_invalid_status(self):
+    @pytest.mark.parametrize("new_status", ["not-a-status", "99"])
+    def test_bulk_update_status_rejects_invalid_status(self, new_status):
         """Bulk status updates should reject missing or invalid statuses."""
         relation = self.create_entities("relation", 1)[0]
 
@@ -231,7 +228,7 @@ class TestBulkOperations:
             "bulk_update_status",
             "relation",
             [self.get_entity_id("relation", relation)],
-            new_status="not-a-status",
+            new_status=new_status,
         )
 
         response_data = response.json()
@@ -242,7 +239,7 @@ class TestBulkOperations:
     def test_bulk_update_status_rejects_non_relation_entities(self):
         """Bulk status updates should be limited to gift plans."""
         person = PersonFactory()
-        new_status = RelationStatusFactory(status="Given")
+        new_status = RelationStatus.GIVEN
         PermissionService.create_or_update_permission(
             self.user,
             person,
@@ -253,7 +250,7 @@ class TestBulkOperations:
             "bulk_update_status",
             "person",
             [self.get_entity_id("person", person)],
-            new_status=new_status.pk,
+            new_status=new_status,
         )
 
         response_data = response.json()

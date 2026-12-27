@@ -35,13 +35,13 @@ from gift_manager.mixins.permissions import delete_state_context
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.name_ordering import by_name
 from gift_manager.name_ordering import name_sort_key
 from gift_manager.plan_ordering import by_status_then_plan_date
 from gift_manager.plan_ordering import newest_first
 from gift_manager.services import PermissionLevel
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.statuses import is_abandoned_status
 from gift_manager.statuses import is_terminal_status
 from gift_manager.views.base import BaseCreateView
@@ -510,7 +510,7 @@ class PersonGroupDetailView(BaseDetailView):
         context["relations"] = by_status_then_plan_date(
             Relation.objects.accessible_by(self.request.user)
             .filter(group=self.object, gift__isnull=False)
-            .select_related("gift", "event", "status")
+            .select_related("gift", "event")
             .with_edit_flag(self.request.user)
             .prefetch_related("gift__tags")
         )
@@ -526,10 +526,10 @@ class PersonGroupDetailView(BaseDetailView):
                 Q(group__in=accessible_nested_groups) | Q(person__in=nested_member_qs),
                 gift__isnull=False,
             )
-            .select_related("person", "group", "gift", "event", "status")
+            .select_related("person", "group", "gift", "event")
             .prefetch_related("gift__tags"),
             key=lambda r: (
-                r.status_id,
+                r.status,
                 name_sort_key(r.recipient_name),
                 newest_first(r),
                 name_sort_key(r.gift.name),
@@ -545,7 +545,7 @@ class PersonGroupDetailView(BaseDetailView):
         context["abandoned_relations"] = [
             r for r in group_relations if is_abandoned_status(r.status)
         ]
-        context["relation_statuses"] = RelationStatus.objects.all()
+        context["relation_statuses"] = RelationStatus
         context["gift_history_url"] = reverse(
             "gift_manager:person_group_gift_history", kwargs={"pk": self.object.group_id}
         )

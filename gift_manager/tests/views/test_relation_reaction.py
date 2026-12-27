@@ -8,18 +8,14 @@ from django.urls import reverse
 
 from gift_manager.forms import RelationForm
 from gift_manager.models import PermissionLevel
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import GroupRelationFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import UserFactory
-
-
-def _status(name: str) -> RelationStatus:
-    return RelationStatus.objects.get_or_create(status_en=name, defaults={"status": name})[0]
 
 
 def _reaction_url(relation) -> str:
@@ -36,7 +32,7 @@ class TestRelationReactionView:
         self.client.force_login(self.user)
 
     def make_relation(self, status_name="Given", *, level=PermissionLevel.EDITOR, **kwargs):
-        relation = RelationFactory(status=_status(status_name), **kwargs)
+        relation = RelationFactory(status=RelationStatus[status_name.upper()], **kwargs)
         if level is not None:
             create_or_update_permission(self.user, relation, permission_level=level)
         return relation
@@ -110,16 +106,14 @@ class TestRelationReactionView:
         assert "How much would they have liked it?" in response.content.decode()
 
     def test_get_group_relation_works(self):
-        relation = GroupRelationFactory(status=_status("Given"))
+        relation = GroupRelationFactory(status=RelationStatus.GIVEN)
         create_or_update_permission(self.user, relation, permission_level=PermissionLevel.EDITOR)
 
         response = self.client.get(_reaction_url(relation), HTTP_HX_REQUEST="true")
 
         assert response.status_code == 200
 
-    @pytest.mark.parametrize(
-        "status_name", ["Idea", "Planned", "Purchased", "Received", "Done", "Completed"]
-    )
+    @pytest.mark.parametrize("status_name", ["Idea", "Planned", "Purchased"])
     def test_non_rateable_relation_is_rejected(self, status_name):
         relation = self.make_relation(status_name)
 
@@ -313,8 +307,6 @@ class TestReactionPromptAfterQuickAction:
         self.user = UserFactory()
         self.client = Client()
         self.client.force_login(self.user)
-        for name in ("Idea", "Planned", "Purchased", "Given", "Abandoned"):
-            _status(name)
 
     def _post_action(self, relation, action):
         return self.client.post(
@@ -324,7 +316,7 @@ class TestReactionPromptAfterQuickAction:
         )
 
     def _make(self, status_name, **kwargs):
-        relation = RelationFactory(status=_status(status_name), **kwargs)
+        relation = RelationFactory(status=RelationStatus[status_name.upper()], **kwargs)
         create_or_update_permission(self.user, relation, permission_level=PermissionLevel.EDITOR)
         return relation
 
@@ -369,7 +361,7 @@ class TestRelationFormReactionSection:
             "gift": relation.gift_id,
             "comment": "c",
             "event": relation.event_id or "",
-            "status": relation.status_id,
+            "status": relation.status,
             "due_date": "",
             **data,
         }
@@ -380,7 +372,7 @@ class TestRelationFormReactionSection:
         return UserFactory()
 
     def _make(self, owner, status_name, **kwargs):
-        relation = RelationFactory(status=_status(status_name), **kwargs)
+        relation = RelationFactory(status=RelationStatus[status_name.upper()], **kwargs)
         create_or_update_permission(owner, relation, permission_level=PermissionLevel.OWNER)
         for related in (relation.person, relation.gift, relation.event):
             if related is not None:
@@ -424,7 +416,7 @@ class TestRelationFormReactionSection:
     def test_changing_status_to_given_and_rating_in_one_edit(self, owner):
         relation = self._make(owner, "Planned")
         form = self._form(
-            relation, owner, status=_status("Given").pk, reaction_rating="5", reaction_note=""
+            relation, owner, status=RelationStatus.GIVEN, reaction_rating="5", reaction_note=""
         )
 
         assert form.is_valid(), form.errors
@@ -451,7 +443,7 @@ class TestReactionDashboardGroup:
         self.client.force_login(self.user)
 
     def _make(self, status_name="Given", *, level=PermissionLevel.OWNER, **kwargs):
-        relation = RelationFactory(status=_status(status_name), **kwargs)
+        relation = RelationFactory(status=RelationStatus[status_name.upper()], **kwargs)
         create_or_update_permission(self.user, relation, permission_level=level)
         return relation
 
@@ -553,7 +545,7 @@ class TestReactionDisplay:
         self.client.force_login(self.user)
 
     def _make(self, status_name, **kwargs):
-        relation = RelationFactory(status=_status(status_name), **kwargs)
+        relation = RelationFactory(status=RelationStatus[status_name.upper()], **kwargs)
         create_or_update_permission(self.user, relation, permission_level=PermissionLevel.OWNER)
         return relation
 
@@ -657,7 +649,7 @@ class TestReactionDisplay:
         person.groups.add(group)
         create_or_update_permission(self.user, person, permission_level=PermissionLevel.OWNER)
         create_or_update_permission(self.user, group, permission_level=PermissionLevel.OWNER)
-        relation = GroupRelationFactory(group=group, status=_status("Abandoned"))
+        relation = GroupRelationFactory(group=group, status=RelationStatus.ABANDONED)
         create_or_update_permission(self.user, relation, permission_level=PermissionLevel.OWNER)
 
         response = self.client.get(
@@ -713,7 +705,7 @@ class TestReactionOnCards:
         self.client.force_login(self.user)
 
     def _make(self, status_name, *, level=PermissionLevel.OWNER, **kwargs):
-        relation = RelationFactory(status=_status(status_name), **kwargs)
+        relation = RelationFactory(status=RelationStatus[status_name.upper()], **kwargs)
         create_or_update_permission(self.user, relation, permission_level=level)
         return relation
 
@@ -782,7 +774,7 @@ class TestRelationReactionProfilePromotion:
         gift = GiftFactory()
         create_or_update_permission(self.user, gift, permission_level=PermissionLevel.EDITOR)
         relation = RelationFactory(
-            person=person, gift=gift, status=_status("Given"), is_surprise=False
+            person=person, gift=gift, status=RelationStatus.GIVEN, is_surprise=False
         )
         create_or_update_permission(self.user, relation, permission_level=PermissionLevel.EDITOR)
 
@@ -796,7 +788,7 @@ class TestRelationReactionProfilePromotion:
         gift = GiftFactory()
         create_or_update_permission(self.user, gift, permission_level=PermissionLevel.EDITOR)
         relation = RelationFactory(
-            person=person, gift=gift, status=_status("Given"), is_surprise=True
+            person=person, gift=gift, status=RelationStatus.GIVEN, is_surprise=True
         )
         create_or_update_permission(self.user, relation, permission_level=PermissionLevel.EDITOR)
 
@@ -805,7 +797,7 @@ class TestRelationReactionProfilePromotion:
         assert 'name="promote_to_profile"' not in res.content.decode()
 
     def test_reaction_get_omits_promote_checkbox_when_group_relation(self):
-        relation = GroupRelationFactory(status=_status("Given"))
+        relation = GroupRelationFactory(status=RelationStatus.GIVEN)
         create_or_update_permission(self.user, relation, permission_level=PermissionLevel.EDITOR)
 
         res = self.client.get(_reaction_url(relation), HTTP_HX_REQUEST="true")
@@ -824,7 +816,7 @@ class TestRelationReactionProfilePromotion:
         create_or_update_permission(self.user, gift, permission_level=PermissionLevel.EDITOR)
 
         relation = RelationFactory(
-            person=person, gift=gift, status=_status("Given"), is_surprise=False
+            person=person, gift=gift, status=RelationStatus.GIVEN, is_surprise=False
         )
         create_or_update_permission(self.user, relation, permission_level=PermissionLevel.EDITOR)
 
@@ -854,7 +846,7 @@ class TestRelationReactionProfilePromotion:
         create_or_update_permission(self.user, gift, permission_level=PermissionLevel.EDITOR)
 
         relation = RelationFactory(
-            person=person, gift=gift, status=_status("Abandoned"), is_surprise=False
+            person=person, gift=gift, status=RelationStatus.ABANDONED, is_surprise=False
         )
         create_or_update_permission(self.user, relation, permission_level=PermissionLevel.EDITOR)
 
@@ -885,7 +877,7 @@ class TestRelationReactionProfilePromotion:
         create_or_update_permission(self.user, gift, permission_level=PermissionLevel.EDITOR)
 
         relation = RelationFactory(
-            person=person, gift=gift, status=_status("Given"), is_surprise=False
+            person=person, gift=gift, status=RelationStatus.GIVEN, is_surprise=False
         )
         create_or_update_permission(self.user, relation, permission_level=PermissionLevel.EDITOR)
 
@@ -893,7 +885,7 @@ class TestRelationReactionProfilePromotion:
             data={
                 "recipient": relation.recipient_key,
                 "gift": gift.pk,
-                "status": relation.status.pk,
+                "status": relation.status,
                 "reaction_rating": 5,
                 "reaction_note": "Parfait pour tailler les rosiers",
                 "promote_notes_to_profile": True,

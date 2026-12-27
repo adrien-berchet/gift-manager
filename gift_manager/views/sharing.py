@@ -94,7 +94,7 @@ class ShareObjectsView(LoginRequiredMixin, View):
                 by_name("group__name"),
                 by_name("gift__name"),
                 by_name("event__name"),
-                "status__status",
+                "status",
             )
         )
 

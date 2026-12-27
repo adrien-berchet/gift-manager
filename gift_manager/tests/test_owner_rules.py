@@ -23,12 +23,12 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import PersonGroupPermission
 from gift_manager.models import Wish
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GroupRelationFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import ReceivedGiftFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 from gift_manager.tests.factories import WishFactory
 
@@ -122,11 +122,11 @@ def test_person_links_follow_the_friends_and_records_of_every_owner(share, inact
 
 def _claimed_plan(share, claimer, status="Idea"):
     wish = WishFactory(claimed_by=claimer, claimed_at=timezone.now())
-    return share(RelationFactory(wish=wish, status=RelationStatusFactory(status=status)))
+    return share(RelationFactory(wish=wish, status=RelationStatus[status.upper()]))
 
 
 def _abandon(plan):
-    plan.status = RelationStatusFactory(status="Abandoned")
+    plan.status = RelationStatus.ABANDONED
     plan.save()
 
 
@@ -150,13 +150,13 @@ def test_ending_a_plan_releases_the_wish_claimed_by_any_of_its_owners(
 def test_undoing_an_abandon_needs_the_wish_free_or_claimed_by_an_owner(
     share, inactive_owner, editor
 ):
-    idea = RelationStatusFactory(status="Idea")
+    idea = RelationStatus.IDEA
     for claimer, restored in ((inactive_owner, True), (editor, False)):
         plan = _claimed_plan(share, claimer, status="Abandoned")
         payload = {
             "field": "status",
             "current": relation_undo_state(plan, field="status"),
-            "previous": {"status": idea.pk, "status_changed_at": None},
+            "previous": {"status": idea, "status_changed_at": None},
         }
 
         assert restore_relation_from_undo(plan, payload) is restored
@@ -170,9 +170,7 @@ def test_reveal_names_the_active_owners_and_links_their_contacts(
     contacts = [
         PersonFactory(account=user, owner=recipient) for user in (owner, inactive_owner, editor)
     ]
-    plan = share(
-        RelationFactory(person__account=recipient, status=RelationStatusFactory(status="Given"))
-    )
+    plan = share(RelationFactory(person__account=recipient, status=RelationStatus.GIVEN))
     second_owner = UserFactory(username="second")
     PermissionService.create_or_update_permission(
         second_owner, plan, permission_level=PermissionLevel.OWNER
@@ -191,7 +189,7 @@ def test_reveal_names_the_active_owners_and_links_their_contacts(
 def test_a_reaction_is_shared_with_a_plan_while_any_owner_is_a_friend(
     share, inactive_owner, editor
 ):
-    plan = share(RelationFactory(status=RelationStatusFactory(status="Given")))
+    plan = share(RelationFactory(status=RelationStatus.GIVEN))
     recipient = UserFactory()
     gift = ReceivedGiftFactory(recipient_user=recipient, source_relation=plan, reaction_rating=5)
 
@@ -232,7 +230,7 @@ def test_giving_the_plan_a_recipient_who_owns_it_clears_the_surprise(
         recipient = share(PersonFactory(account=account))
         data = {
             "gift": plan.gift_id,
-            "status": plan.status_id,
+            "status": plan.status,
             "recipient": f"person:{recipient.person_id}",
             "is_surprise": "on",
         }

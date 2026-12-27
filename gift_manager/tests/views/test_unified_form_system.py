@@ -6,7 +6,6 @@ from gift_manager.models import Gift
 from gift_manager.models import GiftTag
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.permissions import get_permission
@@ -33,7 +32,6 @@ def form_choice_data(user):
         recurrence="yearly",
     )
     tag = GiftTag.objects.create(name="Books")
-    RelationStatus.objects.create(status="Idea")
     grant_owner(user, person, group, gift, event, tag)
     return {
         "person": person,

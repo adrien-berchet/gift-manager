@@ -26,6 +26,7 @@ from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import PersonFactory
 
 # ---------------------------------------------------------------------------
@@ -893,7 +894,7 @@ class TestRelationListGridLoading:
         relation = Relation.objects.create(
             person=seed_data_e2e.persons["dad"],
             gift=gift,
-            status=seed_data_e2e.statuses["planned"],
+            status=RelationStatus.PLANNED,
             due_date=None,
             comment="Created after the page loaded",
         )
@@ -933,7 +934,7 @@ class TestRelationListGridLoading:
             person=seed_data_e2e.persons["dad"],
             gift=gift,
             event=seed_data_e2e.events["christmas"],
-            status=seed_data_e2e.statuses["planned"],
+            status=RelationStatus.PLANNED,
             due_date=timezone.localdate(),
             comment="Given should work after refresh",
         )
@@ -976,7 +977,7 @@ class TestRelationListGridLoading:
         page.wait_for_function("window.__givenRefreshDone === true", timeout=5_000)
 
         relation.refresh_from_db()
-        assert relation.status == seed_data_e2e.statuses["given"]
+        assert relation.status == RelationStatus.GIVEN
 
     def test_workspace_plan_action_collects_event_and_due_date(
         self, page: Page, live_server, seed_data_e2e
@@ -993,7 +994,7 @@ class TestRelationListGridLoading:
             person=seed_data_e2e.persons["dad"],
             gift=gift,
             event=None,
-            status=seed_data_e2e.statuses["idea"],
+            status=RelationStatus.IDEA,
             due_date=None,
             comment="Planning panel should fill details",
         )
@@ -1036,7 +1037,7 @@ class TestRelationListGridLoading:
         page.wait_for_function("window.__planRefreshDone === true", timeout=5_000)
 
         relation.refresh_from_db()
-        assert relation.status == seed_data_e2e.statuses["planned"]
+        assert relation.status == RelationStatus.PLANNED
         assert relation.event == event
         assert relation.due_date.isoformat() == selected_due_date
 
@@ -1071,7 +1072,7 @@ class TestRelationListGridLoading:
                 person=seed_data_e2e.persons["dad"],
                 gift=gift,
                 event=seed_data_e2e.events["christmas"],
-                status=seed_data_e2e.statuses["planned"],
+                status=RelationStatus.PLANNED,
                 due_date=None,
                 comment=comment,
             )
@@ -1238,7 +1239,7 @@ class TestRelationListGridLoading:
             person=seed_data_e2e.persons["dad"],
             gift=gift,
             event=seed_data_e2e.events["christmas"],
-            status=seed_data_e2e.statuses["planned"],
+            status=RelationStatus.PLANNED,
             due_date=None,
             comment="Needs a date from the quick action",
         )
@@ -1338,7 +1339,7 @@ class TestRelationListStatusSelector:
         _login(page, live_server.url)
         page.goto(f"{live_server.url}/relations/advanced/")
         _wait_for_grid(page, "relation-grid")
-        abandoned = seed_data_e2e.statuses["abandoned"]
+        abandoned = RelationStatus.ABANDONED
         before = Relation.objects.filter(status=abandoned).count()
 
         selector = page.locator("#relation-grid .status-selector").first

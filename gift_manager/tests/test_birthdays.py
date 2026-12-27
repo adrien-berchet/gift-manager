@@ -23,13 +23,13 @@ from gift_manager.models import birthday_event_name_q
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.services import PermissionService
 from gift_manager.sharing_service import SharingService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GroupRelationFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 TODAY = date(2026, 9, 30)
@@ -479,7 +479,7 @@ class TestBirthdayCoverage:
             user,
             event=Event.objects.get_birthday_event(),
             due_date=date(2026, 10, 5),
-            status=RelationStatusFactory(status="Abandoned"),
+            status=RelationStatus.ABANDONED,
         )
 
     def test_given_plan_still_covers_the_birthday(self, user):
@@ -487,7 +487,7 @@ class TestBirthdayCoverage:
             user,
             event=Event.objects.get_birthday_event(),
             due_date=date(2026, 10, 5),
-            status=RelationStatusFactory(status="Given"),
+            status=RelationStatus.GIVEN,
         )
 
     def test_overdue_plan_for_the_coming_birthday_covers_it(self, user):

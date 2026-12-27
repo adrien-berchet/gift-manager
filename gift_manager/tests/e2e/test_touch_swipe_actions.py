@@ -6,6 +6,7 @@ from playwright.sync_api import expect
 
 from gift_manager.models import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import RelationFactory
 
@@ -62,7 +63,7 @@ def _plan(seed_data_e2e, name, permission_level):
         person=seed_data_e2e.persons["dad"],
         gift=GiftFactory(name=name),
         event=None,
-        status=seed_data_e2e.statuses["planned"],
+        status=RelationStatus.PLANNED,
     )
     for obj in (relation, relation.gift):
         create_or_update_permission(seed_data_e2e.alice, obj, permission_level=permission_level)

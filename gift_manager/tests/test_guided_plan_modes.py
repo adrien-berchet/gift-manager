@@ -7,7 +7,7 @@ from gift_manager.guided_plan import GuidedGiftForm
 from gift_manager.guided_plan import GuidedOccasionForm
 from gift_manager.guided_plan import GuidedRecipientForm
 from gift_manager.models import Event
-from gift_manager.models import RelationStatus
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
@@ -16,8 +16,8 @@ pytestmark = pytest.mark.django_db
 
 
 def _plan_fields() -> dict:
-    status, _ = RelationStatus.objects.get_or_create(status_en="Idea", defaults={"status": "Idea"})
-    return {"status": status.pk, "is_surprise": "false"}
+    status = RelationStatus.IDEA
+    return {"status": status, "is_surprise": "false"}
 
 
 class TestRecipientMode:

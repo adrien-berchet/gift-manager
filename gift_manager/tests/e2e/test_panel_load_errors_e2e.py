@@ -16,6 +16,7 @@ from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.e2e.test_qa_second_pass_e2e import _contrast
 from gift_manager.tests.e2e.test_received_gift_e2e import login_as
 from gift_manager.tests.e2e.test_received_gift_e2e import open_page
@@ -43,7 +44,7 @@ def plans(seed_data_e2e):
             person=seed_data_e2e.persons[person],
             gift=gift,
             event=None,
-            status=seed_data_e2e.statuses["planned"],
+            status=RelationStatus.PLANNED,
         )
         create_or_update_permission(
             seed_data_e2e.alice, relation, permission_level=PermissionLevel.OWNER

@@ -17,7 +17,6 @@ from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.services import PermissionService
 from gift_manager.statuses import is_abandoned_status
-from gift_manager.statuses import relation_status_slug
 
 
 @dataclass(frozen=True)
@@ -28,7 +27,7 @@ class HistoryItem:
     gift_id: int
     gift_name: str
     tag_ids: frozenset[int]  # visible tags, ancestors included
-    status_slug: str
+    status: int
     rating: int | None  # only when relation.has_visible_reaction
     note: str  # reaction note, only when rating is visible
     comment: str
@@ -135,7 +134,6 @@ def build_recipient_history(user, recipient: Person | PersonGroup) -> RecipientH
         has_visible_reaction = rel.has_visible_reaction
         rating = rel.reaction_rating if has_visible_reaction else None
         note = (rel.reaction_note or "") if has_visible_reaction else ""
-        slug = relation_status_slug(rel.status)
         event_name = rel.event.name if rel.event else ""
         raw_price = rel.price if rel.price is not None else (gift.price if gift else None)
         price = float(raw_price) if raw_price is not None else None
@@ -146,7 +144,7 @@ def build_recipient_history(user, recipient: Person | PersonGroup) -> RecipientH
                 gift_id=gift_id,
                 gift_name=gift_name,
                 tag_ids=expanded_tags,
-                status_slug=slug,
+                status=rel.status,
                 rating=rating,
                 note=note,
                 comment=rel.comment or "",
@@ -165,9 +163,7 @@ def build_recipient_history(user, recipient: Person | PersonGroup) -> RecipientH
     )
 
     planned_gift_ids = frozenset(
-        item.gift_id
-        for item in items
-        if item.is_direct and not is_abandoned_status(item.status_slug)
+        item.gift_id for item in items if item.is_direct and not is_abandoned_status(item.status)
     )
 
     return RecipientHistory(

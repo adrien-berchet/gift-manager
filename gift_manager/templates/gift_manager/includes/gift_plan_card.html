@@ -5,13 +5,13 @@
          data-recipient-key="{{ card.relation.recipient_key }}"
          aria-labelledby="gift-plan-card-{{ card_id }}-recipient gift-plan-card-{{ card_id }}-gift">
     <div class="gift-plan-card-topline">
-        <a href="{% url 'gift_manager:relation_status_detail' card.relation.status.pk %}" class="status-link" title="{% trans 'See all gift plans with this status' %}"><span class="gift-plan-status-badge {{ card.status_class }}">
+        <a href="{% url 'gift_manager:relation_status_detail' card.relation.status %}" class="status-link" title="{% trans 'See all gift plans with this status' %}"><span class="gift-plan-status-badge {{ card.status_class }}">
             {% if card.is_given and card.relation.given_on %}
             {# A given plan's status badge also says when, instead of a separate date badge #}
             <i class="fas fa-calendar-check" aria-hidden="true"></i>
             <span class="text-truncate">{% blocktrans with date=card.relation.given_on|date:"DATE_FORMAT" %}Given on {{ date }}{% endblocktrans %}</span>
             {% else %}
-            {{ card.relation.status }}
+            {{ card.relation.get_status_display }}
             {% endif %}
         </span></a>
         {% if card.relation.revealed_at %}

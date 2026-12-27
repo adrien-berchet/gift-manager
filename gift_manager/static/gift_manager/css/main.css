@@ -224,8 +224,7 @@
     white-space: nowrap;
 }
 
-.gift-plan-status--idea,
-.gift-plan-status--unknown {
+.gift-plan-status--idea {
     background-color: var(--color-gray-100);
     border-color: var(--color-gray-300);
     color: var(--color-gray-700);
@@ -317,7 +316,6 @@
 }
 
 [data-theme="dark"] .gift-plan-status--idea,
-[data-theme="dark"] .gift-plan-status--unknown,
 [data-theme="dark"] .gift-plan-due-badge--no_date {
     background-color: #334155;
     border-color: #475569;

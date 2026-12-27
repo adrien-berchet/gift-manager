@@ -16,15 +16,14 @@ from gift_manager.email_encoding import encode_email
 from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
-from gift_manager.models import RelationStatus
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.views.event import EventListView
 from gift_manager.views.gift import GiftListView
 from gift_manager.views.person import PersonListView
@@ -248,31 +247,23 @@ class TestRelationStatusGridDataSerialization:
     """Unit and integration tests for RelationStatusListView grid data serialization."""
 
     def test_get_grid_data_structure(self):
-        status = RelationStatusFactory(status="Pending Idea")
         view = RelationStatusListView()
-        items = list(RelationStatus.objects.values("pk", "status").filter(pk=status.pk))
-        rows = view.get_grid_data(items, {status.pk: 3})
-        assert len(rows) == 1
-        assert rows[0] == [
-            "Pending Idea",
-            3,
-            str(status.pk),
-            reverse("gift_manager:relation_status_detail", args=[status.pk]),
+        rows = view.get_grid_data([RelationStatus.IDEA, RelationStatus.GIVEN], {1: 3})
+        assert rows == [
+            ["Idea", 3, "1", reverse("gift_manager:relation_status_detail", args=[1])],
+            ["Given", 0, "4", reverse("gift_manager:relation_status_detail", args=[4])],
         ]
-        assert view.get_grid_data(items)[0][1] == 0
 
     def test_relation_status_list_page_serves_valid_grid_data(self, authenticated_client):
-        RelationStatusFactory(status="Purchased")
         response = authenticated_client.get(reverse("gift_manager:relation_statuses"))
         assert response.status_code == 200
         grid_data = _extract_grid_data_json(response.content.decode())
         statuses = [row[0] for row in grid_data]
-        assert "Purchased" in statuses
+        assert statuses == ["Idea", "To buy / prepare", "To give", "Given", "Abandoned"]
 
     def test_relation_status_list_counts_only_accessible_plans(self, authenticated_client, user):
         """Each status shows how many of the user's gift plans have it."""
-        purchased = RelationStatusFactory(status="Purchased")
-        unused = RelationStatusFactory(status="Unused")
+        purchased = RelationStatus.PURCHASED
         RelationFactory(status=purchased, shared_with=[user])
         RelationFactory(status=purchased, shared_with=[user])
         RelationFactory(status=purchased)  # someone else's plan
@@ -280,9 +271,8 @@ class TestRelationStatusGridDataSerialization:
         response = authenticated_client.get(reverse("gift_manager:relation_statuses"))
 
         counts = {row[0]: row[1] for row in _extract_grid_data_json(response.content.decode())}
-        assert counts["Purchased"] == 2
-        assert counts["Unused"] == 0
-        assert str(unused.pk)
+        assert counts["To give"] == 2
+        assert counts["Abandoned"] == 0
         content = response.content.decode()
         assert "<h1>Statuses</h1>" in content
 
@@ -295,7 +285,7 @@ class TestRelationGridDataSerialization:
         gift = GiftFactory(name="Book", shared_with=[user])
         person = PersonFactory(first_name="Alice", family_name="Smith", shared_with=[user])
         event = EventFactory(name="Birthday", shared_with=[user])
-        status = RelationStatusFactory(status="Planned")
+        status = RelationStatus.PLANNED
         relation = RelationFactory(
             gift=gift,
             person=person,
@@ -319,7 +309,7 @@ class TestRelationGridDataSerialization:
                 "event__name": event.name,
                 "event__is_birthday": True,
                 "comment": "Special gift",
-                "status": status.pk,
+                "status": status,
                 "due_date": None,
                 "urgency_key": "ideas",
                 "needs_attention": False,
@@ -332,7 +322,7 @@ class TestRelationGridDataSerialization:
                 "missing_event_label": "",
             }
         ]
-        rows = view.get_grid_data(items, [status])
+        rows = view.get_grid_data(items)
         assert len(rows) == 1
         row = rows[0]
         assert row[0] == ""  # Checkbox
@@ -354,8 +344,8 @@ class TestRelationGridDataSerialization:
             "url": reverse("gift_manager:event_detail", args=[event.event_id]),
         }
         assert row[4] == "Special gift"
-        assert row[5] == str(status.pk)
-        assert row[6] == "Planned"
+        assert row[5] == str(status)
+        assert row[6] == "To buy / prepare"
         assert row[7] is None  # due_date
         assert row[8]["urgencyKey"] == "ideas"
         assert row[9] == str(relation.relation_id)
@@ -372,7 +362,7 @@ class TestRelationGridDataSerialization:
     ):
         gift = GiftFactory(name="Watch", shared_with=[user])
         person = PersonFactory(first_name="Bob", shared_with=[user])
-        status = RelationStatusFactory(status="Selected")
+        status = RelationStatus.PLANNED
         relation = RelationFactory(gift=gift, person=person, status=status, shared_with=[user])
 
         response = authenticated_client.get(reverse("gift_manager:relation_advanced_list"))
@@ -386,7 +376,7 @@ class TestRelationGridDataSerialization:
         """Due dates format into display and iso representations."""
         gift = GiftFactory(shared_with=[user])
         person = PersonFactory(shared_with=[user])
-        status = RelationStatusFactory()
+        status = RelationStatus.IDEA
         due_date = dt.date(2026, 12, 25)
         relation = RelationFactory(
             gift=gift,
@@ -410,7 +400,7 @@ class TestRelationGridDataSerialization:
                 "event__name": None,
                 "event__is_birthday": False,
                 "comment": "",
-                "status": status.pk,
+                "status": status,
                 "due_date": due_date,
                 "urgency_key": "due_soon",
                 "needs_attention": False,
@@ -423,7 +413,7 @@ class TestRelationGridDataSerialization:
                 "missing_event_label": "",
             }
         ]
-        rows = view.get_grid_data(items, [status])
+        rows = view.get_grid_data(items)
         assert len(rows) == 1
         due_data = rows[0][7]
         assert due_data == {
@@ -448,7 +438,7 @@ class TestRelationGridDataSerialization:
                 "event__name": "Birthday",
                 "event__is_birthday": True,
                 "comment": "",
-                "status": None,
+                "status": RelationStatus.IDEA,
                 "due_date": None,
                 "urgency_key": "ideas",
                 "needs_attention": False,
@@ -462,11 +452,11 @@ class TestRelationGridDataSerialization:
             }
         ]
         with translation.override("fr"):
-            rows = view.get_grid_data(items, [])
+            rows = view.get_grid_data(items)
             assert rows[0][3]["name"] == "Anniversaire"
 
         with translation.override("en"):
-            rows = view.get_grid_data(items, [])
+            rows = view.get_grid_data(items)
             assert rows[0][3]["name"] == "Birthday"
 
 

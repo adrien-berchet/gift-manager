@@ -14,11 +14,11 @@ from gift_manager.calendar_feed import build_calendar
 from gift_manager.calendar_feed import escape_text
 from gift_manager.calendar_feed import fold_line
 from gift_manager.models import Event
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 TODAY = date(2026, 9, 30)
@@ -36,7 +36,7 @@ def events_by_uid_prefix(calendar, prefix):
 def plan_for(user, *, due, status="Planned", **kwargs):
     return RelationFactory(
         due_date=due,
-        status=RelationStatusFactory(status=status),
+        status=RelationStatus[status.upper()],
         shared_with=[user],
         **kwargs,
     )

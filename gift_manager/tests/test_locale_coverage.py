@@ -16,6 +16,7 @@ from django.utils.translation import trans_real
 
 from gift_manager.models import PermissionLevel
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
@@ -208,24 +209,19 @@ def test_dashboard_renders_in_french(client, user):
         assert english not in french
 
 
-# French names stored with the canonical gift plan statuses (seed data, Help screenshots)
-STORED_STATUS_NAMES_FR = {
-    "Idea": "Idée",
-    "Planned": "Planifié",
-    "Purchased": "Acheté",
-    "Given": "Offert",
-    "Abandoned": "Abandonné",
-}
-
-
-@pytest.mark.parametrize(("english", "french"), STORED_STATUS_NAMES_FR.items())
-def test_status_labels_match_the_stored_status_names(english, french):
-    """A status reads the same whether it comes from the database or from a template."""
-    from gift_manager.tests.e2e.help_screenshots.sample_data import STATUS_NAMES
-
+@pytest.mark.parametrize(
+    ("status", "french"),
+    [
+        (RelationStatus.IDEA, "Idée"),
+        (RelationStatus.PLANNED, "À acheter / préparer"),
+        (RelationStatus.PURCHASED, "À offrir"),
+        (RelationStatus.GIVEN, "Offert"),
+        (RelationStatus.ABANDONED, "Abandonné"),
+    ],
+)
+def test_statuses_are_translated(status, french):
     with override("fr"):
-        assert translation.gettext(english) == french
-    assert STATUS_NAMES[english] == french
+        assert status.label == french
 
 
 def test_planned_budget_amount_keeps_its_own_french_label():

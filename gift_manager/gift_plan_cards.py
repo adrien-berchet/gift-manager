@@ -22,17 +22,17 @@ from gift_manager.models import Relation
 from gift_manager.plan_repeat import duplicate_plan_url
 from gift_manager.received_gifts import revealable_relation_pks
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.statuses import can_rate_status
 from gift_manager.statuses import is_abandoned_status
 from gift_manager.statuses import is_given_status
 from gift_manager.statuses import is_idea_status
 from gift_manager.statuses import is_terminal_status
-from gift_manager.statuses import relation_status_slug
 
 
 def gift_plan_status_class(status) -> str:
     """Return the shared CSS status class for a gift-plan status."""
-    return f"gift-plan-status--{relation_status_slug(status)}"
+    return f"gift-plan-status--{RelationStatus(status).slug}"
 
 
 GIFT_PLAN_DUE_DAYS_LIMIT = 13

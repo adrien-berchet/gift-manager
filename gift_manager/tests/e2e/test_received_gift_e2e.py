@@ -15,6 +15,7 @@ from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
 from gift_manager.models import Wish
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 
 
 def login_as(page: Page, base_url: str, username: str) -> None:
@@ -564,7 +565,7 @@ def test_relation_reveal_via_offcanvas_and_subsequent_delete_modal(
     relation = Relation.objects.create(
         gift=seed_data_e2e.gifts["novel"],
         person=best_friend,
-        status=seed_data_e2e.statuses["given"],
+        status=RelationStatus.GIVEN,
     )
     PermissionService.create_or_update_permission(
         alice, relation, permission_level=PermissionLevel.OWNER
@@ -730,7 +731,7 @@ def test_quick_action_given_chains_into_reveal(page: Page, live_server, seed_dat
     relation = Relation.objects.create(
         gift=gift,
         person=best_friend,
-        status=seed_data_e2e.statuses["planned"],
+        status=RelationStatus.PLANNED,
         due_date=date.today() - timedelta(days=1),
     )
     PermissionService.create_or_update_permission(
@@ -785,7 +786,7 @@ def test_undo_quick_action_closes_chained_reveal_panel(page: Page, live_server, 
     relation = Relation.objects.create(
         gift=gift,
         person=best_friend,
-        status=seed_data_e2e.statuses["planned"],
+        status=RelationStatus.PLANNED,
         due_date=date.today() - timedelta(days=1),
     )
     PermissionService.create_or_update_permission(
@@ -815,7 +816,7 @@ def test_undo_quick_action_closes_chained_reveal_panel(page: Page, live_server, 
 
     expect(panel).not_to_be_visible()
     relation.refresh_from_db()
-    assert relation.status_id == seed_data_e2e.statuses["planned"].pk
+    assert relation.status == RelationStatus.PLANNED
     assert relation.revealed_at is None
 
 
@@ -828,20 +829,20 @@ def test_card_history_and_edit_toast_reveal_shortcuts(page: Page, live_server, s
     card_rel = Relation.objects.create(
         gift=card_gift,
         person=best_friend,
-        status=seed_data_e2e.statuses["given"],
+        status=RelationStatus.GIVEN,
     )
     hist_gift = Gift.objects.create(name="History Shortcut Vinyl")
     hist_rel = Relation.objects.create(
         gift=hist_gift,
         person=best_friend,
-        status=seed_data_e2e.statuses["given"],
+        status=RelationStatus.GIVEN,
     )
     edit_gift = Gift.objects.create(name="Edit Toast Watch")
     edit_rel = Relation.objects.create(
         gift=edit_gift,
         person=best_friend,
         event=seed_data_e2e.events["christmas"],
-        status=seed_data_e2e.statuses["planned"],
+        status=RelationStatus.PLANNED,
         due_date=date.today() - timedelta(days=1),
     )
     for obj in (card_gift, card_rel, hist_gift, hist_rel, edit_gift, edit_rel):
@@ -873,7 +874,7 @@ def test_card_history_and_edit_toast_reveal_shortcuts(page: Page, live_server, s
     edit_card = page.locator(".gift-plan-card", has_text="Edit Toast Watch")
     edit_card.locator('a[data-action="edit"][aria-label="Edit"]').click()
     expect(panel.locator("form.relation-form")).to_be_visible()
-    panel.locator('select[name="status"]').select_option(str(seed_data_e2e.statuses["given"].pk))
+    panel.locator('select[name="status"]').select_option(str(RelationStatus.GIVEN))
     with page.expect_response(
         lambda r: f"/relations/{edit_rel.relation_id}/edit/" in r.url and r.status == 200
     ):

@@ -8,12 +8,12 @@ from django.urls import reverse
 
 from gift_manager.models import PermissionLevel
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -93,7 +93,7 @@ def _plan(user, level, *, other=None):
     relation = RelationFactory(
         person=PersonFactory(shared_with=[user]),
         gift=GiftFactory(name="Book", shared_with=[user]),
-        status=RelationStatusFactory(status="Planned"),
+        status=RelationStatus.PLANNED,
     )
     if other is not None:
         _grant(other, relation, PermissionLevel.OWNER)
@@ -119,7 +119,7 @@ def test_status_page_grid_follows_the_rights_on_each_plan(client, owner, viewer)
     )
     _grant(viewer, own, PermissionLevel.OWNER)
 
-    response = client.get(reverse("gift_manager:relation_status_detail", args=[shared.status.pk]))
+    response = client.get(reverse("gift_manager:relation_status_detail", args=[shared.status]))
 
     assert _delete_modes(response) == {
         str(shared.relation_id): "leave",
@@ -137,7 +137,7 @@ def test_status_page_grid_follows_the_rights_on_each_plan(client, owner, viewer)
 def test_gift_page_offers_to_leave_a_plan_the_user_cannot_delete(client, owner, viewer):
     gift = _grant(viewer, GiftFactory(name="Book"), PermissionLevel.OWNER)
     person = PersonFactory(shared_with=[viewer])
-    status = RelationStatusFactory(status="Planned")
+    status = RelationStatus.PLANNED
     shared = RelationFactory(person=person, gift=gift, status=status)
     _grant(owner, shared, PermissionLevel.OWNER)
     _grant(viewer, shared, PermissionLevel.VIEWER)

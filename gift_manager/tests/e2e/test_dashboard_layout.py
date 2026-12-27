@@ -12,6 +12,7 @@ from playwright.sync_api import expect
 
 from gift_manager.models import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import RelationFactory
 
@@ -50,7 +51,7 @@ def create_dashboard_action_plans(
             person=seed_data_e2e.persons["dad"],
             gift=GiftFactory(name=f"{prefix} {index}"),
             event=None,
-            status=seed_data_e2e.statuses["planned"],
+            status=RelationStatus.PLANNED,
             due_date=due_date,
             comment=first_comment if index == 0 else "",
             shared_with=[seed_data_e2e.alice],
@@ -472,7 +473,7 @@ class TestDashboardLayout:
             person=seed_data_e2e.persons["dad"],
             gift=GiftFactory(name="Dashboard Inline Purchase"),
             event=seed_data_e2e.events["christmas"],
-            status=seed_data_e2e.statuses["planned"],
+            status=RelationStatus.PLANNED,
             due_date=timezone.localdate() + timedelta(days=due_in_days),
             comment="Ready to purchase",
         )
@@ -495,14 +496,14 @@ class TestDashboardLayout:
         card.evaluate("card => card.scrollIntoView({block: 'center', behavior: 'instant'})")
         card.locator("[data-action='quick-purchased']").click()
 
-        expect(card.locator(".gift-plan-status-badge")).to_have_text("Purchased")
+        expect(card.locator(".gift-plan-status-badge")).to_have_text("To give")
         expect(card.locator("[data-action='quick-purchased']")).to_have_count(0)
         expect(group.locator(".dashboard-action-count")).to_have_text(str(count))
         expect(dashboard.locator(".loading-skeleton")).to_have_count(0)
         assert page.url == dashboard_url
         assert page.evaluate("window.__dashboardDocument === document")
         relation.refresh_from_db()
-        assert relation.status == seed_data_e2e.statuses["purchased"]
+        assert relation.status == RelationStatus.PURCHASED
 
         # The refreshed card must still support another action through real HTMX.
         card.evaluate("card => card.scrollIntoView({block: 'center', behavior: 'instant'})")
@@ -517,7 +518,7 @@ class TestDashboardLayout:
         assert page.url == dashboard_url
         assert page.evaluate("window.__dashboardDocument === document")
         relation.refresh_from_db()
-        assert relation.status == seed_data_e2e.statuses["given"]
+        assert relation.status == RelationStatus.GIVEN
 
     @pytest.mark.django_db(transaction=True)
     def test_dashboard_and_workspace_use_the_same_card_width(
@@ -528,7 +529,7 @@ class TestDashboardLayout:
             person=seed_data_e2e.persons["dad"],
             gift=GiftFactory(name="Consistent card width gift"),
             event=seed_data_e2e.events["christmas"],
-            status=seed_data_e2e.statuses["planned"],
+            status=RelationStatus.PLANNED,
             due_date=timezone.localdate() + timedelta(days=1),
             comment="Ready to purchase",
         )
@@ -566,7 +567,7 @@ class TestDashboardLayout:
             person=seed_data_e2e.persons["dad"],
             gift=GiftFactory(name="Single row action gift"),
             event=seed_data_e2e.events["christmas"],
-            status=seed_data_e2e.statuses["planned"],
+            status=RelationStatus.PLANNED,
             due_date=timezone.localdate() + timedelta(days=1),
             comment="Ready to purchase",
         )
@@ -627,7 +628,7 @@ class TestDashboardLayout:
             person=seed_data_e2e.persons["dad"],
             gift=GiftFactory(name="Dashboard Refresh Kite"),
             event=None,
-            status=seed_data_e2e.statuses["planned"],
+            status=RelationStatus.PLANNED,
             due_date=None,
             comment="Created after the dashboard loaded",
             shared_with=[seed_data_e2e.alice],
@@ -687,7 +688,7 @@ class TestDashboardLayout:
             person=seed_data_e2e.persons["dad"],
             gift=GiftFactory(name="Dashboard Race Kite"),
             event=seed_data_e2e.events["christmas"],
-            status=seed_data_e2e.statuses["planned"],
+            status=RelationStatus.PLANNED,
             due_date=timezone.localdate() + timedelta(days=1),
             shared_with=[seed_data_e2e.alice],
         )
@@ -725,7 +726,7 @@ class TestDashboardLayout:
             page.wait_for_timeout(50)
         assert len(held) == 1
 
-        relation.status = seed_data_e2e.statuses["given"]
+        relation.status = RelationStatus.GIVEN
         relation.save(update_fields=["status"])
         if second_update == "while_loading":
             page.evaluate("document.dispatchEvent(new CustomEvent('list:update'))")

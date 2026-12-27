@@ -14,6 +14,7 @@ from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import ReceivedGiftFactory
@@ -44,7 +45,7 @@ class TestGiftDetailsWorkflow:
                 url="https://shop.example/gift",
             ),
             event=seed_data_e2e.events["christmas"],
-            status=seed_data_e2e.statuses["planned"],
+            status=RelationStatus.PLANNED,
             due_date=timezone.localdate() + timedelta(days=1),
             comment="",
         )
@@ -220,7 +221,7 @@ class TestDashboardCardWithDetails:
                 tags=tags,
             ),
             event=seed_data_e2e.events["christmas"],
-            status=seed_data_e2e.statuses["planned"],
+            status=RelationStatus.PLANNED,
             due_date=timezone.localdate() + timedelta(days=1),
             comment="A comment that should stay readable on the card",
         )

@@ -2,12 +2,12 @@
 <!-- Partial template for the relation status detail panel -->
 <div class="detail-content">
     <div class="detail-header mb-4">
-        <h4 class="mb-1">{{ status.status }}</h4>
+        <h4 class="mb-1">{{ status.label }}</h4>
         <small class="text-muted">{% trans "Gift Plan status" %}</small>
     </div>
 
     <div class="detail-actions mb-4">
-        <a href="{% url 'gift_manager:relation_status_detail' status.pk %}"
+        <a href="{% url 'gift_manager:relation_status_detail' status.value %}"
            class="btn btn-outline-secondary btn-sm"
            title="{% trans 'View full page' %}">
             <i class="fas fa-external-link-alt me-1" aria-hidden="true"></i>{% trans "Full view" %}
@@ -70,7 +70,7 @@
                             <a href="{% url 'gift_manager:relation_detail' pk=relation.relation_id %}"
                                class="btn btn-outline-secondary btn-sm"
                                data-action="detail"
-                               data-detail-url="{% url 'gift_manager:relation_detail' pk=relation.relation_id %}?back={% url 'gift_manager:relation_status_detail' status.pk %}"
+                               data-detail-url="{% url 'gift_manager:relation_detail' pk=relation.relation_id %}?back={% url 'gift_manager:relation_status_detail' status.value %}"
                                aria-label="{% trans 'View gift plan details' %}"
                                title="{% trans 'View gift plan details' %}">
                                 <i class="fas fa-eye" aria-hidden="true"></i>

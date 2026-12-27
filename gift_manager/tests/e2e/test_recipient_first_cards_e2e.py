@@ -12,6 +12,7 @@ from playwright.sync_api import expect
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.e2e.test_gift_details_e2e import login
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
@@ -131,7 +132,7 @@ def create_cards(seed_data_e2e, *kinds: str):
     plans = [factories[kind]() for kind in kinds]
     for relation in plans:
         relation.event = seed_data_e2e.events["christmas"]
-        relation.status = seed_data_e2e.statuses["planned"]
+        relation.status = RelationStatus.PLANNED
         relation.save()
         create_or_update_permission(alice, relation, permission_level=PermissionLevel.OWNER)
     Relation.objects.exclude(pk__in=[relation.pk for relation in plans]).delete()

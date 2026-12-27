@@ -132,7 +132,7 @@ def _edit_form_data(relation, **extra):
         "gift": str(relation.gift_id),
         "comment": "",
         "event": "",
-        "status": str(relation.status_id),
+        "status": str(relation.status),
         "due_date": "",
         "is_surprise": "on",
         **extra,

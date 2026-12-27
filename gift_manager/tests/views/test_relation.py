@@ -9,10 +9,9 @@ from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
-from gift_manager.statuses import relation_status_slug
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import RelationFactory
 
 
@@ -28,7 +27,7 @@ class TestUpdateRelationStatus:
         self.client.force_login(user)
 
         # Create a test status
-        self.new_status = RelationStatus.objects.create(status="Testing")
+        self.new_status = RelationStatus.GIVEN
 
         # Create a test relation
         self.relation = person_relation
@@ -40,7 +39,7 @@ class TestUpdateRelationStatus:
         url = reverse("gift_manager:relation_status_update")
         data = {
             "relation_id": self.relation.relation_id,
-            "new_status": self.new_status.pk,
+            "new_status": self.new_status,
         }
 
         # Act
@@ -52,9 +51,9 @@ class TestUpdateRelationStatus:
         content = response.content.decode("utf-8")
         assert "status-form-" in content
         assert "gift-plan-status-form" in content
-        assert "gift-plan-status-select gift-plan-status--testing" in content
-        assert f'value="{self.new_status.pk}"' in content
-        assert f'data-current-value="{self.new_status.pk}"' in content
+        assert "gift-plan-status-select gift-plan-status--given" in content
+        assert f'value="{self.new_status}"' in content
+        assert f'data-current-value="{self.new_status}"' in content
         assert "selected" in content
 
         # Check database
@@ -70,7 +69,7 @@ class TestUpdateRelationStatus:
         fake_uuid = str(uuid.uuid4())
         data = {
             "relation_id": fake_uuid,
-            "new_status": self.new_status.pk,
+            "new_status": self.new_status,
         }
 
         # Act
@@ -80,6 +79,17 @@ class TestUpdateRelationStatus:
         assert response.status_code == 404
         response_data = json.loads(response.content)
         assert "error" in response_data
+
+    @pytest.mark.parametrize("new_status", ["", "not-a-status", "99"])
+    def test_update_relation_status_rejects_an_unknown_status(self, new_status):
+        response = self.client.post(
+            reverse("gift_manager:relation_status_update"),
+            {"relation_id": self.relation.relation_id, "new_status": new_status},
+        )
+
+        assert response.status_code == 400
+        self.relation.refresh_from_db()
+        assert self.relation.status == RelationStatus.IDEA
 
     @override_settings(USE_I18N=False)
     def test_update_relation_status_requires_edit_permission(self):
@@ -94,7 +104,7 @@ class TestUpdateRelationStatus:
             reverse("gift_manager:relation_status_update"),
             {
                 "relation_id": self.relation.relation_id,
-                "new_status": self.new_status.pk,
+                "new_status": self.new_status,
             },
         )
 
@@ -115,11 +125,8 @@ class TestRelationQuickAction:
         self.relation = person_relation
         self.relation.event = event_factory()
         self.relation.due_date = timezone.localdate() + timedelta(days=2)
-        self.relation.status = RelationStatus.objects.get_or_create(status="Planned")[0]
+        self.relation.status = RelationStatus.PLANNED
         self.relation.save()
-
-        for status in ("Purchased", "Given", "Abandoned"):
-            RelationStatus.objects.get_or_create(status=status)
 
         create_or_update_permission(
             user,
@@ -128,7 +135,7 @@ class TestRelationQuickAction:
         )
 
     def make_relation_idea(self):
-        idea_status = RelationStatus.objects.get_or_create(status="Idea")[0]
+        idea_status = RelationStatus.IDEA
         self.relation.status = idea_status
         self.relation.event = None
         self.relation.due_date = None
@@ -156,7 +163,7 @@ class TestRelationQuickAction:
         assert triggers["showNotification"]["type"] == "success"
 
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == action
+        assert RelationStatus(self.relation.status).slug == action
 
     @override_settings(USE_I18N=False)
     def test_set_date_quick_action_updates_due_date(self):
@@ -200,7 +207,7 @@ class TestRelationQuickAction:
         assert "list:update" in json.loads(response["HX-Trigger"])
 
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == "planned"
+        assert self.relation.status == RelationStatus.PLANNED
         assert self.relation.event == event
         assert self.relation.due_date.isoformat() == "2026-08-15"
 
@@ -222,7 +229,7 @@ class TestRelationQuickAction:
 
         assert response.status_code == 400
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == "idea"
+        assert self.relation.status == RelationStatus.IDEA
         assert self.relation.event is None
         assert self.relation.due_date is None
 
@@ -244,7 +251,7 @@ class TestRelationQuickAction:
 
         assert response.status_code == 400
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == "idea"
+        assert self.relation.status == RelationStatus.IDEA
         assert self.relation.event is None
         assert self.relation.due_date is None
 
@@ -271,7 +278,7 @@ class TestRelationQuickAction:
 
         assert response.status_code == 403
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == "idea"
+        assert self.relation.status == RelationStatus.IDEA
 
     def test_plan_quick_action_rejects_non_idea_relation(self, event_factory):
         self.relation.due_date = None
@@ -293,7 +300,7 @@ class TestRelationQuickAction:
 
         assert response.status_code == 400
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == "planned"
+        assert self.relation.status == RelationStatus.PLANNED
         assert self.relation.event is None
         assert self.relation.due_date is None
 
@@ -343,7 +350,7 @@ class TestRelationQuickAction:
 
         assert response.status_code == 400
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == "planned"
+        assert self.relation.status == RelationStatus.PLANNED
 
     def test_quick_action_requires_edit_permission(self):
         create_or_update_permission(
@@ -362,7 +369,7 @@ class TestRelationQuickAction:
 
         assert response.status_code == 403
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == "planned"
+        assert self.relation.status == RelationStatus.PLANNED
 
     def test_quick_action_rejects_invalid_date(self):
         self.relation.due_date = None
@@ -391,15 +398,13 @@ class TestRelationQuickActionUndo:
         self.relation = person_relation
         self.relation.event = event_factory()
         self.relation.due_date = timezone.localdate() + timedelta(days=2)
-        self.relation.status = RelationStatus.objects.get_or_create(status="Planned")[0]
+        self.relation.status = RelationStatus.PLANNED
         self.relation.save()
         # Backdate so a restore that stamps "now" would be detected
         self.original_changed_at = timezone.now() - timedelta(days=3)
         type(self.relation).objects.filter(pk=self.relation.pk).update(
             status_changed_at=self.original_changed_at
         )
-        for status in ("Purchased", "Given", "Abandoned"):
-            RelationStatus.objects.get_or_create(status=status)
         create_or_update_permission(user, self.relation, permission_level=PermissionLevel.EDITOR)
         self.action_url = reverse(
             "gift_manager:relation_quick_action", kwargs={"pk": self.relation.relation_id}
@@ -426,7 +431,7 @@ class TestRelationQuickActionUndo:
 
     @override_settings(USE_I18N=False)
     def test_plan_action_has_no_undo(self, event_factory):
-        idea = RelationStatus.objects.get_or_create(status="Idea")[0]
+        idea = RelationStatus.IDEA
         self.relation.status = idea
         self.relation.event = None
         self.relation.due_date = None
@@ -454,7 +459,7 @@ class TestRelationQuickActionUndo:
         assert "list:update" in triggers
         assert "reaction:cancel" in triggers
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == "planned"
+        assert self.relation.status == RelationStatus.PLANNED
         assert self.relation.status_changed_at == self.original_changed_at
 
     @override_settings(USE_I18N=False)
@@ -476,14 +481,14 @@ class TestRelationQuickActionUndo:
     def test_undo_fails_when_status_changed_meanwhile(self):
         undo = self.do_action(action="purchased")
         self.relation.refresh_from_db()
-        self.relation.status = RelationStatus.objects.get(status="Given")
+        self.relation.status = RelationStatus.GIVEN
         self.relation.save(update_fields=["status"])
 
         response = self.undo(undo)
 
         assert response.status_code == 409
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == "given"
+        assert self.relation.status == RelationStatus.GIVEN
 
     @override_settings(USE_I18N=False)
     def test_undo_fails_when_due_date_changed_meanwhile(self):
@@ -511,7 +516,7 @@ class TestRelationQuickActionUndo:
 
         assert response.status_code == 403
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == "given"
+        assert self.relation.status == RelationStatus.GIVEN
 
     @override_settings(USE_I18N=False)
     def test_undo_rejects_invalid_token(self):
@@ -529,7 +534,7 @@ class TestRelationQuickActionUndo:
 
         assert response.status_code == 400
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == "given"
+        assert self.relation.status == RelationStatus.GIVEN
 
     @override_settings(USE_I18N=False)
     def test_undo_rejects_token_of_another_user(self, django_user_model):
@@ -545,7 +550,7 @@ class TestRelationQuickActionUndo:
 
         assert response.status_code == 400
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == "given"
+        assert self.relation.status == RelationStatus.GIVEN
 
     @override_settings(USE_I18N=False)
     def test_undo_token_cannot_be_replayed(self):
@@ -556,7 +561,7 @@ class TestRelationQuickActionUndo:
 
         assert response.status_code == 409
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == "planned"
+        assert self.relation.status == RelationStatus.PLANNED
 
     @override_settings(USE_I18N=False)
     def test_undo_token_is_bound_to_its_relation(self):
@@ -571,7 +576,7 @@ class TestRelationQuickActionUndo:
 
         assert response.status_code == 400
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == "given"
+        assert self.relation.status == RelationStatus.GIVEN
 
     @override_settings(USE_I18N=False)
     def test_undo_restores_missing_status_changed_at(self):
@@ -599,7 +604,7 @@ class TestRelationQuickActionUndo:
 
         assert response.status_code == 409
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == "given"
+        assert self.relation.status == RelationStatus.GIVEN
         assert self.relation.reaction_rating == 5
 
     @override_settings(USE_I18N=False)
@@ -643,7 +648,7 @@ class TestRelationQuickActionUndo:
         self.relation.person.account = wisher
         self.relation.person.save()
 
-        idea_status, _ = RelationStatus.objects.get_or_create(status="Idea")
+        idea_status = RelationStatus.IDEA
         self.relation.status = idea_status
         self.relation.due_date = None
         create_or_update_permission(
@@ -666,11 +671,11 @@ class TestRelationQuickActionUndo:
         response = self.undo(undo)
         assert response.status_code == 409
         self.relation.refresh_from_db()
-        assert relation_status_slug(self.relation.status) == "abandoned"
+        assert self.relation.status == RelationStatus.ABANDONED
 
     def test_abandoned_plan_cannot_be_abandoned_again(self):
         """The undo of "Abandon" relies on it: the plan it restores was not abandoned."""
-        self.relation.status = RelationStatus.objects.get_or_create(status="Abandoned")[0]
+        self.relation.status = RelationStatus.ABANDONED
         self.relation.due_date = None
         self.relation.save()
 
@@ -691,7 +696,7 @@ class TestRelationUpdateView:
         self.client.force_login(user)
         self.user = user
         self.relation = person_relation
-        self.new_status = RelationStatus.objects.create(status="Planned")
+        self.new_status = RelationStatus.PLANNED
 
         create_or_update_permission(
             user, self.relation.person, permission_level=PermissionLevel.OWNER
@@ -711,7 +716,7 @@ class TestRelationUpdateView:
                 "gift": self.relation.gift.pk,
                 "comment": "Updated from the edit panel",
                 "event": "",
-                "status": self.new_status.pk,
+                "status": self.new_status,
                 "due_date": "2026-08-15",
             },
             HTTP_HX_REQUEST="true",
@@ -738,8 +743,8 @@ class TestRelationStatusDetailView:
         self.user = user
         self.client = Client()
         self.client.force_login(user)
-        self.status = RelationStatus.objects.create(status="Wrapped")
-        other_status = RelationStatus.objects.create(status="Unwrapped")
+        self.status = RelationStatus.PURCHASED
+        other_status = RelationStatus.PLANNED
 
         self.matching = [
             RelationFactory(status=self.status, gift__name=f"Matching gift {i}") for i in range(2)
@@ -757,7 +762,7 @@ class TestRelationStatusDetailView:
     def test_htmx_detail_panel_lists_accessible_gift_plans_with_status(self):
         """The details panel shows every accessible gift plan with the selected status."""
         response = self.client.get(
-            reverse("gift_manager:relation_status_detail", kwargs={"pk": self.status.pk}),
+            reverse("gift_manager:relation_status_detail", kwargs={"pk": self.status}),
             HTTP_HX_REQUEST="true",
         )
 
@@ -766,7 +771,7 @@ class TestRelationStatusDetailView:
             "gift_manager/includes/relation_status_detail_partial.html"
         )
         content = response.content.decode("utf-8")
-        assert "Wrapped" in content
+        assert "To give" in content
         for relation in self.matching:
             assert relation.gift.name in content
             assert (
@@ -775,27 +780,28 @@ class TestRelationStatusDetailView:
             )
         assert "Other gift" not in content
         assert "Hidden gift" not in content
-        # Statuses are a global lookup table: no edit/delete actions for the status itself.
+        # Statuses are fixed: no edit/delete actions for the status itself.
         assert 'data-edit-url="#"' not in content
         assert 'data-delete-url="#"' not in content
 
     @override_settings(USE_I18N=False)
     def test_htmx_detail_panel_shows_empty_state(self):
         """The details panel explains when no gift plan has the selected status."""
-        empty_status = RelationStatus.objects.create(status="Empty")
+        empty_status = RelationStatus.ABANDONED
 
         response = self.client.get(
-            reverse("gift_manager:relation_status_detail", kwargs={"pk": empty_status.pk}),
+            reverse("gift_manager:relation_status_detail", kwargs={"pk": empty_status}),
             HTTP_HX_REQUEST="true",
         )
 
         assert response.status_code == 200
         assert "No gift plans with this status" in response.content.decode("utf-8")
 
+    def test_unknown_status_is_not_found(self):
+        assert self.client.get(self.status_detail_url(99)).status_code == 404
+
     def status_detail_url(self, status=None):
-        return reverse(
-            "gift_manager:relation_status_detail", kwargs={"pk": (status or self.status).pk}
-        )
+        return reverse("gift_manager:relation_status_detail", kwargs={"pk": status or self.status})
 
     @override_settings(USE_I18N=False)
     def test_htmx_detail_panel_links_back_to_the_status(self):
@@ -830,7 +836,7 @@ class TestRelationStatusDetailView:
 
     def test_gift_plans_are_ordered_newest_first_then_gift_name(self):
         """Dated plans come first, latest first, then undated plans; ties sort by gift name."""
-        status = RelationStatus.objects.create(status="Ordered")
+        status = RelationStatus.IDEA
         today = timezone.localdate()
         specs = [
             ("Undated", None),

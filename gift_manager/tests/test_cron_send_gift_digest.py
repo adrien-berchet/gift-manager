@@ -9,8 +9,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from gift_manager.models import Profile
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 SECRET = "a-long-enough-cron-secret"
@@ -33,7 +33,7 @@ def opted_in_user_with_overdue_plan(user=None):
     Profile.objects.filter(user=user).update(digest_frequency=Profile.DIGEST_DAILY)
     RelationFactory(
         due_date=timezone.localdate() - timedelta(days=3),
-        status=RelationStatusFactory(status="Planned"),
+        status=RelationStatus.PLANNED,
         shared_with=[user],
     )
     return user

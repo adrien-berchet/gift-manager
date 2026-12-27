@@ -138,7 +138,7 @@ def event_plans(user, event: Event, *, with_actions: bool = True) -> list[Relati
     plans = (
         Relation.objects.accessible_by(user)
         .filter(event=event)
-        .select_related("person", "group", "gift", "event", "status")
+        .select_related("person", "group", "gift", "event")
         .order_by("pk")
     )
     if not with_actions:

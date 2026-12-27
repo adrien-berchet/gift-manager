@@ -2,67 +2,91 @@ from datetime import date
 from importlib import import_module
 
 import pytest
-from django.apps import apps
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 
-from gift_manager.models import RelationStatus
+from gift_manager.models import Relation
+from gift_manager.statuses import RelationStatus
 
 
-@pytest.mark.django_db
+@pytest.fixture
+def apps_with_status_table(transactional_db):
+    """Return the models as they were when statuses were rows of a table, with their rows."""
+    executor = MigrationExecutor(connection)
+    leaf_nodes = executor.loader.graph.leaf_nodes()
+    before = [("gift_manager", "0056_canonical_status_names")]
+    try:
+        executor.migrate(before)
+        yield executor.loader.project_state(before).apps
+    finally:
+        executor = MigrationExecutor(connection)
+        executor.migrate(leaf_nodes)
+
+
+def _create_plan(apps, status):
+    """Create a gift plan with a row of the removed status table."""
+    gift = apps.get_model("gift_manager", "Gift").objects.create(name="Gift")
+    person = apps.get_model("gift_manager", "Person").objects.create(first_name="Ada")
+    relation = apps.get_model("gift_manager", "Relation")
+    return relation.objects.create(gift=gift, person=person, status=status)
+
+
 class TestNormalizeAbandonedStatusSpellingMigration:
     """Regression tests for the abandoned-status data repair migration."""
 
     @staticmethod
-    def _run_migration():
+    def _run_migration(apps):
         migration = import_module(
             "gift_manager.migrations.0025_normalize_abandoned_status_spelling"
         )
         migration.normalize_abandoned_status_spelling(apps, None)
 
-    def test_renames_existing_typo_status(self):
-        typo_status = RelationStatus.objects.get(status_en="Abandoned")
+    def test_renames_existing_typo_status(self, apps_with_status_table):
+        status_model = apps_with_status_table.get_model("gift_manager", "RelationStatus")
+        typo_status = status_model.objects.get(status_en="Abandoned")
         typo_status.status = "Abandonned"
         typo_status.status_en = "Abandonned"
         typo_status.save()
 
-        self._run_migration()
+        self._run_migration(apps_with_status_table)
 
         typo_status.refresh_from_db()
         assert typo_status.status == "Abandoned"
         assert typo_status.status_en == "Abandoned"
         assert typo_status.status_fr == "Abandonné"
 
-    def test_keeps_existing_canonical_status(self):
-        status = RelationStatus.objects.get(status_en="Abandoned")
+    def test_keeps_existing_canonical_status(self, apps_with_status_table):
+        status_model = apps_with_status_table.get_model("gift_manager", "RelationStatus")
+        status = status_model.objects.get(status_en="Abandoned")
 
-        self._run_migration()
+        self._run_migration(apps_with_status_table)
 
         status.refresh_from_db()
         assert status.status == "Abandoned"
         assert status.status_en == "Abandoned"
         assert status.status_fr == "Abandonné"
-        assert RelationStatus.objects.filter(status="Abandoned").count() == 1
+        assert status_model.objects.filter(status="Abandoned").count() == 1
 
-    def test_merges_typo_duplicate_and_repoints_relations(self, relation_factory):
-        canonical = RelationStatus.objects.get(status_en="Abandoned")
-        typo_status = RelationStatus.objects.create(
+    def test_merges_typo_duplicate_and_repoints_relations(self, apps_with_status_table):
+        status_model = apps_with_status_table.get_model("gift_manager", "RelationStatus")
+        canonical = status_model.objects.get(status_en="Abandoned")
+        typo_status = status_model.objects.create(
             status="Abandonned",
             status_en="Abandonned",
             status_fr="Legacy abandoned",
         )
-        canonical_relation = relation_factory(status=canonical)
-        typo_relation = relation_factory(status=typo_status)
+        canonical_relation = _create_plan(apps_with_status_table, canonical)
+        typo_relation = _create_plan(apps_with_status_table, typo_status)
 
-        self._run_migration()
+        self._run_migration(apps_with_status_table)
 
         canonical_relation.refresh_from_db()
         typo_relation.refresh_from_db()
         assert canonical_relation.status_id == canonical.pk
         assert typo_relation.status_id == canonical.pk
-        assert not RelationStatus.objects.filter(status="Abandonned").exists()
-        assert not RelationStatus.objects.filter(status_en="Abandonned").exists()
-        assert RelationStatus.objects.filter(status="Abandoned").count() == 1
+        assert not status_model.objects.filter(status="Abandonned").exists()
+        assert not status_model.objects.filter(status_en="Abandonned").exists()
+        assert status_model.objects.filter(status="Abandoned").count() == 1
 
 
 @pytest.mark.django_db(transaction=True)
@@ -373,22 +397,22 @@ def test_deleting_linked_account_keeps_the_person(user_factory, person_factory):
     assert Person.objects.filter(id=person_id).exists()
 
 
-@pytest.mark.django_db
 class TestGivenStatusFrenchLabelMigration:
     """The Given status reads "Offert" in French, like the "Offert le …" badge."""
 
     @staticmethod
-    def _run_migration():
+    def _run_migration(apps):
         migration = import_module("gift_manager.migrations.0055_given_status_french_label")
         migration.use_offert_for_given_status(apps, None)
 
-    def test_renames_the_legacy_french_label(self):
-        given, _ = RelationStatus.objects.get_or_create(status_en="Given")
+    def test_renames_the_legacy_french_label(self, apps_with_status_table):
+        status_model = apps_with_status_table.get_model("gift_manager", "RelationStatus")
+        given, _ = status_model.objects.get_or_create(status_en="Given")
         given.status_fr = "Donné"
         given.save()
-        other = RelationStatus.objects.get(status_en="Abandoned")
+        other = status_model.objects.get(status_en="Abandoned")
 
-        self._run_migration()
+        self._run_migration(apps_with_status_table)
 
         given.refresh_from_db()
         other.refresh_from_db()
@@ -396,12 +420,11 @@ class TestGivenStatusFrenchLabelMigration:
         assert other.status_fr == "Abandonné"
 
 
-@pytest.mark.django_db
 class TestCanonicalStatusNamesMigration:
     """Statuses saved under older English names are recognized again."""
 
     @staticmethod
-    def _run_migration():
+    def _run_migration(apps):
         migration = import_module("gift_manager.migrations.0056_canonical_status_names")
         migration.use_canonical_status_names(apps, None)
 
@@ -413,15 +436,16 @@ class TestCanonicalStatusNamesMigration:
         ],
     )
     def test_renames_the_legacy_english_name_only(
-        self, relation_factory, legacy_name, french_label, canonical_name
+        self, apps_with_status_table, legacy_name, french_label, canonical_name
     ):
-        RelationStatus.objects.filter(status_en=canonical_name).delete()
-        status = RelationStatus.objects.create(
+        status_model = apps_with_status_table.get_model("gift_manager", "RelationStatus")
+        status_model.objects.filter(status_en=canonical_name).delete()
+        status = status_model.objects.create(
             status=legacy_name, status_en=legacy_name, status_fr=french_label
         )
-        relation = relation_factory(status=status)
+        relation = _create_plan(apps_with_status_table, status)
 
-        self._run_migration()
+        self._run_migration(apps_with_status_table)
 
         status.refresh_from_db()
         relation.refresh_from_db()
@@ -429,10 +453,51 @@ class TestCanonicalStatusNamesMigration:
         assert status.status_fr == french_label
         assert relation.status_id == status.pk
 
-    def test_leaves_other_statuses_unchanged(self):
-        RelationStatus.objects.get_or_create(status_en="Idea")
-        before = list(RelationStatus.objects.order_by("pk").values())
+    def test_leaves_other_statuses_unchanged(self, apps_with_status_table):
+        status_model = apps_with_status_table.get_model("gift_manager", "RelationStatus")
+        status_model.objects.get_or_create(status_en="Idea")
+        before = list(status_model.objects.order_by("pk").values())
 
-        self._run_migration()
+        self._run_migration(apps_with_status_table)
 
-        assert list(RelationStatus.objects.order_by("pk").values()) == before
+        assert list(status_model.objects.order_by("pk").values()) == before
+
+
+class TestFixedRelationStatusesMigration:
+    """The status of each gift plan is kept when the status table is replaced by a number."""
+
+    @staticmethod
+    def _migrate(name):
+        executor = MigrationExecutor(connection)
+        executor.migrate([("gift_manager", name)])
+
+    def test_keeps_the_status_of_each_plan_both_ways(self, apps_with_status_table):
+        status_model = apps_with_status_table.get_model("gift_manager", "RelationStatus")
+        plans = {
+            _create_plan(apps_with_status_table, status).pk: status.status
+            for status in status_model.objects.all()
+        }
+
+        self._migrate("0057_fixed_relation_statuses")
+
+        statuses = dict(Relation.objects.values_list("pk", "status"))
+        assert statuses == {pk: RelationStatus[name.upper()] for pk, name in plans.items()}
+        assert len(statuses) == len(RelationStatus)
+
+        self._migrate("0056_canonical_status_names")
+
+        old_relation = apps_with_status_table.get_model("gift_manager", "Relation")
+        assert dict(old_relation.objects.values_list("pk", "status__status")) == plans
+
+    def test_stops_on_an_unknown_status(self, apps_with_status_table):
+        status_model = apps_with_status_table.get_model("gift_manager", "RelationStatus")
+        ordered = status_model.objects.create(status="Ordered", status_en="Ordered")
+        plan = _create_plan(apps_with_status_table, ordered)
+
+        with pytest.raises(ValueError, match="Ordered"):
+            self._migrate("0057_fixed_relation_statuses")
+
+        plan.refresh_from_db()
+        assert plan.status == ordered
+        plan.delete()
+        ordered.delete()

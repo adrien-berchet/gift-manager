@@ -11,8 +11,8 @@ from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
@@ -31,7 +31,7 @@ def _grant(user, obj, level=PermissionLevel.OWNER):
 
 
 def _status(name):
-    return RelationStatus.objects.get_or_create(status_en=name, defaults={"status": name})[0]
+    return RelationStatus[name.upper()]
 
 
 @pytest.fixture
@@ -378,7 +378,7 @@ def test_creating_a_plan_as_given_says_it_was_created(client, owner):
 
     response = client.post(
         reverse("gift_manager:relation_create"),
-        {"gift": gift.pk, "recipient": f"person:{person.person_id}", "status": _status("Given").pk},
+        {"gift": gift.pk, "recipient": f"person:{person.person_id}", "status": _status("Given")},
         HTTP_HX_REQUEST="true",
     )
 

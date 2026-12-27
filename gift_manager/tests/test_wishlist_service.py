@@ -12,9 +12,9 @@ from gift_manager.models import Relation
 from gift_manager.models import Wish
 from gift_manager.received_gifts import reveal_plan
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 from gift_manager.tests.factories import WishFactory
 
@@ -291,7 +291,7 @@ def test_plan_wish_rejects_inaccessible_event(wish, bob, wisher_person):
 
 
 def _set_status(relation, name):
-    relation.status = RelationStatusFactory(status=name)
+    relation.status = RelationStatus[name.upper()]
     relation.save()
 
 

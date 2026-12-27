@@ -785,8 +785,8 @@ msgid "Create your first gift plan"
 msgstr "Créer votre premier projet de cadeau"
 
 #: gift_manager/getting_started.py:111
-msgid "Move a plan to Purchased or Given"
-msgstr "Passer un projet en Acheté ou Offert"
+msgid "Move a plan to \"To give\" or \"Given\""
+msgstr "Passer un projet en « À offrir » ou « Offert »"
 
 #: gift_manager/getting_started.py:120
 msgid "Add something to your wishlist"
@@ -817,8 +817,6 @@ msgid "Given"
 msgstr "Offert"
 
 #: gift_manager/gift_plan_actions.py:116
-#: gift_manager/templates/gift_manager/help/topics/how-it-works.html:50
-#: gift_manager/templates/gift_manager/help/topics/how-it-works.html:59
 msgid "Purchased"
 msgstr "Acheté"
 
@@ -1783,14 +1781,6 @@ msgstr "Parts égales"
 #: gift_manager/templates/gift_manager/includes/relation_group_gift_partial.html:45
 msgid "Custom amounts"
 msgstr "Montants personnalisés"
-
-#: gift_manager/models.py:1565
-msgid "Relation Status"
-msgstr "Statut de la relation"
-
-#: gift_manager/models.py:1566
-msgid "Relation Statuses"
-msgstr "Statuts des relations"
 
 #: gift_manager/models.py:1653
 msgid "The wish this gift plan fulfills."
@@ -3856,13 +3846,24 @@ msgstr ""
 msgid "Each gift plan has a status that shows where it stands:"
 msgstr "Chaque projet de cadeau a un statut qui indique où il en est :"
 
+#: gift_manager/statuses.py:10
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:46
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:57
 msgid "Idea"
 msgstr "Idée"
 
+#: gift_manager/statuses.py:11
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:48
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:58
+msgid "To buy / prepare"
+msgstr "À acheter / préparer"
+
+#: gift_manager/statuses.py:12
+#: gift_manager/templates/gift_manager/help/topics/how-it-works.html:50
+#: gift_manager/templates/gift_manager/help/topics/how-it-works.html:59
+msgid "To give"
+msgstr "À offrir"
+
 #: gift_manager/templates/gift_manager/includes/person_wish_item_partial.html:66
 msgid "Planned"
 msgstr "Planifié"
@@ -3877,12 +3878,12 @@ msgid "you are still thinking about it."
 msgstr "vous y réfléchissez encore."
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:58
-msgid "you have decided to give it."
-msgstr "vous avez décidé de l'offrir."
+msgid "you have decided to give it, but do not have it yet."
+msgstr "vous avez décidé de l'offrir, mais vous ne l'avez pas encore."
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:59
-msgid "you have bought it."
-msgstr "vous l'avez acheté."
+msgid "you have it, ready to give."
+msgstr "vous l'avez, prêt à être offert."
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:60
 msgid "the recipient has it."
@@ -3930,9 +3931,12 @@ msgstr ""
 "occasion."
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:77
-msgid "Move the plan to Planned, then Purchased once you have bought the gift."
+msgid ""
+"Move the plan to \"To buy / prepare\", then to \"To give\" once you have the "
+"gift."
 msgstr ""
-"Passez le projet en Planifié, puis en Acheté une fois le cadeau acheté."
+"Passez le projet en « À acheter / préparer », puis en « À offrir » une fois "
+"que vous avez le cadeau."
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:78
 msgid ""
@@ -8337,10 +8341,6 @@ msgstr "Vous ne pouvez pas modifier ce projet de cadeau."
 #: gift_manager/views/relation.py:981
 msgid "This quick action is not available for this gift plan."
 msgstr "Cette action rapide n'est pas disponible pour ce projet de cadeau."
-
-#: gift_manager/views/relation.py:993
-msgid "Required relation status is not configured."
-msgstr "Le statut de projet de cadeau requis n'est pas configuré."
 
 #: gift_manager/views/relation.py:1020 gift_manager/views/relation.py:1022
 msgid "This change can no longer be undone."

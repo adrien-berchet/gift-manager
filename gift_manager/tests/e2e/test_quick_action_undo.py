@@ -4,6 +4,7 @@ import pytest
 from playwright.sync_api import Page
 from playwright.sync_api import expect
 
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.e2e.test_relation_reaction import make_plan
 from gift_manager.tests.e2e.test_relation_reaction import open_page
 from gift_manager.tests.e2e.test_relation_reaction import pick_stars
@@ -47,7 +48,7 @@ class TestQuickActionUndo:
             page.locator(".dashboard-action-group--upcoming .gift-plan-card", has_text="Undo Gift")
         ).to_be_visible()
         relation.refresh_from_db()
-        assert relation.status == seed_data_e2e.statuses["planned"]
+        assert relation.status == RelationStatus.PLANNED
 
     @pytest.mark.parametrize("key", ["Space", "Enter"])
     def test_stray_key_after_given_keeps_the_plan_given(
@@ -67,12 +68,12 @@ class TestQuickActionUndo:
         )
         expect(undo_button).to_be_visible()
         relation.refresh_from_db()
-        assert relation.status == seed_data_e2e.statuses["given"]
+        assert relation.status == RelationStatus.GIVEN
 
         undo_button.click()
         expect(page.locator(".toast", has_text="Change undone")).to_be_visible()
         relation.refresh_from_db()
-        assert relation.status == seed_data_e2e.statuses["planned"]
+        assert relation.status == RelationStatus.PLANNED
 
     def test_undo_is_reachable_with_the_keyboard_in_the_prompt(
         self, page: Page, live_server, seed_data_e2e
@@ -87,7 +88,7 @@ class TestQuickActionUndo:
 
         expect(panel).not_to_be_visible()
         relation.refresh_from_db()
-        assert relation.status == seed_data_e2e.statuses["planned"]
+        assert relation.status == RelationStatus.PLANNED
 
     def test_saved_reaction_ends_the_undo_offer(self, page: Page, live_server, seed_data_e2e):
         relation = self.mark_given(page, live_server, seed_data_e2e, "Rated Gift")
@@ -119,12 +120,12 @@ class TestQuickActionUndo:
 
         expect(page.locator("#editPanel")).not_to_be_visible()
         relation.refresh_from_db()
-        assert relation.status == seed_data_e2e.statuses["planned"]
+        assert relation.status == RelationStatus.PLANNED
 
     def test_refused_undo_is_no_longer_offered(self, page: Page, live_server, seed_data_e2e):
         relation = self.mark_given(page, live_server, seed_data_e2e, "Refused Gift")
         relation.refresh_from_db()
-        relation.status = seed_data_e2e.statuses["abandoned"]
+        relation.status = RelationStatus.ABANDONED
         relation.save(update_fields=["status"])
 
         page.locator("#editPanelUndo").get_by_role("button", name="Undo").click()
@@ -144,13 +145,13 @@ class TestQuickActionUndo:
         expect(toast).to_be_visible()
 
         relation.refresh_from_db()
-        relation.status = seed_data_e2e.statuses["given"]
+        relation.status = RelationStatus.GIVEN
         relation.save(update_fields=["status"])
         toast.get_by_role("button", name="Undo").click()
 
         expect(page.locator(".toast", has_text="changed since")).to_be_visible()
         relation.refresh_from_db()
-        assert relation.status == seed_data_e2e.statuses["given"]
+        assert relation.status == RelationStatus.GIVEN
 
     def test_undo_while_reaction_prompt_is_loading_closes_it(
         self, page: Page, live_server, seed_data_e2e
@@ -182,7 +183,7 @@ class TestQuickActionUndo:
 
         expect(page.locator("#editPanel")).not_to_be_visible()
         relation.refresh_from_db()
-        assert relation.status == seed_data_e2e.statuses["planned"]
+        assert relation.status == RelationStatus.PLANNED
 
     def test_undo_button_is_disabled_after_first_click(
         self, page: Page, live_server, seed_data_e2e

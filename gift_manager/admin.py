@@ -17,7 +17,6 @@ from .models import Profile
 from .models import ReceivedGift
 from .models import Relation
 from .models import RelationPermission
-from .models import RelationStatus
 
 admin.site.register(Person)
 admin.site.register(PersonPermission)
@@ -32,7 +31,6 @@ admin.site.register(GiftPermission)
 admin.site.register(GiftSuggestion)
 admin.site.register(GiftSuggestionGeneration)
 admin.site.register(EventPermission)
-admin.site.register(RelationStatus)
 admin.site.register(Relation)
 admin.site.register(RelationPermission)
 

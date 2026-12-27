@@ -9,6 +9,7 @@ from playwright.sync_api import expect
 
 from gift_manager.models import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.e2e.test_dashboard_layout import login
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import RelationFactory
@@ -19,7 +20,7 @@ def make_plan(seed_data_e2e, *, gift_name, status, due_in_days=None, event=True)
         person=seed_data_e2e.persons["dad"],
         gift=GiftFactory(name=gift_name, shared_with=[seed_data_e2e.alice]),
         event=seed_data_e2e.events["christmas"] if event else None,
-        status=seed_data_e2e.statuses[status],
+        status=RelationStatus[status.upper()],
         due_date=None
         if due_in_days is None
         else timezone.localdate() + timedelta(days=due_in_days),
@@ -134,16 +135,14 @@ class TestRelationReactionWorkflow:
         expect(panel.locator("select[name='status']")).to_be_visible()
         expect(section).to_be_hidden()
 
-        panel.locator("select[name='status']").select_option(
-            label=str(seed_data_e2e.statuses["given"])
-        )
+        panel.locator("select[name='status']").select_option(label=str(RelationStatus.GIVEN.label))
         expect(section).to_be_visible()
         pick_stars(page, 3)
         panel.locator("button[type='submit']").first.click()
 
         expect(panel).not_to_be_visible()
         relation.refresh_from_db()
-        assert relation.status == seed_data_e2e.statuses["given"]
+        assert relation.status == RelationStatus.GIVEN
         assert relation.reaction_rating == 3
 
     def test_workspace_card_rates_once_then_edits_through_the_panel(

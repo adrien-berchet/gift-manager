@@ -19,7 +19,6 @@ from gift_manager.models import GiftTag
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 
 
 class Command(BaseCommand):
@@ -79,7 +78,6 @@ class Command(BaseCommand):
         GiftTag.objects.all().delete()
         Person.objects.all().delete()
         PersonGroup.objects.all().delete()
-        RelationStatus.objects.all().delete()
 
         # Delete non-superuser users (preserve superusers).
         User.objects.filter(is_superuser=False).delete()
@@ -90,7 +88,6 @@ class Command(BaseCommand):
         """Print a summary of created objects."""
         self.stdout.write(self.style.SUCCESS("\nSeed data created successfully!\n"))
         self.stdout.write(f"  Users:            {2}  (alice, bob + testuser superuser)")
-        self.stdout.write(f"  Relation statuses: {len(data.statuses)}")
         self.stdout.write(f"  Person groups:     {len(data.groups)}")
         self.stdout.write(f"  Persons:           {len(data.persons)}")
         self.stdout.write(f"  Gift tags:         {len(data.tags)}")

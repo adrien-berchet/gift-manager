@@ -16,13 +16,13 @@ from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -121,7 +121,7 @@ def valid_data(user, kind) -> dict:
         data |= {
             "recipient": f"person:{person.person_id}",
             "gift": gift.pk,
-            "status": RelationStatusFactory().pk,
+            "status": RelationStatus.IDEA,
         }
     return data
 
@@ -144,7 +144,7 @@ def assert_holds(obj, kind: Kind, data: dict) -> None:
     if kind.model is Relation:
         assert obj.recipient_key == data["recipient"]
         assert obj.gift_id == data["gift"]
-        assert obj.status_id == data["status"]
+        assert obj.status == data["status"]
 
 
 def test_create_saves_what_was_typed_for_its_new_owner(

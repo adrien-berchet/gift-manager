@@ -10,6 +10,7 @@ from playwright.sync_api import expect
 
 from gift_manager.models import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import RelationFactory
 
@@ -33,7 +34,7 @@ def create_idea_plans(seed_data_e2e, *, person_key: str, prefix: str, count: int
             person=seed_data_e2e.persons[person_key],
             gift=GiftFactory(name=f"{prefix} {index:02d}"),
             event=None,
-            status=seed_data_e2e.statuses["idea"],
+            status=RelationStatus.IDEA,
             due_date=None,
             comment="",
             shared_with=[seed_data_e2e.alice],
@@ -192,7 +193,7 @@ class TestRelationWorkspacePagination:
                 person=seed_data_e2e.persons["dad"],
                 gift=GiftFactory(name=f"Soon filler {index:02d}"),
                 event=seed_data_e2e.events["christmas"],
-                status=seed_data_e2e.statuses["planned"],
+                status=RelationStatus.PLANNED,
                 due_date=today + timedelta(days=1),
                 comment="",
                 shared_with=[seed_data_e2e.alice],
@@ -202,7 +203,7 @@ class TestRelationWorkspacePagination:
             person=seed_data_e2e.persons["dad"],
             gift=GiftFactory(name="Last page target"),
             event=seed_data_e2e.events["christmas"],
-            status=seed_data_e2e.statuses["planned"],
+            status=RelationStatus.PLANNED,
             due_date=today + timedelta(days=7),
             comment="",
         )
@@ -225,18 +226,18 @@ class TestRelationWorkspacePagination:
         card.locator("[data-action='quick-purchased']").click()
         toast = page.locator(".toast", has_text="marked as purchased")
         expect(toast).to_be_visible()
-        expect(card.locator(".gift-plan-status-badge")).to_have_text("Purchased")
+        expect(card.locator(".gift-plan-status-badge")).to_have_text("To give")
         target.refresh_from_db()
-        assert target.status == seed_data_e2e.statuses["purchased"]
+        assert target.status == RelationStatus.PURCHASED
         # The refreshed workspace stays on the page the user was looking at.
         assert section_metrics(page, "due_soon")["status"] == last_status
         expect(card).to_be_visible()
 
         toast.get_by_role("button", name="Undo").click()
         expect(page.locator(".toast", has_text="Change undone")).to_be_visible()
-        expect(card.locator(".gift-plan-status-badge")).to_have_text("Planned")
+        expect(card.locator(".gift-plan-status-badge")).to_have_text("To buy / prepare")
         target.refresh_from_db()
-        assert target.status == seed_data_e2e.statuses["planned"]
+        assert target.status == RelationStatus.PLANNED
         assert section_metrics(page, "due_soon")["status"] == last_status
         expect(card).to_be_visible()
 

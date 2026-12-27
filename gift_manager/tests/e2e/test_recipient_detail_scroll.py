@@ -4,18 +4,14 @@ import pytest
 from playwright.sync_api import expect
 
 from gift_manager.models import PermissionLevel
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import RelationFactory
 
 pytestmark = [pytest.mark.frontend, pytest.mark.django_db(transaction=True)]
 
 PLANS_PER_GROUP = 14
-
-
-def _status(name: str) -> RelationStatus:
-    return RelationStatus.objects.get_or_create(status_en=name, defaults={"status": name})[0]
 
 
 @pytest.fixture
@@ -26,7 +22,7 @@ def busy_person(seed_data_e2e):
         for index in range(PLANS_PER_GROUP):
             relation = RelationFactory(
                 person=person,
-                status=_status(status),
+                status=RelationStatus[status.upper()],
                 gift=GiftFactory(name=f"{status} gift {index}"),
                 comment=f"{status} comment {index}",
             )

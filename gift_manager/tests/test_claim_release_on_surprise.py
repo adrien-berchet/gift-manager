@@ -121,7 +121,7 @@ def test_ticking_the_checkbox_in_the_plan_form_releases_the_claim(claimer, owner
         "gift": str(gift.pk),
         "comment": "",
         "event": "",
-        "status": str(relation.status_id),
+        "status": str(relation.status),
         "due_date": "",
         "is_surprise": "on",
     }

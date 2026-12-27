@@ -14,10 +14,10 @@ from gift_manager.expected_recipients.status import event_plans
 from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.plan_ordering import by_plan_date
 from gift_manager.plan_ordering import by_status_then_plan_date
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GroupRelationFactory
@@ -27,10 +27,6 @@ from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import UserFactory
 
 TODAY = timezone.localdate()
-
-
-def _status(name: str) -> RelationStatus:
-    return RelationStatus.objects.get_or_create(status_en=name, defaults={"status": name})[0]
 
 
 def _changed_on(relation: Relation, day: date | None) -> Relation:
@@ -48,7 +44,7 @@ def _changed_on(relation: Relation, day: date | None) -> Relation:
 def _plan(user, *, name, status="Planned", due=None, changed=None, **kwargs) -> Relation:
     kwargs.setdefault("event", None)
     relation = RelationFactory(
-        gift=GiftFactory(name=name), status=_status(status), due_date=due, **kwargs
+        gift=GiftFactory(name=name), status=RelationStatus[status.upper()], due_date=due, **kwargs
     )
     create_or_update_permission(user, relation, permission_level=PermissionLevel.OWNER)
     if changed is not None or status in ("Given", "Abandoned"):
@@ -130,8 +126,8 @@ class TestSortKeys:
 
         ordered = by_status_then_plan_date([given, idea_old, idea_new])
 
-        assert ordered == sorted(ordered, key=lambda relation: relation.status_id)
-        assert _names(r for r in ordered if r.status_id == idea_old.status_id) == [
+        assert ordered == sorted(ordered, key=lambda relation: relation.status)
+        assert _names(r for r in ordered if r.status == idea_old.status) == [
             "New idea",
             "Old idea",
         ]
@@ -230,7 +226,10 @@ class TestGroupDetail:
         create_or_update_permission(user, member, permission_level=PermissionLevel.OWNER)
         for name, due in (("Old", date(2026, 1, 1)), ("New", date(2027, 1, 1))):
             relation = GroupRelationFactory(
-                group=group, gift=GiftFactory(name=name), status=_status("Planned"), due_date=due
+                group=group,
+                gift=GiftFactory(name=name),
+                status=RelationStatus.PLANNED,
+                due_date=due,
             )
             create_or_update_permission(user, relation, permission_level=PermissionLevel.OWNER)
         _plan(user, name="Member old", person=member, due=date(2026, 2, 1))
@@ -261,14 +260,14 @@ class TestGiftDetail:
         olds = []
         for recipient, due in ((other, date(2026, 1, 1)), (person, date(2026, 1, 1))):
             relation = RelationFactory(
-                gift=gift, person=recipient, status=_status("Planned"), due_date=due, event=None
+                gift=gift, person=recipient, status=RelationStatus.PLANNED, due_date=due, event=None
             )
             create_or_update_permission(user, relation, permission_level=PermissionLevel.OWNER)
             olds.append(relation)
         newest = RelationFactory(
             gift=gift,
             person=other,
-            status=_status("Planned"),
+            status=RelationStatus.PLANNED,
             due_date=date(2027, 1, 1),
             event=None,
         )
@@ -286,7 +285,7 @@ class TestGiftDetail:
 @pytest.mark.django_db
 class TestStatusDetail:
     def test_given_plans_newest_given_first(self, client, user, person):
-        given = _status("Given")
+        given = RelationStatus.GIVEN
         _plan(
             user,
             name="Early",
@@ -304,9 +303,7 @@ class TestStatusDetail:
             changed=date(2026, 1, 1),
         )
 
-        response = client.get(
-            reverse("gift_manager:relation_status_detail", kwargs={"pk": given.pk})
-        )
+        response = client.get(reverse("gift_manager:relation_status_detail", kwargs={"pk": given}))
 
         assert _names(response.context["relations"]) == ["Late", "Early"]
 
@@ -323,7 +320,7 @@ class TestEventPlans:
         plans = event_plans(user, event)
 
         assert plans == by_status_then_plan_date(plans)
-        planned = [p for p in plans if p.status.status_en == "Planned"]
+        planned = [p for p in plans if p.status == RelationStatus.PLANNED]
         assert _names(planned) == ["New", "Old"]
 
     def test_other_plans_newest_first(self, user, person):
@@ -363,7 +360,11 @@ class TestRepeatHint:
             ("late", "Given", date(2026, 1, 1)),
         ):
             relation = RelationFactory(
-                gift=gift, person=person, status=_status(status), due_date=None, event=None
+                gift=gift,
+                person=person,
+                status=RelationStatus[status.upper()],
+                due_date=None,
+                event=None,
             )
             create_or_update_permission(user, relation, permission_level=PermissionLevel.OWNER)
             plans[label] = _changed_on(relation, changed)

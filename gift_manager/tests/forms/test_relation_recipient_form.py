@@ -6,11 +6,11 @@ from gift_manager.forms import RelationForm
 from gift_manager.models import Relation
 from gift_manager.permissions import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 
@@ -20,7 +20,7 @@ def relation_form_data(*, recipient, gift, status, **overrides):
         "gift": str(gift.pk),
         "comment": "Maybe for the next occasion",
         "event": "",
-        "status": str(status.pk),
+        "status": str(status),
         "due_date": "",
     }
     data.update(overrides)
@@ -32,7 +32,7 @@ def test_relation_form_maps_person_recipient_to_person_field():
     user = UserFactory()
     person = PersonFactory(first_name="Ada", family_name="Lovelace", shared_with=[user])
     gift = GiftFactory(shared_with=[user])
-    status = RelationStatusFactory(status="Idea")
+    status = RelationStatus.IDEA
 
     form = RelationForm(
         data=relation_form_data(
@@ -53,7 +53,7 @@ def test_relation_form_maps_group_recipient_to_group_field():
     user = UserFactory()
     group = PersonGroupFactory(name="Family", shared_with=[user])
     gift = GiftFactory(shared_with=[user])
-    status = RelationStatusFactory(status="Idea")
+    status = RelationStatus.IDEA
 
     form = RelationForm(
         data=relation_form_data(
@@ -74,14 +74,14 @@ def test_gift_relation_form_uses_single_recipient_control_for_groups():
     user = UserFactory()
     group = PersonGroupFactory(name="Friends", shared_with=[user])
     gift = GiftFactory(shared_with=[user])
-    status = RelationStatusFactory(status="Idea")
+    status = RelationStatus.IDEA
 
     form = GiftRelationForm(
         data={
             "recipient": f"group:{group.group_id}",
             "comment": "",
             "event": "",
-            "status": str(status.pk),
+            "status": str(status),
             "due_date": "",
         },
         gift_id=gift.gift_id,
@@ -100,7 +100,7 @@ def test_gift_relation_create_rejects_inaccessible_url_gift(client):
     client.force_login(user)
     person = PersonFactory(first_name="Ada", family_name="Lovelace", shared_with=[user])
     private_gift = GiftFactory(name="Private gift")
-    status = RelationStatusFactory(status="Idea")
+    status = RelationStatus.IDEA
 
     response = client.post(
         reverse("gift_manager:gift_relation_create", kwargs={"pk": private_gift.gift_id}),
@@ -108,7 +108,7 @@ def test_gift_relation_create_rejects_inaccessible_url_gift(client):
             "recipient": f"person:{person.person_id}",
             "comment": "",
             "event": "",
-            "status": str(status.pk),
+            "status": str(status),
             "due_date": "",
         },
     )
@@ -123,7 +123,7 @@ def test_relation_form_rejects_inaccessible_recipient():
     user = UserFactory()
     private_person = PersonFactory(first_name="Private", family_name="Person")
     gift = GiftFactory(shared_with=[user])
-    status = RelationStatusFactory(status="Idea")
+    status = RelationStatus.IDEA
 
     form = RelationForm(
         data=relation_form_data(

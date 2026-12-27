@@ -10,10 +10,10 @@ from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -37,11 +37,11 @@ def person(user):
 
 @pytest.fixture
 def status():
-    return RelationStatusFactory(status="Idea")
+    return RelationStatus.IDEA
 
 
 def _data(person, status, **extra):
-    return {"recipient": f"person:{person.person_id}", "status": status.pk, **extra}
+    return {"recipient": f"person:{person.person_id}", "status": status, **extra}
 
 
 class TestRelationForm:
@@ -116,7 +116,7 @@ class TestRelationForm:
 
     def test_forms_bound_to_a_recipient_offer_it_too(self, user, person, status):
         form = PersonRelationForm(
-            {"status": status.pk, "new_gift_name": "Telescope"},
+            {"status": status, "new_gift_name": "Telescope"},
             user=user,
             person_id=person.person_id,
         )
@@ -168,7 +168,7 @@ class TestCreateView:
         url = reverse("gift_manager:person_relation_create", kwargs={"pk": person.person_id})
         assert 'name="new_gift_name"' in client.get(url).content.decode()
 
-        response = client.post(url, {"status": status.pk, "new_gift_name": "Telescope"})
+        response = client.post(url, {"status": status, "new_gift_name": "Telescope"})
 
         assert response.status_code == 302, response.content.decode()[:500]
         assert Relation.objects.get().gift.name == "Telescope"

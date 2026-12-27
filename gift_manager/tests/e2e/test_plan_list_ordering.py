@@ -6,8 +6,8 @@ import pytest
 from playwright.sync_api import Page
 
 from gift_manager.models import PermissionLevel
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GroupRelationFactory
 from gift_manager.tests.factories import PersonFactory
@@ -45,10 +45,6 @@ def _own(user, *objects):
         create_or_update_permission(user, obj, permission_level=PermissionLevel.OWNER)
 
 
-def _status(name: str) -> RelationStatus:
-    return RelationStatus.objects.get_or_create(status_en=name, defaults={"status": name})[0]
-
-
 def _gift_order(page: Page, grid: str) -> list[str]:
     """Return the gift names in the order the grid shows them, once its initial sort ran."""
     page.locator(f'#{grid}:not([aria-busy="true"]) .gridjs-tbody .gridjs-tr').first.wait_for()
@@ -63,7 +59,7 @@ def test_advanced_list_keeps_newest_first_within_status_and_recipient(
     alice = PersonFactory(first_name="Alice", family_name="Martin")
     zoe = PersonFactory(first_name="Zoe", family_name="Adams")
     _own(user, alice, zoe)
-    planned = _status("Planned")
+    planned = RelationStatus.PLANNED
     for name, person, due in (
         ("Zoe lamp", zoe, date(2030, 1, 1)),
         ("Old lamp", alice, date(2027, 1, 1)),
@@ -88,7 +84,7 @@ def test_advanced_list_keeps_newest_first_within_status_and_recipient(
 def test_group_gifts_grid_keeps_newest_first_within_status(logged_in_page: Page, live_server, user):
     group = PersonGroupFactory(name="Family")
     _own(user, group)
-    planned = _status("Planned")
+    planned = RelationStatus.PLANNED
     for name, due in (
         ("Old lamp", date(2027, 1, 1)),
         ("New lamp", date(2029, 1, 1)),

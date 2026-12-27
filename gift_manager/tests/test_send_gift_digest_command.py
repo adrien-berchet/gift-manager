@@ -13,10 +13,10 @@ from django.utils import timezone
 
 from gift_manager import digest_sending
 from gift_manager.models import Profile
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 BASE_URL = "https://gifts.example.com"
@@ -47,7 +47,7 @@ def overdue_plan(user, days=3, today=None, **kwargs):
     today = today or timezone.localdate()
     return RelationFactory(
         due_date=today - timedelta(days=days),
-        status=RelationStatusFactory(status="Planned"),
+        status=RelationStatus.PLANNED,
         shared_with=[user],
         **kwargs,
     )
@@ -436,7 +436,7 @@ class TestContent:
         RelationFactory(
             person=person,
             due_date=soon,
-            status=RelationStatusFactory(status="Planned"),
+            status=RelationStatus.PLANNED,
             shared_with=[user],
         )
         opt_in(user)
