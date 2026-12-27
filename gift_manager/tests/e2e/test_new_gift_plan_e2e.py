@@ -337,6 +337,22 @@ def test_an_untouched_page_is_left_without_a_warning(
     expect(page).not_to_have_url(form_url)
 
 
+@pytest.mark.parametrize(
+    ("url_name", "field_id"),
+    [("relation_create", "id_gift_date"), ("event_create", "id_date")],
+)
+def test_a_page_where_only_a_date_changed_is_left_with_a_warning(
+    page: Page, live_server, seed_data_e2e, url_name, field_id
+):
+    login(page, live_server.url)
+    page.goto(f"{live_server.url}{reverse(f'gift_manager:{url_name}')}", wait_until="networkidle")
+    pick_date(page, field_id, date(2031, 5, 4))
+
+    page.locator("#main-form").get_by_role("link", name="Cancel").click()
+
+    expect(page.locator("#unsaved-changes-modal")).to_be_visible()
+
+
 def open_plan_over_page(page: Page) -> tuple:
     """Open the form of a second plan in the side panel, from a gift created over the page."""
     page.keyboard.press("Control+k")

@@ -152,6 +152,13 @@
     });
 
     /**
+     * Date pickers initializer
+     */
+    FormInitializer.register("datePickers", function (form) {
+        window.UIEnhancements.initDatePickers(form);
+    });
+
+    /**
      * Future date warning
      * Date inputs with data-future-date-warning accept any day but warn below the field when the
      * chosen day is after today (e.g. a received gift dated in the future).

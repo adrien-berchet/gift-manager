@@ -96,8 +96,6 @@
         }
 
         trackedForms.add(form);
-        // A date picker hides the field it replaces, and hidden fields are not in the snapshot
-        window.UIEnhancements?.initDatePickers(form);
 
         const signature = getFormSignature(form);
         const current = snapshotForm(form);
@@ -778,7 +776,8 @@
         return (
             field &&
             field.matches?.(CONFIG.selectors.trackableFields) &&
-            !field.matches(CONFIG.selectors.excludeFields) &&
+            // A date picker hides the field that holds its value
+            (field._flatpickr || !field.matches(CONFIG.selectors.excludeFields)) &&
             !isEffectivelyDisabled(field)
         );
     }
