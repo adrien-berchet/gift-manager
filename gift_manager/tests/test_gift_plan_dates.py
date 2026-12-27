@@ -277,6 +277,22 @@ class TestNewOccasionWithoutJavascript:
 
         assert dates == (CHRISTMAS_2027, CHRISTMAS_2026)
 
+    def test_a_refused_form_shows_the_day_that_will_be_saved(self, user, christmas):
+        data = {
+            "event": christmas.pk,
+            "occasion_date": "2027-12-25",
+            "offered_occasion": "2026-12-25",
+            "gift_date": "2026-12-25",
+            "status": RelationStatus.IDEA,
+            "price": "many",
+        }
+
+        for form in (RelationForm(data, user=user), GuidedOccasionForm(data, user=user)):
+            assert not form.is_valid()
+            assert 'value="2027-12-25"' in str(form["gift_date"])
+            assert form.offered_occasion == CHRISTMAS_2027
+            assert form.gift_day_distance == ""
+
     def test_a_new_event_gives_its_date(self, user, christmas, wedding, person):
         dates = self._save(user, christmas, person, event=wedding.pk, occasion_date="2026-12-25")
 

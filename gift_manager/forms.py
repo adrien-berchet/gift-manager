@@ -1039,6 +1039,10 @@ class BaseRelationScopedForm(
             self.instance.gift_day_is_chosen = True
         elif not is_terminal_status(cleaned_data.get("status")):
             cleaned_data["gift_date"] = None
+            # When the form is refused, it shows the day of the new occasion
+            self.data = self.data.copy()
+            self.data["gift_date"] = self.offered_occasion
+            self.gift_day_distance = ""
         if "new_gift_name" in self.fields:
             name = (cleaned_data.get("new_gift_name") or "").strip()
             cleaned_data["new_gift_name"] = name
