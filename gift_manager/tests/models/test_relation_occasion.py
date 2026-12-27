@@ -156,6 +156,20 @@ def test_planning_an_idea_keeps_the_occasion_to_come_it_was_for(christmas, user)
     assert _dates(plan) == (CHRISTMAS_2026, date(2027, 2, 20))
 
 
+def test_planning_for_another_event_keeps_the_day_sent_with_it(christmas, user):
+    christmas.shared_with.add(user)
+    day = date(2027, 1, 10)
+    plan = Relation.objects.get(
+        pk=_plan(EventFactory(schedule_type="one_time", recurrence=None, date=day)).pk
+    )
+
+    set_relation_quick_action_plan(
+        plan, user, event_id=christmas.event_id, gift_date_value=day.isoformat()
+    )
+
+    assert _dates(plan) == (CHRISTMAS_2026, day)
+
+
 def test_an_emptied_gift_day_goes_back_to_the_occasion(christmas):
     plan = Relation.objects.get(pk=_plan(christmas, gift_date=date(2026, 12, 28)).pk)
 

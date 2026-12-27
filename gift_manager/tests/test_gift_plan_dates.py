@@ -271,6 +271,12 @@ class TestNewOccasionWithoutJavascript:
 
         assert dates == (CHRISTMAS_2027, DAY)
 
+    def test_the_day_of_the_previous_occasion_can_be_chosen(self, user, christmas, person):
+        """With JavaScript, the offered occasion is already the new one."""
+        dates = self._save(user, christmas, person, offered_occasion="2027-12-25")
+
+        assert dates == (CHRISTMAS_2027, CHRISTMAS_2026)
+
     def test_a_new_event_gives_its_date(self, user, christmas, wedding, person):
         dates = self._save(user, christmas, person, event=wedding.pk, occasion_date="2026-12-25")
 
@@ -316,6 +322,7 @@ class TestTypedOccasion:
             "event": christmas.pk,
             "occasion_date": "other",
             "other_occasion_date": typed,
+            "offered_occasion": plan.occasion_date.isoformat(),
             "gift_date": plan.gift_date.isoformat(),
             "status": plan.status,
             **values,

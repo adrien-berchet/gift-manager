@@ -1035,7 +1035,9 @@ class BaseRelationScopedForm(
         self._check_typed_occasion(cleaned_data.get("event"), cleaned_data.get("occasion_date"))
         # Without JavaScript, the day filled in for the previous occasion is sent with the new one:
         # left empty, it follows the new one. The day of a finished plan is a fact.
-        if not chosen_gift_day(self.data) and not is_terminal_status(cleaned_data.get("status")):
+        if chosen_gift_day(self.data):
+            self.instance.gift_day_is_chosen = True
+        elif not is_terminal_status(cleaned_data.get("status")):
             cleaned_data["gift_date"] = None
         if "new_gift_name" in self.fields:
             name = (cleaned_data.get("new_gift_name") or "").strip()

@@ -284,6 +284,7 @@ def set_relation_quick_action_plan(
     relation.status = RelationStatus.PLANNED
     relation.event = event
     relation.gift_date = gift_date
+    relation.gift_day_is_chosen = True
     if not keeps_occasion:
         relation.occasion_date = event.default_occasion(relation.person, gift_date)
     with transaction.atomic():

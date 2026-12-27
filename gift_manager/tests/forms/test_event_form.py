@@ -147,3 +147,16 @@ def test_event_date_input_uses_the_iso_format_browsers_require(language):
 
     assert 'type="date"' in html
     assert 'value="2026-06-15"' in html
+
+
+def test_event_form_refuses_a_date_without_a_next_occurrence():
+    form = EventForm(
+        data={
+            "name": "Far away",
+            "schedule_type": Event.ScheduleType.RECURRING,
+            "date": "9999-12-31",
+            "recurrence": "yearly",
+        }
+    )
+
+    assert form.errors == {"date": ["Enter a date between 1900 and 2099."]}

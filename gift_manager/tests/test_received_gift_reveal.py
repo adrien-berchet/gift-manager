@@ -1061,6 +1061,7 @@ class TestRevealShortcutsAndFlows:
                 "gift": gift.pk,
                 "recipient": f"person:{person.person_id}",
                 "status": given_status,
+                "gift_date": timezone.localdate(),
                 "comment": "Updated note only",
             },
             HTTP_HX_REQUEST="true",
