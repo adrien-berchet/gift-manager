@@ -260,11 +260,12 @@
     color: var(--color-danger-text);
 }
 
+.gift-plan-due-badge--to_confirm,
 .gift-plan-due-badge--due_soon,
 .gift-plan-due-badge--needs_details {
     background-color: var(--color-warning-light);
     border-color: rgba(245, 158, 11, 0.4);
-    color: var(--color-warning-hover);
+    color: var(--color-warning-text);
 }
 
 .gift-plan-due-badge--later {

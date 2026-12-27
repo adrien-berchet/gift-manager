@@ -1,9 +1,7 @@
 """A given gift plan shows when it was given instead of a missing gift day."""
 
 import re
-from datetime import UTC
 from datetime import date
-from datetime import datetime
 from datetime import timedelta
 
 import pytest
@@ -13,18 +11,16 @@ from django.utils.formats import date_format
 from pytest_django.asserts import assertInHTML
 
 from gift_manager import plan_coordination
-from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.statuses import RelationStatus
-from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import UserFactory
 
-GIVEN_AT = datetime(2026, 3, 14, 12, 0, tzinfo=UTC)
+GIVEN_ON = date(2026, 3, 14)
 
 
 @pytest.fixture
@@ -45,81 +41,9 @@ def _plan(user, status_name, **kwargs):
     )
 
 
-def _set_status_date(relation, value):
-    Relation.objects.filter(pk=relation.pk).update(status_changed_at=value)
-    relation.refresh_from_db()
-
-
 @pytest.mark.django_db
-def test_given_on_is_the_day_the_plan_became_given(user):
-    relation = _plan(user, "Given", gift_date=date(2026, 3, 1))
-    _set_status_date(relation, GIVEN_AT)
-    assert relation.given_on == date(2026, 3, 14)
-
-
-@pytest.mark.django_db
-def test_given_on_falls_back_to_the_gift_date_then_to_nothing(user):
-    relation = _plan(user, "Given", gift_date=date(2026, 3, 1))
-    _set_status_date(relation, None)
-    assert relation.given_on == date(2026, 3, 1)
-
-    undated = _plan(user, "Given", event=None)
-    _set_status_date(undated, None)
-    assert undated.given_on is None
-
-
-def _undated_given_plan(user, event, created_on, **kwargs):
-    """Return a Given plan without gift day nor status change, created on ``created_on``."""
-    relation = _plan(user, "Given", event=event, **kwargs)
-    Relation.objects.filter(pk=relation.pk).update(
-        status_changed_at=None,
-        creation_date=datetime.combine(created_on, datetime.min.time(), tzinfo=UTC)
-        + timedelta(hours=12),
-    )
-    relation.refresh_from_db()
-    return relation
-
-
-@pytest.mark.django_db
-def test_given_on_falls_back_to_a_one_time_event_date(user):
-    event = EventFactory(schedule_type=Event.ScheduleType.ONE_TIME, date=date(2025, 6, 20))
-    relation = _undated_given_plan(user, event, date(2025, 3, 1))
-    assert relation.given_on == date(2025, 6, 20)
-
-
-@pytest.mark.django_db
-def test_given_on_falls_back_to_the_occasion_unless_it_is_still_to_come(user):
-    christmas = EventFactory(date=date(2020, 12, 25), recurrence="yearly")
-    relation = _undated_given_plan(user, christmas, date(2024, 11, 2))
-    relation.occasion_date = date(2024, 12, 25)
-    assert relation.given_on == date(2024, 12, 25)
-
-    relation.occasion_date = christmas.next_occurrence(timezone.localdate() + timedelta(days=1))
-    assert relation.given_on is None
-
-
-@pytest.mark.django_db
-def test_given_on_skips_an_event_occasion_still_to_come(user):
-    today = timezone.localdate()
-    upcoming = EventFactory(
-        schedule_type=Event.ScheduleType.ONE_TIME, date=today + timedelta(days=10)
-    )
-    relation = _undated_given_plan(user, upcoming, today - timedelta(days=5))
-    assert relation.given_on is None
-
-
-@pytest.mark.django_db
-def test_given_on_prefers_the_gift_date_over_the_event(user):
-    event = EventFactory(schedule_type=Event.ScheduleType.ONE_TIME, date=date(2025, 6, 20))
-    relation = _undated_given_plan(user, event, date(2025, 3, 1), gift_date=date(2025, 6, 1))
-    assert relation.given_on == date(2025, 6, 1)
-
-
-@pytest.mark.django_db
-def test_given_on_is_empty_for_an_unscheduled_event(user):
-    someday = EventFactory(schedule_type=Event.ScheduleType.UNSCHEDULED, date=None, recurrence=None)
-    relation = _undated_given_plan(user, someday, date(2025, 3, 1))
-    assert relation.given_on is None
+def test_given_on_is_the_gift_day_of_a_given_plan(user):
+    assert _plan(user, "Given", gift_date=GIVEN_ON).given_on == GIVEN_ON
 
 
 @pytest.mark.django_db
@@ -130,8 +54,7 @@ def test_given_on_is_empty_while_the_plan_is_not_given(user):
 
 @pytest.mark.django_db
 def test_detail_page_shows_given_on_instead_of_no_date(client, user):
-    relation = _plan(user, "Given")
-    _set_status_date(relation, GIVEN_AT)
+    relation = _plan(user, "Given", gift_date=GIVEN_ON)
 
     content = client.get(
         reverse("gift_manager:relation_detail", args=[relation.relation_id])
@@ -141,34 +64,6 @@ def test_detail_page_shows_given_on_instead_of_no_date(client, user):
     assert "March 14, 2026" in content
     assert "No date" not in content
     assert "Gift day" not in content
-
-
-@pytest.mark.django_db
-def test_detail_page_keeps_the_gift_date_of_a_given_plan(client, user):
-    relation = _plan(user, "Given", gift_date=date(2026, 3, 1))
-    _set_status_date(relation, GIVEN_AT)
-
-    content = client.get(
-        reverse("gift_manager:relation_detail", args=[relation.relation_id])
-    ).content.decode()
-
-    assert "Given on" in content
-    assert "Gift day" in content
-    assert "March 1, 2026" in content
-
-
-@pytest.mark.django_db
-def test_detail_page_does_not_repeat_a_given_date_taken_from_the_gift_date(client, user):
-    relation = _plan(user, "Given", gift_date=date(2026, 3, 1))
-    _set_status_date(relation, None)
-
-    content = client.get(
-        reverse("gift_manager:relation_detail", args=[relation.relation_id])
-    ).content.decode()
-
-    assert "Given on" in content
-    assert "Gift day" not in content
-    assert content.count("March 1, 2026") == 1
 
 
 @pytest.mark.django_db
@@ -202,8 +97,7 @@ def _given_on_badge(relation):
 
 @pytest.mark.django_db
 def test_workspace_card_shows_given_on_in_the_status_badge(client, user):
-    relation = _plan(user, "Given")
-    _set_status_date(relation, GIVEN_AT)
+    relation = _plan(user, "Given", gift_date=GIVEN_ON)
 
     card = _card_html(client.get(reverse("gift_manager:relations")).content.decode())
 
@@ -214,8 +108,9 @@ def test_workspace_card_shows_given_on_in_the_status_badge(client, user):
 
 @pytest.mark.django_db
 def test_workspace_card_of_a_given_plan_without_a_date_shows_the_plain_status(client, user):
-    relation = _plan(user, "Given")
-    _set_status_date(relation, None)
+    relation = _plan(user, "Given", event=None)
+    relation.gift_date = None
+    relation.save()
 
     card = _card_html(client.get(reverse("gift_manager:relations")).content.decode())
 
@@ -227,10 +122,9 @@ def test_workspace_card_of_a_given_plan_without_a_date_shows_the_plain_status(cl
 
 @pytest.mark.django_db
 def test_dashboard_reaction_card_shows_given_on_in_the_status_badge(client, user):
-    relation = _plan(user, "Given")
+    relation = _plan(user, "Given", gift_date=timezone.localdate() - timedelta(days=2))
     # Only editors are asked for a reaction on the dashboard
     create_or_update_permission(user, relation, permission_level=PermissionLevel.EDITOR)
-    _set_status_date(relation, timezone.now() - timedelta(days=2))
 
     card = _card_html(client.get(reverse("gift_manager:home")).content.decode())
 
@@ -255,3 +149,15 @@ def test_surprise_badge_is_hidden_once_the_plan_is_revealed(client, user):
 
     Relation.objects.filter(pk=relation.pk).update(revealed_at=timezone.now())
     assert 'fa-gift me-1" aria-hidden="true"></i>Surprise' not in client.get(url).content.decode()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("status_name", "to_confirm"), [("Purchased", True), ("Planned", False)])
+def test_a_gift_ready_for_a_past_day_is_asked_about(client, user, status_name, to_confirm):
+    relation = _plan(user, status_name, gift_date=timezone.localdate() - timedelta(days=2))
+
+    detail = client.get(reverse("gift_manager:relation_detail", args=[relation.relation_id]))
+    home = client.get(reverse("gift_manager:home"))
+
+    assert ("Given?" in detail.content.decode()) is to_confirm
+    assert ("?focus=to_confirm" in home.content.decode()) is to_confirm

@@ -57,6 +57,15 @@
                 <span>{% trans "Overdue" %}</span>
             </div>
         </a>
+        {% if dashboard_summary.to_confirm %}
+        <a href="{% url 'gift_manager:relations' %}?focus=to_confirm#gift-plan-group-to_confirm" class="dashboard-summary-tile">
+            <i class="fas fa-circle-question" aria-hidden="true"></i>
+            <div>
+                <strong>{{ dashboard_summary.to_confirm }}</strong>
+                <span>{% trans "To confirm" %}</span>
+            </div>
+        </a>
+        {% endif %}
         <a href="{% url 'gift_manager:relations' %}?focus=due_soon#gift-plan-group-due_soon" class="dashboard-summary-tile">
             <i class="fas fa-clock" aria-hidden="true"></i>
             <div>

@@ -460,13 +460,20 @@ class TestDashboardLayout:
     @pytest.mark.django_db(transaction=True)
     @pytest.mark.parametrize("viewport_width", [1280, 390], ids=["desktop", "mobile"])
     @pytest.mark.parametrize(
-        ("group_key", "due_in_days"),
+        ("group_key", "ready_group_key", "due_in_days"),
         # The oldest overdue plan comes first: a phone shows one card per page
-        [("overdue", -1000), ("upcoming", 1)],
+        [("overdue", "to_confirm", -1000), ("upcoming", "upcoming", 1)],
         ids=["overdue", "due_soon"],
     )
     def test_status_actions_update_in_place(
-        self, page: Page, live_server, seed_data_e2e, viewport_width, group_key, due_in_days
+        self,
+        page: Page,
+        live_server,
+        seed_data_e2e,
+        viewport_width,
+        group_key,
+        ready_group_key,
+        due_in_days,
     ):
         """Status actions should refresh the dashboard without losing its live content."""
         page.set_viewport_size({"width": viewport_width, "height": 900})
@@ -492,14 +499,18 @@ class TestDashboardLayout:
         dashboard = page.locator("#dashboard-live")
         group = dashboard.locator(f".dashboard-action-group--{group_key}")
         card = group.locator(".gift-plan-card", has_text="Dashboard Inline Purchase")
-        count = int(group.locator(".dashboard-action-count").inner_text())
+        attention = dashboard.locator(".dashboard-summary-tile strong").first
+        count = int(attention.inner_text())
 
         card.evaluate("card => card.scrollIntoView({block: 'center', behavior: 'instant'})")
         card.locator("[data-action='quick-purchased']").click()
 
+        # A gift that is ready is no longer late: it waits for a confirmation
+        group = dashboard.locator(f".dashboard-action-group--{ready_group_key}")
+        card = group.locator(".gift-plan-card", has_text="Dashboard Inline Purchase")
         expect(card.locator(".gift-plan-status-badge")).to_have_text("To give")
         expect(card.locator("[data-action='quick-purchased']")).to_have_count(0)
-        expect(group.locator(".dashboard-action-count")).to_have_text(str(count))
+        expect(attention).to_have_text(str(count))
         expect(dashboard.locator(".loading-skeleton")).to_have_count(0)
         assert page.url == dashboard_url
         assert page.evaluate("window.__dashboardDocument === document")
@@ -511,10 +522,7 @@ class TestDashboardLayout:
         card.locator("[data-action='quick-given']").click()
 
         expect(card).to_have_count(0)
-        if count > 1:
-            expect(group.locator(".dashboard-action-count")).to_have_text(str(count - 1))
-        else:
-            expect(group).to_have_count(0)
+        expect(attention).to_have_text(str(count - 1))
         expect(dashboard.locator(".loading-skeleton")).to_have_count(0)
         assert page.url == dashboard_url
         assert page.evaluate("window.__dashboardDocument === document")

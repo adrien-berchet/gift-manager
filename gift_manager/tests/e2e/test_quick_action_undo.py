@@ -1,5 +1,7 @@
 """Browser tests for the Undo of gift-plan card quick actions, in a toast or the prompt."""
 
+from datetime import timedelta
+
 import pytest
 from playwright.sync_api import Page
 from playwright.sync_api import expect
@@ -201,3 +203,29 @@ class TestQuickActionUndo:
 
         expect(page.locator(".toast", has_text="Change undone")).to_be_visible()
         expect(page.locator(".toast", has_text="changed since")).to_have_count(0)
+
+    def test_a_gift_to_confirm_is_marked_given_and_its_day_corrected(
+        self, page: Page, live_server, seed_data_e2e
+    ):
+        relation = make_plan(
+            seed_data_e2e, gift_name="Ready Gift", status="purchased", due_in_days=-3
+        )
+        given_on = relation.gift_date + timedelta(days=1)
+        open_page(page, live_server, "/")
+        card = page.locator(
+            ".dashboard-action-group--to_confirm .gift-plan-card", has_text="Ready Gift"
+        )
+        expect(card).to_contain_text("Given?")
+
+        card.locator("[data-action='quick-given']").click()
+        panel = page.locator("#editPanel.show:not(.showing)")
+        given_day = panel.locator("input[name='gift_date']")
+        expect(given_day).to_have_value(relation.gift_date.isoformat())
+        given_day.evaluate(
+            "(input, day) => input._flatpickr.setDate(day, true)", given_on.isoformat()
+        )
+        panel.get_by_role("button", name="Save", exact=True).click()
+
+        expect(page.locator("#editPanel")).not_to_be_visible()
+        relation.refresh_from_db()
+        assert (relation.status, relation.given_on) == (RelationStatus.GIVEN, given_on)

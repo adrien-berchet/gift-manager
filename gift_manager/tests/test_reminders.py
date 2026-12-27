@@ -42,6 +42,15 @@ class TestPlanSelection:
         assert digest.due_soon == [due_soon]
         assert not digest.is_empty
 
+    def test_a_gift_that_was_ready_is_to_confirm_instead_of_late(self, user):
+        plan = make_plan(user, due_in=-3, status="Purchased")
+
+        digest = build_digest(user, TODAY, 7)
+
+        assert digest.to_confirm == [plan]
+        assert digest.overdue == []
+        assert digest.attention_count == 1
+
     @pytest.mark.parametrize(("lookahead", "expected"), [(7, 0), (14, 1), (30, 1)])
     def test_lookahead_widens_the_due_soon_window(self, user, lookahead, expected):
         make_plan(user, due_in=12)

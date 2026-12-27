@@ -269,3 +269,17 @@ def test_an_idea_is_urgent_in_its_last_days_only(user, days, idea, planned, idea
 
     plan.status = RelationStatus.PLANNED
     assert gift_plan_urgency_key(plan, today=TODAY) == planned
+
+
+@pytest.mark.django_db
+def test_a_gift_that_was_ready_is_to_confirm_once_its_day_is_past(user):
+    plan = _person_plan(gift_date=TODAY - timedelta(days=1), status=RelationStatus.PURCHASED)
+
+    assert gift_plan_urgency_key(plan, today=TODAY) == "to_confirm"
+    assert gift_plan_urgency_key(plan, today=plan.gift_date) == "due_soon"
+    card = build_gift_plan_card(
+        plan, urgency_key="to_confirm", permission=PermissionLevel.OWNER, today=TODAY
+    )
+    assert card["due_relative_label"] == "Given?"
+    assert [action["name"] for action in card["quick_actions"]] == ["given"]
+    assert plan.status == RelationStatus.PURCHASED

@@ -523,17 +523,10 @@ def reveal_initial_data(relation: Relation) -> dict:
         except ValidationError:
             raw_url = ""
 
-    if relation.status_changed_at:
-        initial_date = timezone.localdate(relation.status_changed_at)
-    elif relation.gift_date:
-        initial_date = relation.gift_date
-    else:
-        initial_date = timezone.localdate()
-
     return {
         "title": (relation.gift.name if relation.gift else "")[:255],
         "url": raw_url,
-        "received_on": initial_date,
+        "received_on": relation.given_on or timezone.localdate(),
         "occasion_text": relation.event.name[:100] if relation.event else "",
     }
 

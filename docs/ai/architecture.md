@@ -47,7 +47,9 @@
   them when submitted.
 - A gift plan stores which date of its event it is for (`Relation.occasion_date`) apart from the
   day the gift is given (`gift_date`). `Relation.save` keeps both consistent, and saving an event
-  or a birthday moves the plans: `QuerySet.update` on these fields bypasses it.
+  or a birthday moves the plans: `QuerySet.update` on these fields bypasses it. Once a plan is
+  given, `gift_date` is the day it was given, never a day to come. "To confirm" (ready to give,
+  gift day past) is an urgency bucket of `gift_plan_urgency_key`, not a status.
 - Duplicating a plan and "Plan again" (recreating a repeating event's last occurrence as `Idea`
   plans, Birthday event included) live in `gift_manager/plan_repeat.py`; copies are owned by the
   creating user only and never carry reactions or sharing.

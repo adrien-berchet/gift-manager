@@ -4,6 +4,10 @@
 {% if digest.overdue %}
 {% trans "Overdue" %}
 {% for plan in digest.overdue %}- {{ plan.gift.name }} → {{ plan.recipient_name }} ({{ plan.gift_date|date:"DATE_FORMAT" }}): {{ base_url }}{% url 'gift_manager:relation_detail' plan.relation_id %}
+{% endfor %}{% endif %}{% if digest.to_confirm %}
+{% trans "To confirm" %}
+{% trans "The gift day is past. Were these gifts given?" %}
+{% for plan in digest.to_confirm %}- {{ plan.gift.name }} → {{ plan.recipient_name }} ({{ plan.gift_date|date:"DATE_FORMAT" }}): {{ base_url }}{% url 'gift_manager:relation_detail' plan.relation_id %}
 {% endfor %}{% endif %}{% if digest.due_soon %}
 {% blocktrans count days=digest.lookahead_days %}Due in the next day{% plural %}Due in the next {{ days }} days{% endblocktrans %}
 {% for plan in digest.due_soon %}- {{ plan.gift.name }} → {{ plan.recipient_name }} ({{ plan.gift_date|date:"DATE_FORMAT" }}): {{ base_url }}{% url 'gift_manager:relation_detail' plan.relation_id %}

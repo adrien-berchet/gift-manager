@@ -117,14 +117,14 @@
                 </div>
             </div>
             {% endif %}
-            {% if object.gift_date and object.gift_date != object.given_on %}
+            {% if object.gift_date and not gift_plan_is_given %}
             <div class="col-md-6">
                 <div class="detail-field">
                     <label class="detail-label">{% trans "Gift day" %}</label>
                     <div class="detail-value">
                         <span class="gift-plan-due-badge gift-plan-due-badge--{{ gift_plan_urgency_key }}">
                             <i class="fas fa-calendar-day" aria-hidden="true"></i>
-                            {{ object.gift_date|date:"DATE_FORMAT" }}
+                            {% if gift_plan_urgency_key == "to_confirm" %}{% trans "Given?" %} · {% endif %}{{ object.gift_date|date:"DATE_FORMAT" }}
                         </span>
                     </div>
                 </div>

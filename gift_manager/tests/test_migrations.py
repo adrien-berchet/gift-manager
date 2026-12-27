@@ -632,3 +632,34 @@ class TestRelationOccasionDateMigration:
         printed = capsys.readouterr().out
         assert str(plan.relation_id) in printed
         assert "Zebulon" not in printed
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("gift_date", "marked_on", "occasion", "given_on"),
+    [
+        (date(2026, 1, 1), date(2026, 1, 3), None, date(2026, 1, 1)),
+        (date(2026, 1, 9), date(2026, 1, 3), None, date(2026, 1, 3)),
+        (None, date(2026, 1, 3), date(2025, 12, 25), date(2026, 1, 3)),
+        (date(2026, 1, 1), None, None, date(2026, 1, 1)),
+        (None, None, date(2025, 12, 25), date(2025, 12, 25)),
+        (None, None, date(2999, 12, 25), None),
+        (None, None, None, None),
+    ],
+)
+def test_given_plans_get_the_day_they_were_given(gift_date, marked_on, occasion, given_on):
+    given, planned = (
+        RelationFactory(status=status) for status in (RelationStatus.GIVEN, RelationStatus.PLANNED)
+    )
+    Relation.objects.filter(pk__in=[given.pk, planned.pk]).update(
+        gift_date=gift_date,
+        occasion_date=occasion,
+        status_changed_at=marked_on and datetime.combine(marked_on, time(12), tzinfo=UTC),
+    )
+
+    import_module("gift_manager.migrations.0060_given_plans_gift_date").set_given_days(apps, None)
+
+    given.refresh_from_db()
+    planned.refresh_from_db()
+    assert (given.gift_date, given.occasion_date) == (given_on, occasion)
+    assert planned.gift_date == gift_date

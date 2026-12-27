@@ -47,6 +47,10 @@ def _plan(user, *, name, status="Planned", due=None, changed=None, **kwargs) -> 
         gift=GiftFactory(name=name), status=RelationStatus[status.upper()], gift_date=due, **kwargs
     )
     create_or_update_permission(user, relation, permission_level=PermissionLevel.OWNER)
+    if status == "Given" and due is None:
+        # Clearing the day of a plan already given is how its day becomes unknown
+        relation.gift_date = None
+        relation.save()
     if changed is not None or status in ("Given", "Abandoned"):
         _changed_on(relation, changed)
     return relation
@@ -82,13 +86,15 @@ class TestPlanDate:
 
         assert relation.plan_date == date(2026, 5, 1)
 
-    @pytest.mark.parametrize("status", ["Given", "Abandoned"])
-    def test_finished_plan_uses_the_day_its_status_changed(self, user, status):
+    @pytest.mark.parametrize(
+        ("status", "day"), [("Given", date(2026, 5, 1)), ("Abandoned", date(2026, 6, 2))]
+    )
+    def test_finished_plan_uses_the_day_it_was_given_or_abandoned(self, user, status, day):
         relation = _plan(
             user, name="Lamp", status=status, due=date(2026, 5, 1), changed=date(2026, 6, 2)
         )
 
-        assert relation.plan_date == date(2026, 6, 2)
+        assert relation.plan_date == day
 
     @pytest.mark.parametrize("status", ["Given", "Abandoned"])
     def test_finished_plan_without_status_change_falls_back_to_gift_date(self, user, status):
@@ -106,7 +112,7 @@ class TestSortKeys:
         plans = [
             _plan(user, name="Undated"),
             _plan(user, name="Old", due=date(2025, 1, 1)),
-            _plan(user, name="Given late", status="Given", changed=date(2026, 3, 1)),
+            _plan(user, name="Given late", status="Given", due=date(2026, 3, 1)),
             _plan(user, name="B same day", due=date(2026, 1, 1)),
             _plan(user, name="A same day", due=date(2026, 1, 1)),
         ]
@@ -120,7 +126,7 @@ class TestSortKeys:
         ]
 
     def test_by_status_then_plan_date_keeps_status_first(self, user):
-        given = _plan(user, name="Given", status="Given", changed=date(2020, 1, 1))
+        given = _plan(user, name="Given", status="Given", due=date(2020, 1, 1))
         idea_old = _plan(user, name="Old idea", status="Idea", due=date(2024, 1, 1))
         idea_new = _plan(user, name="New idea", status="Idea", due=date(2026, 1, 1))
 
@@ -156,17 +162,12 @@ class TestOrderByPlanDateInDatabase:
         assert list(plans.order_by_plan_date()) == by_plan_date(plans)
 
     def test_given_plan_with_no_date_is_undated(self, user):
-        """Without a status change or a gift day, only the Python order uses the event."""
-        event = EventFactory(
-            schedule_type=Event.ScheduleType.ONE_TIME, date=date(2025, 12, 25), recurrence=""
-        )
-        legacy = _plan(user, name="Legacy", status="Given", event=event)
+        _plan(user, name="Undated", status="Given", changed=date(2025, 12, 25))
         _plan(user, name="Dated", due=date(2024, 1, 1))
         plans = Relation.objects.accessible_by(user).with_related_objects()
 
-        assert legacy.plan_date == date(2025, 12, 25)
-        assert _names(by_plan_date(plans)) == ["Legacy", "Dated"]
-        assert _names(plans.order_by_plan_date()) == ["Dated", "Legacy"]
+        assert _names(by_plan_date(plans)) == ["Dated", "Undated"]
+        assert _names(plans.order_by_plan_date()) == ["Dated", "Undated"]
 
 
 @pytest.mark.django_db
@@ -178,7 +179,7 @@ class TestGiftHistory:
             ("Z late", date(2025, 11, 1)),
             ("M middle", date(2025, 6, 1)),
         ):
-            _plan(user, name=name, status="Given", person=person, event=event, changed=given_on)
+            _plan(user, name=name, status="Given", person=person, event=event, due=given_on)
 
         response = client.get(
             reverse("gift_manager:person_gift_history", kwargs={"pk": person.person_id})
@@ -295,15 +296,15 @@ class TestStatusDetail:
             name="Early",
             status="Given",
             person=person,
-            due=date(2027, 1, 1),
-            changed=date(2025, 1, 1),
+            due=date(2025, 1, 1),
+            changed=date(2027, 1, 1),
         )
         _plan(
             user,
             name="Late",
             status="Given",
             person=person,
-            due=date(2024, 1, 1),
+            due=date(2026, 1, 1),
             changed=date(2026, 1, 1),
         )
 
@@ -359,19 +360,16 @@ class TestRepeatHint:
         gift = GiftFactory(name="Lamp")
         create_or_update_permission(user, gift, permission_level=PermissionLevel.OWNER)
         plans = {}
-        for label, status, changed in (
-            ("early", "Given", date(2024, 1, 1)),
-            ("late", "Given", date(2026, 1, 1)),
-        ):
+        for label, given_on in (("early", date(2024, 1, 1)), ("late", date(2026, 1, 1))):
             relation = RelationFactory(
                 gift=gift,
                 person=person,
-                status=RelationStatus[status.upper()],
-                gift_date=None,
+                status=RelationStatus.GIVEN,
+                gift_date=given_on,
                 event=None,
             )
             create_or_update_permission(user, relation, permission_level=PermissionLevel.OWNER)
-            plans[label] = _changed_on(relation, changed)
+            plans[label] = relation
 
         response = client.get(
             reverse("gift_manager:repeat_gift_hint"),
@@ -389,7 +387,7 @@ class TestGlobalSearch:
     def test_gift_plans_newest_first(self, client, user, person):
         _plan(user, name="Lamp old", person=person, due=TODAY - timedelta(days=400))
         _plan(user, name="Lamp new", person=person, due=TODAY + timedelta(days=30))
-        _plan(user, name="Lamp given", status="Given", person=person, changed=TODAY)
+        _plan(user, name="Lamp given", status="Given", person=person, due=TODAY)
 
         response = client.get(reverse("gift_manager:global_search"), {"q": "Lamp"})
 

@@ -38,13 +38,19 @@ class Digest:
     today: date
     lookahead_days: int
     overdue: list[Relation] = field(default_factory=list)
+    to_confirm: list[Relation] = field(default_factory=list)
     due_soon: list[Relation] = field(default_factory=list)
     birthdays: list[dict] = field(default_factory=list)
     events: list[dict] = field(default_factory=list)
 
     @property
+    def attention_count(self) -> int:
+        sections = (self.overdue, self.to_confirm, self.due_soon, self.birthdays, self.events)
+        return sum(len(section) for section in sections)
+
+    @property
     def is_empty(self) -> bool:
-        return not (self.overdue or self.due_soon or self.birthdays or self.events)
+        return self.attention_count == 0
 
 
 def absolute_url(path: str) -> str:
@@ -141,6 +147,7 @@ def build_digest(user, today: date | None = None, lookahead_days: int | None = N
         today=today,
         lookahead_days=lookahead_days,
         overdue=groups.get("overdue", []),
+        to_confirm=groups.get("to_confirm", []),
         due_soon=groups.get("upcoming", []),
         birthdays=build_upcoming_birthdays(user, today, window_days=lookahead_days),
         events=build_unplanned_events(user, today, lookahead_days),
