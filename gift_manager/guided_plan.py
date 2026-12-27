@@ -19,7 +19,6 @@ from gift_manager.forms import GiftForm
 from gift_manager.forms import PersonForm
 from gift_manager.forms import RelationForm
 from gift_manager.forms import build_recipient_choices
-from gift_manager.forms import follow_new_occasion
 from gift_manager.forms import resolve_recipient_choice
 from gift_manager.forms import type_filter_select
 from gift_manager.gift_plan_dates import chosen_gift_day
@@ -359,12 +358,9 @@ class GuidedOccasionForm(_NewObjectStepForm):
             self.initial[name] = plan_form.initial.get(name)
         self.offered_occasion = plan_form.offered_occasion
         self.gift_day_distance = plan_form.gift_day_distance
-
-    def clean(self) -> dict:
-        cleaned_data = super().clean()
-        if not chosen_gift_day(self.data):
-            follow_new_occasion(self, cleaned_data)
-        return cleaned_data
+        if data is not None and not chosen_gift_day(data):
+            self.data = data.copy()
+            self.data["gift_date"] = self.offered_occasion
 
     @property
     def plan_details_open(self) -> bool:

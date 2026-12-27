@@ -303,6 +303,36 @@ class TestNewOccasionWithoutJavascript:
 
         assert dates == (CHRISTMAS_2027, CHRISTMAS_2026)
 
+    def test_the_day_of_a_given_plan_does_not_move_when_it_is_planned_again(
+        self, user, christmas, person
+    ):
+        dates = self._save(
+            user,
+            christmas,
+            person,
+            stored_status=RelationStatus.GIVEN,
+            offered_occasion="2025-12-25",
+            gift_date="2025-12-25",
+            status=RelationStatus.PLANNED,
+        )
+
+        assert dates == (CHRISTMAS_2027, CHRISTMAS_2025)
+
+    def test_a_new_event_gives_its_next_date(self, user, christmas, person):
+        """Not the date closest to the day of the previous event."""
+        bastille_day = EventFactory(date=date(2020, 7, 14), shared_with=[user])
+        dates = self._save(
+            user,
+            christmas,
+            person,
+            event=bastille_day.pk,
+            occasion_date="2027-12-25",
+            offered_occasion="2027-12-25",
+            gift_date="2027-12-25",
+        )
+
+        assert dates == (date(2027, 7, 14), date(2027, 7, 14))
+
     @pytest.mark.parametrize("status", [RelationStatus.GIVEN, RelationStatus.ABANDONED])
     def test_the_day_follows_when_the_plan_is_finished_at_the_same_time(
         self, user, christmas, person, status

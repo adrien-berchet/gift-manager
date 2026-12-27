@@ -875,18 +875,6 @@ class OccasionSelect(forms.Select):
         return chosen if offered.intersection(chosen) else [OTHER_OCCASION]
 
 
-def follow_new_occasion(form: forms.Form, cleaned_data: dict) -> None:
-    """Replace the gift day that was filled in from the previous occasion.
-
-    Without JavaScript, that day is sent with the new occasion.
-    """
-    cleaned_data["gift_date"] = form.offered_occasion
-    # Shown when the form is refused
-    form.data = form.data.copy()
-    form.data["gift_date"] = form.offered_occasion
-    form.gift_day_distance = ""
-
-
 class BaseRelationScopedForm(
     SurpriseFieldMixin,
     GiftDefaultsPlaceholderMixin,
@@ -953,9 +941,14 @@ class BaseRelationScopedForm(
         self.offered_occasion = None
         self.gift_day_distance = ""
         choices = []
+        # Without JavaScript, the day filled in from the previous occasion is sent with the new
+        # one, which it follows. The day of a finished plan is a fact: it stays.
+        is_finished = is_terminal_status(self.instance.status)
+        day_follows = self.is_bound and not is_finished and not chosen_gift_day(self.data)
+        self.instance.gift_day_is_chosen = self.is_bound and not day_follows
         if event is not None:
             person = self._chosen_person()
-            gift_day = parse_day(self._entered("gift_date"))
+            gift_day = None if day_follows else parse_day(self._entered("gift_date"))
             occasion = parse_day(self._entered("occasion_date"))
             # The event may have moved since: the occasion the plan was made for stays
             is_stored = (event.pk, person, occasion) == (
@@ -965,13 +958,16 @@ class BaseRelationScopedForm(
             )
             if occasion is None or not (is_stored or event.is_occasion(person, occasion)):
                 occasion = event.default_occasion(person, gift_day)
-            if gift_day is None and not is_terminal_status(self.instance.status):
+            if gift_day is None and not is_finished:
                 gift_day = occasion
             if occasion and gift_day:
                 self.gift_day_distance = gift_day_distance(event, occasion, gift_day)
             choices = occasion_choices(event, person, occasion)
             self.initial.update(occasion_date=occasion, gift_date=gift_day)
             self.offered_occasion = occasion
+        if day_follows:
+            self.data = self.data.copy()
+            self.data["gift_date"] = self.offered_occasion
         if choices:
             field.widget.choices = choices
             field.widget.default = occasion
@@ -1045,11 +1041,6 @@ class BaseRelationScopedForm(
     def clean(self):
         cleaned_data = super().clean()
         self._check_typed_occasion(cleaned_data.get("event"), cleaned_data.get("occasion_date"))
-        if chosen_gift_day(self.data):
-            self.instance.gift_day_is_chosen = True
-        elif not is_terminal_status(self.instance.status):
-            # The day of a finished plan is a fact: it stays
-            follow_new_occasion(self, cleaned_data)
         if "new_gift_name" in self.fields:
             name = (cleaned_data.get("new_gift_name") or "").strip()
             cleaned_data["new_gift_name"] = name
