@@ -87,6 +87,27 @@ class TestApply:
             plan.refresh_from_db()
             assert plan.occasion_date == plan.gift_date == date(2026, 6, day)
 
+    @pytest.mark.parametrize(
+        ("status", "gift_day"),
+        [(RelationStatus.GIVEN, date(2025, 3, 4)), (RelationStatus.PLANNED, date(2025, 3, 5))],
+    )
+    def test_a_past_plan_stays_in_its_year(self, global_event, status, gift_day):
+        """The old event was a day off the birthday."""
+        event = EventFactory(name="Birthday", date=date(2020, 3, 4), recurrence="yearly")
+        plan = RelationFactory(
+            event=event,
+            person=PersonFactory(birthday_day=5, birthday_month=3),
+            status=status,
+            occasion_date=date(2025, 3, 4),
+            gift_date=date(2025, 3, 4),
+        )
+
+        _run("--apply")
+
+        plan.refresh_from_db()
+        assert plan.occasion_date == date(2025, 3, 5)
+        assert plan.gift_date == gift_day
+
     def test_gift_plans_keep_their_data_and_sharing(self, global_event, old_event):
         user = UserFactory()
         status = RelationStatus.PURCHASED

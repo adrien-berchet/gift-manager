@@ -123,6 +123,15 @@ def test_changing_the_event_forgets_the_previous_occasion(christmas, wedding):
     assert _dates(plan) == (None, CHRISTMAS_2026)
 
 
+def test_a_given_plan_moved_to_another_event_stays_in_its_time(christmas):
+    day = date(2025, 12, 25)
+    plan = _plan(christmas, status=RelationStatus.GIVEN, occasion_date=day, gift_date=day)
+    plan.event = EventFactory(name="New Year", recurrence="yearly", date=date(2020, 1, 1))
+    plan.save()
+
+    assert _dates(plan) == (date(2026, 1, 1), day)
+
+
 def test_an_emptied_gift_day_goes_back_to_the_occasion(christmas):
     plan = Relation.objects.get(pk=_plan(christmas, gift_date=date(2026, 12, 28)).pk)
 

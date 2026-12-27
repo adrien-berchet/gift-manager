@@ -21,6 +21,7 @@ from gift_manager.forms import RelationForm
 from gift_manager.forms import build_recipient_choices
 from gift_manager.forms import resolve_recipient_choice
 from gift_manager.forms import type_filter_select
+from gift_manager.gift_plan_dates import chosen_gift_day
 from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
@@ -303,7 +304,13 @@ class GuidedOccasionForm(_NewObjectStepForm):
 
     @classmethod
     def all_input_names(cls) -> list[str]:
-        return [*super().all_input_names(), *PLAN_FIELD_NAMES, "is_surprise", "surprise_for"]
+        return [
+            *super().all_input_names(),
+            *PLAN_FIELD_NAMES,
+            "offered_occasion",
+            "is_surprise",
+            "surprise_for",
+        ]
 
     def _configure_new_form(self, form: forms.ModelForm) -> None:
         # The step also holds the gift plan's own fields: say which "name", "date", "comment"
@@ -320,7 +327,7 @@ class GuidedOccasionForm(_NewObjectStepForm):
                 "recipient": recipient_value,
                 "event": values.get("event") if self.mode == "existing" else "",
                 "occasion_date": values.get("occasion_date"),
-                "gift_date": values.get("gift_date"),
+                "gift_date": chosen_gift_day(values),
             },
             user=user,
         )

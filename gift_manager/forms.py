@@ -920,9 +920,13 @@ class BaseRelationScopedForm(
             person = self._chosen_person()
             gift_day = parse_day(self._entered("gift_date"))
             occasion = parse_day(self._entered("occasion_date"))
-            if occasion is None or not (
-                occasion == self.instance.occasion_date or event.is_occasion(person, occasion)
-            ):
+            # The event may have moved since: the occasion the plan was made for stays
+            is_stored = (event.pk, person, occasion) == (
+                self.instance.event_id,
+                self.instance.person,
+                self.instance.occasion_date,
+            )
+            if occasion is None or not (is_stored or event.is_occasion(person, occasion)):
                 occasion = event.default_occasion(person, gift_day)
             if gift_day is None and not is_terminal_status(self.instance.status):
                 gift_day = occasion

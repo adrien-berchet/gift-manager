@@ -54,6 +54,12 @@ def gift_day_distance(event: Event, occasion: date, gift_day: date) -> str:
     return text % values
 
 
+def chosen_gift_day(values) -> str | None:
+    """Return the submitted gift day, or "" when it was only filled in from the occasion."""
+    gift_day = values.get("gift_date")
+    return "" if gift_day == values.get("offered_occasion") else gift_day
+
+
 def parse_day(value) -> date | None:
     """Return a form value as a date, or None when it is empty or not a date."""
     if isinstance(value, date):

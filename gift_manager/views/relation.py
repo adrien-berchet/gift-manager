@@ -1,5 +1,6 @@
 """Relation-related views."""
 
+import contextlib
 import json
 import uuid
 from datetime import date
@@ -71,6 +72,7 @@ from gift_manager.gift_plan_actions import relation_undo_state
 from gift_manager.gift_plan_actions import restore_relation_from_undo
 from gift_manager.gift_plan_cards import build_gift_plan_card
 from gift_manager.gift_plan_cards import gift_plan_status_class
+from gift_manager.gift_plan_dates import chosen_gift_day
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.mixins.permissions import delete_state_context
 from gift_manager.models import Event
@@ -98,6 +100,7 @@ from gift_manager.statuses import RelationStatus
 from gift_manager.statuses import can_rate_status
 from gift_manager.statuses import is_abandoned_status
 from gift_manager.statuses import is_given_status
+from gift_manager.statuses import is_terminal_status
 from gift_manager.templatetags.custom_filters import event_display_name
 from gift_manager.views.base import BaseCreateView
 from gift_manager.views.base import BaseDeleteView
@@ -1088,7 +1091,8 @@ def _reaction_guard_response(user, relation) -> JsonResponse | None:
 def gift_plan_dates(request):
     """Return the occasion and gift day fields for the event and recipient chosen in a plan form.
 
-    A gift day that was only filled in from the occasion is filled in again.
+    A gift day that was only filled in from the occasion is filled in again, unless the plan being
+    edited is finished: its day is a fact.
     """
     values = request.GET
     # The guided form keeps what was entered in its other modes
@@ -1096,13 +1100,22 @@ def gift_plan_dates(request):
     recipient = (
         values.get("recipient") if values.get("recipient_mode", "existing") == "existing" else ""
     )
-    follows = values.get("gift_date") == values.get("offered_occasion")
+    plan = None
+    if values.get("relation"):
+        with contextlib.suppress(ValidationError):
+            plan = (
+                Relation.objects.accessible_by(request.user)
+                .filter(relation_id=values["relation"])
+                .first()
+            )
+    is_finished = plan is not None and is_terminal_status(plan.status)
     form = RelationForm(
+        instance=plan,
         initial={
             "event": event,
             "recipient": recipient or "",
             "occasion_date": values.get("occasion_date"),
-            "gift_date": "" if follows else values.get("gift_date"),
+            "gift_date": values.get("gift_date") if is_finished else chosen_gift_day(values),
         },
         user=request.user,
     )

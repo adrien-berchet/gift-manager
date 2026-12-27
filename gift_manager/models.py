@@ -1857,8 +1857,10 @@ class Relation(LoadedValuesMixin, models.Model):
             (self._state.adding or self._has_changed("event_id", "person_id", "occasion_date"))
             and not self.event.is_occasion(self.person, self.occasion_date)
         ):
+            # The day of a finished plan tells which occasion it was for
+            moves = follows and not is_terminal_status(self.status)
             self.occasion_date = self.event.default_occasion(
-                self.person, None if follows else self.gift_date
+                self.person, None if moves else self.gift_date
             )
         self._follow_occasion(follows=follows)
 

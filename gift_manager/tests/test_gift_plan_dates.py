@@ -196,6 +196,54 @@ class TestDatesFragment:
         assert "3 days after Christmas 2026." in content
         assert "Back to December 25" in content
 
+    def test_the_day_of_a_given_plan_does_not_follow(self, client, user, christmas):
+        plan = RelationFactory(
+            event=christmas,
+            status=RelationStatus.GIVEN,
+            occasion_date=CHRISTMAS_2025,
+            gift_date=CHRISTMAS_2025,
+            shared_with=[user],
+        )
+
+        form, _ = self._get(
+            client,
+            relation=plan.relation_id,
+            event=christmas.pk,
+            occasion_date="2024-12-25",
+            offered_occasion="2025-12-25",
+            gift_date="2025-12-25",
+        )
+
+        assert form["occasion_date"].value() == date(2024, 12, 25)
+        assert form["gift_date"].value() == CHRISTMAS_2025
+
+    def test_the_occasion_of_a_plan_is_kept_when_the_event_has_moved(self, client, user, person):
+        event = EventFactory(date=date(2020, 12, 25), shared_with=[user])
+        plan = RelationFactory(
+            person=person, event=event, occasion_date=CHRISTMAS_2025, shared_with=[user]
+        )
+        event.date = date(2020, 12, 24)
+        event.save()
+
+        form, _ = self._get(
+            client,
+            relation=plan.relation_id,
+            event=event.pk,
+            recipient=f"person:{person.person_id}",
+            occasion_date="2025-12-25",
+            offered_occasion="2025-12-25",
+            gift_date="2025-12-28",
+        )
+
+        assert form["occasion_date"].value() == CHRISTMAS_2025
+        assert form["gift_date"].value() == date(2025, 12, 28)
+
+    def test_a_plan_of_someone_else_is_ignored(self, client, christmas):
+        private = RelationFactory(event=christmas, occasion_date=date(2021, 12, 25))
+        for relation in (private.relation_id, "nonsense"):
+            form, _ = self._get(client, relation=relation, event=christmas.pk)
+            assert form["occasion_date"].value() == CHRISTMAS_2026
+
     def test_removing_the_event_removes_the_day_it_gave(self, client):
         form, _ = self._get(client, event="", offered_occasion="2026-12-25", gift_date="2026-12-25")
 
@@ -220,6 +268,23 @@ class TestDatesFragment:
 
         assert form.offered_occasion is None
         assert "Secret party" not in content
+
+
+def test_guided_form_gives_another_recipient_their_own_birthday(user, person):
+    values = {
+        "event_mode": "existing",
+        "event": str(Event.objects.get_birthday_event().pk),
+        "occasion_date": "2027-03-05",
+        "offered_occasion": "2027-03-05",
+        "gift_date": "2027-03-05",
+    }
+
+    form = GuidedOccasionForm(
+        user=user, recipient_value=f"person:{person.person_id}", initial_values=values
+    )
+
+    assert "offered_occasion" in GuidedOccasionForm.all_input_names()
+    assert form["occasion_date"].value() == form["gift_date"].value() == date(2027, 4, 3)
 
 
 def test_guided_form_keeps_the_dates_when_coming_back(user, christmas):
