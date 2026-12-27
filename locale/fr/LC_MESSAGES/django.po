@@ -248,7 +248,7 @@ msgstr "Personnes"
 msgid "Groups"
 msgstr "Groupes"
 
-#: gift_manager/forms.py:138 gift_manager/guided_plan.py:219
+#: gift_manager/forms.py:138
 msgid "Select a recipient."
 msgstr "Sélectionnez un destinataire."
 
@@ -402,12 +402,11 @@ msgstr ""
 msgid "Select groups to add as children of this group"
 msgstr "Sélectionnez les groupes à ajouter comme enfants de ce groupe"
 
-#: gift_manager/forms.py:872 gift_manager/guided_plan.py:260
+#: gift_manager/forms.py:872
 #: gift_manager/models.py:1130 gift_manager/templates/gift_manager/base.html:73
-#: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:6
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:66
 #: gift_manager/templates/gift_manager/relation_status_detail.html:87
-#: gift_manager/views/relation.py:358 gift_manager/views/relation_guided.py:27
+#: gift_manager/views/relation.py:358
 #: gift_manager/templates/gift_manager/person_group_detail.html:665
 msgid "Gift"
 msgstr "Cadeau"
@@ -429,10 +428,8 @@ msgid "Comment"
 msgstr "Commentaire"
 
 #: gift_manager/forms.py:874 gift_manager/forms.py:1615
-#: gift_manager/guided_plan.py:296 gift_manager/models.py:1255
+#: gift_manager/models.py:1255
 #: gift_manager/models.py:2218
-#: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:10
-#: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:11
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html:225
 #: gift_manager/templates/gift_manager/relation_status_detail.html:106
 #: gift_manager/views/relation.py:361
@@ -463,7 +460,7 @@ msgstr "Statut"
 msgid "Gift day"
 msgstr "Jour du cadeau"
 
-#: gift_manager/forms.py:877 gift_manager/guided_plan.py:327
+#: gift_manager/forms.py:877
 #: gift_manager/templates/gift_manager/includes/forms/surprise_field.html:5
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:107
 msgid "Surprise"
@@ -489,11 +486,10 @@ msgid "Adding this parent would create a cycle in the tag hierarchy."
 msgstr "Ajouter ce parent créerait un cycle dans la hiérarchie des tags."
 
 #: gift_manager/forms.py:1051 gift_manager/forms.py:1203
-#: gift_manager/guided_plan.py:222 gift_manager/models.py:2198
-#: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:3
+#: gift_manager/models.py:2198
 #: gift_manager/templates/gift_manager/includes/relation_detail_partial.html:77
 #: gift_manager/templates/gift_manager/relation_status_detail.html:65
-#: gift_manager/views/relation.py:360 gift_manager/views/relation_guided.py:26
+#: gift_manager/views/relation.py:360
 #: gift_manager/templates/gift_manager/person_group_detail.html:677
 msgid "Recipient"
 msgstr "Destinataire"
@@ -623,7 +619,7 @@ msgstr "Cette date est dans le futur."
 msgid "What did you receive?"
 msgstr "Qu'avez-vous reçu ?"
 
-#: gift_manager/forms.py:1592 gift_manager/guided_plan.py:255
+#: gift_manager/forms.py:1592
 #: gift_manager/templates/gift_manager/base.html:334
 #: gift_manager/templates/gift_manager/base.html:395
 #: gift_manager/templates/gift_manager/gift_list.html:20
@@ -1095,7 +1091,6 @@ msgstr ""
 "Rattacher « %(child)s » sous « %(parent)s » le partagerait avec d'autres "
 "utilisateurs ; seul un propriétaire peut le faire."
 
-#: gift_manager/guided_plan.py:217
 #: gift_manager/templates/gift_manager/base.html:341
 #: gift_manager/templates/gift_manager/base.html:396
 #: gift_manager/templates/gift_manager/friend_link_person.html:54
@@ -1109,7 +1104,6 @@ msgstr ""
 msgid "New person"
 msgstr "Nouvelle personne"
 
-#: gift_manager/guided_plan.py:290
 #: gift_manager/templates/gift_manager/base.html:348
 #: gift_manager/templates/gift_manager/base.html:397
 #: gift_manager/templates/gift_manager/event_list.html:18
@@ -1118,16 +1112,16 @@ msgstr "Nouvelle personne"
 msgid "New event"
 msgstr "Nouvel événement"
 
-#: gift_manager/guided_plan.py:311 gift_manager/views/event.py:59
+#: gift_manager/views/event.py:59
 #: gift_manager/views/event.py:95
 msgid "Event name"
 msgstr "Nom de l'événement"
 
-#: gift_manager/guided_plan.py:312
+#: gift_manager/gift_plan_creation.py:127
 msgid "Event date"
 msgstr "Date de l'événement"
 
-#: gift_manager/guided_plan.py:313
+#: gift_manager/gift_plan_creation.py:128
 msgid "Event comment"
 msgstr "Commentaire de l'événement"
 
@@ -1625,7 +1619,6 @@ msgstr "Cadeaux"
 #: gift_manager/models.py:1170 gift_manager/models.py:1204
 #: gift_manager/suggestions/occasions.py:35
 #: gift_manager/templates/gift_manager/contact_import_preview.html:50
-#: gift_manager/templates/gift_manager/includes/forms/guided_new_object.html:13
 #: gift_manager/templates/gift_manager/includes/forms/person_fields.html:8
 #: gift_manager/templates/gift_manager/includes/person_detail_partial.html:58
 #: gift_manager/templatetags/custom_filters.py:24
@@ -2481,9 +2474,6 @@ msgstr "Réactiver le compte"
 #: gift_manager/templates/gift_manager/includes/person_group_management_grid.html:90
 #: gift_manager/templates/gift_manager/includes/person_link_form_partial.html:70
 #: gift_manager/templates/gift_manager/includes/person_link_form_partial.html:74
-#: gift_manager/templates/gift_manager/includes/relation_guided_partial.html:47
-#: gift_manager/templates/gift_manager/includes/relation_guided_partial.html:50
-#: gift_manager/templates/gift_manager/includes/relation_guided_partial.html:52
 #: gift_manager/templates/gift_manager/includes/relation_reaction_partial.html:45
 #: gift_manager/templates/gift_manager/person_group_remove_person_confirm.html:23
 #: gift_manager/templates/gift_manager/profile_detail.html:546
@@ -2788,10 +2778,7 @@ msgstr "Fermer"
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html:86
 #: gift_manager/templates/gift_manager/includes/person_group_detail_partial.html:147
 #: gift_manager/templates/gift_manager/includes/relation_cards_partial.html:31
-#: gift_manager/templates/gift_manager/includes/relation_guided_partial.html:43
 #: gift_manager/templates/gift_manager/recipient_list.html:217
-#: gift_manager/templates/gift_manager/relation_guided.html:5
-#: gift_manager/templates/gift_manager/relation_guided.html:10
 #: gift_manager/templates/gift_manager/relation_list.html:21
 #: gift_manager/templates/gift_manager/relation_list.html:150
 #: gift_manager/templates/gift_manager/person_group_detail.html:286
@@ -4471,7 +4458,6 @@ msgstr "Cela affectera également :"
 
 #: gift_manager/templates/gift_manager/includes/detail_partial.html:30
 #: gift_manager/templates/gift_manager/includes/detail_partial.html:37
-#: gift_manager/templates/gift_manager/includes/relation_guided_partial.html:58
 #: gift_manager/templates/gift_manager/person_link_account.html:11
 msgid "Back"
 msgstr "Retour"
@@ -4782,10 +4768,9 @@ msgid "Ready to save"
 msgstr "Prêt à sauvegarder"
 
 #: gift_manager/templates/gift_manager/includes/forms/errors.html:7
-#: gift_manager/templates/gift_manager/includes/forms/guided_errors.html:7
 #: gift_manager/views/base.py:146 gift_manager/views/received_gift.py:344
 #: gift_manager/views/received_gift.py:669
-#: gift_manager/views/relation_guided.py:172 gift_manager/views/wishlist.py:129
+#: gift_manager/views/wishlist.py:129
 #: gift_manager/views/wishlist.py:208
 msgid "Please correct the errors below."
 msgstr "Veuillez corriger les erreurs ci-dessous."
@@ -4800,7 +4785,6 @@ msgid "Clear all"
 msgstr "Tout effacer"
 
 #: gift_manager/templates/gift_manager/includes/forms/gift_fields.html:6
-#: gift_manager/templates/gift_manager/includes/forms/guided_new_object.html:33
 #: gift_manager/templates/gift_manager/includes/forms/person_fields.html:26
 msgid "Search tags..."
 msgstr "Rechercher des tags..."
@@ -4809,16 +4793,14 @@ msgstr "Rechercher des tags..."
 msgid "Search parent tags..."
 msgstr "Rechercher des tags parents..."
 
-#: gift_manager/templates/gift_manager/includes/forms/guided_new_object.html:8
+#: gift_manager/templates/gift_manager/includes/forms/relation_create_fields.html:15
 msgid "More details"
 msgstr "Plus de détails"
 
-#: gift_manager/templates/gift_manager/includes/forms/guided_new_object.html:30
 #: gift_manager/templates/gift_manager/includes/forms/person_fields.html:23
 msgid "Search groups..."
 msgstr "Rechercher des groupes..."
 
-#: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:16
 #: gift_manager/views/gift.py:226 gift_manager/views/received_gift.py:568
 #: gift_manager/views/relation.py:160 gift_manager/views/relation.py:187
 #: gift_manager/views/relation.py:216 gift_manager/views/relation.py:779
@@ -5295,7 +5277,6 @@ msgid "Previous"
 msgstr "Précédent"
 
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:11
-#: gift_manager/templates/gift_manager/includes/relation_guided_partial.html:66
 msgid "Next"
 msgstr "Suivant"
 

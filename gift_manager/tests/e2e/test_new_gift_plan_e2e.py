@@ -184,6 +184,28 @@ def test_an_undone_object_leaves_nothing_to_the_next_one(
     expect(panel.locator("#id_new_event-recurrence")).to_be_hidden()
 
 
+def test_the_errors_of_an_undone_object_go_with_it(page: Page, live_server, seed_data_e2e):
+    panel = open_new_plan(page, live_server)
+    name_new(panel, "recipient", "Zoe")
+    panel.get_by_text("Complete this person").click()
+    panel.locator("#id_new_person-birthday_day").select_option("4")
+    name_new(panel, "gift", "Blue scarf")
+    name_new(panel, "event", "Housewarming")
+    panel.get_by_role("button", name="Save").click()
+    summary = panel.locator(".form-error-summary")
+    expect(summary.get_by_role("listitem")).to_have_count(2)
+
+    panel.locator("#id_event_clear").click()
+    expect(summary.get_by_role("listitem")).to_have_text(["Day: Enter both the day and the month."])
+    name_new(panel, "event", "Party")
+    expect(panel.locator("#new_event .invalid-feedback")).to_have_count(0)
+    expect(panel.locator("#id_new_event-date_shown")).not_to_have_attribute("aria-invalid", "true")
+    expect(panel.locator("#new_person .invalid-feedback")).to_be_visible()
+
+    panel.locator("#id_recipient_clear").click()
+    expect(summary).to_have_count(0)
+
+
 def test_a_listed_name_is_not_offered_again(page: Page, live_server, seed_data_e2e):
     panel = open_new_plan(page, live_server)
     name = seed_data_e2e.gifts["novel"].name
