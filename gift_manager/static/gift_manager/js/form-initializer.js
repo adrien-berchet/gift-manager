@@ -153,31 +153,10 @@
 
     /**
      * Date pickers initializer
-     * Initializes Flatpickr on date input fields
+     * Runs before "unsavedChanges": the picker replaces the fields that it takes a snapshot of
      */
     FormInitializer.register("datePickers", function (form) {
-        const dateInputs = form.querySelectorAll('input[type="date"], .datepicker');
-
-        if (dateInputs.length === 0) {
-            return;
-        }
-
-        // Initialize Flatpickr if available
-        if (window.flatpickr) {
-            dateInputs.forEach((input) => {
-                // Skip if already initialized
-                if (input._flatpickr) {
-                    return;
-                }
-
-                flatpickr(input, {
-                    dateFormat: "Y-m-d",
-                    allowInput: true,
-                });
-            });
-        } else {
-            console.warn("[FormInitializer.datePickers] Flatpickr not available");
-        }
+        window.UIEnhancements.initDatePickers(form);
     });
 
     /**

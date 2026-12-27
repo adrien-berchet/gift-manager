@@ -1018,7 +1018,7 @@ class TestRelationListGridLoading:
         card.locator("[data-gift-plan-planning-button]").first.click()
         expect(panel).to_be_visible()
         panel.locator('select[name="event"]').select_option(str(event.event_id))
-        panel.locator('input[name="gift_date"]').click()
+        panel.get_by_label("Gift day").click()
         expect(picker).to_be_visible()
         picker.locator(
             ".flatpickr-day:not(.prevMonthDay):not(.nextMonthDay):not(.flatpickr-disabled)"

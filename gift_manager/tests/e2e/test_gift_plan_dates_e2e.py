@@ -1,5 +1,6 @@
 """Browser checks for the occasion and gift day of the gift plan forms."""
 
+import re
 from contextlib import contextmanager
 from datetime import date
 from datetime import timedelta
@@ -215,3 +216,55 @@ def test_guided_flow_saves_the_occasion_and_the_chosen_day(page: Page, live_serv
 
     plan = Relation.objects.exclude(pk__in=known).get()
     assert (plan.occasion_date, plan.gift_date) == (occasion, late)
+
+
+def test_french_dates_in_the_page_and_the_panel(page: Page, live_server, seed_data_e2e):
+    plan = seed_data_e2e.relations[0]
+    plan.gift_date = date(2030, 12, 28)
+    plan.save()
+    _login(page, live_server.url)
+    link = f"/fr/relations/{plan.relation_id}/edit/"
+
+    page.goto(live_server.url + link, wait_until="networkidle")
+    expect(page.get_by_label("Jour du cadeau")).to_have_value("28 décembre 2030")
+    page.goto(f"{live_server.url}/fr/relations/", wait_until="networkidle")
+    page.locator(f"a[href$='{link}']:visible").first.click()
+    gift_day = page.locator("#editPanel").get_by_label("Jour du cadeau")
+    expect(gift_day).to_have_value("28 décembre 2030")
+    # Closing an untouched form asks nothing
+    page.locator("#editPanel").get_by_role("button", name="Fermer").first.click()
+    expect(page.locator("#editPanel")).to_be_hidden()
+    page.locator(f"a[href$='{link}']:visible").first.click()
+    with _wait_for_dates(page):
+        gift_day.fill("2 mars 2031")
+        gift_day.press("Tab")
+    expect(page.locator("#editPanel input[name='gift_date']")).to_have_value("2031-03-02")
+
+
+def test_french_dates_in_the_panel_of_an_event(page: Page, live_server, seed_data_e2e):
+    _login(page, live_server.url)
+    page.goto(f"{live_server.url}/fr/events/", wait_until="networkidle")
+    page.locator("a[href$='/events/create/']:visible").first.click()
+    panel = page.locator("#editPanel")
+    panel.locator("input[name='schedule_type'][value='one_time']").check()
+    day = panel.get_by_role("textbox", name=re.compile("^Date"))
+    day.fill("2 mars 2031")
+    day.press("Tab")
+    expect(panel.locator("input[name='date']")).to_have_value("2031-03-02")
+
+
+def test_a_phone_keeps_a_single_date_field(browser, playwright, live_server, seed_data_e2e):
+    christmas = seed_data_e2e.events["christmas"]
+    context = browser.new_context(**playwright.devices["Pixel 7"])
+    page = context.new_page()
+    _login(page, live_server.url)
+    page.goto(f"{live_server.url}/relations/create/", wait_until="networkidle")
+    with _wait_for_dates(page):
+        page.locator("select[name='event']").select_option(str(christmas.pk), force=True)
+
+    with _wait_for_dates(page):
+        page.get_by_label("Gift day").fill("2031-12-28")
+
+    expect(page.locator("#gift-plan-dates input[type='date']")).to_have_count(1)
+    expect(page.locator("input[name='gift_date']")).to_have_value("2031-12-28")
+    context.close()

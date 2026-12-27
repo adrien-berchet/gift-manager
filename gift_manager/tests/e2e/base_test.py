@@ -377,6 +377,11 @@ class BaseCRUDTest(BaseE2ETest):
             field.select_option(str(value))
             return
 
+        if field.evaluate("element => Boolean(element._flatpickr)"):
+            # The date input is replaced by a flatpickr widget: set the date through its API
+            field.evaluate("(element, day) => element._flatpickr.setDate(day, true)", value)
+            return
+
         field.fill(str(value))
         field.evaluate("element => element.blur()")
 
