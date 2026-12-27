@@ -1348,6 +1348,37 @@ class RelationReactionForm(BaseFormMixin, forms.ModelForm):
         return cleaned_data
 
 
+class RelationGiftDayForm(BaseFormMixin, forms.ModelForm):
+    """Change the gift day of a plan, whatever its occasion."""
+
+    class Meta:
+        model = Relation
+        fields = ["gift_date"]
+        labels = BaseRelationScopedForm.Meta.labels
+        widgets = BaseRelationScopedForm.Meta.widgets
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["gift_date"].required = True
+        self.fields["gift_date"].validators.append(validate_year)
+
+
+class RelationOccasionForm(RelationReassignmentMixin, BaseFormMixin, forms.ModelForm):
+    """Change the event a plan is for and which of its dates: ``Relation.save`` moves the day."""
+
+    class Meta:
+        model = Relation
+        fields = ["event", "occasion_date"]
+        widgets = BaseRelationScopedForm.Meta.widgets
+
+    def __init__(self, *args, **kwargs):
+        self.user = kwargs.pop("user")
+        super().__init__(*args, **kwargs)
+        self.fields["event"].queryset = _accessible_or_none(Event, self.user)
+        self.fields["event"].required = True
+        self.fields["occasion_date"].validators.append(validate_year)
+
+
 class RelationForm(BaseRelationScopedForm):
     recipient = forms.ChoiceField(
         label=gettext_lazy("Recipient"),

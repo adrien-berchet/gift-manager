@@ -1136,7 +1136,11 @@ def gift_plan_dates(request):
     return render(
         request,
         "gift_manager/includes/forms/gift_plan_dates_fields.html",
-        {"dates_form": form, "occasion_page": page},
+        {
+            "dates_form": form,
+            "occasion_page": page,
+            "only_occasion": "only_occasion" in values,
+        },
     )
 
 

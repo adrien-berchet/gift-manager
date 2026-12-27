@@ -1,0 +1,64 @@
+{# The panel that changes the dates of several gift plans at once (views.bulk_operations.BulkPlanDatesView) #}
+{% load i18n %}
+<form method="post"
+      action="{{ request.path }}"
+      hx-post="{{ request.path }}"
+      hx-target="this"
+      hx-swap="outerHTML"
+      hx-indicator="#offcanvasLoading"
+      class="offcanvas-form"
+      data-panel-title="{{ title }}"
+      data-form-type="bulk-plan-dates">
+  {% csrf_token %}
+  <input type="hidden" name="plans" value="{{ selection }}">
+
+  <div class="form-fields" tabindex="-1">
+    {% if refusal %}
+    <div class="alert alert-danger" role="alert">
+      {% if refused_plan %}
+      <p class="mb-1">{% blocktrans with plan=refused_plan.gift.name recipient=refused_plan.recipient_name %}Nothing was changed, because of the plan “{{ plan }}” for {{ recipient }}:{% endblocktrans %}</p>
+      {{ refusal.non_field_errors }}
+      {% else %}
+      <p class="mb-1">{% trans "Please correct the errors below." %}</p>
+      {% endif %}
+      {% for field in refusal %}{% for error in field.errors %}<div>{{ field.label }}: {{ error }}</div>{% endfor %}{% endfor %}
+    </div>
+    {% endif %}
+    <p>
+      {% blocktrans count count=plan_count %}{{ count }} gift plan will be changed.{% plural %}{{ count }} gift plans will be changed.{% endblocktrans %}
+      {% if skipped_count %}
+      {% blocktrans count count=skipped_count %}{{ count }} other cannot be: you are not allowed to edit it.{% plural %}{{ count }} others cannot be: you are not allowed to edit them.{% endblocktrans %}
+      {% endif %}
+    </p>
+
+    {% if changes_occasion %}
+    {% include "gift_manager/includes/forms/field.html" with field=form.event %}
+    <div id="gift-plan-dates"
+         hx-get="{% url 'gift_manager:gift_plan_dates' %}"
+         hx-trigger="change from:closest form target:([name='event'], [name='occasion_date'])"
+         hx-include="closest form"
+         hx-params="event,recipient,occasion_date,offered_occasion,only_occasion"
+         hx-vals='{"recipient": "{{ form.initial.recipient }}", "only_occasion": "1"}'
+         hx-target="this"
+         hx-swap="innerHTML">
+      {% include "gift_manager/includes/forms/gift_plan_dates_fields.html" with dates_form=form only_occasion=True %}
+    </div>
+    <p class="form-text">{% trans "The gift day follows the occasion, except for the plans that have another day and those already given." %}</p>
+    {% if not form.initial.recipient %}
+    <p class="form-text">{% trans "For birthdays, each plan is for the birthday of its own recipient." %}</p>
+    {% endif %}
+    {% else %}
+    {% include "gift_manager/includes/forms/field.html" with field=form.gift_date %}
+    <p class="form-text">{% trans "The plans stay for the same occasion." %}</p>
+    {% endif %}
+  </div>
+
+  <div class="panel-form-actions">
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="offcanvas">
+      <i class="fas fa-times me-1" aria-hidden="true"></i>{% trans "Cancel" %}
+    </button>
+    <button type="submit" class="btn btn-primary" data-loading-text="{% trans 'Saving...' %}">
+      <i class="fas fa-save me-1" aria-hidden="true"></i>{% trans "Save" %}
+    </button>
+  </div>
+</form>

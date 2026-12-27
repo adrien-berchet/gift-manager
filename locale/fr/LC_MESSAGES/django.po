@@ -8814,6 +8814,45 @@ msgstr "Le jour du cadeau est passé. Ces cadeaux ont-ils été offerts ?"
 msgid "A gift that was given cannot have a day to come."
 msgstr "Un cadeau déjà offert ne peut pas avoir une date à venir."
 
+#: gift_manager/views/bulk_operations.py
+msgid "Change the gift day"
+msgstr "Changer le jour du cadeau"
+
+#: gift_manager/views/bulk_operations.py
+msgid "Change the occasion"
+msgstr "Changer d'occasion"
+
+#: gift_manager/templates/gift_manager/includes/bulk_plan_dates_form.html
+msgid "The gift day follows the occasion, except for the plans that have another day and those already given."
+msgstr "Le jour du cadeau suit l'occasion, sauf pour les projets qui ont un autre jour et ceux déjà offerts."
+
+#: gift_manager/templates/gift_manager/includes/bulk_plan_dates_form.html
+msgid "For birthdays, each plan is for the birthday of its own recipient."
+msgstr "Pour les anniversaires, chaque projet est pour l'anniversaire de son destinataire."
+
+#: gift_manager/templates/gift_manager/includes/bulk_plan_dates_form.html
+msgid "The plans stay for the same occasion."
+msgstr "Les projets restent pour la même occasion."
+
+#: gift_manager/templates/gift_manager/includes/bulk_plan_dates_form.html
+#, python-format
+msgid "Nothing was changed, because of the plan “%(plan)s” for %(recipient)s:"
+msgstr "Rien n'a été modifié, à cause du projet « %(plan)s » pour %(recipient)s :"
+
+#: gift_manager/templates/gift_manager/includes/bulk_plan_dates_form.html
+#, python-format
+msgid "%(count)s gift plan will be changed."
+msgid_plural "%(count)s gift plans will be changed."
+msgstr[0] "%(count)s projet de cadeau sera modifié."
+msgstr[1] "%(count)s projets de cadeau seront modifiés."
+
+#: gift_manager/templates/gift_manager/includes/bulk_plan_dates_form.html
+#, python-format
+msgid "%(count)s other cannot be: you are not allowed to edit it."
+msgid_plural "%(count)s others cannot be: you are not allowed to edit them."
+msgstr[0] "%(count)s autre ne le sera pas : vous n'avez pas le droit de le modifier."
+msgstr[1] "%(count)s autres ne le seront pas : vous n'avez pas le droit de les modifier."
+
 #~ msgid "Add the first"
 #~ msgstr "Ajoutez le premier"
 

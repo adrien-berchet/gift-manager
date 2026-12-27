@@ -484,6 +484,18 @@
             features: {
                 bulkOperations: {
                     enableBulkStatus: true,
+                    bulkPanels: [
+                        {
+                            url: "{% url 'gift_manager:bulk_gift_day' %}",
+                            icon: "fa-calendar-day",
+                            label: "{% trans 'Change the gift day' as bulk_gift_day_label %}{{ bulk_gift_day_label|escapejs }}"
+                        },
+                        {
+                            url: "{% url 'gift_manager:bulk_occasion' %}",
+                            icon: "fa-calendar-check",
+                            label: "{% trans 'Change the occasion' as bulk_occasion_label %}{{ bulk_occasion_label|escapejs }}"
+                        }
+                    ],
                     statusOptions: relationStatusOptions,
                     bulkStatusLabels: {
                         status: "{{ bulk_status_label|escapejs }}",
