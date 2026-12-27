@@ -363,6 +363,7 @@ class TestPersonGroupDetailActions(BaseE2ETest):
         relation_form = panel.locator("form")
         expect(relation_form).to_be_visible()
         relation_form.locator('select[name="gift"]').select_option(str(panel_gift.pk))
+        relation_form.get_by_text("More details").click()
         relation_form.locator('select[name="status"]').select_option(str(relation.status))
         relation_form.locator('textarea[name="comment"]').fill("Created through the panel")
 

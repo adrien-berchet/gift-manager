@@ -8,6 +8,7 @@ from playwright.sync_api import Browser
 from playwright.sync_api import Page
 from playwright.sync_api import expect
 
+from gift_manager.models import Relation
 from gift_manager.models import Wish
 
 SHOP_URL = "https://shop.example/products/red-scarf?utm=tracking"
@@ -70,16 +71,16 @@ class TestBookmarkletCapture:
             # The shop page itself is left alone
             assert page.url == SHOP_URL
 
-            # Plan for someone: the gift survives the recipient step
+            # Plan for someone: the product is a new gift of the plan
             capture.click('[data-capture-target="plan"]')
-            capture.wait_for_selector(
-                'input[name="new_gift-name"][type="hidden"]', state="attached"
-            )
-            capture.locator('select[name="recipient"]').select_option(index=1)
-            capture.click('button.btn-primary[name="nav"][value="next"]')
-            expect(capture.locator('input[name="new_gift-name"]')).to_have_value('Red "wool" scarf')
-            expect(capture.locator('input[name="new_gift-name"]')).to_be_visible()
+            expect(capture.locator("#id_gift_filter")).to_have_value('Red "wool" scarf')
+            expect(capture.locator("#id_gift_new")).to_be_visible()
             expect(capture.locator('input[name="new_gift-price"]')).to_have_value("24.50")
+            capture.locator('select[name="recipient"]').select_option(index=1)
+            capture.click('#main-form button[type="submit"]')
+            capture.wait_for_url(lambda url: "/create/" not in url)
+            plan = Relation.objects.get(gift__name='Red "wool" scarf')
+            assert plan.gift.url == "https://shop.example/products/red-scarf"
 
             # Add to my wishlist
             capture.goto(capture_url)
