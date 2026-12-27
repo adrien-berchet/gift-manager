@@ -165,6 +165,20 @@ def chosen_occasion(values, name: str = "occasion_date") -> str | None:
     return values.get(f"other_{name}") or occasion if occasion == OTHER_OCCASION else occasion
 
 
+def with_offered_dates(data, occasion: date | None, *, day_follows: bool):
+    """Return the submitted values with the dates offered for the submitted event and recipient.
+
+    Without JavaScript, the dates of the previous event or occasion are sent with the new one. A
+    typed date is kept, to be checked.
+    """
+    data = data.copy()
+    if data.get("occasion_date") != OTHER_OCCASION:
+        data["occasion_date"] = occasion
+    if day_follows:
+        data["gift_date"] = occasion
+    return data
+
+
 def chosen_gift_day(values) -> str | None:
     """Return the submitted gift day, or "" when it was only filled in from the occasion."""
     gift_day = values.get("gift_date")

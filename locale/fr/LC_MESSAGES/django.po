@@ -859,7 +859,7 @@ msgstr "Projet de cadeau marqué comme acheté."
 msgid "Gift plan abandoned."
 msgstr "Projet de cadeau abandonné."
 
-#: gift_manager/gift_plan_dates.py
+#: gift_manager/validators.py
 #, python-format
 msgid "Enter a date between %(first)s and %(last)s."
 msgstr "Saisissez une date entre %(first)s et %(last)s."

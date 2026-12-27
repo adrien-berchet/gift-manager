@@ -23,6 +23,7 @@ from gift_manager.forms import resolve_recipient_choice
 from gift_manager.forms import type_filter_select
 from gift_manager.gift_plan_dates import chosen_gift_day
 from gift_manager.gift_plan_dates import chosen_occasion
+from gift_manager.gift_plan_dates import with_offered_dates
 from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
@@ -358,9 +359,10 @@ class GuidedOccasionForm(_NewObjectStepForm):
             self.initial[name] = plan_form.initial.get(name)
         self.offered_occasion = plan_form.offered_occasion
         self.gift_day_distance = plan_form.gift_day_distance
-        if data is not None and not chosen_gift_day(data):
-            self.data = data.copy()
-            self.data["gift_date"] = self.offered_occasion
+        if data is not None:
+            self.data = with_offered_dates(
+                data, self.offered_occasion, day_follows=not chosen_gift_day(data)
+            )
 
     @property
     def plan_details_open(self) -> bool:

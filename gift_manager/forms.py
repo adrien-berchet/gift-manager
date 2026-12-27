@@ -26,6 +26,7 @@ from .gift_plan_dates import chosen_occasion
 from .gift_plan_dates import gift_day_distance
 from .gift_plan_dates import occasion_choices
 from .gift_plan_dates import occasion_page
+from .gift_plan_dates import with_offered_dates
 from .group_hierarchy_service import GroupHierarchyService
 from .models import Event
 from .models import Gift
@@ -941,8 +942,7 @@ class BaseRelationScopedForm(
         self.offered_occasion = None
         self.gift_day_distance = ""
         choices = []
-        # Without JavaScript, the day filled in from the previous occasion is sent with the new
-        # one, which it follows. The day of a finished plan is a fact: it stays.
+        # The day of a finished plan is a fact: it does not follow a new occasion
         is_finished = is_terminal_status(self.instance.status)
         day_follows = self.is_bound and not is_finished and not chosen_gift_day(self.data)
         self.instance.gift_day_is_chosen = self.is_bound and not day_follows
@@ -965,9 +965,10 @@ class BaseRelationScopedForm(
             choices = occasion_choices(event, person, occasion)
             self.initial.update(occasion_date=occasion, gift_date=gift_day)
             self.offered_occasion = occasion
-        if day_follows:
-            self.data = self.data.copy()
-            self.data["gift_date"] = self.offered_occasion
+        if self.is_bound:
+            self.data = with_offered_dates(
+                self.data, self.offered_occasion, day_follows=day_follows
+            )
         if choices:
             field.widget.choices = choices
             field.widget.default = occasion

@@ -293,6 +293,41 @@ class TestNewOccasionWithoutJavascript:
             assert form.offered_occasion == CHRISTMAS_2027
             assert form.gift_day_distance == ""
 
+    def test_a_refused_form_shows_the_dates_of_the_new_event(self, user, christmas):
+        bastille_day = EventFactory(date=date(2020, 7, 14), shared_with=[user])
+        data = {
+            "event": bastille_day.pk,
+            "occasion_date": "2026-12-25",
+            "offered_occasion": "2026-12-25",
+            "gift_date": "2026-12-25",
+            "status": RelationStatus.IDEA,
+            "price": "many",
+        }
+
+        for form in (RelationForm(data, user=user), GuidedOccasionForm(data, user=user)):
+            assert not form.is_valid()
+            assert '<option value="2027-07-14" selected>' in str(form["occasion_date"])
+            assert 'value="2027-07-14"' in str(form["gift_date"])
+
+    def test_a_given_plan_moved_to_an_event_without_dates_is_given_today(
+        self, user, christmas, person
+    ):
+        someday = EventFactory(
+            schedule_type="unscheduled", recurrence=None, date=None, shared_with=[user]
+        )
+        dates = self._save(
+            user,
+            christmas,
+            person,
+            event=someday.pk,
+            occasion_date="2025-12-25",
+            offered_occasion="2025-12-25",
+            gift_date="2025-12-25",
+            status=RelationStatus.GIVEN,
+        )
+
+        assert dates == (None, date(2026, 12, 13))
+
     def test_a_new_event_gives_its_date(self, user, christmas, wedding, person):
         dates = self._save(user, christmas, person, event=wedding.pk, occasion_date="2026-12-25")
 
