@@ -1,5 +1,6 @@
 {% load i18n %}
 {% include "gift_manager/includes/forms/field.html" with field=dates_form.occasion_date %}
+{% if occasion_page %}{% include "gift_manager/includes/forms/occasion_page.html" with page=occasion_page %}{% endif %}
 {# The occasion the gift day was filled in for: the day follows a new occasion only when it is the same #}
 <input type="hidden" name="offered_occasion" value="{{ dates_form.offered_occasion|date:'Y-m-d' }}">
 {% include "gift_manager/includes/forms/field.html" with field=dates_form.gift_date %}

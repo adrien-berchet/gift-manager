@@ -12,6 +12,7 @@ from django.utils import timezone
 from gift_manager.forms import GiftRelationForm
 from gift_manager.forms import PersonRelationForm
 from gift_manager.forms import RelationForm
+from gift_manager.gift_plan_dates import occasion_page
 from gift_manager.guided_plan import GuidedOccasionForm
 from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
@@ -72,6 +73,7 @@ class TestForm:
             ("2025-12-25", "Christmas 2025 (December 25)"),
             ("2026-12-25", "Christmas 2026 (December 25)"),
             ("2027-12-25", "Christmas 2027 (December 25)"),
+            ("other", "Other date…"),
         ]
 
     def test_an_old_occasion_stays_offered(self, user, christmas, person):
@@ -102,6 +104,82 @@ class TestForm:
 
         assert form["occasion_date"].value() == date(2027, 4, 3)
         assert form["gift_date"].value() == date(2027, 4, 3)
+
+
+class TestOccasionPage:
+    @staticmethod
+    def _days(page):
+        return [cell.day for cell in page.cells if cell.day]
+
+    def test_years(self, christmas):
+        page = occasion_page(christmas, None, CHRISTMAS_2026)
+
+        assert page.title == "2020 to 2031"
+        assert self._days(page) == [date(year, 12, 25) for year in range(2020, 2032)]
+        # The event starts on the first year of the page
+        assert page.previous is None
+        assert occasion_page(christmas, None, page.following).title == "2032 to 2043"
+
+    def test_birthdays_have_no_first_year(self, user, person):
+        birthday = Event.objects.get_birthday_event()
+
+        page = occasion_page(birthday, person, date(2027, 4, 3))
+        earlier = occasion_page(birthday, person, page.previous)
+
+        assert earlier.title == "2008 to 2019"
+        assert self._days(earlier)[0] == date(2008, 4, 3)
+
+    def test_months_have_their_own_last_day(self):
+        event = EventFactory(recurrence="monthly", date=date(2026, 1, 31))
+
+        page = occasion_page(event, None, date(2026, 6, 30))
+
+        assert page.title == "2026"
+        assert [cell.label for cell in page.cells[:4]] == [
+            "Jan. 31",
+            "Feb. 28",
+            "March 31",
+            "April 30",
+        ]
+        assert page.previous is None
+        assert page.following == date(2027, 1, 1)
+
+    def test_months_before_the_start_have_no_date(self):
+        event = EventFactory(recurrence="monthly", date=date(2026, 3, 15))
+
+        page = occasion_page(event, None, date(2026, 6, 15))
+
+        assert [(cell.label, cell.day) for cell in page.cells[1:3]] == [
+            ("Feb.", None),
+            ("March 15", date(2026, 3, 15)),
+        ]
+
+    def test_days_of_a_weekly_event(self):
+        event = EventFactory(recurrence="weekly", date=date(2026, 12, 8))
+
+        page = occasion_page(event, None, date(2026, 12, 15))
+
+        assert page.title == "December 2026"
+        assert self._days(page) == [date(2026, 12, day) for day in (8, 15, 22, 29)]
+        # Weeks start on Sunday in English, and December 1 is a Tuesday
+        assert page.weekdays[0] == "Sun"
+        assert [cell.label for cell in page.cells[:3]] == ["", "", "1"]
+
+    def test_days_of_a_daily_event(self):
+        event = EventFactory(recurrence="daily", date=date(2026, 1, 1))
+
+        page = occasion_page(event, None, date(2026, 12, 15))
+
+        assert len(self._days(page)) == 31
+        assert page.previous == date(2026, 11, 1)
+
+    @pytest.mark.parametrize("day", [date(1, 1, 1), date(9999, 12, 31)])
+    def test_browsing_is_limited(self, person, day):
+        birthday = Event.objects.get_birthday_event()
+
+        assert occasion_page(birthday, person, day).title == "2020 to 2031"
+        assert occasion_page(birthday, person, date(1900, 1, 1)).previous is None
+        assert occasion_page(birthday, person, date(2099, 1, 1)).following is None
 
 
 class TestSaving:
@@ -195,6 +273,36 @@ class TestDatesFragment:
         assert form["gift_date"].value() == DAY
         assert "3 days after Christmas 2026." in content
         assert "Back to December 25" in content
+
+    @pytest.mark.parametrize(
+        "asked",
+        [{"occasion_date": "other"}, {"occasion_page": "2032-01-01"}, {"occasion_page": "?"}],
+    )
+    def test_browsing_the_other_dates_keeps_the_chosen_ones(self, client, christmas, asked):
+        values = {"occasion_date": "2027-12-25", "offered_occasion": "2027-12-25"} | asked
+
+        form, content = self._get(client, event=christmas.pk, gift_date="2026-12-28", **values)
+
+        assert form["occasion_date"].value() == CHRISTMAS_2027
+        assert form["gift_date"].value() == DAY
+        assert "Later dates" in content
+
+    def test_a_chosen_date_closes_the_other_dates(self, client, christmas):
+        form, content = self._get(
+            client,
+            event=christmas.pk,
+            occasion_date="2031-12-25",
+            offered_occasion="2026-12-25",
+            gift_date="2026-12-25",
+        )
+
+        assert form["gift_date"].value() == date(2031, 12, 25)
+        assert "Later dates" not in content
+
+    def test_a_single_date_has_no_other_dates(self, client, wedding):
+        _, content = self._get(client, event=wedding.pk, occasion_page="2027-01-01")
+
+        assert "Later dates" not in content
 
     def test_the_day_of_a_given_plan_does_not_follow(self, client, user, christmas):
         plan = RelationFactory(

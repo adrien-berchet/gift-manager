@@ -1,5 +1,6 @@
 import contextlib
 from collections.abc import Iterator
+from datetime import date
 from decimal import Decimal
 
 from django import forms
@@ -18,8 +19,10 @@ from django.utils.translation import gettext_lazy
 
 from .email_encoding import decode_email
 from .email_encoding import encode_email
+from .gift_plan_dates import OccasionPage
 from .gift_plan_dates import gift_day_distance
 from .gift_plan_dates import occasion_choices
+from .gift_plan_dates import occasion_page
 from .gift_plan_dates import parse_day
 from .group_hierarchy_service import GroupHierarchyService
 from .models import Event
@@ -940,6 +943,13 @@ class BaseRelationScopedForm(
         else:
             field.widget = forms.DateInput(format="%Y-%m-%d")
             field.widget.input_type = "hidden"
+
+    def other_occasions(self, day: date | None) -> OccasionPage | None:
+        """Return the page of the event's dates around ``day``, by default the chosen occasion."""
+        event = self._chosen_event()
+        if event is None or self.fields["occasion_date"].widget.is_hidden:
+            return None
+        return occasion_page(event, self._chosen_person(), day or self.offered_occasion)
 
     def _entered(self, name: str) -> object:
         """Return the submitted value of a field, or its initial one while nothing is submitted."""

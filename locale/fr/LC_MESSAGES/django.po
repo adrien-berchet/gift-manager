@@ -860,6 +860,27 @@ msgid "Gift plan abandoned."
 msgstr "Projet de cadeau abandonné."
 
 #: gift_manager/gift_plan_dates.py
+msgid "Other date…"
+msgstr "Autre date…"
+
+#: gift_manager/gift_plan_dates.py
+#, python-format
+msgid "%(first)s to %(last)s"
+msgstr "%(first)s à %(last)s"
+
+#: gift_manager/templates/gift_manager/includes/forms/occasion_page.html
+msgid "Other dates"
+msgstr "Autres dates"
+
+#: gift_manager/templates/gift_manager/includes/forms/occasion_page.html
+msgid "Earlier dates"
+msgstr "Dates précédentes"
+
+#: gift_manager/templates/gift_manager/includes/forms/occasion_page.html
+msgid "Later dates"
+msgstr "Dates suivantes"
+
+#: gift_manager/gift_plan_dates.py
 #, python-format
 msgid "%(days)s day after %(occasion)s."
 msgid_plural "%(days)s days after %(occasion)s."
