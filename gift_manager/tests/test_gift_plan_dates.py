@@ -245,8 +245,8 @@ class TestSaving:
 class TestNewOccasionWithoutJavascript:
     """The gift day filled in for the previous occasion is sent with the new occasion."""
 
-    def _save(self, user, christmas, person, **values):
-        plan = RelationFactory(event=christmas, person=person, status=RelationStatus.PLANNED)
+    def _save(self, user, christmas, person, stored_status=RelationStatus.PLANNED, **values):
+        plan = RelationFactory(event=christmas, person=person, status=stored_status)
         create_or_update_permission(user, plan.gift, permission_level=PermissionLevel.OWNER)
         data = {
             "recipient": f"person:{person.person_id}",
@@ -299,15 +299,22 @@ class TestNewOccasionWithoutJavascript:
         assert dates == (wedding.date, wedding.date)
 
     def test_the_day_of_an_abandoned_plan_does_not_move(self, user, christmas, person):
-        dates = self._save(user, christmas, person, status=RelationStatus.ABANDONED)
+        dates = self._save(user, christmas, person, stored_status=RelationStatus.ABANDONED)
 
         assert dates == (CHRISTMAS_2027, CHRISTMAS_2026)
 
+    @pytest.mark.parametrize("status", [RelationStatus.GIVEN, RelationStatus.ABANDONED])
+    def test_the_day_follows_when_the_plan_is_finished_at_the_same_time(
+        self, user, christmas, person, status
+    ):
+        dates = self._save(user, christmas, person, occasion_date="2025-12-25", status=status)
+
+        assert dates == (CHRISTMAS_2025, CHRISTMAS_2025)
+
     @pytest.mark.parametrize(
-        ("status", "gift_date"),
-        [(RelationStatus.IDEA, CHRISTMAS_2026), (RelationStatus.GIVEN, CHRISTMAS_2025)],
+        "status", [RelationStatus.IDEA, RelationStatus.GIVEN, RelationStatus.ABANDONED]
     )
-    def test_guided_form(self, client, user, christmas, person, status, gift_date):
+    def test_guided_form(self, client, user, christmas, person, status):
         client.force_login(user)
 
         client.post(
@@ -320,15 +327,15 @@ class TestNewOccasionWithoutJavascript:
                 "new_gift-name": "Book",
                 "event_mode": "existing",
                 "event": christmas.pk,
-                "occasion_date": "2026-12-25",
-                "offered_occasion": "2025-12-25",
-                "gift_date": "2025-12-25",
+                "occasion_date": "2025-12-25",
+                "offered_occasion": "2026-12-25",
+                "gift_date": "2026-12-25",
                 "status": status,
             },
         )
 
         plan = Relation.objects.get()
-        assert (plan.occasion_date, plan.gift_date) == (CHRISTMAS_2026, gift_date)
+        assert plan.occasion_date == plan.gift_date == CHRISTMAS_2025
 
 
 class TestTypedOccasion:
