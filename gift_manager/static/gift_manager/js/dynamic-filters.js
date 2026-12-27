@@ -10,6 +10,18 @@
     const FILTER_DEBOUNCE_DELAY = 200; // milliseconds
     const STORAGE_PREFIX = "filter-state-";
 
+    // Where the state of a column keeps the value of each control, by data-filter-type
+    const FILTER_STATE_KEYS = {
+        text: "value",
+        select: "value",
+        boolean: "value",
+        option: "option",
+        "date-from": "dateFrom",
+        "date-to": "dateTo",
+        "number-min": "numberMin",
+        "number-max": "numberMax",
+    };
+
     /** Translated label from window.gridTranslations (grid-translations.html), or its fallback. */
     function translate(key, fallback) {
         return (window.gridTranslations && window.gridTranslations[key]) || fallback;
@@ -44,6 +56,7 @@
 
         // Create dynamic filter controls
         createDynamicFilterControls(gridId, filterContent, columns, originalData);
+        showSavedColumnFilters(filterContent, filterState);
 
         // Set up filter event handlers
         setupFilterEventHandlers(gridId, grid, originalData, filterState);
@@ -92,7 +105,7 @@
             if (!columnName || columnName.toLowerCase().includes("action")) return;
 
             // Determine filter type based on data
-            const filterType = determineFilterType(originalData, index, columnName);
+            const filterType = determineFilterType(originalData, index, column);
 
             if (filterType) {
                 createColumnFilter(
@@ -101,7 +114,8 @@
                     columnName,
                     index,
                     filterType,
-                    originalData
+                    originalData,
+                    column.filterOptions
                 );
             }
         });
@@ -110,8 +124,11 @@
     /**
      * Determine the appropriate filter type for a column
      */
-    function determineFilterType(data, columnIndex, columnName) {
+    function determineFilterType(data, columnIndex, column) {
         if (data.length === 0) return null;
+
+        // The column names the values that its cells hold as ids
+        if (column.filterOptions) return "option";
 
         // Sample some values to determine type
         const sampleSize = Math.min(10, data.length);
@@ -141,6 +158,9 @@
             return "number";
         }
 
+        // Objects are gifts, recipients, tags...: too many to choose from a list
+        if (samples.some((val) => typeof val === "object")) return "text";
+
         // Check for limited unique values (good for select filters)
         const uniqueValues = [...new Set(samples.map((val) => extractFilterValue(val)))];
         if (uniqueValues.length <= 10 && uniqueValues.length > 1) {
@@ -165,19 +185,13 @@
     }
 
     /**
-     * Extract filterable value from complex data structures
+     * Text that a cell shows: cells hold strings, objects with a name (a recipient has a
+     * text) or lists of them
      */
     function extractFilterValue(value) {
         if (value === null || value === undefined) return "";
-
-        if (typeof value === "object" && value !== null) {
-            // Handle objects with toString method or extract meaningful value
-            if (value.toString && typeof value.toString === "function") {
-                return value.toString();
-            }
-            return JSON.stringify(value);
-        }
-
+        if (Array.isArray(value)) return value.map(extractFilterValue).join(", ");
+        if (typeof value === "object") return value.name ?? value.text ?? value.display ?? "";
         return String(value);
     }
 
@@ -190,7 +204,8 @@
         columnName,
         columnIndex,
         filterType,
-        originalData
+        originalData,
+        filterOptions
     ) {
         const filterId = `${gridId}-filter-${columnIndex}`;
         const filterWrapper = document.createElement("div");
@@ -199,12 +214,18 @@
         let filterHTML = "";
 
         switch (filterType) {
+            case "option":
             case "select":
-                const uniqueValues = getUniqueColumnValues(originalData, columnIndex);
-                const options = uniqueValues
+                const choices =
+                    filterOptions ||
+                    getUniqueColumnValues(originalData, columnIndex).map((value) => ({
+                        value,
+                        label: value,
+                    }));
+                const options = choices
                     .map(
-                        (value) =>
-                            `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`
+                        ({ value, label }) =>
+                            `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`
                     )
                     .join("");
 
@@ -213,7 +234,7 @@
                     <select class="form-select form-select-sm column-filter"
                             id="${filterId}"
                             data-column-index="${columnIndex}"
-                            data-filter-type="select">
+                            data-filter-type="${filterType}">
                         <option value="">${escapeHtml(translate("filterAll", "All"))}</option>
                         ${options}
                     </select>
@@ -358,8 +379,6 @@
      */
     function updateFilterState(input, filterState) {
         const columnIndex = parseInt(input.dataset.columnIndex);
-        const filterType = input.dataset.filterType;
-        const value = input.value;
 
         if (!filterState.columnFilters.has(columnIndex)) {
             filterState.columnFilters.set(columnIndex, {});
@@ -367,28 +386,26 @@
 
         const columnFilter = filterState.columnFilters.get(columnIndex);
 
-        switch (filterType) {
-            case "date-from":
-                columnFilter.dateFrom = value;
-                break;
-            case "date-to":
-                columnFilter.dateTo = value;
-                break;
-            case "number-min":
-                columnFilter.numberMin = value ? parseFloat(value) : null;
-                break;
-            case "number-max":
-                columnFilter.numberMax = value ? parseFloat(value) : null;
-                break;
-            default:
-                columnFilter.value = value;
-                break;
-        }
+        columnFilter[FILTER_STATE_KEYS[input.dataset.filterType]] = input.value;
 
         // Clean up empty filters
-        if (Object.values(columnFilter).every((v) => !v && v !== 0)) {
+        if (Object.values(columnFilter).every((value) => !value)) {
             filterState.columnFilters.delete(columnIndex);
         }
+    }
+
+    /**
+     * Show the saved filters in their controls. One that its control cannot show, such as a
+     * choice that is no longer offered, is dropped: it would apply unseen.
+     */
+    function showSavedColumnFilters(filterContent, filterState) {
+        const savedFilters = filterState.columnFilters;
+        filterState.columnFilters = new Map();
+        filterContent.querySelectorAll(".column-filter").forEach((input) => {
+            const saved = savedFilters.get(parseInt(input.dataset.columnIndex)) || {};
+            input.value = saved[FILTER_STATE_KEYS[input.dataset.filterType]] ?? "";
+            updateFilterState(input, filterState);
+        });
     }
 
     /**
@@ -455,19 +472,7 @@
      */
     function matchesSearchTerm(row, searchTerm, filterState) {
         return (filterState.searchableIndices || []).some((columnIndex) => {
-            const cellValue = row[columnIndex];
-            if (cellValue == null) return false;
-
-            if (Array.isArray(cellValue)) {
-                return cellValue.some((item) => {
-                    if (typeof item === "object" && item.name) {
-                        return item.name.toLowerCase().includes(searchTerm);
-                    }
-                    return String(item).toLowerCase().includes(searchTerm);
-                });
-            }
-
-            return extractFilterValue(cellValue).toLowerCase().includes(searchTerm);
+            return extractFilterValue(row[columnIndex]).toLowerCase().includes(searchTerm);
         });
     }
 
@@ -476,6 +481,8 @@
      */
     function matchesColumnFilter(cellValue, filter) {
         const value = extractFilterValue(cellValue);
+
+        if (filter.option) return value === filter.option;
 
         // Text filter
         if (filter.value !== undefined) {
@@ -494,12 +501,12 @@
         }
 
         // Number range filter
-        if (filter.numberMin !== null || filter.numberMax !== null) {
+        if (filter.numberMin || filter.numberMax) {
             const numValue = parseFloat(value);
             if (isNaN(numValue)) return false;
 
-            if (filter.numberMin !== null && numValue < filter.numberMin) return false;
-            if (filter.numberMax !== null && numValue > filter.numberMax) return false;
+            if (filter.numberMin && numValue < parseFloat(filter.numberMin)) return false;
+            if (filter.numberMax && numValue > parseFloat(filter.numberMax)) return false;
             return true;
         }
 

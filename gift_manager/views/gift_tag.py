@@ -10,6 +10,7 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.urls import reverse_lazy
 from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from django.utils.translation import gettext_noop
 from django.views.generic import View
 
@@ -175,7 +176,7 @@ class GiftTagCreateView(BaseCreateView):
     form_class = GiftTagForm
     success_url = reverse_lazy("gift_manager:gift_tag_explorer")
     context_object_name = "gift_tag"
-    object_type = "Gift Tag"
+    form_title = _("New tag")
     form_fields_template = "gift_manager/includes/forms/gift_tag_fields.html"
     form_css_class = "gift-tag-form"
     form_type = "gift_tag"
@@ -194,6 +195,7 @@ class GiftTagUpdateView(BaseUpdateView):
     pk_name = "tag_id"
     context_object_name = "gift_tag"
     object_type = "Gift tag"
+    form_title = _("Edit tag")
     detail_url_name = "gift_tag_detail"
     form_fields_template = "gift_manager/includes/forms/gift_tag_fields.html"
     form_css_class = "gift-tag-form"

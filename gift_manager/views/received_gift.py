@@ -310,7 +310,7 @@ class _ReceivedGiftHTMXFormMixin(LoginRequiredMixin, HTMXResponseMixin):
     htmx_template_name = "gift_manager/includes/received_gift_form_partial.html"
     success_url = reverse_lazy("gift_manager:received_gift_list")
     close_offcanvas = True
-    action_label = ""
+    form_title = ""
     success_message = ""
 
     def get_form_kwargs(self) -> dict[str, Any]:
@@ -320,8 +320,7 @@ class _ReceivedGiftHTMXFormMixin(LoginRequiredMixin, HTMXResponseMixin):
 
     def get_context_data(self, **kwargs) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
-        context["action"] = str(self.action_label)
-        context["translated_type"] = gettext("Received Gift")
+        context["form_title"] = self.form_title
         context["form_surface"] = "offcanvas" if self.is_htmx else "page"
         context["cancel_url"] = self.success_url
         return context
@@ -352,7 +351,7 @@ class _ReceivedGiftHTMXFormMixin(LoginRequiredMixin, HTMXResponseMixin):
 class ReceivedGiftCreateView(_ReceivedGiftHTMXFormMixin, CreateView):
     """Record a new received gift."""
 
-    action_label = _("Record")
+    form_title = _("Record a received gift")
     success_message = _("Received gift recorded successfully.")
 
     def get_initial(self):
@@ -388,7 +387,7 @@ class ReceivedGiftCreateView(_ReceivedGiftHTMXFormMixin, CreateView):
 class ReceivedGiftUpdateView(_ReceivedGiftHTMXFormMixin, UpdateView):
     """Edit an existing received gift."""
 
-    action_label = _("Edit")
+    form_title = _("Edit received gift")
     success_message = _("Received gift updated successfully.")
 
     def get_queryset(self):
@@ -557,8 +556,7 @@ def build_relation_reveal_context(
         "expand_details": expand_details,
         "targets": targets,
         "co_owners": co_owners,
-        "action": gettext("Reveal"),
-        "translated_type": gettext("Gift Plan"),
+        "form_title": gettext("Reveal to recipient"),
         "submit_label": gettext("Reveal now"),
         "form_surface": form_surface,
         "cancel_url": reverse("gift_manager:relation_detail", kwargs={"pk": relation.relation_id}),

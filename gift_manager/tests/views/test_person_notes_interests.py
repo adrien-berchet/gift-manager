@@ -160,6 +160,14 @@ class TestInterestMatching:
 
         assert gifts_matching_interests(self.user, self.person) == []
 
+    def test_skips_gifts_already_planned_for_a_group_of_the_person(self):
+        group = PersonGroupFactory(shared_with=[self.user])
+        self.person.groups.add(group)
+        gift = GiftFactory(name="Tent", tags=[self.tag], shared_with=[self.user])
+        RelationFactory(person=None, group=group, gift=gift, shared_with=[self.user])
+
+        assert gifts_matching_interests(self.user, self.person) == []
+
     def test_ignores_gifts_the_user_cannot_access(self):
         GiftFactory(name="Hidden gift", tags=[self.tag])
 

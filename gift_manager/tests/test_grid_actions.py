@@ -207,13 +207,13 @@ def test_leave_labels_are_translated():
 def test_icons_are_decorative_and_buttons_keep_accessible_names():
     html = run_scenario(f"return bar(30, {ALL_ACTIONS});")
     assert html.count("<i ") == html.count('aria-hidden="true"')
-    for label in ("Give", "Details", "Edit", "Duplicate", "More actions"):
+    for label in ("Plan", "Details", "Edit", "Duplicate", "More actions"):
         assert f'aria-label="{label}"' in html
 
 
 def test_labels_and_tooltips_are_translated():
     translations = {
-        "actionGive": "Offrir",
+        "actionPlan": "Planifier",
         "actionDetails": "Détails",
         "actionEdit": "Modifier",
         "actionDuplicate": "Dupliquer",
@@ -225,7 +225,7 @@ def test_labels_and_tooltips_are_translated():
     owner, viewer = run_scenario(
         f"return [bar(30, {ALL_ACTIONS}), bar(10, {ALL_ACTIONS})];", translations
     )
-    for text in ("Offrir", "Détails", "Modifier", "Dupliquer", "Supprimer", "Partager"):
+    for text in ("Planifier", "Détails", "Modifier", "Dupliquer", "Supprimer", "Partager"):
         assert text in owner
     assert 'aria-label="Plus d&#39;actions"' in owner
     assert "Vous n&#39;avez pas la permission de modifier cet élément" in viewer

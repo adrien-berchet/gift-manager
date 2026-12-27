@@ -158,7 +158,7 @@ class GiftCreateView(QueryStringPrefillMixin, BaseCreateView):
     form_class = GiftForm
     success_url = reverse_lazy("gift_manager:gifts")
     context_object_name = "gift"
-    object_type = "Gift"
+    form_title = _("New gift")
     form_fields_template = "gift_manager/includes/forms/gift_fields.html"
     form_css_class = "gift-form"
     form_type = "gift"
@@ -215,8 +215,7 @@ class GiftCreateView(QueryStringPrefillMixin, BaseCreateView):
         context = {
             "form": form,
             "object": None,
-            "translated_type": gettext("Gift Plan"),
-            "action": gettext("Create"),
+            "form_title": gettext("New gift plan"),
             "cancel_url": reverse("gift_manager:gift_detail", kwargs={"pk": self.object.gift_id}),
             "form_action_url": self.get_success_url(),
             "form_fields_template": "gift_manager/includes/forms/relation_fields.html",
@@ -243,6 +242,7 @@ class GiftUpdateView(BaseUpdateView):
     pk_name = "gift_id"
     context_object_name = "gift"
     object_type = "Gift"
+    form_title = _("Edit gift")
     detail_url_name = "gift_detail"
     form_fields_template = "gift_manager/includes/forms/gift_fields.html"
     form_css_class = "gift-form"

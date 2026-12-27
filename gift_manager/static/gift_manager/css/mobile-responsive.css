@@ -509,27 +509,6 @@
     .offcanvas-end.show::before {
         opacity: 0.6;
     }
-
-    /* Swipe hint for first-time users */
-    .offcanvas-body::after {
-        content: attr(data-swipe-hint);
-        position: absolute;
-        bottom: 20px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: rgba(0, 0, 0, 0.7);
-        color: white;
-        padding: 8px 12px;
-        border-radius: 16px;
-        font-size: 12px;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.3s ease;
-    }
-
-    .offcanvas-body[data-swipe-hint]:hover::after {
-        opacity: 1;
-    }
 }
 
 /* =========================================================================

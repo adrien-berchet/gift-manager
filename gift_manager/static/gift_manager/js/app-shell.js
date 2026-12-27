@@ -833,7 +833,7 @@
 
     })();
 
-    // The edit panel title follows the form it shows ("Create Person", "Edit Gift", ...). Forms
+    // The edit panel title follows the form it shows ("New person", "Edit gift", ...). Forms
     // carry their title in data-panel-title; this covers every way content reaches the panel.
     (function setupEditPanelTitle() {
         const panel = document.getElementById('editPanel');

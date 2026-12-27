@@ -2799,7 +2799,7 @@ msgstr "Navigation principale"
 #: gift_manager/templates/gift_manager/secret_santa/exchange_form.html:47
 #: gift_manager/views/base.py:396 gift_manager/views/gift.py:227
 msgid "Create"
-msgstr "Création"
+msgstr "Créer"
 
 #: gift_manager/templates/gift_manager/base.html:390
 #: gift_manager/templates/gift_manager/base.html:458
@@ -4229,10 +4229,6 @@ msgstr "À traiter"
 msgid "Unassigned gifts"
 msgstr "Cadeaux non attribués"
 
-#: gift_manager/templates/gift_manager/home.html:80
-msgid "Open workspace"
-msgstr "Ouvrir l'espace de travail"
-
 #: gift_manager/templates/gift_manager/home.html:93
 msgid "No gift plans need attention."
 msgstr "Aucun projet de cadeau ne demande votre attention."
@@ -4376,12 +4372,6 @@ msgstr ""
 msgid "Abandoned ideas"
 msgstr "Idées abandonnées"
 
-#: gift_manager/templates/gift_manager/includes/action_buttons.html:39
-#: gift_manager/templates/gift_manager/includes/grid-translations.html:20
-#: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html:8
-msgid "Give"
-msgstr "Offrir"
-
 #: gift_manager/templates/gift_manager/includes/action_buttons.html:62
 #: gift_manager/templates/gift_manager/includes/detail_partial.html:57
 #: gift_manager/views/event.py:170 gift_manager/views/gift.py:309
@@ -4394,22 +4384,12 @@ msgstr "Vous n'avez pas la permission de modifier cet objet"
 msgid "Filters, view, and selection"
 msgstr "Filtres, affichage et sélection"
 
-#: gift_manager/templates/gift_manager/includes/budget_summary.html:8
-#: gift_manager/tests/test_locale_coverage.py:161
-msgctxt "budget amount"
-msgid "Planned"
-msgstr "Prévu"
-
-#: gift_manager/templates/gift_manager/includes/budget_summary.html:10
-msgid "Spent"
-msgstr "Dépensé"
-
 #: gift_manager/templates/gift_manager/includes/budget_summary.html:14
 #, python-format
 msgid "%(counter)s plan without price"
 msgid_plural "%(counter)s plans without price"
-msgstr[0] "%(counter)s plan sans prix"
-msgstr[1] "%(counter)s plans sans prix"
+msgstr[0] "%(counter)s projet sans prix"
+msgstr[1] "%(counter)s projets sans prix"
 
 #: gift_manager/templates/gift_manager/includes/bulk_delete_confirmation_modal.html:6
 #: gift_manager/templates/gift_manager/includes/grid-translations.html:52
@@ -7107,11 +7087,6 @@ msgstr "Détails du projet de cadeau"
 msgid "Advanced List"
 msgstr "Liste avancée"
 
-#: gift_manager/templates/gift_manager/relation_list.html:32
-#: gift_manager/templates/gift_manager/relation_list.html:42
-msgid "Workspace"
-msgstr "Espace de travail"
-
 #: gift_manager/templates/gift_manager/relation_list.html:44
 msgid "Gift plan summary"
 msgstr "Résumé des projets de cadeaux"
@@ -7809,9 +7784,9 @@ msgid_plural ""
 "%(count)d surprise plans shared with %(username)s would become visible to "
 "them."
 msgstr[0] ""
-"%(count)d plan surprise partagé avec %(username)s lui deviendrait visible."
+"%(count)d projet surprise partagé avec %(username)s lui deviendrait visible."
 msgstr[1] ""
-"%(count)d plans surprises partagés avec %(username)s lui deviendraient "
+"%(count)d projets surprises partagés avec %(username)s lui deviendraient "
 "visibles."
 
 #: gift_manager/views/account_links.py:138
@@ -8302,10 +8277,6 @@ msgstr "Modifier le cadeau reçu"
 msgid "Delete received gift"
 msgstr "Supprimer le cadeau reçu"
 
-#: gift_manager/views/received_gift.py:355
-msgid "Record"
-msgstr "Enregistrer"
-
 #: gift_manager/views/received_gift.py:356
 msgid "Received gift recorded successfully."
 msgstr "Cadeau reçu enregistré avec succès."
@@ -8695,11 +8666,11 @@ msgstr "Vous ne pouvez planifier de cadeaux que pour vos amis confirmés."
 
 #: gift_manager/views/wishlist.py:430
 msgid "Gift plan already exists for this wish."
-msgstr "Un plan de cadeau existe déjà pour ce souhait."
+msgstr "Un projet de cadeau existe déjà pour ce souhait."
 
 #: gift_manager/views/wishlist.py:432
 msgid "Gift plan created from wish."
-msgstr "Plan de cadeau créé à partir du souhait."
+msgstr "Projet de cadeau créé à partir du souhait."
 
 #: gift_manager/views/wishlist.py:447
 msgid "Your wishlist share link has been updated."
@@ -8743,7 +8714,7 @@ msgstr ""
 msgid ""
 "Abandon or delete the gift plan for this wish before releasing the claim."
 msgstr ""
-"Abandonnez ou supprimez le plan de cadeau de ce souhait avant d'annuler la "
+"Abandonnez ou supprimez le projet de cadeau de ce souhait avant d'annuler la "
 "réservation."
 
 #: gift_manager/wishlist.py:395
@@ -8856,6 +8827,26 @@ msgid "%(count)s other cannot be: you are not allowed to edit it."
 msgid_plural "%(count)s others cannot be: you are not allowed to edit them."
 msgstr[0] "%(count)s autre ne le sera pas : vous n'avez pas le droit de le modifier."
 msgstr[1] "%(count)s autres ne le seront pas : vous n'avez pas le droit de les modifier."
+
+#: gift_manager/templates/404.html:5
+msgid "Page not found"
+msgstr "Page introuvable"
+
+#: gift_manager/templates/404.html:11
+msgid "This page does not exist, or you no longer have access to it."
+msgstr "Cette page n'existe pas, ou vous n'y avez plus accès."
+
+#: gift_manager/templates/404.html:13
+msgid "Back to home"
+msgstr "Retour à l'accueil"
+
+#: gift_manager/templates/gift_manager/includes/budget_summary.html:8
+msgid "Total planned"
+msgstr "Total prévu"
+
+#: gift_manager/templates/gift_manager/includes/budget_summary.html:10
+msgid "Already spent"
+msgstr "Dont déjà dépensé"
 
 #~ msgid "Add the first"
 #~ msgstr "Ajoutez le premier"

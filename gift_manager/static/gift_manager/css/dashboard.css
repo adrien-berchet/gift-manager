@@ -514,7 +514,7 @@
         text-align: center;
     }
 
-    .dashboard-empty-action i {
+    .dashboard-empty-action > i {
         color: var(--color-success);
         font-size: 2rem;
     }

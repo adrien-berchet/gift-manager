@@ -90,8 +90,7 @@ class WishCreateView(QueryStringPrefillMixin, LoginRequiredMixin, HTMXResponseMi
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["action"] = gettext("Add")
-        context["translated_type"] = gettext("Wish")
+        context["form_title"] = gettext("Add a wish")
         context["form_surface"] = "offcanvas" if self.is_htmx else "page"
         context["cancel_url"] = self.success_url
         return context
@@ -158,8 +157,7 @@ class WishUpdateView(LoginRequiredMixin, HTMXResponseMixin, UpdateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["action"] = gettext("Edit")
-        context["translated_type"] = gettext("Wish")
+        context["form_title"] = gettext("Edit wish")
         received_gifts = wishlist.own_received_gifts(self.request.user, self.object)
         linkable_person_ids, linkable_group_ids = linkable_giver_ids(
             self.request.user, received_gifts
