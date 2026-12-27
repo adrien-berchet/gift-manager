@@ -394,3 +394,45 @@ class TestGivenStatusFrenchLabelMigration:
         other.refresh_from_db()
         assert given.status_fr == "Offert"
         assert other.status_fr == "Abandonné"
+
+
+@pytest.mark.django_db
+class TestCanonicalStatusNamesMigration:
+    """Statuses saved under older English names are recognized again."""
+
+    @staticmethod
+    def _run_migration():
+        migration = import_module("gift_manager.migrations.0056_canonical_status_names")
+        migration.use_canonical_status_names(apps, None)
+
+    @pytest.mark.parametrize(
+        ("legacy_name", "french_label", "canonical_name"),
+        [
+            ("To buy / prepare", "À acheter / préparer", "Planned"),
+            ("To give", "À donner", "Purchased"),
+        ],
+    )
+    def test_renames_the_legacy_english_name_only(
+        self, relation_factory, legacy_name, french_label, canonical_name
+    ):
+        RelationStatus.objects.filter(status_en=canonical_name).delete()
+        status = RelationStatus.objects.create(
+            status=legacy_name, status_en=legacy_name, status_fr=french_label
+        )
+        relation = relation_factory(status=status)
+
+        self._run_migration()
+
+        status.refresh_from_db()
+        relation.refresh_from_db()
+        assert status.status_en == canonical_name
+        assert status.status_fr == french_label
+        assert relation.status_id == status.pk
+
+    def test_leaves_other_statuses_unchanged(self):
+        RelationStatus.objects.get_or_create(status_en="Idea")
+        before = list(RelationStatus.objects.order_by("pk").values())
+
+        self._run_migration()
+
+        assert list(RelationStatus.objects.order_by("pk").values()) == before
