@@ -21,12 +21,11 @@ from .email_encoding import decode_email
 from .email_encoding import encode_email
 from .gift_plan_dates import OTHER_OCCASION
 from .gift_plan_dates import OccasionPage
+from .gift_plan_dates import chosen_gift_day
 from .gift_plan_dates import chosen_occasion
 from .gift_plan_dates import gift_day_distance
 from .gift_plan_dates import occasion_choices
 from .gift_plan_dates import occasion_page
-from .gift_plan_dates import parse_day
-from .gift_plan_dates import validate_year
 from .group_hierarchy_service import GroupHierarchyService
 from .models import Event
 from .models import Gift
@@ -54,7 +53,9 @@ from .statuses import can_rate_status
 from .statuses import is_abandoned_status
 from .statuses import is_given_status
 from .statuses import is_terminal_status
+from .validators import parse_day
 from .validators import validate_http_url
+from .validators import validate_year
 
 
 class BaseFormMixin:
@@ -1032,6 +1033,10 @@ class BaseRelationScopedForm(
     def clean(self):
         cleaned_data = super().clean()
         self._check_typed_occasion(cleaned_data.get("event"), cleaned_data.get("occasion_date"))
+        # Without JavaScript, the day filled in for the previous occasion is sent with the new one:
+        # left empty, it follows the new one. The day of a finished plan is a fact.
+        if not chosen_gift_day(self.data) and not is_terminal_status(cleaned_data.get("status")):
+            cleaned_data["gift_date"] = None
         if "new_gift_name" in self.fields:
             name = (cleaned_data.get("new_gift_name") or "").strip()
             cleaned_data["new_gift_name"] = name

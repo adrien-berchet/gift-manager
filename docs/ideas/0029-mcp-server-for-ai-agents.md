@@ -96,7 +96,7 @@ same paths the web views use, never through `Model.objects.all()`:
   Follow the rules in `docs/ai/architecture.md`, especially the surprise-plan and
   persons-and-accounts notes.
 - `Event.is_global` (the Birthday event) is visible to every user; read event names
-  with `EventNameField` or `event_display_name` so labels are translated.
+  from the instances (`EventNameField`) so labels are translated.
 - Birthdays and other computed occasions come from `gift_manager/birthdays.py`
   (`Person.next_birthday`), not stored `Event` rows.
 - Reminders and calendar feed code (`gift_manager/reminders.py`,

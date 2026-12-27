@@ -40,14 +40,18 @@
         });
     }
 
+    function datePickerLocale() {
+        return document.documentElement.lang === 'fr' ? 'fr' : 'default';
+    }
+
     // Show the dates of an input in the language of the page. It still sends ISO dates.
     function createDatePicker(input, options = {}) {
-        const isFrench = document.documentElement.lang === 'fr';
+        const locale = datePickerLocale();
 
         return flatpickr(input, {
             ...config.flatpickr,
-            locale: isFrench ? 'fr' : 'default',
-            altFormat: isFrench ? 'j F Y' : 'F j, Y',
+            locale,
+            altFormat: locale === 'fr' ? 'j F Y' : 'F j, Y',
             onReady: function(selectedDates, dateStr, instance) {
                 // Add custom styling class
                 instance.calendarContainer?.classList.add('modern-datepicker');
@@ -321,6 +325,11 @@
             enhanceMobileTables();
         });
 
+        // The calendar of a date picker is outside the content that is replaced
+        document.body.addEventListener('htmx:beforeCleanupElement', event => {
+            event.target._flatpickr?.destroy();
+        });
+
         // Re-initialize after Grid.js renders
         document.body.addEventListener('gridjs:ready', () => {
             enhanceMobileTables();
@@ -340,6 +349,7 @@
 
     window.UIEnhancements = {
         createDatePicker,
+        datePickerLocale,
         initDatePickers,
         enhanceMobileTables
     };

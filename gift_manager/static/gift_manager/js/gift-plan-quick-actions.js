@@ -303,11 +303,6 @@
         return button.dataset.currentGiftDate || new Date();
     }
 
-    function getFlatpickrLocale() {
-        const language = document.documentElement.lang || "en";
-        return language.toLowerCase().startsWith("fr") ? "fr" : "default";
-    }
-
     function openDatePicker(button) {
         const form = button.closest(".gift-plan-date-action-form");
         if (!form || typeof window.flatpickr !== "function") {
@@ -343,7 +338,7 @@
             dateFormat: "Y-m-d",
             defaultDate: getDefaultDate(button),
             disableMobile: true,
-            locale: getFlatpickrLocale(),
+            locale: window.UIEnhancements.datePickerLocale(),
             positionElement: button,
             onReady: function (_selectedDates, _dateStr, instance) {
                 instance.calendarContainer.classList.add(

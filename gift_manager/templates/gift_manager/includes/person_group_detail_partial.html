@@ -169,9 +169,7 @@
                         <div class="d-flex flex-wrap align-items-center mb-2">
                             <i class="fas fa-gift me-2 text-primary"></i>
                             <strong>{{ relation.gift.name }}</strong>
-                            {% if relation.status %}
                             <a href="{% url 'gift_manager:relation_status_detail' relation.status %}" class="status-link" title="{% trans 'See all gift plans with this status' %}"><span class="badge bg-info ms-2">{{ relation.get_status_display }}</span></a>
-                            {% endif %}
                         </div>
 
                         {% if relation.event %}

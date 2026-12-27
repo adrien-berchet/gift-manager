@@ -22,6 +22,7 @@ from gift_manager.statuses import RelationStatus
 from gift_manager.statuses import is_abandoned_status
 from gift_manager.statuses import is_idea_status
 from gift_manager.statuses import is_terminal_status
+from gift_manager.validators import parse_day
 
 ACTION_STATUSES = {
     "given": RelationStatus.GIVEN,
@@ -243,9 +244,10 @@ def available_relation_quick_action_names(relation) -> set[str]:
 
 def set_relation_quick_action_gift_date(relation, gift_date_value: str | None) -> None:
     """Set a relation gift day from a quick-action date value."""
-    if not gift_date_value:
+    gift_date = parse_day(gift_date_value)
+    if gift_date is None:
         raise ValueError
-    relation.gift_date = date.fromisoformat(gift_date_value)
+    relation.gift_date = gift_date
     relation.save(update_fields=["gift_date"])
 
 
@@ -263,20 +265,27 @@ def set_relation_quick_action_plan(
     gift_date_value: str | None,
 ) -> None:
     """Set concrete planning fields and mark an idea as planned."""
-    if not event_id or not gift_date_value:
+    gift_date = parse_day(gift_date_value)
+    if not event_id or gift_date is None:
         raise ValueError
 
     try:
-        gift_date = date.fromisoformat(gift_date_value)
         event = Event.objects.accessible_by(user).get(event_id=event_id)
     except (Event.DoesNotExist, ValidationError, ValueError) as exc:
         raise ValueError from exc
 
     previous_related_ids = SharingService.relation_related_ids(relation)
+    # An occasion to come was chosen for this event: another gift day does not change it
+    keeps_occasion = (
+        relation.event == event
+        and relation.occasion_date is not None
+        and relation.occasion_date >= timezone.localdate()
+    )
     relation.status = RelationStatus.PLANNED
     relation.event = event
     relation.gift_date = gift_date
-    relation.occasion_date = event.default_occasion(relation.person, gift_date)
+    if not keeps_occasion:
+        relation.occasion_date = event.default_occasion(relation.person, gift_date)
     with transaction.atomic():
         # The new event is shown to everyone the gift plan is shared with
         SharingService.cascade_relation_reassignment(user, relation, previous_related_ids)

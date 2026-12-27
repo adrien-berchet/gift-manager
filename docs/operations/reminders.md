@@ -18,7 +18,8 @@ What the command does:
   so opting in on a Wednesday does not send anything before the next one.
 - Sends at most one email per user and per run, in the language chosen on the profile
   (the site language by default), and nothing when there is nothing to report.
-- Lists overdue plans, plans due within the user's lookahead (7, 14 or 30 days),
+- Lists overdue plans, purchased gifts whose day has passed ("To confirm"), plans due within the
+  user's lookahead (7, 14 or 30 days),
   upcoming birthdays (flagging the ones without a gift plan) and upcoming events that
   have no gift plan. For recurring events only the next occurrence is considered, and
   only yearly recurrences are listed; the other recurrences stay in the calendar feed.
@@ -122,7 +123,7 @@ What to know:
   anyone who has the URL can read the feed. Treat it like a password.
 - "Generate a new link" replaces the token, which immediately invalidates the old URL.
   "Disable" removes it.
-- The feed holds the user's open gift plans with a due date, scheduled events (with their
+- The feed holds the user's open gift plans with a gift day, scheduled events (with their
   repetition) and people's birthdays, restricted to what the user can access, in the
   language chosen on the profile. Calendar clients refresh it on their own schedule.
 - The token is a bearer credential for the whole gift list of the user and is not rotated by a

@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from gift_manager.forms import RelationForm
 from gift_manager.models import PermissionLevel
+from gift_manager.models import Relation
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
@@ -337,6 +338,23 @@ class TestGivenDayInReactionPanel:
         assert "rating" not in response["HX-Trigger"]
         assert relation.given_on == self.today - timedelta(days=3)
 
+    def test_a_known_day_cannot_be_removed(self):
+        relation = self._make()
+
+        response = self._post(relation, gift_date="", reaction_rating=4)
+
+        assert "Enter the day this gift was given." in response.content.decode()
+        assert relation.given_on == self.today - timedelta(days=3)
+
+    def test_an_unknown_day_does_not_prevent_rating(self):
+        relation = self._make()
+        Relation.objects.filter(pk=relation.pk).update(gift_date=None)
+
+        self._post(relation, gift_date="", reaction_rating=4)
+
+        assert relation.reaction_rating == 4
+        assert relation.given_on is None
+
     def test_rating_on_a_card_keeps_the_day(self):
         relation = self._make()
 
@@ -417,7 +435,7 @@ class TestRelationFormReactionSection:
             "comment": "c",
             "event": relation.event_id or "",
             "status": relation.status,
-            "gift_date": "",
+            "gift_date": relation.gift_date or "",
             **data,
         }
         return RelationForm(data=payload, instance=relation, user=user)
@@ -926,6 +944,7 @@ class TestRelationReactionProfilePromotion:
                 "recipient": relation.recipient_key,
                 "gift": gift.pk,
                 "status": relation.status,
+                "gift_date": relation.gift_date,
                 "reaction_rating": 5,
                 "reaction_note": "Parfait pour tailler les rosiers",
                 "promote_notes_to_profile": True,

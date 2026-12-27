@@ -101,9 +101,7 @@
                             <span class="badge recipient-type-badge recipient-type-badge--{{ relation.recipient_type }} ms-2">
                                 {{ relation.recipient_type_label }}
                             </span>
-                            {% if relation.status %}
                             <a href="{% url 'gift_manager:relation_status_detail' relation.status %}" class="status-link" title="{% trans 'See all gift plans with this status' %}"><span class="badge bg-info ms-2">{{ relation.get_status_display }}</span></a>
-                            {% endif %}
                         </div>
                         {% if relation.is_group_targeted %}
                         <div class="text-muted small mb-1">

@@ -145,6 +145,17 @@ def test_planning_an_old_idea_moves_it_to_the_occasion_of_the_chosen_day(christm
     assert _dates(plan) == (CHRISTMAS_2026, date(2026, 12, 28))
 
 
+def test_planning_an_idea_keeps_the_occasion_to_come_it_was_for(christmas, user):
+    christmas.shared_with.add(user)
+    plan = _plan(christmas)
+
+    set_relation_quick_action_plan(
+        plan, user, event_id=christmas.event_id, gift_date_value="2027-02-20"
+    )
+
+    assert _dates(plan) == (CHRISTMAS_2026, date(2027, 2, 20))
+
+
 def test_an_emptied_gift_day_goes_back_to_the_occasion(christmas):
     plan = Relation.objects.get(pk=_plan(christmas, gift_date=date(2026, 12, 28)).pk)
 

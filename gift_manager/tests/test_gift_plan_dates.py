@@ -242,6 +242,69 @@ class TestSaving:
         )
 
 
+class TestNewOccasionWithoutJavascript:
+    """The gift day filled in for the previous occasion is sent with the new occasion."""
+
+    def _save(self, user, christmas, person, **values):
+        plan = RelationFactory(event=christmas, person=person, status=RelationStatus.PLANNED)
+        create_or_update_permission(user, plan.gift, permission_level=PermissionLevel.OWNER)
+        data = {
+            "recipient": f"person:{person.person_id}",
+            "gift": plan.gift.pk,
+            "event": christmas.pk,
+            "occasion_date": "2027-12-25",
+            "offered_occasion": "2026-12-25",
+            "gift_date": "2026-12-25",
+            "status": plan.status,
+            **values,
+        }
+        form = RelationForm(data, instance=Relation.objects.get(pk=plan.pk), user=user)
+        assert form.is_valid(), form.errors
+        plan = form.save()
+        return plan.occasion_date, plan.gift_date
+
+    def test_a_day_that_was_filled_in_follows(self, user, christmas, person):
+        assert self._save(user, christmas, person) == (CHRISTMAS_2027, CHRISTMAS_2027)
+
+    def test_a_chosen_day_is_kept(self, user, christmas, person):
+        dates = self._save(user, christmas, person, gift_date="2026-12-28")
+
+        assert dates == (CHRISTMAS_2027, DAY)
+
+    def test_a_new_event_gives_its_date(self, user, christmas, wedding, person):
+        dates = self._save(user, christmas, person, event=wedding.pk, occasion_date="2026-12-25")
+
+        assert dates == (wedding.date, wedding.date)
+
+    def test_the_day_of_an_abandoned_plan_does_not_move(self, user, christmas, person):
+        dates = self._save(user, christmas, person, status=RelationStatus.ABANDONED)
+
+        assert dates == (CHRISTMAS_2027, CHRISTMAS_2026)
+
+    def test_guided_form(self, client, user, christmas, person):
+        client.force_login(user)
+
+        client.post(
+            reverse("gift_manager:relation_guided_create"),
+            {
+                "step": 3,
+                "recipient_mode": "existing",
+                "recipient": f"person:{person.person_id}",
+                "gift_mode": "new",
+                "new_gift-name": "Book",
+                "event_mode": "existing",
+                "event": christmas.pk,
+                "occasion_date": "2027-12-25",
+                "offered_occasion": "2026-12-25",
+                "gift_date": "2026-12-25",
+                "status": RelationStatus.IDEA,
+            },
+        )
+
+        plan = Relation.objects.get()
+        assert plan.occasion_date == plan.gift_date == CHRISTMAS_2027
+
+
 class TestTypedOccasion:
     """Without JavaScript, another date is typed in a field of its own."""
 

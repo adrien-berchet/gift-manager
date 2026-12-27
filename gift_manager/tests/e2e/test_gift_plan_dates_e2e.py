@@ -78,6 +78,8 @@ def test_christmas_given_a_few_days_later(page: Page, live_server, seed_data_e2e
     with _wait_for_dates(page):
         page.get_by_role("button", name="Back to").click()
     expect(gift_day).to_have_value(first.isoformat())
+    # The calendars of the replaced fields are gone
+    expect(page.locator(".flatpickr-calendar")).to_have_count(1)
 
 
 def test_any_date_of_the_event_can_be_chosen(page: Page, live_server, seed_data_e2e):

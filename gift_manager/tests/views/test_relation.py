@@ -371,7 +371,12 @@ class TestRelationQuickAction:
         self.relation.refresh_from_db()
         assert self.relation.status == RelationStatus.PLANNED
 
-    def test_quick_action_rejects_invalid_date(self):
+    @pytest.mark.parametrize("gift_date", ["not-a-date", "9999-12-31", ""])
+    @pytest.mark.parametrize("action", ["set_date", "plan"])
+    def test_quick_action_rejects_invalid_date(self, event_factory, action, gift_date):
+        event = event_factory(recurrence="yearly", shared_with=[self.user])
+        if action == "plan":
+            self.make_relation_idea()
         self.relation.gift_date = None
         self.relation.save(update_fields=["gift_date"])
 
@@ -380,10 +385,12 @@ class TestRelationQuickAction:
         )
         response = self.client.post(
             url,
-            {"action": "set_date", "gift_date": "not-a-date"},
+            {"action": action, "event": str(event.event_id), "gift_date": gift_date},
         )
 
         assert response.status_code == 400
+        self.relation.refresh_from_db()
+        assert self.relation.gift_date is None
 
 
 @pytest.mark.django_db

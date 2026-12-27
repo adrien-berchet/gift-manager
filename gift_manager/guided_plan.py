@@ -435,6 +435,7 @@ def build_relation_data(user, inline: InlineObjects, occasion_form) -> dict:  # 
         "occasion_date": occasion_form.data.get("occasion_date", ""),
         "other_occasion_date": occasion_form.data.get("other_occasion_date", ""),
         "gift_date": gift_date.isoformat() if gift_date else "",
+        "offered_occasion": occasion_form.data.get("offered_occasion", ""),
         "comment": cleaned["comment"],
         "status": cleaned["status"],
         "url": cleaned["url"],

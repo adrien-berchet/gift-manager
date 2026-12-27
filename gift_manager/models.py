@@ -1924,15 +1924,15 @@ class Relation(LoadedValuesMixin, models.Model):
                 gettext_lazy("Choose exactly one recipient: a person or a group.")
             )
         # A plan that is being marked as given takes today instead of its planned day (see save)
-        if (
-            is_given_status(self.status)
-            and not self._status_has_changed()
-            and self.gift_date is not None
-            and self.gift_date > timezone.localdate()
-        ):
-            raise ValidationError(
-                {"gift_date": gettext_lazy("A gift that was given cannot have a day to come.")}
-            )
+        if is_given_status(self.status) and not self._status_has_changed():
+            if self.gift_date is None and self._has_changed("gift_date"):
+                raise ValidationError(
+                    {"gift_date": gettext_lazy("Enter the day this gift was given.")}
+                )
+            if self.gift_date is not None and self.gift_date > timezone.localdate():
+                raise ValidationError(
+                    {"gift_date": gettext_lazy("A gift that was given cannot have a day to come.")}
+                )
         if self.wish_id is not None:
             if self.group_id is not None:
                 raise ValidationError(
