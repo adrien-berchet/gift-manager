@@ -626,6 +626,11 @@ class TestRelationOccasionDateMigration:
             None,
         )
 
+    def test_a_day_without_a_next_occasion_does_not_stop_the_migration(self, christmas):
+        day = date(9999, 12, 31)
+
+        assert self._convert(christmas, created=date(2026, 1, 1), gift_date=day) == (None, day)
+
     def test_a_plan_without_event_is_unchanged(self):
         assert self._convert(None, created=date(2026, 1, 1), gift_date=self.TODAY) == (
             None,

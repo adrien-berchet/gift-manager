@@ -875,6 +875,21 @@ class OccasionSelect(forms.Select):
         return chosen if offered.intersection(chosen) else [OTHER_OCCASION]
 
 
+def follow_new_occasion(form: forms.Form, cleaned_data: dict) -> None:
+    """Empty the gift day that was filled in from the previous occasion: saving fills it in again.
+
+    Without JavaScript, that day is sent with the new occasion. The day of a finished plan is a
+    fact: it stays.
+    """
+    if is_terminal_status(cleaned_data.get("status")):
+        return
+    cleaned_data["gift_date"] = None
+    # When the form is refused, it shows the day of the new occasion
+    form.data = form.data.copy()
+    form.data["gift_date"] = form.offered_occasion
+    form.gift_day_distance = ""
+
+
 class BaseRelationScopedForm(
     SurpriseFieldMixin,
     GiftDefaultsPlaceholderMixin,
@@ -1033,16 +1048,10 @@ class BaseRelationScopedForm(
     def clean(self):
         cleaned_data = super().clean()
         self._check_typed_occasion(cleaned_data.get("event"), cleaned_data.get("occasion_date"))
-        # Without JavaScript, the day filled in for the previous occasion is sent with the new one:
-        # left empty, it follows the new one. The day of a finished plan is a fact.
         if chosen_gift_day(self.data):
             self.instance.gift_day_is_chosen = True
-        elif not is_terminal_status(cleaned_data.get("status")):
-            cleaned_data["gift_date"] = None
-            # When the form is refused, it shows the day of the new occasion
-            self.data = self.data.copy()
-            self.data["gift_date"] = self.offered_occasion
-            self.gift_day_distance = ""
+        else:
+            follow_new_occasion(self, cleaned_data)
         if "new_gift_name" in self.fields:
             name = (cleaned_data.get("new_gift_name") or "").strip()
             cleaned_data["new_gift_name"] = name

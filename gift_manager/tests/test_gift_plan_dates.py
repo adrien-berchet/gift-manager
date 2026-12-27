@@ -303,7 +303,11 @@ class TestNewOccasionWithoutJavascript:
 
         assert dates == (CHRISTMAS_2027, CHRISTMAS_2026)
 
-    def test_guided_form(self, client, user, christmas, person):
+    @pytest.mark.parametrize(
+        ("status", "gift_date"),
+        [(RelationStatus.IDEA, CHRISTMAS_2026), (RelationStatus.GIVEN, CHRISTMAS_2025)],
+    )
+    def test_guided_form(self, client, user, christmas, person, status, gift_date):
         client.force_login(user)
 
         client.post(
@@ -316,15 +320,15 @@ class TestNewOccasionWithoutJavascript:
                 "new_gift-name": "Book",
                 "event_mode": "existing",
                 "event": christmas.pk,
-                "occasion_date": "2027-12-25",
-                "offered_occasion": "2026-12-25",
-                "gift_date": "2026-12-25",
-                "status": RelationStatus.IDEA,
+                "occasion_date": "2026-12-25",
+                "offered_occasion": "2025-12-25",
+                "gift_date": "2025-12-25",
+                "status": status,
             },
         )
 
         plan = Relation.objects.get()
-        assert plan.occasion_date == plan.gift_date == CHRISTMAS_2027
+        assert (plan.occasion_date, plan.gift_date) == (CHRISTMAS_2026, gift_date)
 
 
 class TestTypedOccasion:
