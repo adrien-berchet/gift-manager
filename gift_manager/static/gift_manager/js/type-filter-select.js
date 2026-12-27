@@ -6,6 +6,9 @@
  * source of the options and what the rest of the page listens to ("change"), and it still works
  * without JavaScript. The text field has no name, so what is typed is never submitted.
  *
+ * With data-create-in, the text typed can also name a new object: its fields are in the fieldset of
+ * that id, disabled while an existing object is chosen so that they are not submitted.
+ *
  * form-initializer.js enhances the selects of every form, including those loaded by HTMX.
  */
 (function (window, document) {
@@ -88,6 +91,8 @@
         }));
     }
 
+    const collapseSpaces = (text) => text.trim().replace(/\s+/g, " ");
+
     class TypeFilterField {
         constructor(select) {
             this.select = select;
@@ -95,6 +100,7 @@
             this.label = select.labels?.[0] || null;
             this.required = select.required;
             this.blankOption = Array.from(select.options).find((option) => option.value === "");
+            this.newObject = document.getElementById(select.dataset.createIn);
             this.popup = null;
             this.backdrop = null;
             this.items = [];
@@ -102,6 +108,7 @@
             this.refocusing = false;
 
             this.build();
+            if (this.newObject) this.buildNewObject();
             this.listen();
             this.showChoice();
         }
@@ -166,6 +173,26 @@
             );
         }
 
+        buildNewObject() {
+            const { newObject } = this;
+            this.nameFields = newObject.dataset.nameFields
+                .split(" ")
+                .map((id) => document.getElementById(id));
+            this.nameFields.forEach((field) => {
+                field.addEventListener("input", () => this.showChoice());
+            });
+            newObject.querySelectorAll("[data-without-script]").forEach((element) => {
+                element.hidden = true;
+            });
+            this.isNew = "requested" in newObject.dataset;
+
+            this.newTag = createElement("span", "type-filter-new", { id: `${this.id}_new` });
+            this.newTag.textContent = translate("newObject", "New");
+            this.clearButton.before(this.newTag);
+            const description = this.input.getAttribute("aria-describedby") || "";
+            this.input.setAttribute("aria-describedby", `${this.newTag.id} ${description}`.trim());
+        }
+
         listen() {
             const { input, select } = this;
             input.addEventListener("click", () => this.handleClick());
@@ -173,13 +200,14 @@
             input.addEventListener("input", () => this.handleInput());
             input.addEventListener("paste", () => this.selectTextWhenClosed());
             input.addEventListener("focusout", () => {
-                if (!this.refocusing) this.close();
+                if (!this.refocusing) this.leave();
             });
             // What is typed is not a change of the form: keep it from listeners of the form
             ["input", "change"].forEach((type) => {
                 input.addEventListener(type, (event) => event.stopPropagation());
             });
             this.clearButton.addEventListener("click", () => {
+                if (this.isNew) this.cancelNew();
                 this.setValue("");
                 input.focus({ preventScroll: true });
             });
@@ -203,18 +231,76 @@
 
         /** Shown without a choice. */
         get prompt() {
-            return this.blankOption ? optionLabel(this.blankOption) : "";
+            return (
+                this.select.dataset.placeholder ||
+                (this.blankOption ? optionLabel(this.blankOption) : "")
+            );
+        }
+
+        get newName() {
+            return collapseSpaces(this.nameFields.map((field) => field.value).join(" "));
         }
 
         /** Closed, the field shows the choice; open, it holds the search over a greyed choice. */
         showChoice() {
             const option = this.selectedOption;
-            const label = option ? optionLabel(option) : "";
+            if (option && this.isNew) this.clearNewObject();
+            if (this.newObject) this.showNewObject();
+            const label = this.isNew ? this.newName : option ? optionLabel(option) : "";
             if (!this.isOpen) this.input.value = label;
             this.input.placeholder = label || this.prompt;
             this.input.required = this.required && !this.isOpen;
             this.clearButton.hidden =
-                this.isOpen || !option || !this.blankOption || this.required;
+                this.isOpen || !this.blankOption || this.required || !(option || this.isNew);
+        }
+
+        showNewObject() {
+            const { isNew, newObject } = this;
+            newObject.hidden = newObject.disabled = !isNew;
+            this.newTag.hidden = !isNew || this.isOpen;
+            // Another form of the page can have the same ids
+            const replaced = newObject.form.elements[newObject.dataset.replaces];
+            if (replaced) replaced.hidden = replaced.disabled = isNew;
+        }
+
+        /** Take the text as the name of a new object: the last field gets all but the first words. */
+        createNew(text) {
+            // Opened and left as it was: keep how the user divided it between the fields
+            if (this.isNew && text === this.newName) return;
+            const [first, ...others] = text.split(/\s+/);
+            const names = this.nameFields.length > 1 ? [first, others.join(" ")] : [text];
+            this.select.value = "";
+            this.isNew = true;
+            this.nameFields.forEach((field, index) => { field.value = names[index]; });
+            this.showChoice();
+            this.notifyNewObject();
+        }
+
+        cancelNew() {
+            this.clearNewObject();
+            this.showChoice();
+            this.notifyNewObject();
+        }
+
+        /** Empty all its fields, folded ones included: the next new object must not get them. */
+        clearNewObject() {
+            const { newObject } = this;
+            this.isNew = false;
+            newObject.querySelectorAll("[name]").forEach((field) => {
+                if (field.type !== "radio") {
+                    field.value = "";
+                    field._flatpickr?.clear(false);
+                } else if (field.value === newObject.dataset.defaultChoice && !field.checked) {
+                    field.checked = true;
+                    field.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+            });
+        }
+
+        /** The rest of the page follows the choice: the dates come from the event, new or not. */
+        notifyNewObject() {
+            this.input.removeAttribute("aria-invalid");
+            this.select.dispatchEvent(new Event("change", { bubbles: true }));
         }
 
         setValue(value) {
@@ -232,7 +318,8 @@
             // With a mouse there is nothing to delay
             if (lastPointerType === "mouse") this.input.removeAttribute("inputmode");
             if (!this.isOpen) {
-                this.open();
+                // A new name can be corrected; an existing one is only searched again
+                this.open({ search: this.isNew ? this.newName : "" });
             } else if (this.input.inputMode === "none") {
                 // Second tap: the user wants to type. Browsers only show the keyboard for a field
                 // that takes the focus after its input mode changed.
@@ -268,7 +355,7 @@
         handleOpenKeydown(event) {
             const { key } = event;
             if (key === "Tab") {
-                this.close();
+                this.leave();
                 return;
             }
             const actions = {
@@ -332,8 +419,9 @@
             });
             if (this.label) this.list.setAttribute("aria-labelledby", this.label.id);
             this.empty = createElement("div", "type-filter-empty");
-            this.empty.textContent = translate("noMatch", "No match");
-            this.popup.append(this.list, this.empty);
+            this.empty.textContent =
+                this.select.dataset.noMatch || translate("noMatch", "No match");
+            this.popup.append(this.empty, this.list);
             this.input.setAttribute("aria-controls", this.list.id);
 
             // Pressing the list or the dimmed page must not take the focus from the field
@@ -380,10 +468,14 @@
                 content.append(...this.wrapSection(section.heading, sectionIndex, elements));
             });
 
+            const isEmpty = this.items.length === 0;
+            const newName = collapseSpaces(query);
+            if (this.newObject && newName && !this.isListed(newName)) {
+                content.append(this.createItem(newName));
+            }
             this.list.replaceChildren(content);
             this.list.scrollTop = 0;
-            const isEmpty = this.items.length === 0;
-            this.list.hidden = isEmpty;
+            this.list.hidden = this.items.length === 0;
             this.empty.hidden = !isEmpty;
             if (isEmpty) {
                 window.accessibilityManager?.announceToScreenReader(this.empty.textContent);
@@ -393,6 +485,28 @@
             const current = this.items.find((item) => item.option === selected);
             this.position({ keepSide: true });
             this.setActive(query.trim() ? this.items[0] : current);
+        }
+
+        isListed(name) {
+            const key = name.toLocaleLowerCase();
+            return this.items.some(
+                ({ option }) => optionLabel(option).toLocaleLowerCase() === key
+            );
+        }
+
+        /** The last entry of the list, which creates an object with the name typed. */
+        createItem(name) {
+            const element = createElement("div", "type-filter-option type-filter-option--create", {
+                role: "option",
+                id: `${this.id}_option_new`,
+                "aria-selected": "false",
+            });
+            element.append(
+                createIcon("me-2", "fa-plus"),
+                translate("createNew", "Create “{name}”").replace("{name}", () => name)
+            );
+            this.items.push({ newName: name, element: element });
+            return element;
         }
 
         wrapSection(heading, sectionIndex, elements) {
@@ -472,9 +586,19 @@
         }
 
         pick(item) {
-            const { value } = item.option;
             this.closeAndKeepFocus();
-            this.setValue(value);
+            if (item.newName) {
+                this.createNew(item.newName);
+            } else {
+                this.setValue(item.option.value);
+            }
+        }
+
+        /** Move on to another field: a name that matches nothing in the list is a new one. */
+        leave() {
+            const [item, ...others] = this.items;
+            this.close();
+            if (item?.newName && others.length === 0) this.createNew(item.newName);
         }
 
         close() {
@@ -518,7 +642,8 @@
 
         naturalHeight() {
             const borders = this.popup.offsetHeight - this.popup.clientHeight;
-            return (this.list.hidden ? this.empty.offsetHeight : this.list.scrollHeight) + borders;
+            const empty = this.empty.hidden ? 0 : this.empty.offsetHeight;
+            return empty + (this.list.hidden ? 0 : this.list.scrollHeight) + borders;
         }
 
         /**

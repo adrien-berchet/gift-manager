@@ -170,13 +170,6 @@ class TestComputeGettingStarted:
         assert getting_started.core_done_count == 4
         assert not getting_started.all_done
 
-    def test_plan_step_offers_guided_url(self, user):
-        """The plan step links to the guided flow as well."""
-        plan = _step(user, "plan")
-
-        assert plan.action_url == reverse("gift_manager:relation_create")
-        assert plan.guided_url == reverse("gift_manager:relation_guided_create")
-
     def test_steps_link_to_actions_and_help(self, user):
         """Each step has its action URL and its Help URL."""
         steps = {s.key: s for s in compute_getting_started(user).steps}
@@ -186,6 +179,7 @@ class TestComputeGettingStarted:
         assert steps["recipient"].help_url == f"{core}#recipients"
         assert steps["gift"].action_url == reverse("gift_manager:gift_create")
         assert steps["gift"].help_url == f"{core}#gifts"
+        assert steps["plan"].action_url == reverse("gift_manager:relation_create")
         assert steps["plan"].help_url == f"{core}#gift-plans"
         assert steps["progress"].action_url == reverse("gift_manager:relations")
         assert steps["progress"].help_url == f"{core}#statuses"
@@ -195,7 +189,6 @@ class TestComputeGettingStarted:
         assert steps["friend"].help_url == reverse(
             "gift_manager:help_topic", args=["friends-and-sharing"]
         )
-        assert all(s.guided_url is None for s in steps.values() if s.key != "plan")
 
     def test_recipient_step_offers_contact_import(self, user):
         """The recipient step links to the contact import as a secondary way."""
@@ -203,5 +196,4 @@ class TestComputeGettingStarted:
 
         assert steps["recipient"].secondary_url == reverse("gift_manager:contact_import")
         assert steps["recipient"].secondary_label == "Import contacts"
-        assert steps["recipient"].guided_url is None
         assert all(s.secondary_url is None for s in steps.values() if s.key != "recipient")

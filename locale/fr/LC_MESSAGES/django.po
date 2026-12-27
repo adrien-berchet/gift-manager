@@ -473,26 +473,9 @@ msgstr "Surprise"
 msgid "Or a new gift"
 msgstr "Ou un nouveau cadeau"
 
-#: gift_manager/forms.py:901
-msgid "Name a gift that is not in your list yet: it is added to it."
-msgstr ""
-"Nommez un cadeau qui n'est pas encore dans votre liste : il y sera ajouté."
-
-#: gift_manager/forms.py:913
-msgid "Choose an existing gift or name a new one, not both."
-msgstr "Choisissez un cadeau existant ou nommez-en un nouveau, pas les deux."
-
 #: gift_manager/forms.py:916
 msgid "Choose a gift or name a new one."
 msgstr "Choisissez un cadeau ou nommez-en un nouveau."
-
-#: gift_manager/forms.py:987
-msgid "The specified person does not exist."
-msgstr "La personne demandée n'existe pas."
-
-#: gift_manager/forms.py:995
-msgid "The specified person group does not exist."
-msgstr "Le groupe demandé n'existe pas."
 
 #: gift_manager/forms.py:1005 gift_manager/templates/gift_manager/base.html:121
 #: gift_manager/templates/gift_manager/base.html:452
@@ -518,10 +501,6 @@ msgstr "Destinataire"
 #: gift_manager/forms.py:1054 gift_manager/forms.py:1206
 msgid "Choose the person or group this gift plan is for."
 msgstr "Choisissez la personne ou le groupe concerné par ce projet de cadeau."
-
-#: gift_manager/forms.py:1100
-msgid "The specified gift does not exist."
-msgstr "Le cadeau demandé n'existe pas."
 
 #: gift_manager/forms.py:1119
 #: gift_manager/templates/gift_manager/includes/event_detail_info.html:33
@@ -1116,10 +1095,6 @@ msgstr ""
 "Rattacher « %(child)s » sous « %(parent)s » le partagerait avec d'autres "
 "utilisateurs ; seul un propriétaire peut le faire."
 
-#: gift_manager/guided_plan.py:216
-msgid "Existing recipient"
-msgstr "Destinataire existant"
-
 #: gift_manager/guided_plan.py:217
 #: gift_manager/templates/gift_manager/base.html:341
 #: gift_manager/templates/gift_manager/base.html:396
@@ -1134,18 +1109,6 @@ msgstr "Destinataire existant"
 msgid "New person"
 msgstr "Nouvelle personne"
 
-#: gift_manager/guided_plan.py:254
-msgid "Existing gift"
-msgstr "Cadeau existant"
-
-#: gift_manager/guided_plan.py:257
-msgid "Select a gift."
-msgstr "Sélectionnez un cadeau."
-
-#: gift_manager/guided_plan.py:289
-msgid "Existing event"
-msgstr "Événement existant"
-
 #: gift_manager/guided_plan.py:290
 #: gift_manager/templates/gift_manager/base.html:348
 #: gift_manager/templates/gift_manager/base.html:397
@@ -1154,10 +1117,6 @@ msgstr "Événement existant"
 #: gift_manager/views/event.py:54
 msgid "New event"
 msgstr "Nouvel événement"
-
-#: gift_manager/guided_plan.py:291
-msgid "No event"
-msgstr "Aucun événement"
 
 #: gift_manager/guided_plan.py:311 gift_manager/views/event.py:59
 #: gift_manager/views/event.py:95
@@ -1171,10 +1130,6 @@ msgstr "Date de l'événement"
 #: gift_manager/guided_plan.py:313
 msgid "Event comment"
 msgstr "Commentaire de l'événement"
-
-#: gift_manager/guided_plan.py:321
-msgid "Gift plan comment"
-msgstr "Commentaire du projet de cadeau"
 
 #: gift_manager/help_figures.py:33
 msgid "A gift plan card, as it appears in your gift plans list."
@@ -3836,10 +3791,6 @@ msgstr ""
 msgid "Create a gift plan"
 msgstr "Créer un projet de cadeau"
 
-#: gift_manager/templates/gift_manager/help/topics/how-it-works.html:11
-msgid "Use the guided flow"
-msgstr "Utiliser le parcours guidé"
-
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html:17
 msgid ""
 "Recipients are the people you give gifts to, and the groups they belong to, "
@@ -4206,14 +4157,6 @@ msgstr "Ouvrir ma liste de souhaits"
 #: gift_manager/templates/gift_manager/home.html:18
 msgid "Next actions"
 msgstr "Prochaines actions"
-
-#: gift_manager/templates/gift_manager/home.html:25
-#: gift_manager/templates/gift_manager/home.html:108
-#: gift_manager/templates/gift_manager/includes/getting_started_step.html:12
-#: gift_manager/templates/gift_manager/relation_list.html:24
-#: gift_manager/templates/gift_manager/relation_list.html:153
-msgid "Guided"
-msgstr "Guidé"
 
 #: gift_manager/templates/gift_manager/home.html:45
 msgid "Dashboard summary"
@@ -4875,10 +4818,6 @@ msgstr "Plus de détails"
 msgid "Search groups..."
 msgstr "Rechercher des groupes..."
 
-#: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:12
-msgid "More event details"
-msgstr "Plus de détails sur l'événement"
-
 #: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:16
 #: gift_manager/views/gift.py:226 gift_manager/views/received_gift.py:568
 #: gift_manager/views/relation.py:160 gift_manager/views/relation.py:187
@@ -4886,10 +4825,6 @@ msgstr "Plus de détails sur l'événement"
 #: gift_manager/views/relation.py:844
 msgid "Gift Plan"
 msgstr "Projet de cadeau"
-
-#: gift_manager/templates/gift_manager/includes/forms/guided_step_fields.html:22
-msgid "More gift plan details"
-msgstr "Plus de détails sur le projet de cadeau"
 
 #: gift_manager/templates/gift_manager/includes/forms/link_price_section.html:4
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html:33
@@ -6226,22 +6161,6 @@ msgstr "Personne externe"
 #: gift_manager/templates/gift_manager/includes/relation_group_gift_partial.html:306
 msgid "Amount"
 msgstr "Montant"
-
-#: gift_manager/templates/gift_manager/includes/relation_guided_partial.html:16
-msgid "The data you entered will be discarded."
-msgstr "Les données saisies seront perdues."
-
-#: gift_manager/templates/gift_manager/includes/relation_guided_partial.html:26
-msgid "Progress"
-msgstr "Progression"
-
-#: gift_manager/templates/gift_manager/includes/relation_guided_partial.html:64
-msgid "Create gift plan"
-msgstr "Créer le projet de cadeau"
-
-#: gift_manager/templates/gift_manager/includes/relation_guided_partial.html:76
-msgid "Use an empty full form"
-msgstr "Utiliser un formulaire complet vide"
 
 #: gift_manager/templates/gift_manager/includes/relation_reaction_partial.html:51
 #: gift_manager/templates/gift_manager/includes/relation_reaction_partial.html:52
@@ -8410,14 +8329,6 @@ msgstr "Choisissez une note de 1 à 5."
 msgid "Gift Plan not found"
 msgstr "Projet de cadeau introuvable"
 
-#: gift_manager/views/relation_guided.py:28
-msgid "Event and gift plan"
-msgstr "Événement et projet de cadeau"
-
-#: gift_manager/views/relation_guided.py:208
-msgid "The gift plan could not be created."
-msgstr "Le projet de cadeau n'a pas pu être créé."
-
 #: gift_manager/views/reminders.py:44
 msgid "Reminder preferences saved successfully."
 msgstr "Préférences de rappel enregistrées avec succès."
@@ -8847,6 +8758,75 @@ msgstr "Total prévu"
 #: gift_manager/templates/gift_manager/includes/budget_summary.html:10
 msgid "Already spent"
 msgstr "Dont déjà dépensé"
+
+msgid "Or a new person"
+msgstr "Ou une nouvelle personne"
+
+msgid "Complete this person"
+msgstr "Compléter cette personne"
+
+msgid "Complete this gift"
+msgstr "Compléter ce cadeau"
+
+msgid "Comment on the gift"
+msgstr "Commentaire sur le cadeau"
+
+msgid "Shown for every gift plan with this gift."
+msgstr "Visible pour tous les projets avec ce cadeau."
+
+msgid "Or a new event"
+msgstr "Ou un nouvel événement"
+
+msgid "Complete this event"
+msgstr "Compléter cet événement"
+
+msgid "Which gift?"
+msgstr "Quel cadeau ?"
+
+msgid "For which event?"
+msgstr "Pour quel événement ?"
+
+msgid "Size, color, shop idea…"
+msgstr "Taille, couleur, idée de magasin…"
+
+msgid "Who is it for?"
+msgstr "Pour qui ?"
+
+msgid "Choose or type a name"
+msgstr "Choisir ou saisir un nom"
+
+msgid "No one with this name"
+msgstr "Aucun destinataire de ce nom"
+
+msgid "Choose or type a gift"
+msgstr "Choisir ou saisir un cadeau"
+
+msgid "No gift with this name"
+msgstr "Aucun cadeau de ce nom"
+
+msgid "Choose or type an event"
+msgstr "Choisir ou saisir un événement"
+
+msgid "No event with this name"
+msgstr "Aucun événement de ce nom"
+
+msgid "Choose one in the list or create a new one, not both."
+msgstr "Choisissez dans la liste ou créez, mais pas les deux."
+
+msgid "not shared"
+msgstr "non partagé"
+
+msgid "shared"
+msgstr "partagé"
+
+msgid "surprise"
+msgstr "surprise"
+
+msgid "Create “{name}”"
+msgstr "Créer « {name} »"
+
+msgid "New"
+msgstr "Nouveau"
 
 #~ msgid "Add the first"
 #~ msgstr "Ajoutez le premier"

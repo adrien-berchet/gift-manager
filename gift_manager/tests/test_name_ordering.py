@@ -8,9 +8,6 @@ from django.db import connection
 from django.urls import reverse
 
 from gift_manager.forms import ReceivedGiftForm
-from gift_manager.guided_plan import GuidedGiftForm
-from gift_manager.guided_plan import GuidedOccasionForm
-from gift_manager.guided_plan import GuidedRecipientForm
 from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
 from gift_manager.name_ordering import by_name
@@ -94,12 +91,6 @@ def sections(field) -> list[list[str]]:
     return [[label for _, label in options] for value, options in field.choices if value]
 
 
-def test_guided_selectors_ignore_case_and_accents(named_objects, user):
-    assert sections(GuidedRecipientForm(user=user).fields["recipient"]) == [PEOPLE, SORTED_NAMES]
-    assert labels(GuidedGiftForm(user=user).fields["gift"]) == SORTED_NAMES
-    assert labels(GuidedOccasionForm(user=user).fields["event"]) == SORTED_NAMES
-
-
 def test_full_form_selectors_ignore_case_and_accents(named_objects, user, client):
     client.force_login(user)
 
@@ -137,19 +128,17 @@ def all_labels(field) -> list[str]:
 
 
 @pytest.mark.parametrize(
-    ("url_name", "has_gift"),
+    "url_name",
     [
-        ("relation_create", True),
-        ("relation_edit", True),
-        ("person_relation_create", True),
-        ("person_group_relation_create", True),
-        ("gift_relation_create", False),
-        ("gift_create", False),
+        "relation_create",
+        "relation_edit",
+        "person_relation_create",
+        "person_group_relation_create",
+        "gift_relation_create",
+        "gift_create",
     ],
 )
-def test_plan_forms_offer_the_accessible_gifts_and_events_by_name(
-    plan, user, client, url_name, has_gift
-):
+def test_plan_forms_offer_the_accessible_gifts_and_events_by_name(plan, user, client, url_name):
     client.force_login(user)
     if url_name == "gift_create":
         # "Save and create gift plan" answers with the plan form of the new gift
@@ -172,9 +161,8 @@ def test_plan_forms_offer_the_accessible_gifts_and_events_by_name(
 
     # The Birthday event is offered to everyone
     assert all_labels(fields["event"])[1:] == ["Banana", "Birthday", "cafe", "Cafe", "café", "Zoo"]
-    assert ("gift" in fields) is has_gift
-    if has_gift:
-        assert all_labels(fields["gift"])[1:] == ["Banana", "cafe", "Cafe", "café", "Zoo"]
+    created = ["New"] if url_name == "gift_create" else []
+    assert all_labels(fields["gift"])[1:] == ["Banana", "cafe", "Cafe", "café", *created, "Zoo"]
 
 
 def test_plan_edit_refuses_its_own_gift_and_event_once_hidden(plan, user, client):

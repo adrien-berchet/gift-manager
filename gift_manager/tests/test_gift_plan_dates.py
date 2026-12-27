@@ -9,11 +9,9 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
-from gift_manager.forms import GiftRelationForm
-from gift_manager.forms import PersonRelationForm
 from gift_manager.forms import RelationForm
+from gift_manager.gift_plan_creation import GiftPlanCreateForm
 from gift_manager.gift_plan_dates import occasion_page
-from gift_manager.guided_plan import GuidedOccasionForm
 from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
@@ -100,17 +98,12 @@ class TestForm:
             form = RelationForm(initial={"event": event}, user=user)
             assert form["occasion_date"].is_hidden
 
-    @pytest.mark.parametrize("kind", ["recipient", "person", "gift"])
-    def test_a_birthday_is_the_one_of_the_recipient(self, user, person, kind):
-        initial = {"event": Event.objects.get_birthday_event().pk}
-        recipient = {"recipient": f"person:{person.person_id}"}
-        form = {
-            "recipient": lambda: RelationForm(initial=initial | recipient, user=user),
-            "person": lambda: PersonRelationForm(
-                initial=initial, person_id=person.person_id, user=user
-            ),
-            "gift": lambda: GiftRelationForm(initial=initial | recipient, user=user),
-        }[kind]()
+    @pytest.mark.parametrize("form_class", [RelationForm, GiftPlanCreateForm])
+    def test_a_birthday_is_the_one_of_the_recipient(self, user, person, form_class):
+        event = Event.objects.get_birthday_event().pk
+        form = form_class(
+            initial={"event": event, "recipient": f"person:{person.person_id}"}, user=user
+        )
 
         assert form["occasion_date"].value() == date(2027, 4, 3)
         assert form["gift_date"].value() == date(2027, 4, 3)
@@ -287,7 +280,7 @@ class TestNewOccasionWithoutJavascript:
             "price": "many",
         }
 
-        for form in (RelationForm(data, user=user), GuidedOccasionForm(data, user=user)):
+        for form in (RelationForm(data, user=user), GiftPlanCreateForm(data, user=user)):
             assert not form.is_valid()
             assert 'value="2027-12-25"' in str(form["gift_date"])
             assert form.offered_occasion == CHRISTMAS_2027
@@ -304,7 +297,7 @@ class TestNewOccasionWithoutJavascript:
             "price": "many",
         }
 
-        for form in (RelationForm(data, user=user), GuidedOccasionForm(data, user=user)):
+        for form in (RelationForm(data, user=user), GiftPlanCreateForm(data, user=user)):
             assert not form.is_valid()
             assert '<option value="2027-07-14" selected>' in str(form["occasion_date"])
             assert 'value="2027-07-14"' in str(form["gift_date"])
@@ -379,18 +372,14 @@ class TestNewOccasionWithoutJavascript:
     @pytest.mark.parametrize(
         "status", [RelationStatus.IDEA, RelationStatus.GIVEN, RelationStatus.ABANDONED]
     )
-    def test_guided_form(self, client, user, christmas, person, status):
+    def test_a_new_plan(self, client, user, christmas, person, status):
         client.force_login(user)
 
         client.post(
-            reverse("gift_manager:relation_guided_create"),
+            reverse("gift_manager:relation_create"),
             {
-                "step": 3,
-                "recipient_mode": "existing",
                 "recipient": f"person:{person.person_id}",
-                "gift_mode": "new",
                 "new_gift-name": "Book",
-                "event_mode": "existing",
                 "event": christmas.pk,
                 "occasion_date": "2025-12-25",
                 "offered_occasion": "2026-12-25",
@@ -459,18 +448,14 @@ class TestTypedOccasion:
         assert form.save().occasion_date == wedding.date
 
     @pytest.mark.parametrize(("typed", "saved"), [("2031-12-25", True), ("2031-12-20", False)])
-    def test_guided_form(self, client, user, christmas, person, typed, saved):
+    def test_a_new_plan(self, client, user, christmas, person, typed, saved):
         client.force_login(user)
 
         response = client.post(
-            reverse("gift_manager:relation_guided_create"),
+            reverse("gift_manager:relation_create"),
             {
-                "step": 3,
-                "recipient_mode": "existing",
                 "recipient": f"person:{person.person_id}",
-                "gift_mode": "new",
                 "new_gift-name": "Book",
-                "event_mode": "existing",
                 "event": christmas.pk,
                 "occasion_date": "other",
                 "other_occasion_date": typed,
@@ -608,11 +593,6 @@ class TestDatesFragment:
         assert not form["gift_date"].value()
         assert form["occasion_date"].is_hidden
 
-    def test_a_hidden_event_of_the_guided_form_does_not_count(self, client, christmas):
-        form, _ = self._get(client, event=christmas.pk, event_mode="new")
-
-        assert form.offered_occasion is None
-
     @pytest.mark.parametrize("value", ["nonsense", "2026-13-45"])
     def test_invalid_values_are_ignored(self, client, christmas, value):
         self._get(client, event=value, recipient=value, occasion_date=value, gift_date=value)
@@ -626,35 +606,3 @@ class TestDatesFragment:
 
         assert form.offered_occasion is None
         assert "Secret party" not in content
-
-
-def test_guided_form_gives_another_recipient_their_own_birthday(user, person):
-    values = {
-        "event_mode": "existing",
-        "event": str(Event.objects.get_birthday_event().pk),
-        "occasion_date": "2027-03-05",
-        "offered_occasion": "2027-03-05",
-        "gift_date": "2027-03-05",
-    }
-
-    form = GuidedOccasionForm(
-        user=user, recipient_value=f"person:{person.person_id}", initial_values=values
-    )
-
-    assert "offered_occasion" in GuidedOccasionForm.all_input_names()
-    assert form["occasion_date"].value() == form["gift_date"].value() == date(2027, 4, 3)
-
-
-def test_guided_form_keeps_the_dates_when_coming_back(user, christmas):
-    values = {
-        "event_mode": "existing",
-        "event": str(christmas.pk),
-        "occasion_date": "2025-12-25",
-        "gift_date": "2025-12-28",
-    }
-
-    form = GuidedOccasionForm(user=user, initial_values=values)
-
-    assert form["occasion_date"].value() == CHRISTMAS_2025
-    assert form["gift_date"].value() == date(2025, 12, 28)
-    assert form.gift_day_distance == "3 days after Christmas 2025."

@@ -1,4 +1,4 @@
-"""The "Plan a gift" shortcut of a Santa with an account: what the guided plan starts from.
+"""The "Plan a gift" shortcut of a Santa with an account: what the gift plan starts from.
 
 Only what the Santa can already see is preselected: the person the organizer imported the
 recipient from, when the Santa may edit that person; otherwise a person the Santa owns that is
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 
 def plan_prefill(santa: ExchangeParticipant, user: User) -> dict[str, str]:
-    """Return the query-string values of the guided plan for ``santa``'s recipient."""
+    """Return the query-string values of the new gift plan for ``santa``'s recipient."""
     recipient = (
         ExchangeParticipant.objects.filter(pk=santa.gives_to_id, exchange_id=santa.exchange_id)
         .only("name", "source_person_id", "linked_account_id")

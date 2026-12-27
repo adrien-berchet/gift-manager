@@ -9,14 +9,9 @@ from pathlib import Path
 import pytest
 from django.urls import reverse
 
-from gift_manager.forms import GiftRelationForm
-from gift_manager.forms import PersonGroupRelationForm
-from gift_manager.forms import PersonRelationForm
 from gift_manager.forms import ReceivedGiftForm
 from gift_manager.forms import RelationForm
-from gift_manager.guided_plan import GuidedGiftForm
-from gift_manager.guided_plan import GuidedOccasionForm
-from gift_manager.guided_plan import GuidedRecipientForm
+from gift_manager.gift_plan_creation import GiftPlanCreateForm
 
 JS_ROOT = Path(__file__).resolve().parents[1] / "static/gift_manager/js"
 NODE_BIN = shutil.which("node")
@@ -76,12 +71,7 @@ def test_gift_plan_selectors_are_marked_for_filtering(seed_data):
     user = seed_data.alice
     marked = {
         RelationForm(user=user): {"recipient", "gift", "event"},
-        GiftRelationForm(user=user): {"recipient", "event"},
-        PersonRelationForm(user=user): {"gift", "event"},
-        PersonGroupRelationForm(user=user): {"gift", "event"},
-        GuidedRecipientForm(user=user): {"recipient"},
-        GuidedGiftForm(user=user): {"gift"},
-        GuidedOccasionForm(user=user): {"event"},
+        GiftPlanCreateForm(user=user): {"recipient", "gift", "event"},
         ReceivedGiftForm(user=user): set(),
     }
     for form, expected in marked.items():
@@ -92,13 +82,13 @@ def test_gift_plan_selectors_are_marked_for_filtering(seed_data):
 
 
 @pytest.mark.django_db
-def test_help_text_and_errors_are_linked_to_the_recipient_selector(client, seed_data):
+def test_errors_are_linked_to_the_recipient_selector(client, seed_data):
     client.force_login(seed_data.alice)
 
     html = client.post(reverse("gift_manager:relation_create"), {}).content.decode()
 
     select = re.search(r'<select name="recipient".*?>', html, re.DOTALL).group()
     described_by = re.search(r'aria-describedby="([^"]+)"', select).group(1).split()
-    assert described_by == ["id_recipient_helptext", "id_recipient_error"]
+    assert described_by == ["id_recipient_error"]
     for element_id in described_by:
         assert html.count(f'id="{element_id}"') == 1

@@ -4,6 +4,9 @@
 
 Implemented
 
+The three-step flow no longer exists: a single gift plan form replaces it and the full form
+(`gift_manager/gift_plan_creation.py`). It creates the missing person, gift or event too.
+
 ## Summary
 
 Offer a short guided flow for creating a gift plan: choose the recipient,

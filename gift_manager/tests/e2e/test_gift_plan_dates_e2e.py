@@ -14,9 +14,9 @@ from gift_manager.gift_plan_dates import YEARS_PER_PAGE
 from gift_manager.models import Event
 from gift_manager.models import Relation
 from gift_manager.statuses import RelationStatus
-from gift_manager.tests.e2e.test_guided_plan import choose_mode
-from gift_manager.tests.e2e.test_guided_plan import click_next
-from gift_manager.tests.e2e.test_guided_plan import open_guided_flow
+from gift_manager.tests.e2e.test_new_gift_plan_e2e import name_new
+from gift_manager.tests.e2e.test_new_gift_plan_e2e import open_new_plan
+from gift_manager.tests.e2e.test_new_gift_plan_e2e import open_plan_over_page
 
 pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.frontend, pytest.mark.e2e]
 
@@ -78,8 +78,44 @@ def test_christmas_given_a_few_days_later(page: Page, live_server, seed_data_e2e
     with _wait_for_dates(page):
         page.get_by_role("button", name="Back to").click()
     expect(gift_day).to_have_value(first.isoformat())
-    # The calendars of the replaced fields are gone
-    expect(page.locator(".flatpickr-calendar")).to_have_count(1)
+    # The calendars of the replaced fields are gone: the gift day and the date of a new event remain
+    expect(page.locator(".flatpickr-calendar")).to_have_count(2)
+
+
+def test_a_plan_in_the_panel_and_one_in_the_page_do_not_mix(page: Page, live_server, seed_data_e2e):
+    birthday = seed_data_e2e.events["mom_birthday"]
+    birthday_day = birthday.next_occurrence(timezone.localdate()).isoformat()
+    christmas = seed_data_e2e.events["christmas"]
+    _login(page, live_server.url)
+    page.goto(f"{live_server.url}/relations/create/", wait_until="networkidle")
+    _pick_day(page, date(2030, 1, 2))
+    page_form, panel = open_plan_over_page(page)
+    page_day = page_form.locator("[name='gift_date']")
+    panel_day = panel.locator("[name='gift_date']")
+
+    with _wait_for_dates(page):
+        panel.locator("#id_event").select_option(str(birthday.pk))
+    expect(panel_day).to_have_value(birthday_day)
+    expect(page_day).to_have_value("2030-01-02")
+    with _wait_for_dates(page):
+        _pick_day(page, date(2031, 5, 4))
+    with _wait_for_dates(page):
+        panel.get_by_role("button", name="Back to").click()
+    expect(panel_day).to_have_value(birthday_day)
+
+    # The form of the closed panel is still there, before the one of the page
+    panel.locator(".btn-close").first.click()
+    page.locator("#discard-changes-btn").click()
+    expect(panel).to_be_hidden()
+    expect(page_form.locator("#id_recipient_filter")).to_be_focused()
+    name_new(page_form, "gift", "Red scarf")
+    expect(page_form.locator("#plan-price-link")).to_have_attribute("disabled", "")
+    with _wait_for_dates(page):
+        page_form.locator("#id_event").select_option(str(christmas.pk))
+    expect(page_day).to_have_value("2030-01-02")
+    with _wait_for_dates(page):
+        page_form.get_by_role("button", name="Back to").click()
+    expect(page_day).to_have_value("2029-12-25")
 
 
 def test_any_date_of_the_event_can_be_chosen(page: Page, live_server, seed_data_e2e):
@@ -194,26 +230,22 @@ def test_a_birthday_follows_the_recipient(page: Page, live_server, seed_data_e2e
         expect(page.locator("input[name='gift_date']")).to_have_value(birthday.isoformat())
 
 
-def test_guided_flow_saves_the_occasion_and_the_chosen_day(page: Page, live_server, seed_data_e2e):
+def test_new_plan_saves_the_occasion_and_the_chosen_day(page: Page, live_server, seed_data_e2e):
     christmas = seed_data_e2e.events["christmas"]
     occasion = christmas.next_occurrence(timezone.localdate())
     late = occasion + timedelta(days=3)
     known = set(Relation.objects.values_list("pk", flat=True))
-    panel = open_guided_flow(page, live_server)
+    panel = open_new_plan(page, live_server)
     panel.locator("select[name='recipient']").select_option(
         f"person:{seed_data_e2e.persons['dad'].person_id}", force=True
     )
-    click_next(panel)
-    choose_mode(panel, "New gift")
-    panel.locator("input[name='new_gift-name']").fill("Late Christmas gift")
-    click_next(panel)
-    choose_mode(panel, "Existing event")
+    name_new(panel, "gift", "Late Christmas gift")
     with _wait_for_dates(page):
         panel.locator("select[name='event']").select_option(str(christmas.pk), force=True)
     expect(panel.locator("input[name='gift_date']")).to_have_value(occasion.isoformat())
     with _wait_for_dates(page):
         _pick_day(page, late)
-    panel.get_by_role("button", name="Create gift plan").click()
+    panel.get_by_role("button", name="Save").click()
     page.wait_for_function("!document.querySelector('.offcanvas.show')")
 
     plan = Relation.objects.exclude(pk__in=known).get()

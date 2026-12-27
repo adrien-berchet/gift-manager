@@ -67,7 +67,7 @@ status and notes to reflect the move.
 | 0013 | Dashboard Polish | Implemented | Dashboard | Next-upcoming empty state and unused data cleanup. Moved to `implemented/`. |
 | 0014 | Installable PWA Or Removal Of Dead Offline Code | Implemented | Platform | Dead offline scripts removed; moved to `implemented/`. A real PWA would be a new idea. |
 | 0015 | Mobile Bottom Navigation Bar | Implemented | Navigation | Bottom tab bar with quick-create action on small screens. Moved to `implemented/`. |
-| 0016 | Guided Gift Plan Creation | Implemented | Gift Plans | Three-step creation flow with inline gift and event creation; status defaults to Idea. Moved to `implemented/`. |
+| 0016 | Guided Gift Plan Creation | Implemented | Gift Plans | Three-step creation flow with inline gift and event creation; status defaults to Idea. Moved to `implemented/`. Since replaced by the single gift plan form (`gift_plan_creation.py`). |
 | 0017 | Extract Inline Scripts And Styles From The Base Template | Implemented | Frontend | base.html inline code moved to static files; moved to `implemented/`. |
 | 0018 | Unify Delete Confirmation | Implemented | Frontend | Single shared delete flow; moved to `implemented/`. |
 | 0019 | Scope Form Loading State To Form Submissions | Implemented | Frontend | Only form submissions lock a form, and controls unlock when the request ends; moved to `implemented/`. |
@@ -82,7 +82,7 @@ status and notes to reflect the move.
 | 0028 | Wishlists And Collaborative Gift Giving | Implemented | Sharing | Person-account link (project A), own profile and wishlist (B), group gifts with a contribution tally (C). Moved to `implemented/`. |
 | 0029 | MCP Server For AI Agents | Proposed | Platform | Read-only MCP server inside the Django app with per-user bearer tokens, reusing `accessible_by` and `PermissionService`; writes deferred. |
 | 0030 | Received Gifts Log | Implemented | Gift Plans | Private log of received gifts (manual or revealed by friends), with thank-you tracking, wish fulfillment, re-gifting warnings and AI context when giving back. Moved to `implemented/`. |
-| 0031 | Browser Bookmarklet For Quick Gift And Wish Entry | Implemented | Interaction | Bookmarklet on the profile page reads the product metadata in the browser and opens a capture page that pre-fills a wish, a guided gift plan or a gift. Moved to `implemented/`. |
+| 0031 | Browser Bookmarklet For Quick Gift And Wish Entry | Implemented | Interaction | Bookmarklet on the profile page reads the product metadata in the browser and opens a capture page that pre-fills a wish, a gift plan or a gift. Moved to `implemented/`. |
 | 0032 | Managed Wishlists For Children And Dependents | Proposed | Sharing | Wishlists anchored to owned Person records with query isolation in WishQuerySet and parent-coordination claim visibility rules. |
 | 0033 | Read-Only Guest Wishlist Links | Implemented | Sharing | Secret read-only link to a personal wishlist, with no claim state shown; links for dependents wait for `0032`. Moved to `implemented/`. |
 | 0034 | Secret Santa Draws For Groups | Implemented | Gift Plans | Draw with exclusions and personal links, wishes and accounts, repairs, closing and copies; see `docs/superpowers/specs/2026-11-14-secret-santa-design.md`. Moved to `implemented/`. |

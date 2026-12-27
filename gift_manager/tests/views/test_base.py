@@ -130,12 +130,15 @@ class TestBaseCreateView:
     @override_settings(USE_I18N=False)
     def test_htmx_gift_create_can_continue_to_new_gift_plan_form(self):
         """The offcanvas secondary save action swaps in the new gift's plan form."""
+        friend = UserFactory(username="friend", email="friend@example.com")
+        self.user.profile.friends.add(friend.profile)
         url = reverse("gift_manager:gift_create")
 
         response = self.client.post(
             url,
             {
                 "name": "HTMX gift with immediate plan",
+                f"share_with_{friend.id}": PermissionLevel.VIEWER,
                 "comment": "Continue planning after save",
                 "after_save": "create_gift_plan",
             },
@@ -148,6 +151,7 @@ class TestBaseCreateView:
         triggers = json.loads(response["HX-Trigger"])
 
         assert response.status_code == 200
+        assert response.context["is_shared"] is False
         assert "HX-Redirect" not in response
         assert "offcanvas:close" not in triggers
         assert "list:update" in triggers

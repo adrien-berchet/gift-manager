@@ -2,9 +2,6 @@
 
 import pytest
 
-from gift_manager.forms import GiftRelationForm
-from gift_manager.forms import PersonGroupRelationForm
-from gift_manager.forms import PersonRelationForm
 from gift_manager.forms import RelationForm
 from gift_manager.models import PermissionLevel
 from gift_manager.plan_repeat import duplicate_initial
@@ -84,28 +81,6 @@ def test_default_is_off_for_a_group_whose_only_linked_member_is_the_creator(crea
 
     assert "is_surprise" in form.fields
     assert form["is_surprise"].value() is False
-
-
-def test_person_and_group_create_forms_apply_the_same_default(creator):
-    person = PersonFactory(account=UserFactory(), shared_with=[creator])
-    group = PersonGroupFactory(shared_with=[creator])
-    PersonFactory(account=UserFactory(), groups=[group])
-
-    person_form = PersonRelationForm(person_id=person.person_id, user=creator)
-    group_form = PersonGroupRelationForm(group_id=group.group_id, user=creator)
-
-    assert person_form["is_surprise"].value() is True
-    assert group_form["is_surprise"].value() is True
-
-
-def test_gift_create_form_uses_its_initial_recipient(creator, gift):
-    person = PersonFactory(account=UserFactory(), shared_with=[creator])
-
-    form = GiftRelationForm(
-        gift_id=gift.gift_id, initial={"recipient": f"person:{person.person_id}"}, user=creator
-    )
-
-    assert form["is_surprise"].value() is True
 
 
 def test_duplicating_a_surprise_plan_keeps_the_flag_whatever_the_default(creator):

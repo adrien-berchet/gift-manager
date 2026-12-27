@@ -83,7 +83,7 @@ def test_new_person_names(santa, recipient, santa_user):
     assert planning.plan_prefill(santa, santa_user) == {"new_person-first_name": "Zed"}
 
 
-def test_plan_gift_view_redirects_to_the_guided_plan(santa, santa_user):
+def test_plan_gift_view_opens_a_new_gift_plan(santa, santa_user):
     client = Client()
     client.force_login(santa_user)
 
@@ -93,7 +93,7 @@ def test_plan_gift_view_redirects_to_the_guided_plan(santa, santa_user):
 
     assert response.status_code == 302
     target = urlparse(response["Location"])
-    assert target.path == reverse("gift_manager:relation_guided_create")
+    assert target.path == reverse("gift_manager:relation_create")
     assert "new_person-first_name" in parse_qs(target.query)
 
 

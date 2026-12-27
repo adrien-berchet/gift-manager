@@ -156,7 +156,7 @@ def test_contextual_relation_create_forms_use_unified_offcanvas_structure(
     assert 'data-form-type="relation"' in content
     assert f'action="{url}"' in content
     assert f'hx-post="{url}"' in content
-    assert 'name="recipient"' not in content
+    assert 'name="recipient"' in content
     assert 'name="gift"' in content
     assert 'name="status"' in content
 

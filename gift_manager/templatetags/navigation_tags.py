@@ -12,7 +12,6 @@ _SECTION_URL_NAMES = (
             "relation_detail",
             "relation_edit",
             "relation_create",
-            "relation_guided_create",
             "relation_advanced_list",
         },
     ),

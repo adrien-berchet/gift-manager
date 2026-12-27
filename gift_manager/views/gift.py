@@ -1,25 +1,24 @@
 """Gift-related views."""
 
+from copy import copy
+
 from django.contrib.postgres.aggregates import JSONBAgg
 from django.db.models import F
 from django.db.models import Func
 from django.db.models import Q
 from django.db.models import Value
-from django.shortcuts import render
 from django.urls import reverse
 from django.urls import reverse_lazy
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from gift_manager.forms import GiftForm
-from gift_manager.forms import GiftRelationForm
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
 from gift_manager.models import Relation
 from gift_manager.name_ordering import by_name
 from gift_manager.name_ordering import name_sort_key
-from gift_manager.permissions import PERMISSION_LEVELS
 from gift_manager.plan_ordering import newest_first
 from gift_manager.services import PermissionService
 from gift_manager.templatetags.custom_filters import format_price
@@ -33,6 +32,7 @@ from gift_manager.views.base import QueryStringPrefillMixin
 from gift_manager.views.base import delete_action_button
 from gift_manager.views.base import share_action_buttons
 from gift_manager.views.event import parse_uuids
+from gift_manager.views.relation import GiftRelationCreateView
 
 
 class GiftListView(PermissionContextMixin, BaseListView):
@@ -165,7 +165,6 @@ class GiftCreateView(QueryStringPrefillMixin, BaseCreateView):
     close_offcanvas = True
     prefill_fields = {"name": "name", "url": "url", "price": "price"}
     create_gift_plan_action = "create_gift_plan"
-    gift_plan_template_name = "gift_manager/includes/form_partial.html"
 
     def get_initial(self) -> dict:
         initial = super().get_initial()
@@ -209,29 +208,9 @@ class GiftCreateView(QueryStringPrefillMixin, BaseCreateView):
         return response
 
     def render_gift_plan_form_after_create(self):
-        form = GiftRelationForm(gift_id=self.object.gift_id, user=self.request.user)
-        self.get_initial()
-
-        context = {
-            "form": form,
-            "object": None,
-            "form_title": gettext("New gift plan"),
-            "cancel_url": reverse("gift_manager:gift_detail", kwargs={"pk": self.object.gift_id}),
-            "form_action_url": self.get_success_url(),
-            "form_fields_template": "gift_manager/includes/forms/relation_fields.html",
-            "form_css_class": "relation-form",
-            "form_type": "relation",
-            "form_id": "relation-form",
-            "form_surface": "offcanvas",
-            "sharing_mode": "create",
-            "show_sharing_section": True,
-            "unshared_friends": getattr(self, "unshared_friends", []),
-            "permission_levels": [
-                {"value": level["value"], "label": str(level["label"])}
-                for level in PERMISSION_LEVELS
-            ],
-        }
-        response = render(self.request, self.gift_plan_template_name, context)
+        request = copy(self.request)
+        request.method = "GET"
+        response = GiftRelationCreateView.as_view()(request, pk=self.object.gift_id)
         response["HX-Trigger"] = self.build_hx_trigger_header(["list:update"])
         return response
 

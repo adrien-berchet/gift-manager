@@ -7,10 +7,8 @@ import pytest
 from django.urls import reverse
 
 from gift_manager.forms import GiftForm
-from gift_manager.forms import GiftRelationForm
-from gift_manager.forms import PersonGroupRelationForm
-from gift_manager.forms import PersonRelationForm
 from gift_manager.forms import RelationForm
+from gift_manager.gift_plan_creation import GiftPlanCreateForm
 from gift_manager.permissions import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.tests.factories import GiftFactory
@@ -21,7 +19,7 @@ pytestmark = pytest.mark.django_db
 
 HOSTILE_URLS = ["javascript:alert(1)", "data:text/html,x", "ftp://a.b"]
 DETAILS_OPEN = re.compile(r"<details[^>]*\sopen[\s>]")
-RELATION_FORMS = [PersonRelationForm, PersonGroupRelationForm, GiftRelationForm, RelationForm]
+RELATION_FORMS = [RelationForm, GiftPlanCreateForm]
 
 
 def _gift_data(**overrides):
@@ -127,10 +125,10 @@ def test_relation_form_uses_gift_values_as_placeholder():
     assert form.fields["url"].widget.attrs["placeholder"] == "https://gift.example"
 
 
-def test_gift_relation_form_uses_gift_values_as_placeholder():
+def test_a_new_plan_for_a_gift_uses_gift_values_as_placeholder():
     user = UserFactory()
     gift = GiftFactory(price=Decimal("7.00"), shared_with=[user])
-    form = GiftRelationForm(user=user, gift_id=gift.gift_id)
+    form = GiftPlanCreateForm(user=user, initial={"gift": gift.pk})
     assert form.fields["price"].widget.attrs["placeholder"] == "7.00"
 
 

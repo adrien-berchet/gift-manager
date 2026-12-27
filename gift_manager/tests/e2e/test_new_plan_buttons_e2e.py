@@ -10,6 +10,7 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.statuses import RelationStatus
+from gift_manager.tests.e2e.test_new_gift_plan_e2e import name_new
 from gift_manager.tests.e2e.test_received_gift_e2e import login_as
 from gift_manager.tests.e2e.test_received_gift_e2e import open_page
 from gift_manager.tests.factories import GiftFactory
@@ -40,7 +41,7 @@ def test_group_panel_creates_a_plan_for_the_group(
 
     details.get_by_role("link", name="New gift plan").click()
     form = page.locator("#editPanel form.relation-form")
-    form.locator('[name="new_gift_name"]').fill("Reading lamp")
+    name_new(form, "gift", "Reading lamp")
     form.get_by_role("button", name="Save").click()
 
     # The panel shows the new plan without a reload
@@ -67,7 +68,7 @@ def test_viewer_plans_a_gift_from_a_list_row(
     entity = page.locator(f'[data-entity-id="{getattr(recipient, id_field)}"]')
     page.locator(".gridjs-tr", has=entity).get_by_role("link", name="Plan").click()
     form = page.locator("#editPanel form.relation-form")
-    form.locator('[name="new_gift_name"]').fill("Board game")
+    name_new(form, "gift", "Board game")
     form.get_by_role("button", name="Save").click()
 
     expect(page.locator("#editPanel")).to_be_hidden()

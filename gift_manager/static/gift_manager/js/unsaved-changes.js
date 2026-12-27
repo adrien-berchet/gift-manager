@@ -190,7 +190,10 @@
         const form = event.currentTarget;
         submittingForms.delete(form);
 
-        if (event.detail?.successful) {
+        // Nothing is saved by the requests of the fields inside the form (dates, hints), nor when
+        // the form comes back with errors: app-shell.js has HTMX swap it and count it as successful.
+        const { elt, successful, xhr } = event.detail;
+        if (successful && xhr.status < 400 && elt.matches("form")) {
             clearForm(form);
             return;
         }
@@ -407,17 +410,12 @@
             return;
         }
 
-        const formData = options.form?.dataset || {};
-
         if (body) {
-            body.textContent = formData.unsavedBody || options.body || CONFIG.messages.modalBody;
+            body.textContent = options.body || CONFIG.messages.modalBody;
         }
 
         if (saveBtn) {
-            saveBtn.classList.toggle(
-                "d-none",
-                !options.allowSave || formData.unsavedNoSave === "true"
-            );
+            saveBtn.classList.toggle("d-none", !options.allowSave);
         }
 
         bootstrap.Modal.getOrCreateInstance(modal).show();
@@ -454,10 +452,7 @@
             return;
         }
 
-        // Forms flagged data-unsaved-always-dirty hold input the snapshot cannot see (answers
-        // carried between steps as hidden fields), so leaving them always needs confirmation.
-        const alwaysDirty = form.dataset.unsavedAlwaysDirty === "true";
-        updateFormState(form, alwaysDirty || !snapshotsEqual(state.original, snapshotForm(form)));
+        updateFormState(form, !snapshotsEqual(state.original, snapshotForm(form)));
     }
 
     function refreshForms(container) {
@@ -598,9 +593,6 @@
             return;
         }
 
-        // Saved or discarded: the carried input no longer needs protecting, even if the form
-        // stays in the DOM (e.g. inside a closed panel)
-        delete form.dataset.unsavedAlwaysDirty;
         state.original = snapshotForm(form);
         updateFormState(form, false);
         submittingForms.delete(form);
@@ -784,7 +776,8 @@
         return (
             field &&
             field.matches?.(CONFIG.selectors.trackableFields) &&
-            !field.matches(CONFIG.selectors.excludeFields) &&
+            // A date picker hides the field that holds its value
+            (field._flatpickr || !field.matches(CONFIG.selectors.excludeFields)) &&
             !isEffectivelyDisabled(field)
         );
     }

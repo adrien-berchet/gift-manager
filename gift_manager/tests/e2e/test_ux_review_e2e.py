@@ -9,6 +9,7 @@ from playwright.sync_api import expect
 from gift_manager.models import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.statuses import RelationStatus
+from gift_manager.tests.e2e.test_new_gift_plan_e2e import name_new
 from gift_manager.tests.e2e.test_received_gift_e2e import login_as
 from gift_manager.tests.e2e.test_received_gift_e2e import open_page
 from gift_manager.tests.factories import GiftFactory
@@ -254,10 +255,10 @@ def test_new_gift_plan_creates_the_gift_it_names(page: Page, live_server, seed_d
     page.get_by_role("link", name="New gift plan").click()
 
     panel = page.locator(".offcanvas.show")
-    expect(panel.locator('[name="new_gift_name"]')).to_be_visible()
+    expect(panel.locator("#id_gift_filter")).to_be_visible()
     sister = seed_data_e2e.persons["sister"]
     panel.locator('[name="recipient"]').select_option(f"person:{sister.person_id}")
-    panel.locator('[name="new_gift_name"]').fill("Kite")
+    name_new(panel, "gift", "Kite")
     panel.get_by_role("button", name="Save").click()
 
     # The workspace shows the new plan without a reload

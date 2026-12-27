@@ -4,6 +4,9 @@
 
 Implemented
 
+The guided flow named below no longer exists: "Plan for someone" now opens the single gift plan
+form (`gift_manager/gift_plan_creation.py`), pre-filled the same way.
+
 ## Summary
 
 Provide an installable browser bookmarklet ("Add to Gift Manager") that users can drag to their browser's bookmarks bar. When clicked while browsing any online retail store, the bookmarklet extracts product metadata client-side (title, canonical URL, price, and currency from Open Graph tags, Twitter cards, or Schema.org JSON-LD scripts) and opens Gift Manager in a new tab with those fields pre-filled. The user can choose to save the product either as a personal wish on their wishlist or as a planned gift for a recipient via the guided plan creation flow.

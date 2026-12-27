@@ -1,0 +1,48 @@
+{% load i18n %}
+{# An object that the gift plan creates (``new_form``): what identifies it, then the rest folded. #}
+{# With JavaScript, it only shows once the text typed in its chooser is taken as a new name: the #}
+{# name is then asked there, and repeated here only to correct it. #}
+<fieldset class="new-object mb-3"
+          id="{{ new_form.prefix }}"
+          data-name-fields="{{ new_form.name_field_ids }}"
+          {% if new_form.initial.schedule_type %}data-default-choice="{{ new_form.initial.schedule_type }}"{% endif %}
+          {% if replaces %}data-replaces="{{ replaces }}"{% endif %}
+          {% if new_form.is_requested %}data-requested{% endif %}>
+  <legend class="form-label fs-6" data-without-script>{{ new_form.title }}</legend>
+  <div class="field-pair">
+    {% for field in new_form.shown_fields %}
+    <div{% if field.name == "name" and not field.errors %} data-without-script{% endif %}>
+      {% if field.name == "date" %}
+      {% include "gift_manager/includes/forms/field.html" with field_id="event-date-field" %}
+      {% else %}
+      {% include "gift_manager/includes/forms/field.html" %}
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <details class="form-collapsible form-collapsible--card"{% if new_form.details_open %} open{% endif %}>
+    <summary class="form-label">{{ new_form.details_title }}</summary>
+    <div class="pt-2">
+      {% for field in new_form.folded_fields %}
+        {% if field.name == "birthday_day" %}
+        {% include "gift_manager/includes/forms/birthday_fields.html" with form=new_form %}
+        {% elif field.name == "birthday_month" or field.name == "birthday_year" %}
+        {% elif field.name == "groups" %}
+        {% trans "Search groups..." as groups_search_placeholder %}
+        {% include "gift_manager/includes/forms/field.html" with searchable=True search_placeholder=groups_search_placeholder %}
+        {% elif field.name == "interests" or field.name == "tags" %}
+        {% trans "Search tags..." as tags_search_placeholder %}
+        {% include "gift_manager/includes/forms/field.html" with searchable=True search_placeholder=tags_search_placeholder %}
+        {% elif field.name == "schedule_type" %}
+        {% include "gift_manager/includes/forms/field.html" with radio_group_class="schedule-type-selection" %}
+        {% elif field.name == "recurrence" %}
+        {% include "gift_manager/includes/forms/field.html" with field_id="recurrence-field" %}
+        {% elif field.name == "price" %}
+        {% include "gift_manager/includes/forms/field.html" with suffix=request.user.profile.currency %}
+        {% else %}
+        {% include "gift_manager/includes/forms/field.html" %}
+        {% endif %}
+      {% endfor %}
+    </div>
+  </details>
+</fieldset>
