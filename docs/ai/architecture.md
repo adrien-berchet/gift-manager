@@ -43,8 +43,7 @@
 - Bookmarklet: `gift_manager/capture.py` builds the `javascript:` link shown on the profile and
   cleans what it sends to the capture page (`views.capture.CaptureView`). The server never
   fetches the product page. Captured values are untrusted and only prefill unbound forms
-  (`QueryStringPrefillMixin`, `RelationGuidedCreateView._query_prefill`); each form validates
-  them when submitted.
+  (`QueryStringPrefillMixin`); each form validates them when submitted.
 - A gift plan stores which date of its event it is for (`Relation.occasion_date`) apart from the
   day the gift is given (`gift_date`). `Relation.save` keeps both consistent, and saving an event
   or a birthday moves the plans: `QuerySet.update` on these fields bypasses it. Once a plan is
@@ -68,16 +67,12 @@
   use `Relation.objects.hidden_surprises_for(user)` or go through `accessible_by`;
   `tests/test_surprise_surfaces.py` pins every surface. Losing access to a plan (the
   `RelationPermission` row is deleted) releases the claim the user held.
-- Guided gift plan creation (`views/relation_guided.py`, `gift_manager/guided_plan.py`) renders one
-  server-side step per request; answers of other steps travel as hidden inputs. The final save
-  re-validates every step, creates inline gifts/events in the same transaction as the plan, and goes
-  through `RelationForm` and `RelationCreateView.form_valid`, so guided and full-form plans match.
-  New recipients, gifts and events embed the real `PersonForm`/`GiftForm`/`EventForm` as prefixed
-  sub-forms (`new_person`, `new_gift`, `new_event`), validated only in "new" mode, so their full data and validation rules apply (inline groups and sharing are not
-  offered). Each step posts an explicit mode (`recipient_mode`, `gift_mode`, `event_mode`: existing, new or
-  none); CSS shows only the chosen panel and the choice is skipped when the user has nothing existing to pick.
-  Hidden carried answers are invisible to `unsaved-changes.js`; the form opts in with
-  `data-unsaved-always-dirty` (plus `data-unsaved-no-save`, `data-unsaved-body`).
+- Gift plan creation (`gift_manager/gift_plan_creation.py`): `GiftPlanCreateForm` extends
+  `RelationForm` and can create the recipient, the gift and the event in the same transaction as the
+  plan. Each one embeds the real `PersonForm`/`GiftForm`/`EventForm` as a prefixed sub-form
+  (`new_person`, `new_gift`, `new_event`), validated only when something is typed in it, so the full
+  validation rules apply. Choosing an object and naming a new one is an error. Every "new gift plan"
+  entry point (person, group, gift, Secret Santa, capture) opens this form with initial values.
 - Lists of names: sort with `gift_manager/name_ordering.py`, `order_by(by_name("name"))` in a query
   and `name_sort_key` for loaded objects. A plain `order_by("name")` follows the collation of the
   database, and some hosts put lowercase and accented names after "Z" (a test rejects it).

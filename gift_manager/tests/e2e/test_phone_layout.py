@@ -506,7 +506,7 @@ def test_detail_and_profile_pages_have_no_horizontal_overflow_on_phones(
         f"/{language}/relations/{relation.relation_id}/",
         f"/{language}/events/{event.event_id}/",
         f"/{language}/profile/",
-        f"/{language}/relations/guided/",
+        f"/{language}/relations/create/",
     ]
 
     for route in routes:
@@ -544,17 +544,6 @@ def test_detail_and_profile_pages_have_no_horizontal_overflow_on_phones(
                 })""",
                 width,
             ), (route, "groupTab overflow")
-
-        # Guided relation stepper items must wrap cleanly within the viewport
-        guided_steps = page.locator(".guided-steps .guided-step:visible")
-        if guided_steps.count() > 0:
-            assert guided_steps.evaluate_all(
-                """(steps, maxW) => steps.every(step => {
-                    const rect = step.getBoundingClientRect();
-                    return rect.left >= 0 && rect.right <= maxW + 1;
-                })""",
-                width,
-            ), (route, "guided-steps overflow")
 
 
 @pytest.mark.parametrize("language", ["en", "fr"])

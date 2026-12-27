@@ -50,10 +50,7 @@ from gift_manager.expected_recipients.service import EXPECTED_FOR_PARAM
 from gift_manager.expected_recipients.service import FOR_EVENT_PARAM
 from gift_manager.expected_recipients.service import OCCURRENCE_PARAM
 from gift_manager.expected_recipients.service import expected_plan_initial
-from gift_manager.forms import GiftRelationForm
 from gift_manager.forms import GroupGiftContributorForm
-from gift_manager.forms import PersonGroupRelationForm
-from gift_manager.forms import PersonRelationForm
 from gift_manager.forms import RelationForm
 from gift_manager.forms import RelationReactionForm
 from gift_manager.forms import resolve_recipient_choice
@@ -72,13 +69,16 @@ from gift_manager.gift_plan_actions import relation_undo_state
 from gift_manager.gift_plan_actions import restore_relation_from_undo
 from gift_manager.gift_plan_cards import build_gift_plan_card
 from gift_manager.gift_plan_cards import gift_plan_status_class
+from gift_manager.gift_plan_creation import GiftPlanCreateForm
 from gift_manager.gift_plan_dates import OTHER_OCCASION
 from gift_manager.gift_plan_dates import chosen_gift_day
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.mixins.permissions import delete_state_context
 from gift_manager.models import Event
+from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
+from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
 from gift_manager.models import RelationPermission
 from gift_manager.name_ordering import by_name
@@ -109,6 +109,7 @@ from gift_manager.views.base import BaseDetailView
 from gift_manager.views.base import BaseListView
 from gift_manager.views.base import BaseUpdateView
 from gift_manager.views.base import HTMXResponseMixin
+from gift_manager.views.base import QueryStringPrefillMixin
 from gift_manager.views.base import delete_action_button
 from gift_manager.views.base import report_warning
 from gift_manager.views.base import share_action_buttons
@@ -157,89 +158,6 @@ class RevealOfferMixin:
         }
         events["showNotification"] = notification
         response["HX-Trigger"] = json.dumps(events)
-
-
-class PersonRelationCreateView(RevealOfferMixin, BaseCreateView):
-    model = Relation
-    form_class = PersonRelationForm
-    context_object_name = "relation"
-    form_title = _("New gift plan")
-    form_fields_template = "gift_manager/includes/forms/relation_fields.html"
-    form_css_class = "relation-form"
-    form_type = "relation"
-    form_id = "relation-form"
-
-    def get_success_url(self):
-        return reverse("gift_manager:person_detail", kwargs={"pk": self.kwargs["pk"]})
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        kwargs["person_id"] = self.kwargs["pk"]  # Pass the person ID to the form
-        kwargs["user"] = self.request.user
-        return kwargs
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["form_action_url"] = reverse(
-            "gift_manager:person_relation_create", kwargs={"pk": self.kwargs["pk"]}
-        )
-        return context
-
-
-class PersonGroupRelationCreateView(RevealOfferMixin, BaseCreateView):
-    model = Relation
-    form_class = PersonGroupRelationForm
-    context_object_name = "relation"
-    form_title = _("New gift plan")
-    form_fields_template = "gift_manager/includes/forms/relation_fields.html"
-    form_css_class = "relation-form"
-    form_type = "relation"
-    form_id = "relation-form"
-
-    def get_success_url(self):
-        url = reverse("gift_manager:person_group_detail", kwargs={"pk": self.kwargs["pk"]})
-        query = urlencode({"tab": "gifts"})
-        return f"{url}?{query}"
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        kwargs["group_id"] = self.kwargs["pk"]  # Pass the group ID to the form
-        kwargs["user"] = self.request.user
-        return kwargs
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["form_action_url"] = reverse(
-            "gift_manager:person_group_relation_create", kwargs={"pk": self.kwargs["pk"]}
-        )
-        return context
-
-
-class GiftRelationCreateView(RevealOfferMixin, BaseCreateView):
-    model = Relation
-    form_class = GiftRelationForm
-    context_object_name = "relation"
-    form_title = _("New gift plan")
-    form_fields_template = "gift_manager/includes/forms/relation_fields.html"
-    form_css_class = "relation-form"
-    form_type = "relation"
-    form_id = "relation-form"
-
-    def get_success_url(self):
-        return reverse("gift_manager:gift_detail", kwargs={"pk": self.kwargs["pk"]})
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        kwargs["gift_id"] = self.kwargs["pk"]  # Pass the gift ID to the form
-        kwargs["user"] = self.request.user
-        return kwargs
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["form_action_url"] = reverse(
-            "gift_manager:gift_relation_create", kwargs={"pk": self.kwargs["pk"]}
-        )
-        return context
 
 
 class RelationStatusListView(BaseListView):
@@ -767,16 +685,30 @@ class RelationAdvancedListView(RelationListView):
     show_advanced_list = True
 
 
-class RelationCreateView(RevealOfferMixin, BaseCreateView):
+class RelationCreateView(RevealOfferMixin, QueryStringPrefillMixin, BaseCreateView):
     model = Relation
-    form_class = RelationForm
+    form_class = GiftPlanCreateForm
+    url_name = "relation_create"
     success_url = reverse_lazy("gift_manager:relations")
     context_object_name = "relation"
     form_title = _("New gift plan")
-    form_fields_template = "gift_manager/includes/forms/relation_fields.html"
+    form_fields_template = "gift_manager/includes/forms/relation_create_fields.html"
     form_css_class = "relation-form"
     form_type = "relation"
     form_id = "relation-form"
+    # The form has its own place for it
+    show_sharing_section = False
+    prefill_fields = {
+        name: name
+        for name in (
+            "recipient",
+            "new_person-first_name",
+            "new_person-family_name",
+            "new_gift-name",
+            "new_gift-url",
+            "new_gift-price",
+        )
+    }
 
     def get_initial(self):
         initial = super().get_initial()
@@ -828,8 +760,56 @@ class RelationCreateView(RevealOfferMixin, BaseCreateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["form_action_url"] = reverse("gift_manager:relation_create")
+        # Not the path of the request: a new gift can be followed by this form in one answer
+        context["form_action_url"] = reverse(f"gift_manager:{self.url_name}", kwargs=self.kwargs)
         return context
+
+
+class PersonRelationCreateView(RelationCreateView):
+    """Create a gift plan from the page of a person."""
+
+    url_name = "person_relation_create"
+
+    def get_initial(self):
+        person = get_object_or_404(
+            Person.objects.accessible_by(self.request.user), person_id=self.kwargs["pk"]
+        )
+        return {**super().get_initial(), "recipient": f"person:{person.person_id}"}
+
+    def get_success_url(self):
+        return reverse("gift_manager:person_detail", kwargs={"pk": self.kwargs["pk"]})
+
+
+class PersonGroupRelationCreateView(RelationCreateView):
+    """Create a gift plan from the page of a group."""
+
+    url_name = "person_group_relation_create"
+
+    def get_initial(self):
+        group = get_object_or_404(
+            PersonGroup.objects.accessible_by(self.request.user), group_id=self.kwargs["pk"]
+        )
+        return {**super().get_initial(), "recipient": f"group:{group.group_id}"}
+
+    def get_success_url(self):
+        url = reverse("gift_manager:person_group_detail", kwargs={"pk": self.kwargs["pk"]})
+        query = urlencode({"tab": "gifts"})
+        return f"{url}?{query}"
+
+
+class GiftRelationCreateView(RelationCreateView):
+    """Create a gift plan from the page of a gift."""
+
+    url_name = "gift_relation_create"
+
+    def get_initial(self):
+        gift = get_object_or_404(
+            Gift.objects.accessible_by(self.request.user), gift_id=self.kwargs["pk"]
+        )
+        return {**super().get_initial(), "gift": gift.pk}
+
+    def get_success_url(self):
+        return reverse("gift_manager:gift_detail", kwargs={"pk": self.kwargs["pk"]})
 
 
 class RelationUpdateView(RevealOfferMixin, BaseUpdateView):
@@ -1105,11 +1085,6 @@ def gift_plan_dates(request):
     """
     values = request.GET
     asks_other = values.get("occasion_date") == OTHER_OCCASION or "occasion_page" in values
-    # The guided form keeps what was entered in its other modes
-    event = values.get("event") if values.get("event_mode", "existing") == "existing" else ""
-    recipient = (
-        values.get("recipient") if values.get("recipient_mode", "existing") == "existing" else ""
-    )
     plan = None
     if values.get("relation"):
         with contextlib.suppress(ValidationError):
@@ -1119,11 +1094,14 @@ def gift_plan_dates(request):
                 .first()
             )
     is_finished = plan is not None and is_terminal_status(plan.status)
-    form = RelationForm(
+    form_class = RelationForm if plan else GiftPlanCreateForm
+    form = form_class(
         instance=plan,
         initial={
-            "event": event,
-            "recipient": recipient or "",
+            # A new plan can be for a new event
+            **{name: value for name, value in values.items() if name.startswith("new_event-")},
+            "event": values.get("event"),
+            "recipient": values.get("recipient", ""),
             "occasion_date": values.get("offered_occasion" if asks_other else "occasion_date"),
             "gift_date": values.get("gift_date") if is_finished else chosen_gift_day(values),
         },
@@ -1137,6 +1115,7 @@ def gift_plan_dates(request):
             "dates_form": form,
             "occasion_page": page,
             "only_occasion": "only_occasion" in values,
+            "moves_gift_day": plan is None and "only_occasion" not in values,
         },
     )
 

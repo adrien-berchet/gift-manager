@@ -321,7 +321,7 @@ class TestSecretSantaTellYourSantaE2E:
             expect(card).to_contain_text(recipient_name)
             screenshot(bob_page, "dashboard-card")
             card.get_by_role("link", name="Plan a gift").click()
-            bob_page.wait_for_url("**/guided/**")
+            bob_page.wait_for_url("**/relations/create/**")
             expect(bob_page.locator('input[name="new_person-first_name"]')).to_have_value(
                 recipient_name.split(" ")[0]
             )

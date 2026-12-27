@@ -133,7 +133,7 @@ def target_urls(capture: Capture) -> dict[str, str]:
             },
         ),
         "plan": _with_query(
-            reverse("gift_manager:relation_guided_create"),
+            reverse("gift_manager:relation_create"),
             {
                 "new_gift-name": capture.title,
                 "new_gift-url": capture.url,

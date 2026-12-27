@@ -9,7 +9,6 @@ from gift_manager.templatetags.navigation_tags import navigation_section
         ("home", "home"),
         ("relations", "gift_plans"),
         ("relation_create", "gift_plans"),
-        ("relation_guided_create", "gift_plans"),
         ("relation_advanced_list", "gift_plans"),
         ("recipients", "recipients"),
         ("person_create", "recipients"),

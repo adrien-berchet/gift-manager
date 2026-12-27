@@ -994,7 +994,7 @@ def secret_santa_pairings(request, exchange_id):
 @login_required
 @require_safe
 def secret_santa_plan_gift(request, participant_id):
-    """Open the guided plan for the recipient of the user's own participation."""
+    """Open a new gift plan for the recipient of the user's own participation."""
     santa = get_object_or_404(
         ExchangeParticipant.objects.select_related("exchange").defer("note_for_santa"),
         participant_id=participant_id,
@@ -1005,4 +1005,4 @@ def secret_santa_plan_gift(request, participant_id):
         exchange__organizer__is_active=True,
     )
     query = urlencode(planning.plan_prefill(santa, request.user))
-    return redirect(f"{reverse('gift_manager:relation_guided_create')}?{query}")
+    return redirect(f"{reverse('gift_manager:relation_create')}?{query}")

@@ -534,8 +534,7 @@ select[multiple] option:checked {
     }
 }
 
-/* Guided gift plan: choose between an existing object and a new one.
-   Both panels stay visible where :has() is not supported. */
+/* Choice between two ways to answer (received gift) */
 .guided-choice {
     border: 0;
     min-width: 0;
@@ -562,12 +561,6 @@ select[multiple] option:checked {
 .guided-choice-options input[type="radio"]:focus-visible + label {
     outline: 2px solid var(--color-primary, #0d6efd);
     outline-offset: 2px;
-}
-
-.guided-choice:has(input[value="existing"]:checked) .guided-panel--new,
-.guided-choice:has(input[value="new"]:checked) .guided-panel--existing,
-.guided-choice:has(input[value="none"]:checked) .guided-panel {
-    display: none;
 }
 
 /* Two-way choices keyed by the radio value (received gift: gift, giver and occasion).
@@ -742,6 +735,26 @@ select[multiple] option:checked {
     display: none;
 }
 
+/* Tag of a name that is not in the list yet, before the clear button */
+.type-filter-new {
+    position: absolute;
+    top: 50%;
+    right: 4.25rem;
+    z-index: 11;
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--radius-full);
+    background: var(--color-success-light);
+    color: var(--color-success-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.type-filter-new[hidden] {
+    display: none;
+}
+
 .type-filter-popup {
     position: fixed;
     z-index: 1080;
@@ -812,6 +825,11 @@ select[multiple] option:checked {
 .type-filter-option--active:hover {
     background: var(--color-primary-light);
     color: var(--color-primary-dark);
+}
+
+.type-filter-option--create {
+    color: var(--color-primary);
+    font-weight: 600;
 }
 
 .type-filter-match {
@@ -907,4 +925,52 @@ select[multiple] option:checked {
 .occasion-page-empty {
     color: var(--text-muted);
     opacity: 0.6;
+}
+
+/* Fields of an object that a gift plan creates, under its chooser */
+.new-object {
+    min-width: 0;
+    padding-left: 1rem;
+    border-left: 3px solid var(--color-success);
+}
+
+.new-object[hidden],
+.field-pair[hidden] {
+    display: none;
+}
+
+.form-field:has(+ .new-object:not([hidden])) {
+    margin-bottom: 0.5rem !important;
+}
+
+/* Two short fields side by side */
+.field-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    column-gap: 0.75rem;
+    min-width: 0;
+}
+
+.field-pair > *,
+.field-pair .form-input-text {
+    width: 100%;
+    min-width: 0;
+}
+
+.form-collapsible--card {
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+
+.form-collapsible--card > summary {
+    margin-bottom: 0;
+}
+
+.form-collapsible > summary > .form-text {
+    display: block;
+}
+
+.form-collapsible[open] > summary > .form-text {
+    display: none;
 }

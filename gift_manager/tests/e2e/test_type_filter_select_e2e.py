@@ -87,7 +87,7 @@ def open_panel(page: Page, live_server, link: str) -> Locator:
     page.wait_for_function("typeof window.htmx?.process === 'function'")
     page.locator(f"a[href$='{link}']:visible").first.click()
     panel = page.locator("#editPanel")
-    expect(field(panel, "Recipient")).to_be_visible()
+    expect(field(panel, "(Who is it for|Recipient)")).to_be_visible()
     expect(panel).to_have_css("transform", "none")
     return panel
 
@@ -98,7 +98,7 @@ def field(container, label: str) -> Locator:
 
 def options(page: Page) -> Locator:
     """The entries of the open list (the native selects of the page have options too)."""
-    return page.locator('.type-filter-list [role="option"]')
+    return page.locator('.type-filter-list [role="option"]:not(.type-filter-option--create)')
 
 
 def open_list(page: Page) -> Locator:
@@ -112,11 +112,11 @@ def type_text(page: Page, text: str) -> None:
 # ---- Filtering and picking -------------------------------------------------------------------
 
 
-def test_guided_flow_with_the_mouse(desk, live_server, address_book):
+def test_new_plan_with_the_mouse(desk, live_server, address_book):
     page = desk
-    panel = open_panel(page, live_server, "/relations/guided/")
+    panel = open_panel(page, live_server, "/relations/create/")
 
-    field(panel, "Recipient").click()
+    field(panel, "Who is it for").click()
     expect(page.locator(".type-filter-heading")).to_have_text(["People", "Groups"])
     type_text(page, "dupon")
     expect(options(page)).to_have_text(["Hélène Dupont", "Dupond team"])
@@ -126,23 +126,21 @@ def test_guided_flow_with_the_mouse(desk, live_server, address_book):
     expect(page.locator(".type-filter-heading")).to_have_text(["People"])
     options(page).click()
 
-    expect(field(panel, "Recipient")).to_have_value("Hélène Dupont")
+    expect(field(panel, "Who is it for")).to_have_value("Hélène Dupont")
     expect(open_list(page)).to_have_count(0)
     expect(panel.locator("#id_recipient")).to_have_value(
         f"person:{address_book['helene'].person_id}"
     )
-    panel.get_by_role("button", name="Next").click()
 
-    field(panel, "Gift").click()
+    field(panel, "Which gift").click()
     type_text(page, "BOOK")
     expect(options(page)).to_have_text(["Cooking book"])
     options(page).click()
-    panel.get_by_role("button", name="Next").click()
 
-    field(panel, "Event").click()
+    field(panel, "For which event").click()
     type_text(page, "party")
     options(page).click()
-    panel.get_by_role("button", name="Create gift plan").click()
+    panel.get_by_role("button", name="Save").click()
 
     expect(panel).to_be_hidden()
     plan = Relation.objects.get(gift=address_book["book"])
@@ -153,7 +151,7 @@ def test_guided_flow_with_the_mouse(desk, live_server, address_book):
 def test_full_form_with_the_keyboard_alone(desk, live_server, address_book):
     page = desk
     panel = open_panel(page, live_server, "/relations/create/")
-    recipient = field(panel, "Recipient")
+    recipient = field(panel, "Who is it for")
 
     recipient.focus()
     expect(recipient).to_have_attribute("aria-expanded", "false")
@@ -168,6 +166,8 @@ def test_full_form_with_the_keyboard_alone(desk, live_server, address_book):
     expect(recipient).to_have_attribute("aria-activedescendant", second.get_attribute("id"))
     expect(first).to_have_attribute("aria-selected", "false")
     expect(second).to_have_attribute("aria-selected", "true")
+    # The last line offers to create what is typed, then the arrows go back to the first one
+    page.keyboard.press("ArrowDown")
     page.keyboard.press("ArrowDown")
     expect(recipient).to_have_attribute("aria-activedescendant", first.get_attribute("id"))
     page.keyboard.press("Enter")
@@ -177,8 +177,10 @@ def test_full_form_with_the_keyboard_alone(desk, live_server, address_book):
     expect(recipient).to_be_focused()
     expect(panel.locator(".form-error-summary")).to_have_count(0)
 
+    # The button that clears the choice comes first
     page.keyboard.press("Tab")
-    gift = field(panel, "Gift")
+    page.keyboard.press("Tab")
+    gift = field(panel, "Which gift")
     expect(gift).to_be_focused()
     page.keyboard.press("ArrowDown")
     expect(gift).to_have_attribute("aria-expanded", "true")
@@ -189,22 +191,6 @@ def test_full_form_with_the_keyboard_alone(desk, live_server, address_book):
 
     expect(panel).to_be_hidden()
     assert Relation.objects.get(gift=address_book["book"]).person == address_book["helene"]
-
-
-def test_guided_step_with_the_keyboard_alone(desk, live_server):
-    page = desk
-    panel = open_panel(page, live_server, "/relations/guided/")
-    recipient = field(panel, "Recipient")
-
-    recipient.focus()
-    type_text(page, "marie")
-    page.keyboard.press("Enter")
-    expect(recipient).to_have_value("Marie Martin")
-    expect(panel.locator("li[aria-current='step']")).to_contain_text("Recipient")
-
-    # On the closed field, Enter goes on to the next step as in any text field
-    page.keyboard.press("Enter")
-    expect(panel.locator("li[aria-current='step']")).to_contain_text("Gift")
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
@@ -229,9 +215,9 @@ def test_editing_in_the_panel_with_the_mouse(desk, live_server, seed_data_e2e, t
     assert str(plan.person) == "Marie Martin"
 
 
-def test_accents_no_match_and_highlighting(desk, live_server):
+def test_accents_no_match_and_highlighting(desk, live_server, seed_data_e2e):
     page = desk
-    go(page, live_server, "relation_create")
+    go(page, live_server, "relation_edit", seed_data_e2e.relations[0].relation_id)
     page.evaluate(RECORD_ANNOUNCEMENTS_JS)
     recipient = field(page, "Recipient")
 
@@ -260,7 +246,7 @@ def test_labels_are_shown_as_text(desk, live_server, seed_data_e2e):
     page = desk
     go(page, live_server, "relation_create")
 
-    field(page, "Gift").click()
+    field(page, "Which gift").click()
     type_text(page, "img")
 
     expect(options(page)).to_have_text([gift.name])
@@ -345,7 +331,7 @@ def test_accent_keys_and_phone_keyboards_also_start_a_new_search(
 def test_escape_closes_the_list_and_not_the_panel(desk, live_server):
     page = desk
     panel = open_panel(page, live_server, "/relations/create/")
-    recipient = field(panel, "Recipient")
+    recipient = field(panel, "Who is it for")
 
     recipient.click()
     type_text(page, "mar")
@@ -360,18 +346,18 @@ def test_escape_closes_the_list_and_not_the_panel(desk, live_server):
 
 def test_search_text_is_neither_a_change_nor_submitted(desk, live_server):
     page = desk
-    panel = open_panel(page, live_server, "/relations/guided/")
-    recipient = field(panel, "Recipient")
+    panel = open_panel(page, live_server, "/relations/create/")
+    recipient = field(panel, "Who is it for")
 
     recipient.click()
     type_text(page, "marie")
     with page.expect_request(lambda request: request.method == "POST") as posted:
-        panel.get_by_role("button", name="Next").click()
+        panel.get_by_role("button", name="Save").click()
 
     assert "marie" not in posted.value.post_data.lower()
     expect(panel.get_by_text("Select a recipient.").first).to_be_visible()
 
-    field(panel, "Recipient").click()
+    field(panel, "Who is it for").click()
     type_text(page, "marie")
     # Longer than the debounce of unsaved-changes.js
     page.wait_for_timeout(300)
@@ -384,10 +370,10 @@ def test_picking_refreshes_the_repeat_gift_hint_and_the_surprise_default(
     page = desk
     go(page, live_server, "relation_create")
 
-    field(page, "Gift").click()
+    field(page, "Which gift").click()
     type_text(page, "smart")
     page.keyboard.press("Enter")
-    field(page, "Recipient").click()
+    field(page, "Who is it for").click()
     type_text(page, "mom")
     with page.expect_response(lambda response: "surprise-default" in response.url) as surprise:
         page.keyboard.press("Enter")
@@ -402,33 +388,23 @@ def test_a_value_set_by_the_page_is_shown(desk, live_server, address_book):
 
     page.locator("#id_gift").select_option(str(address_book["book"].pk))
 
-    expect(field(page, "Gift")).to_have_value("Cooking book")
-
-
-def test_missing_required_choice_brings_the_focus_to_the_field(desk, live_server):
-    page = desk
-    panel = open_panel(page, live_server, "/relations/create/")
-
-    panel.get_by_role("button", name="Save").click()
-
-    expect(field(panel, "Recipient")).to_be_focused()
-    expect(panel).to_be_visible()
+    expect(field(page, "Which gift")).to_have_value("Cooking book")
 
 
 def test_errors_and_help_are_linked_to_the_field(desk, live_server):
     page = desk
     panel = open_panel(page, live_server, "/relations/create/")
-    field(panel, "Recipient").click()
+    field(panel, "Who is it for").click()
     type_text(page, "marie")
     page.keyboard.press("Enter")
     panel.get_by_role("button", name="Save").click()
-    summary_link = panel.locator(".form-error-summary a", has_text="Gift")
+    summary_link = panel.locator(".form-error-summary a", has_text="Which gift")
     expect(summary_link).to_be_visible()
 
-    gift = field(panel, "Gift")
+    gift = field(panel, "Which gift")
     expect(gift).to_have_attribute("aria-invalid", "true")
     expect(gift).to_have_accessible_description(re.compile("Choose a gift or name a new one"))
-    expect(field(panel, "Recipient")).to_have_value("Marie Martin")
+    expect(field(panel, "Who is it for")).to_have_value("Marie Martin")
     summary_link.click()
     expect(gift).to_be_focused()
 
@@ -436,9 +412,9 @@ def test_errors_and_help_are_linked_to_the_field(desk, live_server):
 @pytest.mark.parametrize(
     ("url_name", "source", "labels"),
     [
-        ("person_relation_create", "mom", ["Gift", "Event"]),
-        ("person_group_relation_create", "family", ["Gift", "Event"]),
-        ("gift_relation_create", "novel", ["Recipient", "Event"]),
+        ("person_relation_create", "mom", ["Which gift", "For which event"]),
+        ("person_group_relation_create", "family", ["Which gift", "For which event"]),
+        ("gift_relation_create", "novel", ["Who is it for", "For which event"]),
     ],
 )
 def test_forms_opened_from_a_person_a_group_or_a_gift(
@@ -484,8 +460,8 @@ def list_box(page: Page) -> dict:
 
 def test_phone_opens_the_keyboard_on_the_second_tap(phone, live_server, address_book):
     page = phone
-    go(page, live_server, "relation_guided_create")
-    recipient = field(page, "Recipient")
+    go(page, live_server, "relation_create")
+    recipient = field(page, "Who is it for")
 
     recipient.tap()
     expect(options(page).first).to_be_visible()
@@ -521,7 +497,7 @@ def test_phone_opens_the_keyboard_on_the_second_tap(phone, live_server, address_
 def test_phone_tapping_the_dimmed_form_only_closes_the_list(phone, live_server):
     page = phone
     panel = open_panel(page, live_server, "/relations/create/")
-    recipient = field(panel, "Recipient")
+    recipient = field(panel, "Who is it for")
     panel.locator("#id_recipient").select_option(label="Marie Martin")
 
     recipient.tap()
@@ -538,20 +514,22 @@ def test_phone_tapping_the_dimmed_form_only_closes_the_list(phone, live_server):
 def test_phone_list_stays_open_while_scrolling_it(phone, live_server):
     page = phone
     panel = open_panel(page, live_server, "/relations/create/")
-    field(panel, "Event").tap()
+    field(panel, "For which event").tap()
     expect(options(page).first).to_be_visible()
     open_list(page).evaluate("list => { list.scrollTop = 50; }")
     expect(open_list(page)).to_be_visible()
 
     # The icon and the text do not overlap in the panel's phone layout
-    padding = field(panel, "Event").evaluate("el => parseFloat(getComputedStyle(el).paddingLeft)")
+    padding = field(panel, "For which event").evaluate(
+        "el => parseFloat(getComputedStyle(el).paddingLeft)"
+    )
     assert padding >= 40
 
 
 def test_list_keeps_its_place_when_the_visible_area_changes(phone, live_server):
     page = phone
-    go(page, live_server, "relation_guided_create")
-    field(page, "Recipient").tap()
+    go(page, live_server, "relation_create")
+    field(page, "Who is it for").tap()
     type_text(page, "e")
     entries = open_list(page)
     expect(options(page).nth(20)).to_be_attached()
@@ -569,8 +547,8 @@ def test_tablet_field_stays_below_the_navbar(phone, live_server):
     page.set_viewport_size({"width": 1024, "height": 600})
     go(page, live_server, "relation_create")
 
-    field(page, "Recipient").tap()
+    field(page, "Who is it for").tap()
     expect(options(page).first).to_be_visible()
 
     navbar = page.locator(".navbar.fixed-top").bounding_box()
-    assert field(page, "Recipient").bounding_box()["y"] >= navbar["y"] + navbar["height"]
+    assert field(page, "Who is it for").bounding_box()["y"] >= navbar["y"] + navbar["height"]

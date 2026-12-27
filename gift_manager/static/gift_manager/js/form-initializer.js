@@ -215,7 +215,7 @@
      * Shows date and recurrence controls based on the selected schedule type.
      */
     FormInitializer.register("scheduleTypeToggle", function (form) {
-        const scheduleTypeRadios = form.querySelectorAll('input[name="schedule_type"]');
+        const scheduleTypeRadios = form.querySelectorAll('input[name$="schedule_type"]');
         const eventDateField = form.querySelector("#event-date-field");
         const recurrenceField = form.querySelector("#recurrence-field");
 
@@ -224,7 +224,7 @@
         }
 
         const toggleScheduleFields = function () {
-            const selectedType = form.querySelector('input[name="schedule_type"]:checked');
+            const selectedType = form.querySelector('input[name$="schedule_type"]:checked');
             if (!selectedType) {
                 return;
             }
@@ -240,6 +240,31 @@
         scheduleTypeRadios.forEach((radio) => {
             radio.addEventListener("change", toggleScheduleFields);
         });
+    });
+
+    /**
+     * Folded details of a new gift plan
+     * Keeps the line under their title true: it tells what is saved when they stay closed.
+     */
+    FormInitializer.register("planDetailsSummary", function (form) {
+        const details = form.querySelector("[data-plan-details]");
+        if (!details) return;
+
+        const update = () => {
+            const isShared = [...details.querySelectorAll(".sharing-permission-select")].some(
+                (select) => select.value
+            );
+            const status = details.querySelector('[name="status"]');
+            details.querySelector("[data-summary-status]").textContent =
+                status.selectedOptions[0].textContent;
+            details.querySelector("[data-summary-private]").hidden = isShared;
+            details.querySelector("[data-summary-shared]").hidden = !isShared;
+            details.querySelector("[data-summary-surprise]").hidden =
+                !details.querySelector('[name="is_surprise"]')?.checked;
+        };
+        details.addEventListener("change", update);
+        // The surprise box is replaced when the recipient changes
+        details.addEventListener("htmx:afterSwap", update);
     });
 
     /**
@@ -414,6 +439,16 @@
     document.body.addEventListener("htmx:load", function (e) {
         initFormsInContainer(e.detail?.elt || e.target);
     });
+
+    // The browser stops a save silently when the field to correct is in a folded section
+    document.addEventListener(
+        "invalid",
+        function (e) {
+            const folded = e.target.closest("details:not([open])");
+            if (folded) folded.open = true;
+        },
+        true
+    );
 
     // Initialize forms on page load
     document.addEventListener("DOMContentLoaded", function () {

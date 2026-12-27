@@ -12,9 +12,6 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
-from gift_manager.forms import GiftRelationForm
-from gift_manager.forms import PersonGroupRelationForm
-from gift_manager.forms import PersonRelationForm
 from gift_manager.forms import RelationForm
 from gift_manager.models import Relation
 from gift_manager.permissions import PermissionLevel
@@ -238,65 +235,6 @@ class TestRelationFormReassignment:
         form.save()
 
         assert get_permission(new_gift, audience) == PermissionLevel.VIEWER
-
-
-class TestScopedRelationFormsReassignment:
-    """The person, group and gift specific forms must apply the same rule to an instance."""
-
-    def test_person_relation_form_rejects_exposing_gift(self, relation, editor, secret_gift):
-        form = PersonRelationForm(
-            data=_edit_data(relation, gift=str(secret_gift.pk)),
-            instance=relation,
-            person_id=relation.person.person_id,
-            user=editor,
-        )
-
-        assert not form.is_valid()
-        assert "gift" in form.errors
-
-    def test_person_group_relation_form_rejects_exposing_event(
-        self, owner, editor, audience, secret_event
-    ):
-        relation = RelationFactory(person=None, group=PersonGroupFactory())
-        for obj in (relation, relation.gift, relation.group, relation.event):
-            _grant(owner, obj, PermissionLevel.OWNER)
-        SharingService.grant(owner, relation, editor, PermissionLevel.EDITOR)
-        SharingService.grant(owner, relation, audience, PermissionLevel.VIEWER)
-
-        form = PersonGroupRelationForm(
-            data=_edit_data(relation, event=str(secret_event.pk)),
-            instance=relation,
-            group_id=relation.group.group_id,
-            user=editor,
-        )
-
-        assert not form.is_valid()
-        assert "event" in form.errors
-
-    def test_gift_relation_form_rejects_exposing_recipient(self, relation, editor, secret_person):
-        form = GiftRelationForm(
-            data=_edit_data(relation, recipient=f"person:{secret_person.person_id}"),
-            instance=relation,
-            gift_id=relation.gift.gift_id,
-            user=editor,
-        )
-
-        assert not form.is_valid()
-        assert "recipient" in form.errors
-
-    def test_person_relation_form_rejects_exposing_a_new_person(
-        self, relation, editor, secret_person
-    ):
-        """The URL-bound person is a relation change too (non-field error)."""
-        form = PersonRelationForm(
-            data=_edit_data(relation),
-            instance=relation,
-            person_id=secret_person.person_id,
-            user=editor,
-        )
-
-        assert not form.is_valid()
-        assert form.non_field_errors()
 
 
 class TestRelationEditView:

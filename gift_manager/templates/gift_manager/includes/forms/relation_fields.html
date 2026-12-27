@@ -1,52 +1,12 @@
-{% load i18n custom_filters %}
-{% if form.recipient %}
-  {% include "gift_manager/includes/forms/field.html" with field=form.recipient %}
-{% endif %}
-{% if form.person %}
-  {% include "gift_manager/includes/forms/field.html" with field=form.person %}
-{% endif %}
-{% if form.group %}
-  {% include "gift_manager/includes/forms/field.html" with field=form.group %}
-{% endif %}
-{% if form.gift %}
-  {% include "gift_manager/includes/forms/field.html" with field=form.gift %}
-{% endif %}
-{% if form.new_gift_name %}
-  {% include "gift_manager/includes/forms/field.html" with field=form.new_gift_name %}
-{% endif %}
-{% if form.recipient and form.gift %}
-<div id="repeat-gift-hint"
-     hx-get="{% url 'gift_manager:repeat_gift_hint' %}{% if form.instance.pk %}?relation={{ form.instance.relation_id }}{% endif %}"
-     hx-trigger="load, change from:#{{ form.recipient.id_for_label }}, change from:#{{ form.gift.id_for_label }}"
-     hx-include="#{{ form.recipient.id_for_label }}, #{{ form.gift.id_for_label }}"
-     hx-target="this"
-     hx-swap="innerHTML"></div>
-{% endif %}
+{% include "gift_manager/includes/forms/field.html" with field=form.recipient %}
+{% include "gift_manager/includes/forms/field.html" with field=form.gift %}
+{% include "gift_manager/includes/forms/repeat_gift_hint.html" %}
 {% include "gift_manager/includes/forms/field.html" with field=form.comment %}
 {% include "gift_manager/includes/forms/link_price_section.html" %}
 {% include "gift_manager/includes/forms/field.html" with field=form.event %}
 {% include "gift_manager/includes/forms/gift_plan_dates.html" with dates_form=form %}
 {% include "gift_manager/includes/forms/field.html" with field=form.status %}
-{% if form.is_surprise or form.recipient and not form.instance.pk %}
-<div id="surprise-field"
-     {% if form.recipient and not form.instance.pk %}hx-get="{% url 'gift_manager:surprise_default_hint' %}"
-     hx-trigger="change from:#{{ form.recipient.id_for_label }}"
-     hx-include="#{{ form.recipient.id_for_label }}"
-     hx-target="this"
-     hx-swap="innerHTML"{% endif %}>
-  {% if form.is_surprise %}{% include "gift_manager/includes/forms/surprise_field.html" with show=True checked=form.is_surprise.value %}{% endif %}
-</div>
+{% if form.is_surprise %}
+  {% include "gift_manager/includes/forms/surprise_field.html" with show=True checked=form.is_surprise.value %}
 {% endif %}
-{% if form.reaction_rating %}
-<div class="reaction-fields" data-reaction-fields{% if not form.reaction_section_visible %} hidden{% endif %}>
-  <h3 class="h6 mt-3">{% trans "Reaction" %}</h3>
-  {% rating_input form.reaction_rating %}
-  {% include "gift_manager/includes/forms/field.html" with field=form.reaction_note %}
-  {% if form.promote_notes_to_profile %}
-    {% include "gift_manager/includes/forms/field.html" with field=form.promote_notes_to_profile %}
-  {% endif %}
-  {% if form.promote_tags_to_profile %}
-    {% include "gift_manager/includes/forms/field.html" with field=form.promote_tags_to_profile %}
-  {% endif %}
-</div>
-{% endif %}
+{% include "gift_manager/includes/forms/reaction_fields.html" %}

@@ -1,0 +1,17 @@
+{% load i18n %}
+<fieldset class="form-group form-field mb-3">
+  <legend class="form-label fs-6">{% trans "Birthday" %}</legend>
+  <div class="birthday-row">
+    {% for field in form.birthday_fields %}
+    <div class="birthday-col birthday-col--{{ field.name|cut:'birthday_' }}">
+      <label for="{{ field.id_for_label }}" class="visually-hidden">{{ field.label }}</label>
+      {{ field }}
+    </div>
+    {% endfor %}
+  </div>
+  {% for field in form.birthday_fields %}
+    {% for error in field.errors %}
+    <div class="invalid-feedback d-block">{{ error }}</div>
+    {% endfor %}
+  {% endfor %}
+</fieldset>

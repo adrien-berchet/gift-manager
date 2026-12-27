@@ -1,7 +1,6 @@
 import pytest
 from django.urls import reverse
 
-from gift_manager.forms import GiftRelationForm
 from gift_manager.forms import RelationForm
 from gift_manager.models import Relation
 from gift_manager.permissions import PermissionLevel
@@ -70,31 +69,6 @@ def test_relation_form_maps_group_recipient_to_group_field():
 
 
 @pytest.mark.django_db
-def test_gift_relation_form_uses_single_recipient_control_for_groups():
-    user = UserFactory()
-    group = PersonGroupFactory(name="Friends", shared_with=[user])
-    gift = GiftFactory(shared_with=[user])
-    status = RelationStatus.IDEA
-
-    form = GiftRelationForm(
-        data={
-            "recipient": f"group:{group.group_id}",
-            "comment": "",
-            "event": "",
-            "status": str(status),
-            "gift_date": "",
-        },
-        gift_id=gift.gift_id,
-        user=user,
-    )
-
-    assert form.is_valid(), form.errors
-    assert form.instance.gift == gift
-    assert form.instance.person is None
-    assert form.instance.group == group
-
-
-@pytest.mark.django_db
 def test_gift_relation_create_rejects_inaccessible_url_gift(client):
     user = UserFactory()
     client.force_login(user)
@@ -113,9 +87,8 @@ def test_gift_relation_create_rejects_inaccessible_url_gift(client):
         },
     )
 
-    assert response.status_code == 200
+    assert response.status_code == 404
     assert not Relation.objects.filter(gift=private_gift).exists()
-    assert "The specified gift does not exist." in response.content.decode("utf-8")
 
 
 @pytest.mark.django_db

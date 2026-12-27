@@ -13,7 +13,6 @@ from gift_manager.capture import clean_capture
 from gift_manager.capture import target_urls
 from gift_manager.models import Gift
 from gift_manager.models import Wish
-from gift_manager.tests.factories import PersonFactory
 
 PRODUCT = {
     "title": "Red scarf",
@@ -234,53 +233,18 @@ class TestPrefilledForms:
         assert initial["url"] == "https://shop.example/scarf"
         assert initial["price"] == "24.50"
 
-    def test_guided_flow_carries_the_gift_through_the_recipient_step(
-        self, authenticated_client, user
-    ):
-        url = reverse("gift_manager:relation_guided_create")
-        person = PersonFactory(shared_with=[user])
-        prefill = {
-            "new_gift-name": "Red scarf",
-            "new_gift-url": "https://shop.example/scarf",
-            "new_gift-price": "24.50",
-        }
-
-        first = authenticated_client.get(url, {**prefill, "recipient": "ignored"})
-        content = first.content.decode()
-        carried = dict(first.context["carried"])
-
-        assert carried == {**prefill, "gift_mode": "new"}
-        assert 'name="new_gift-name" value="Red scarf"' in content
-
-        second = authenticated_client.post(
-            url,
+    def test_gift_plan_form_is_prefilled(self, authenticated_client):
+        response = authenticated_client.get(
+            reverse("gift_manager:relation_create"),
             {
-                "step": 1,
-                "nav": "next",
-                "recipient_mode": "existing",
-                "recipient": f"person:{person.person_id}",
-                **carried,
+                "new_gift-name": "Red scarf",
+                "new_gift-url": "https://shop.example/scarf",
+                "new_gift-price": "24.50",
             },
         )
-        gift_step = second.context["step_form"]
 
-        assert gift_step.mode == "new"
-        assert gift_step.new_form.initial["name"] == "Red scarf"
-        assert gift_step.new_form.initial["url"] == "https://shop.example/scarf"
-        assert gift_step.new_form.initial["price"] == "24.50"
-
-    def test_guided_flow_opened_on_the_gift_step_shows_the_gift(self, authenticated_client):
-        response = authenticated_client.get(
-            reverse("gift_manager:relation_guided_create"),
-            {"step": 2, "new_gift-name": "Red scarf", "new_gift-price": "24.50"},
-        )
-        gift_step = response.context["step_form"]
-
-        assert gift_step.mode == "new"
-        assert gift_step.new_form.initial["name"] == "Red scarf"
-        assert gift_step.new_form.initial["price"] == "24.50"
-
-    def test_guided_flow_without_prefill_carries_nothing(self, authenticated_client):
-        response = authenticated_client.get(reverse("gift_manager:relation_guided_create"))
-
-        assert response.context["carried"] == []
+        new_gift = response.context["form"].new_gift
+        assert new_gift.is_requested
+        assert new_gift["name"].value() == "Red scarf"
+        assert new_gift["url"].value() == "https://shop.example/scarf"
+        assert new_gift["price"].value() == "24.50"

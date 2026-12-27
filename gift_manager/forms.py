@@ -1,4 +1,3 @@
-import contextlib
 from collections.abc import Iterator
 from datetime import date
 from decimal import Decimal
@@ -8,7 +7,6 @@ from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Model
 from django.db.models import Q
 from django.db.models import QuerySet
 from django.utils import formats
@@ -762,10 +760,6 @@ class PersonGroupAddMultipleChildGroupsForm(forms.Form):
         parent_group.save()
 
 
-# Longest name of a gift created from a gift plan form
-NEW_GIFT_NAME_MAX_LENGTH = 150
-
-
 class SurpriseFieldMixin:
     """Add the ``is_surprise`` checkbox to a gift plan form.
 
@@ -794,8 +788,10 @@ class SurpriseFieldMixin:
 
     def _surprise_recipient(self) -> Person | PersonGroup | None:
         """Return the recipient known when a new plan form is built (if any)."""
+        # A form opened for someone may be sent for someone else
+        key = self.data.get("recipient") if self.is_bound else self.initial.get("recipient")
         try:
-            person, group = resolve_recipient_choice(self.initial.get("recipient", ""), self.user)
+            person, group = resolve_recipient_choice(key or "", self.user)
         except DjangoValidationError:
             return None
         return person or group
@@ -861,6 +857,40 @@ class RelationReassignmentMixin:
             return super().save(commit=commit)
 
 
+REACTION_RATING_CHOICES = [(rating, str(rating)) for rating in range(1, 6)]
+REACTION_FIELD_NAMES = ("reaction_rating", "reaction_note")
+REACTION_NOTE_MAX_LENGTH = 1000
+
+
+def build_reaction_rating_field() -> forms.TypedChoiceField:
+    """Return the optional 1-5 rating field shared by the reaction forms."""
+    return forms.TypedChoiceField(
+        label=gettext_lazy("Rating"),
+        choices=REACTION_RATING_CHOICES,
+        coerce=int,
+        empty_value=None,
+        required=False,
+        widget=forms.RadioSelect,
+    )
+
+
+def build_reaction_note_field() -> forms.CharField:
+    """Return the optional reaction note field shared by the reaction forms."""
+    return forms.CharField(
+        label=gettext_lazy("Note"),
+        required=False,
+        max_length=REACTION_NOTE_MAX_LENGTH,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+
+def _reaction_field_omitted(form, name: str) -> bool:
+    """Return whether a reaction field was left out of the submitted data."""
+    return form.fields[name].widget.value_omitted_from_data(
+        form.data, form.files, form.add_prefix(name)
+    )
+
+
 class OccasionSelect(forms.Select):
     """List of occasions whose last choice stands for a date typed in without JavaScript."""
 
@@ -876,18 +906,28 @@ class OccasionSelect(forms.Select):
         return chosen if offered.intersection(chosen) else [OTHER_OCCASION]
 
 
-class BaseRelationScopedForm(
+class RelationForm(
     SurpriseFieldMixin,
     GiftDefaultsPlaceholderMixin,
     RelationReassignmentMixin,
     BaseFormMixin,
     forms.ModelForm,
 ):
-    """Base form providing shared fields, widgets, and access scoping for gift plans."""
+    """Fields of a gift plan, whose choices are limited to what the user can access."""
+
+    recipient = forms.ChoiceField(
+        label=gettext_lazy("Recipient"),
+        required=True,
+        widget=type_filter_select(),
+        help_text=gettext_lazy("Choose the person or group this gift plan is for."),
+    )
+    reaction_rating = build_reaction_rating_field()
+    reaction_note = build_reaction_note_field()
 
     class Meta:
         model = Relation
         fields = [
+            "recipient",
             "gift",
             "comment",
             "url",
@@ -897,6 +937,7 @@ class BaseRelationScopedForm(
             "gift_date",
             "status",
             "is_surprise",
+            *REACTION_FIELD_NAMES,
         ]
         widgets = {
             "gift": type_filter_select(),
@@ -921,21 +962,41 @@ class BaseRelationScopedForm(
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
-        if "gift" in self.fields:
-            self.fields["gift"].queryset = _accessible_or_none(Gift, self.user).order_by(
-                by_name("name")
-            )
-            if not self.instance.pk:
-                self._offer_new_gift()
-        if "event" in self.fields:
-            self.fields["event"].queryset = _accessible_or_none(Event, self.user).order_by(
-                by_name("name")
-            )
+        self.fields["gift"].queryset = _accessible_or_none(Gift, self.user).order_by(
+            by_name("name")
+        )
+        self.fields["event"].queryset = _accessible_or_none(Event, self.user).order_by(
+            by_name("name")
+        )
         self._offer_dates()
+        self.fields["recipient"].choices = build_recipient_choices(self.user)
+        if self.instance and self.instance.pk:
+            self.initial["recipient"] = self.instance.recipient_key
+        self.rateable_status_ids = {str(status) for status in TERMINAL_STATUSES}
+        self.fields["status"].widget.attrs["data-rateable-statuses"] = ",".join(
+            sorted(self.rateable_status_ids)
+        )
+        target = (
+            promotion_target(self.user, self.instance)
+            if (self.instance and self.instance.pk)
+            else None
+        )
+        if target:
+            self.fields["promote_notes_to_profile"] = forms.BooleanField(
+                required=False,
+                label=gettext_lazy("Add reaction note to recipient's profile notes"),
+                widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            )
+            self.fields["promote_tags_to_profile"] = forms.BooleanField(
+                required=False,
+                label=gettext_lazy("Add gift's tags to recipient's interests"),
+                widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            )
 
     def _offer_dates(self) -> None:
         """Offer the occasions of the chosen event, and fill in the dates of an unsent form."""
         event = self._chosen_event()
+        self.has_event = event is not None
         field = self.fields["occasion_date"]
         for name in ("occasion_date", "gift_date"):
             self.fields[name].validators.append(validate_year)
@@ -1005,22 +1066,11 @@ class BaseRelationScopedForm(
         except DjangoValidationError:
             return self.instance.person
 
-    def _offer_new_gift(self) -> None:
-        """Let a new plan name a gift that does not exist yet, instead of choosing one."""
-        self.fields["gift"].required = False
-        self.fields["new_gift_name"] = forms.CharField(
-            required=False,
-            max_length=NEW_GIFT_NAME_MAX_LENGTH,
-            label=gettext_lazy("Or a new gift"),
-            help_text=gettext_lazy("Name a gift that is not in your list yet: it is added to it."),
-            widget=forms.TextInput(attrs={"class": "form-input-text w-100", "autocomplete": "off"}),
-        )
-
     @property
     def _occasion_is_typed(self) -> bool:
         return self.data.get(self.add_prefix("occasion_date")) == OTHER_OCCASION
 
-    def _check_typed_occasion(self, event: Event | None, day: date | None) -> None:
+    def _check_typed_occasion(self, day: date | None) -> None:
         """Refuse a typed date that is not one of the event's, and name the closest one."""
         if (
             not self._occasion_is_typed
@@ -1028,6 +1078,7 @@ class BaseRelationScopedForm(
             or self.fields["occasion_date"].widget.is_hidden
         ):
             return
+        event = self._chosen_event()
         person = self._chosen_person()
         if not event.is_occasion(person, day):
             self.add_error(
@@ -1039,107 +1090,59 @@ class BaseRelationScopedForm(
                 },
             )
 
-    def clean(self):
-        cleaned_data = super().clean()
-        self._check_typed_occasion(cleaned_data.get("event"), cleaned_data.get("occasion_date"))
-        if "new_gift_name" in self.fields:
-            name = (cleaned_data.get("new_gift_name") or "").strip()
-            cleaned_data["new_gift_name"] = name
-            if name and cleaned_data.get("gift"):
-                self.add_error(
-                    "new_gift_name",
-                    gettext("Choose an existing gift or name a new one, not both."),
-                )
-            elif not name and not cleaned_data.get("gift") and "gift" not in self.errors:
-                self.add_error("gift", gettext("Choose a gift or name a new one."))
-        return cleaned_data
-
-    def save(self, *, commit=True):  # pylint: disable=arguments-differ
-        """Save the plan, creating the gift it names first (owned by the user).
-
-        The gift exists and belongs to the user before the plan is saved, so sharing the new
-        plan (``CreatePermissionMixin``) cascades to it like to any gift the user owns.
-        """
-        name = self.cleaned_data.get("new_gift_name") if "new_gift_name" in self.fields else ""
-        # A second save() (after save(commit=False)) must not create the gift twice
-        if not name or self.instance.gift_id:
-            return super().save(commit=commit)
-        with transaction.atomic():
-            gift = Gift.objects.create(name=name)
-            PermissionService.create_or_update_permission(
-                self.user, gift, permission_level=PermissionLevel.OWNER, object_attr="gift"
-            )
-            self.instance.gift = gift
-            return super().save(commit=commit)
-
-
-class BaseRecipientBoundRelationForm(BaseRelationScopedForm):
-    """Base form for gift plans bound to a specific recipient type (person or group)."""
-
-    recipient_param: str
-    recipient_model: type[Model]
-    recipient_attr: str
-    other_recipient_attr: str
-    recipient_error_message: str
-
-    def __init__(self, *args, **kwargs):
-        self.recipient_id = kwargs.pop(self.recipient_param, None)
-        super().__init__(*args, **kwargs)
-
     @property
-    def fixed_recipient_key(self) -> str:
-        """Return the typed key of the recipient, which has no field in the form."""
-        return f"{self.recipient_attr}:{self.recipient_id}" if self.recipient_id else ""
-
-    def _surprise_recipient(self) -> Model | None:
-        if not (self.recipient_id and self.user and self.user.is_authenticated):
-            return None
-        return (
-            self.recipient_model.objects.accessible_by(self.user)
-            .filter(**{self.recipient_param: self.recipient_id})
-            .first()
-        )
-
-    def _chosen_person(self) -> Person | None:
-        recipient = self._surprise_recipient()
-        return recipient if isinstance(recipient, Person) else None
+    def reaction_section_visible(self) -> bool:
+        """Return whether the current status can carry a reaction rating."""
+        return str(self["status"].value()) in self.rateable_status_ids
 
     def clean(self):
+        """Validate and map the typed recipient choice to person/group fields."""
         cleaned_data = super().clean()
-        setattr(self.instance, self.other_recipient_attr, None)
-
-        if self.recipient_id:
-            try:
-                queryset = (
-                    self.recipient_model.objects.accessible_by(self.user)
-                    if self.user and self.user.is_authenticated
-                    else self.recipient_model.objects.none()
-                )
-                setattr(
-                    self.instance,
-                    self.recipient_attr,
-                    queryset.get(**{self.recipient_param: self.recipient_id}),
-                )
-            except (DjangoValidationError, self.recipient_model.DoesNotExist):
-                raise forms.ValidationError(self.recipient_error_message) from None
-
+        self._check_typed_occasion(cleaned_data.get("occasion_date"))
+        self._set_recipient(cleaned_data.get("recipient"))
+        self._discard_inapplicable_reaction(cleaned_data)
         return cleaned_data
 
+    def _set_recipient(self, value: str) -> None:
+        try:
+            apply_recipient_choice(self.instance, value, self.user)
+        except forms.ValidationError as exc:
+            self.add_error("recipient", exc)
 
-class PersonRelationForm(BaseRecipientBoundRelationForm):
-    recipient_param = "person_id"
-    recipient_model = Person
-    recipient_attr = "person"
-    other_recipient_attr = "group"
-    recipient_error_message = gettext_lazy("The specified person does not exist.")
+    def _discard_inapplicable_reaction(self, cleaned_data) -> None:
+        """Leave the stored reaction untouched unless it applies to the submitted status."""
+        rating_applies = can_rate_status(cleaned_data.get("status"))
+        for name in REACTION_FIELD_NAMES:
+            if not rating_applies or _reaction_field_omitted(self, name):
+                cleaned_data.pop(name, None)
 
-
-class PersonGroupRelationForm(BaseRecipientBoundRelationForm):
-    recipient_param = "group_id"
-    recipient_model = PersonGroup
-    recipient_attr = "group"
-    other_recipient_attr = "person"
-    recipient_error_message = gettext_lazy("The specified person group does not exist.")
+    def save(self, *, commit=True):
+        instance = super().save(commit=commit)
+        if commit:
+            target = promotion_target(self.user, instance)
+            if target:
+                if self.cleaned_data.get("promote_notes_to_profile"):
+                    reaction_note = (instance.reaction_note or "").strip()
+                    if reaction_note:
+                        source_label = (
+                            gettext("Abandoned gift plan")
+                            if is_abandoned_status(instance.status)
+                            else gettext("Gift plan")
+                        )
+                        item_name = instance.gift.name if instance.gift else ""
+                        append_person_provenance_note(
+                            target,
+                            source_label=source_label,
+                            item_name=item_name,
+                            text=reaction_note,
+                        )
+                if self.cleaned_data.get("promote_tags_to_profile") and instance.gift:
+                    promote_tags_to_person_interests(
+                        target,
+                        instance.gift.tags.all(),
+                        self.user,
+                    )
+        return instance
 
 
 class GiftForm(BaseFormMixin, forms.ModelForm):
@@ -1193,64 +1196,6 @@ class GiftTagForm(BaseFormMixin, forms.ModelForm):
         return cleaned_data
 
 
-class GiftRelationForm(BaseRelationScopedForm):
-    recipient = forms.ChoiceField(
-        label=gettext_lazy("Recipient"),
-        required=True,
-        widget=type_filter_select(),
-        help_text=gettext_lazy("Choose the person or group this gift plan is for."),
-    )
-
-    class Meta(BaseRelationScopedForm.Meta):
-        fields = [
-            "recipient",
-            "comment",
-            "url",
-            "price",
-            "event",
-            "occasion_date",
-            "gift_date",
-            "status",
-            "is_surprise",
-        ]
-
-    def __init__(self, *args, **kwargs):
-        self.gift_id = kwargs.pop("gift_id", None)
-        super().__init__(*args, **kwargs)
-        self.fields["recipient"].choices = build_recipient_choices(self.user)
-        if self.instance and self.instance.pk:
-            self.initial["recipient"] = self.instance.recipient_key
-        if self.gift_id and self.user and self.user.is_authenticated:
-            with contextlib.suppress(DjangoValidationError):
-                self.set_gift_placeholders(
-                    Gift.objects.accessible_by(self.user).filter(gift_id=self.gift_id).first()
-                )
-
-    def clean(self):
-        """Validate and map the typed recipient choice to person/group fields."""
-        cleaned_data = super().clean()
-        try:
-            apply_recipient_choice(self.instance, cleaned_data.get("recipient"), self.user)
-        except forms.ValidationError as exc:
-            self.add_error("recipient", exc)
-
-        # Set the gift from the gift_id parameter
-        if self.gift_id:
-            try:
-                queryset = (
-                    Gift.objects.accessible_by(self.user)
-                    if self.user and self.user.is_authenticated
-                    else Gift.objects.none()
-                )
-                self.instance.gift = queryset.get(gift_id=self.gift_id)
-            except (DjangoValidationError, Gift.DoesNotExist):
-                raise forms.ValidationError(
-                    gettext_lazy("The specified gift does not exist.")
-                ) from None
-
-        return cleaned_data
-
-
 class EventForm(BaseFormMixin, forms.ModelForm):
     class Meta:
         model = Event
@@ -1293,40 +1238,6 @@ class EventForm(BaseFormMixin, forms.ModelForm):
         return cleaned_data
 
 
-REACTION_RATING_CHOICES = [(rating, str(rating)) for rating in range(1, 6)]
-REACTION_FIELD_NAMES = ("reaction_rating", "reaction_note")
-REACTION_NOTE_MAX_LENGTH = 1000
-
-
-def build_reaction_rating_field() -> forms.TypedChoiceField:
-    """Return the optional 1-5 rating field shared by the reaction forms."""
-    return forms.TypedChoiceField(
-        label=gettext_lazy("Rating"),
-        choices=REACTION_RATING_CHOICES,
-        coerce=int,
-        empty_value=None,
-        required=False,
-        widget=forms.RadioSelect,
-    )
-
-
-def build_reaction_note_field() -> forms.CharField:
-    """Return the optional reaction note field shared by the reaction forms."""
-    return forms.CharField(
-        label=gettext_lazy("Note"),
-        required=False,
-        max_length=REACTION_NOTE_MAX_LENGTH,
-        widget=forms.Textarea(attrs={"rows": 3}),
-    )
-
-
-def _reaction_field_omitted(form, name: str) -> bool:
-    """Return whether a reaction field was left out of the submitted data."""
-    return form.fields[name].widget.value_omitted_from_data(
-        form.data, form.files, form.add_prefix(name)
-    )
-
-
 class RelationReactionForm(BaseFormMixin, forms.ModelForm):
     """Rate how a recipient reacted to (or would have liked) a gift plan.
 
@@ -1340,7 +1251,7 @@ class RelationReactionForm(BaseFormMixin, forms.ModelForm):
         model = Relation
         fields = ["gift_date", *REACTION_FIELD_NAMES]
         labels = {"gift_date": gettext_lazy("Given on")}
-        widgets = {"gift_date": BaseRelationScopedForm.Meta.widgets["gift_date"]}
+        widgets = {"gift_date": RelationForm.Meta.widgets["gift_date"]}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -1364,8 +1275,8 @@ class RelationGiftDayForm(BaseFormMixin, forms.ModelForm):
     class Meta:
         model = Relation
         fields = ["gift_date"]
-        labels = BaseRelationScopedForm.Meta.labels
-        widgets = BaseRelationScopedForm.Meta.widgets
+        labels = RelationForm.Meta.labels
+        widgets = RelationForm.Meta.widgets
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -1379,7 +1290,7 @@ class RelationOccasionForm(RelationReassignmentMixin, BaseFormMixin, forms.Model
     class Meta:
         model = Relation
         fields = ["event", "occasion_date"]
-        widgets = BaseRelationScopedForm.Meta.widgets
+        widgets = RelationForm.Meta.widgets
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop("user")
@@ -1387,101 +1298,6 @@ class RelationOccasionForm(RelationReassignmentMixin, BaseFormMixin, forms.Model
         self.fields["event"].queryset = _accessible_or_none(Event, self.user)
         self.fields["event"].required = True
         self.fields["occasion_date"].validators.append(validate_year)
-
-
-class RelationForm(BaseRelationScopedForm):
-    recipient = forms.ChoiceField(
-        label=gettext_lazy("Recipient"),
-        required=True,
-        widget=type_filter_select(),
-        help_text=gettext_lazy("Choose the person or group this gift plan is for."),
-    )
-    reaction_rating = build_reaction_rating_field()
-    reaction_note = build_reaction_note_field()
-
-    class Meta(BaseRelationScopedForm.Meta):
-        fields = [
-            "recipient",
-            *BaseRelationScopedForm.Meta.fields,
-            *REACTION_FIELD_NAMES,
-        ]
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["recipient"].choices = build_recipient_choices(self.user)
-        if self.instance and self.instance.pk:
-            self.initial["recipient"] = self.instance.recipient_key
-        self.rateable_status_ids = {str(status) for status in TERMINAL_STATUSES}
-        self.fields["status"].widget.attrs["data-rateable-statuses"] = ",".join(
-            sorted(self.rateable_status_ids)
-        )
-        target = (
-            promotion_target(self.user, self.instance)
-            if (self.instance and self.instance.pk)
-            else None
-        )
-        if target:
-            self.fields["promote_notes_to_profile"] = forms.BooleanField(
-                required=False,
-                label=gettext_lazy("Add reaction note to recipient's profile notes"),
-                widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
-            )
-            self.fields["promote_tags_to_profile"] = forms.BooleanField(
-                required=False,
-                label=gettext_lazy("Add gift's tags to recipient's interests"),
-                widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
-            )
-
-    @property
-    def reaction_section_visible(self) -> bool:
-        """Return whether the current status can carry a reaction rating."""
-        return str(self["status"].value()) in self.rateable_status_ids
-
-    def clean(self):
-        """Validate and map the typed recipient choice to person/group fields."""
-        cleaned_data = super().clean()
-        try:
-            apply_recipient_choice(self.instance, cleaned_data.get("recipient"), self.user)
-        except forms.ValidationError as exc:
-            self.add_error("recipient", exc)
-
-        self._discard_inapplicable_reaction(cleaned_data)
-        return cleaned_data
-
-    def _discard_inapplicable_reaction(self, cleaned_data) -> None:
-        """Leave the stored reaction untouched unless it applies to the submitted status."""
-        rating_applies = can_rate_status(cleaned_data.get("status"))
-        for name in REACTION_FIELD_NAMES:
-            if not rating_applies or _reaction_field_omitted(self, name):
-                cleaned_data.pop(name, None)
-
-    def save(self, *, commit=True):
-        instance = super().save(commit=commit)
-        if commit:
-            target = promotion_target(self.user, instance)
-            if target:
-                if self.cleaned_data.get("promote_notes_to_profile"):
-                    reaction_note = (instance.reaction_note or "").strip()
-                    if reaction_note:
-                        source_label = (
-                            gettext("Abandoned gift plan")
-                            if is_abandoned_status(instance.status)
-                            else gettext("Gift plan")
-                        )
-                        item_name = instance.gift.name if instance.gift else ""
-                        append_person_provenance_note(
-                            target,
-                            source_label=source_label,
-                            item_name=item_name,
-                            text=reaction_note,
-                        )
-                if self.cleaned_data.get("promote_tags_to_profile") and instance.gift:
-                    promote_tags_to_person_interests(
-                        target,
-                        instance.gift.tags.all(),
-                        self.user,
-                    )
-        return instance
 
 
 class ReminderPreferencesForm(forms.ModelForm):

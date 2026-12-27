@@ -1,0 +1,14 @@
+{% for error in form.non_field_errors %}
+<li>{{ error }}</li>
+{% endfor %}
+{% for field in form %}
+  {% for error in field.errors %}
+  <li>
+    {% if field.id_for_label %}
+    <a href="#{{ field.id_for_label }}">{{ field.label }}: {{ error }}</a>
+    {% else %}
+    {{ field.label }}: {{ error }}
+    {% endif %}
+  </li>
+  {% endfor %}
+{% endfor %}

@@ -14,6 +14,7 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.services import PermissionService
 from gift_manager.tests.e2e.test_dashboard_layout import login
+from gift_manager.tests.e2e.test_new_gift_plan_e2e import name_new
 
 HIDE_DEBUG_TOOLBAR = "#djDebug { display: none !important; }"
 # Vertical spread of the boxes of a link's content (icon and label): about 0 on one line
@@ -89,7 +90,7 @@ class TestExpectedRecipientsWorkflow:
         form = panel.locator("form")
         expect(form.locator("#id_recipient")).to_have_value(f"person:{colleague.person_id}")
         expect(form.locator("#id_event")).to_have_value(str(housewarming.pk))
-        form.locator("#id_new_gift_name").fill("Plant pot")
+        name_new(form, "gift", "Plant pot")
         panel.get_by_role("button", name="Save").click()
         expect(panel).to_be_hidden()
 
@@ -117,7 +118,7 @@ class TestExpectedRecipientsWorkflow:
         expect(form.locator("#id_event")).to_have_value(str(housewarming.pk))
         expect(form.locator("#id_recipient")).to_have_value("")
         form.locator("#id_recipient").select_option(f"person:{colleague.person_id}")
-        form.locator("#id_new_gift_name").fill("Plant pot")
+        name_new(form, "gift", "Plant pot")
         panel.get_by_role("button", name="Save").click()
 
         # The list shows the new plan without a reload
@@ -154,7 +155,7 @@ class TestExpectedRecipientsWorkflow:
         panel = page.locator("#editPanel")
         form = panel.locator("form")
         expect(form.locator("#id_recipient")).to_have_value(f"group:{friends.group_id}")
-        form.locator("#id_new_gift_name").fill("Board game")
+        name_new(form, "gift", "Board game")
         panel.get_by_role("button", name="Save").click()
         expect(panel).to_be_hidden()
 
@@ -264,11 +265,11 @@ class TestExpectedRecipientsWorkflow:
         # The form replaces the overlay while it is open...
         row.get_by_role("link", name="New gift plan for Colleague Work").click()
         panel = page.locator("#editPanel")
-        expect(panel.locator("#id_new_gift_name")).to_be_visible()
+        expect(panel.locator("#id_gift_filter")).to_be_visible()
         expect(detail).to_be_hidden()
 
         # ...and the overlay comes back once it closes, up to date
-        panel.locator("#id_new_gift_name").fill("Plant pot")
+        name_new(panel, "gift", "Plant pot")
         panel.get_by_role("button", name="Save").click()
         expect(panel).to_be_hidden()
         expect(detail).to_be_visible()
@@ -280,7 +281,7 @@ class TestExpectedRecipientsWorkflow:
 
         # Closing the form without saving brings it back too
         recipients.get_by_role("link", name=re.compile("New gift plan for")).click()
-        expect(panel.locator("#id_new_gift_name")).to_be_visible()
+        expect(panel.locator("#id_gift_filter")).to_be_visible()
         expect(detail).to_be_hidden()
         panel.locator(".btn-close").first.click()
         expect(panel).to_be_hidden()
@@ -295,7 +296,7 @@ class TestExpectedRecipientsWorkflow:
         detail.locator(".btn-close").first.click()
         expect(detail).to_be_hidden()
         page.locator(".event-recipient-create").first.click()
-        expect(panel.locator("#id_new_gift_name")).to_be_visible()
+        expect(panel.locator("#id_gift_filter")).to_be_visible()
         panel.locator(".btn-close").first.click()
         expect(panel).to_be_hidden()
         page.wait_for_timeout(500)  # past the moment the overlay would come back
@@ -324,7 +325,7 @@ class TestExpectedRecipientsWorkflow:
         link.dispatch_event("click")
 
         panel = page.locator("#editPanel")
-        expect(panel.locator("#id_new_gift_name")).to_be_visible()
+        expect(panel.locator("#id_gift_filter")).to_be_visible()
         expect(detail).to_be_hidden(timeout=10000)
 
     @pytest.mark.parametrize("width", [1280, 390])
@@ -414,7 +415,7 @@ def _missing_names(card):
 def _create_plan_from_dashboard(page: Page, card, name: str, gift_name: str):
     card.get_by_role("link", name=f"New gift plan for {name}").click()
     panel = page.locator("#editPanel")
-    panel.locator("#id_new_gift_name").fill(gift_name)
+    name_new(panel, "gift", gift_name)
     panel.get_by_role("button", name="Save").click()
     expect(panel).to_be_hidden()
     expect(card.get_by_text(name, exact=True)).to_have_count(0)
@@ -483,7 +484,7 @@ class TestDashboardEventCardPager:
         expect(status).to_have_text("2 / 2")
 
         # Mom leaves the list: the card stays on page 2, where Sister moved up
-        _create_plan_from_dashboard(page, card, "Mom Seed", "Scarf")
+        _create_plan_from_dashboard(page, card, "Mom Seed", "Wool hat")
         expect(_missing_names(card)).to_have_text(["Sister Seed"])
         expect(status).to_have_text("2 / 2")
 
@@ -629,7 +630,7 @@ class TestDashboardEventCardPagerPlace:
         card.get_by_role("button", name="Next recipients").click()
 
         # Mom leaves page 2: Sister alone is left there, and the pager still does not move
-        _create_plan_from_dashboard(page, card, "Mom Seed", "Scarf")
+        _create_plan_from_dashboard(page, card, "Mom Seed", "Wool hat")
         expect(status).to_have_text("2 / 2")
         card.get_by_role("button", name="Previous recipients").click()
         _assert_pager_stays_in_place(_geometry_of_each_page(card))

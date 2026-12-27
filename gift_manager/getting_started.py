@@ -28,7 +28,6 @@ class GettingStartedStep:
     action_url: str
     help_url: str
     optional: bool
-    guided_url: str | None = None
     # An optional second way to do the step, shown as a plain link (a full page, no panel)
     secondary_url: str | None = None
     secondary_label: str | None = None
@@ -94,7 +93,6 @@ def compute_getting_started(user) -> GettingStarted:
             action_url=reverse("gift_manager:relation_create"),
             help_url=_help_url("how-it-works", "gift-plans"),
             optional=False,
-            guided_url=reverse("gift_manager:relation_guided_create"),
         ),
         GettingStartedStep(
             key="progress",

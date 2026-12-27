@@ -1,0 +1,42 @@
+{% load i18n %}
+{# The questions of a new gift plan. What is folded has a default, told under its title. #}
+{% include "gift_manager/includes/forms/field.html" with field=form.recipient %}
+{% include "gift_manager/includes/forms/new_object.html" with new_form=form.new_person %}
+{% include "gift_manager/includes/forms/field.html" with field=form.gift %}
+{% include "gift_manager/includes/forms/new_object.html" with new_form=form.new_gift replaces="plan-price-link" %}
+{% include "gift_manager/includes/forms/repeat_gift_hint.html" %}
+{% include "gift_manager/includes/forms/field.html" with field=form.event %}
+{% include "gift_manager/includes/forms/new_object.html" with new_form=form.new_event %}
+{% include "gift_manager/includes/forms/gift_plan_dates.html" with dates_form=form %}
+{% include "gift_manager/includes/forms/field.html" with field=form.comment %}
+<details class="form-collapsible form-collapsible--card mb-3" data-plan-details{% if form.details_open %} open{% endif %}>
+  <summary class="form-label">
+    {% trans "More details" %}
+    <span class="form-text">
+      <span data-summary-status>{% for option in form.status %}{% if option.data.selected %}{{ option.data.label }}{% endif %}{% endfor %}</span>
+      · <span data-summary-private>{% trans "not shared" %}</span><span data-summary-shared hidden>{% trans "shared" %}</span><span data-summary-surprise{% if not form.is_surprise.value %} hidden{% endif %}> · {% trans "surprise" %}</span>
+    </span>
+  </summary>
+  <div class="pt-2">
+    {% include "gift_manager/includes/forms/gift_day_without_event.html" with dates_form=form %}
+    {% include "gift_manager/includes/forms/field.html" with field=form.status %}
+    {% include "gift_manager/includes/forms/reaction_fields.html" %}
+    {# A new gift has its own price and link, which its plan uses #}
+    <fieldset class="field-pair" id="plan-price-link">
+      {% include "gift_manager/includes/forms/field.html" with field=form.price suffix=request.user.profile.currency %}
+      {% include "gift_manager/includes/forms/field.html" with field=form.url %}
+    </fieldset>
+    <div id="surprise-field"
+         hx-get="{% url 'gift_manager:surprise_default_hint' %}"
+         hx-trigger="change from:#{{ form.recipient.id_for_label }}"
+         hx-include="#{{ form.recipient.id_for_label }}"
+         hx-target="this"
+         hx-swap="innerHTML">
+      {% if form.is_surprise %}{% include "gift_manager/includes/forms/surprise_field.html" with show=True checked=form.is_surprise.value %}{% endif %}
+    </div>
+    <fieldset>
+      <legend class="form-label fs-6">{% trans "Sharing" %}</legend>
+      {% include "gift_manager/includes/forms/sharing_create_fields.html" %}
+    </fieldset>
+  </div>
+</details>
