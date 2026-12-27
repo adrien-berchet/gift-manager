@@ -40,11 +40,14 @@
 /* Date filter group */
 .date-filter-group {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
 }
 
+/* A field narrower than this cuts its date off: the second one goes below the first */
 .date-filter-group .form-control {
-    flex: 1;
+    flex: 1 1 8.5rem;
+    min-width: 0;
 }
 
 /* Number filter group */

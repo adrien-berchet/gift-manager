@@ -65,7 +65,7 @@ def test_viewer_plans_a_gift_from_a_list_row(
     login_as(page, live_server.url, "bob")
     open_page(page, f"{live_server.url}{reverse(f'gift_manager:{list_name}')}")
     entity = page.locator(f'[data-entity-id="{getattr(recipient, id_field)}"]')
-    page.locator(".gridjs-tr", has=entity).get_by_role("link", name="Give").click()
+    page.locator(".gridjs-tr", has=entity).get_by_role("link", name="Plan").click()
     form = page.locator("#editPanel form.relation-form")
     form.locator('[name="new_gift_name"]').fill("Board game")
     form.get_by_role("button", name="Save").click()

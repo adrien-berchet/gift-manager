@@ -199,7 +199,7 @@ class PersonCreateView(QueryStringPrefillMixin, BaseCreateView):
     form_class = PersonForm
     success_url = reverse_lazy("gift_manager:persons")
     context_object_name = "person"
-    object_type = "Person"
+    form_title = _("New person")
     form_fields_template = "gift_manager/includes/forms/person_fields.html"
     form_css_class = "person-form"
     form_type = "person-edit"
@@ -294,6 +294,7 @@ class PersonUpdateView(BaseUpdateView):
     pk_name = "person_id"
     context_object_name = "person"
     object_type = "Person"
+    form_title = _("Edit person")
     detail_url_name = "person_detail"
     form_fields_template = "gift_manager/includes/forms/person_fields.html"
     form_css_class = "person-form"

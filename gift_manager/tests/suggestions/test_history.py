@@ -123,7 +123,7 @@ def test_hidden_surprise_plan_is_not_in_history(user, share, status):
     assert gift.pk not in history.planned_gift_ids
 
 
-def test_planned_gift_ids_skip_abandoned_and_indirect_plans(user, share, status):
+def test_planned_gift_ids_of_a_person_include_the_plans_of_their_groups(user, share, status):
     person = PersonFactory()
     group = PersonGroupFactory()
     person.groups.add(group)
@@ -155,7 +155,21 @@ def test_planned_gift_ids_skip_abandoned_and_indirect_plans(user, share, status)
     history = build_recipient_history(user, person)
     assert gift_active.pk in history.planned_gift_ids
     assert gift_abandoned.pk not in history.planned_gift_ids
-    assert gift_group.pk not in history.planned_gift_ids
+    assert gift_group.pk in history.planned_gift_ids
+
+
+def test_planned_gift_ids_of_a_group_leave_out_the_plans_of_its_members(user, share, status):
+    group = PersonGroupFactory()
+    member = PersonFactory()
+    member.groups.add(group)
+    plan = RelationFactory(person=member, gift=GiftFactory(), status=status("Idea"))
+    for obj in (group, member, plan, plan.gift):
+        share(user, obj, level=PermissionLevel.VIEWER)
+
+    history = build_recipient_history(user, group)
+
+    assert plan.pk in {item.relation_id for item in history.items}
+    assert history.planned_gift_ids == frozenset()
 
 
 def test_rating_and_note_only_when_visible(user, share, status):

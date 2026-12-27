@@ -137,7 +137,7 @@ class TestPanelInteractions(BaseE2ETest):
         # Check panel header
         panel_title = panel.locator(".offcanvas-title")
         expect(panel_title).to_be_visible()
-        expect(panel_title).to_contain_text("Edit Person")
+        expect(panel_title).to_contain_text("Edit person")
 
         # Check panel body contains form
         panel_body = panel.locator(".offcanvas-body")
@@ -239,7 +239,7 @@ class TestPanelInteractions(BaseE2ETest):
 
         # Check panel title indicates creation
         panel_title = panel.locator(".offcanvas-title")
-        expect(panel_title).to_contain_text("Create Person")
+        expect(panel_title).to_contain_text("New person")
         expect(panel_title).not_to_contain_text("Edit")
 
         # Check form fields are empty

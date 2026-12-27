@@ -10,7 +10,6 @@ from django.contrib.auth.models import AnonymousUser
 from django.template.loader import render_to_string
 from django.test import Client
 from django.urls import reverse
-from django.utils import translation
 from django.utils.translation import override
 from django.utils.translation import trans_real
 
@@ -224,13 +223,7 @@ def test_statuses_are_translated(status, french):
         assert status.label == french
 
 
-def test_planned_budget_amount_keeps_its_own_french_label():
-    """The budget's planned amount is not the Planned status."""
-    with override("fr"):
-        assert translation.pgettext("budget amount", "Planned") == "Prévu"
-
-
-def test_budget_summary_labels_the_planned_amount_in_french():
+def test_budget_summary_says_in_french_that_the_total_includes_what_is_spent():
     from decimal import Decimal
     from types import SimpleNamespace
 
@@ -241,4 +234,5 @@ def test_budget_summary_labels_the_planned_amount_in_french():
             "gift_manager/includes/budget_summary.html", {"budget": budget, "request": request}
         )
 
-    assert '<dt class="col-6">Prévu</dt>' in html
+    assert '<dt class="col-6">Total prévu</dt>' in html
+    assert '<dt class="col-6">Dont déjà dépensé</dt>' in html

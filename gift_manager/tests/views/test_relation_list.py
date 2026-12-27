@@ -471,7 +471,8 @@ class TestRelationList:
         assert 'id="relation-grid"' in content
         assert "Advanced Gift Plans List" in content
         assert "/relations/" in content
-        assert "Workspace" in content
+        relations_url = reverse("gift_manager:relations")
+        assert f'<a href="{relations_url}" class="btn btn-outline-secondary">' in content
         assert "const canEditStatus = permission >= editorPermission" in content
         assert "disabledTitle: statusReadonlyMessage" in content
         assert "currentValue: statusPk" in content
@@ -556,7 +557,7 @@ class TestRelationList:
         assert planned_relation in [
             card["relation"] for card in groups_by_key["needs_details"]["cards"]
         ]
-        assert response.context["workspace_summary"]["needs_details"] == 1
+        assert response.context["workspace_summary"]["attention"] == 1
         assert response.context["workspace_summary"]["ideas"] == 1
         content = response.content.decode()
         assert "gift-plan-urgency-section--ideas" in content

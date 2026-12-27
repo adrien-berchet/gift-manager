@@ -36,8 +36,8 @@
             labeled: true,
             menu: false,
             order: 10,
-            titleKey: "actionGive",
-            title: "Give",
+            titleKey: "actionPlan",
+            title: "Plan",
             // The plan belongs to its author: creating one does not change the row's object
             requiredPermission: PERMISSION_LEVELS.VIEWER,
         }),

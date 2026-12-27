@@ -163,7 +163,7 @@ class PersonRelationCreateView(RevealOfferMixin, BaseCreateView):
     model = Relation
     form_class = PersonRelationForm
     context_object_name = "relation"
-    object_type = gettext_noop("Gift Plan")
+    form_title = _("New gift plan")
     form_fields_template = "gift_manager/includes/forms/relation_fields.html"
     form_css_class = "relation-form"
     form_type = "relation"
@@ -190,7 +190,7 @@ class PersonGroupRelationCreateView(RevealOfferMixin, BaseCreateView):
     model = Relation
     form_class = PersonGroupRelationForm
     context_object_name = "relation"
-    object_type = gettext_noop("Gift Plan")
+    form_title = _("New gift plan")
     form_fields_template = "gift_manager/includes/forms/relation_fields.html"
     form_css_class = "relation-form"
     form_type = "relation"
@@ -219,7 +219,7 @@ class GiftRelationCreateView(RevealOfferMixin, BaseCreateView):
     model = Relation
     form_class = GiftRelationForm
     context_object_name = "relation"
-    object_type = gettext_noop("Gift Plan")
+    form_title = _("New gift plan")
     form_fields_template = "gift_manager/includes/forms/relation_fields.html"
     form_css_class = "relation-form"
     form_type = "relation"
@@ -554,7 +554,6 @@ class RelationListView(PermissionContextMixin, BaseListView):
             "attention": attention,
             "overdue": counts.get("overdue", 0),
             "due_soon": counts.get("due_soon", 0),
-            "needs_details": counts.get("needs_details", 0),
             "ideas": counts.get("ideas", 0),
         }
 
@@ -773,7 +772,7 @@ class RelationCreateView(RevealOfferMixin, BaseCreateView):
     form_class = RelationForm
     success_url = reverse_lazy("gift_manager:relations")
     context_object_name = "relation"
-    object_type = gettext_noop("Gift Plan")
+    form_title = _("New gift plan")
     form_fields_template = "gift_manager/includes/forms/relation_fields.html"
     form_css_class = "relation-form"
     form_type = "relation"
@@ -839,6 +838,7 @@ class RelationUpdateView(RevealOfferMixin, BaseUpdateView):
     pk_name = "relation_id"
     context_object_name = "relation"
     object_type = gettext_noop("Gift Plan")
+    form_title = _("Edit gift plan")
     detail_url_name = "relation_detail"
     form_fields_template = "gift_manager/includes/forms/relation_fields.html"
     form_css_class = "relation-form"

@@ -1,0 +1,15 @@
+{% extends "gift_manager/base.html" %}
+
+{% load i18n %}
+
+{% block title %}Gift Manager - {% trans "Page not found" %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% trans "Page not found" %}</h1>
+</div>
+<p>{% trans "This page does not exist, or you no longer have access to it." %}</p>
+<a href="{% url 'gift_manager:home' %}" class="btn btn-primary">
+    <i class="fas fa-home me-2" aria-hidden="true"></i>{% trans "Back to home" %}
+</a>
+{% endblock %}

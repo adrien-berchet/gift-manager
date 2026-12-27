@@ -33,7 +33,7 @@
          class="btn btn-outline-primary {% if button.css_class %}{{ button.css_class }}{% endif %}"
          {% if button.enabled is False %}disabled style="opacity: 0.5;" data-toggle="tooltip" title="{{ button.tooltip|default:'' }}"{% endif %}>
         <i class="fas fa-hand-holding-heart"></i>
-        {% if button.label %}{{ button.label }}{% else %}{% trans "Give" %}{% endif %}
+        {% if button.label %}{{ button.label }}{% else %}{% trans "Plan" %}{% endif %}
       </a>
 
     {% elif button.type == 'details' %}

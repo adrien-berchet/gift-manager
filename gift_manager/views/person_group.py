@@ -261,7 +261,7 @@ class PersonGroupCreateView(BaseCreateView):
     form_class = PersonGroupForm
     success_url = reverse_lazy("gift_manager:person_groups")
     context_object_name = "group"
-    object_type = "Person group"
+    form_title = _("New group")
     form_fields_template = "gift_manager/includes/forms/person_group_fields.html"
     form_css_class = "person-group-form"
     form_type = "person_group"
@@ -279,6 +279,7 @@ class PersonGroupUpdateView(BaseUpdateView):
     pk_name = "group_id"
     context_object_name = "group"
     object_type = "Person group"
+    form_title = _("Edit group")
     detail_url_name = "person_group_detail"
     form_fields_template = "gift_manager/includes/forms/person_group_fields.html"
     form_css_class = "person-group-form"

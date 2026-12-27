@@ -84,7 +84,7 @@ class EventCreateView(QueryStringPrefillMixin, BaseCreateView):
     form_class = EventForm
     success_url = reverse_lazy("gift_manager:events")
     context_object_name = "event"
-    object_type = "Event"
+    form_title = _("New event")
     form_fields_template = "gift_manager/includes/forms/event_fields.html"
     form_css_class = "event-form"
     form_type = "event-edit"
@@ -99,6 +99,7 @@ class EventUpdateView(BaseUpdateView):
     pk_name = "event_id"
     context_object_name = "event"
     object_type = "Event"
+    form_title = _("Edit event")
     detail_url_name = "event_detail"
     form_fields_template = "gift_manager/includes/forms/event_fields.html"
     form_css_class = "event-form"

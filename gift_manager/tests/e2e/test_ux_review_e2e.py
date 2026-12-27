@@ -2,11 +2,17 @@
 
 import pytest
 from django.urls import reverse
+from django.utils.translation import override
 from playwright.sync_api import Page
 from playwright.sync_api import expect
 
+from gift_manager.models import PermissionLevel
+from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.e2e.test_received_gift_e2e import login_as
 from gift_manager.tests.e2e.test_received_gift_e2e import open_page
+from gift_manager.tests.factories import GiftFactory
+from gift_manager.tests.factories import RelationFactory
 
 
 @pytest.mark.frontend
@@ -34,6 +40,54 @@ def test_filter_panel_is_translated_and_hides_the_selection_column(
     assert placeholders or options
     assert set(placeholders) <= {"Filtrer…"}
     assert set(options) <= {"Tous"}
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_advanced_list_filters_by_gift_and_by_status_name(page: Page, live_server, seed_data_e2e):
+    for status in (RelationStatus.IDEA, RelationStatus.PLANNED, RelationStatus.GIVEN):
+        create_or_update_permission(
+            seed_data_e2e.alice,
+            RelationFactory(gift=GiftFactory(name=f"Gift {status.name}"), status=status),
+            permission_level=PermissionLevel.OWNER,
+        )
+    login_as(page, live_server.url, "alice")
+    url = f"{live_server.url}/fr/relations/advanced/"
+    open_page(page, url)
+    rows = page.locator("#relation-grid tbody .gridjs-tr")
+    status_filter = page.locator("select.column-filter[data-filter-type=option]")
+
+    page.locator(".advanced-list-tools-summary").first.click()
+    with override("fr"):
+        labels = [str(status.label) for status in RelationStatus]
+    expect(status_filter.locator("option")).to_have_text(["Tous", *labels])
+    gift_filter = page.locator('.column-filter[data-column-index="1"]')
+    gift_filter.fill("gift idea")
+    expect(rows).to_have_count(1)
+    expect(rows).to_contain_text("Gift IDEA")
+    gift_filter.fill("")
+    expect(rows.filter(has_text="Gift GIVEN")).to_be_visible()
+    status_filter.select_option(label="À préparer")
+    expect(rows.filter(has_text="Gift PLANNED")).to_be_visible()
+    expect(rows.filter(has_text="Gift IDEA")).to_have_count(0)
+    expect(rows.filter(has_text="Gift GIVEN")).to_have_count(0)
+
+    # The filter is saved: the control says so when the page opens again
+    open_page(page, url)
+    page.locator(".advanced-list-tools-summary").first.click()
+    expect(status_filter).to_have_value(str(RelationStatus.PLANNED.value))
+    expect(rows.filter(has_text="Gift IDEA")).to_have_count(0)
+
+    # A saved filter that the control cannot show does not apply
+    page.evaluate(
+        """() => localStorage.setItem("filter-state-relation-grid", JSON.stringify({
+            search: "", columnFilters: [[5, { numberMin: 99 }]], timestamp: Date.now(),
+        }))"""
+    )
+    open_page(page, url)
+    page.locator(".advanced-list-tools-summary").first.click()
+    expect(status_filter).to_have_value("")
+    expect(rows.filter(has_text="Gift IDEA")).to_be_visible()
 
 
 @pytest.mark.frontend

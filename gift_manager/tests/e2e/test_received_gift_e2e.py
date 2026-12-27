@@ -755,7 +755,7 @@ def test_quick_action_given_chains_into_reveal(page: Page, live_server, seed_dat
     # Swaps cleanly in place into the lightweight Reveal form with details collapsed
     reveal_form = panel.locator("#relation-reveal-form")
     expect(reveal_form).to_be_visible()
-    expect(panel.locator(".offcanvas-title-text")).to_contain_text("Reveal Gift Plan")
+    expect(panel.locator(".offcanvas-title-text")).to_contain_text("Reveal to recipient")
     expect(reveal_form.locator("details")).not_to_have_attribute("open", "")
     expect(reveal_form.locator("#id_giver_note")).to_be_focused()
 

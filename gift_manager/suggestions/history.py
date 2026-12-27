@@ -162,8 +162,13 @@ def build_recipient_history(user, recipient: Person | PersonGroup) -> RecipientH
         sorted(raw_items, key=lambda item: (item.created, item.relation_id), reverse=True)
     )
 
+    # A person also receives the gifts of their groups. A group does not receive the gifts of
+    # its members.
     planned_gift_ids = frozenset(
-        item.gift_id for item in items if item.is_direct and not is_abandoned_status(item.status)
+        item.gift_id
+        for item in items
+        if (item.is_direct or isinstance(recipient, Person))
+        and not is_abandoned_status(item.status)
     )
 
     return RecipientHistory(

@@ -22,6 +22,8 @@ EMAIL_TEMPLATES = {
     for kind in (ASSIGNMENT, INVITATION)
     for extension in ("html", "txt")
 }
+# Django renders it for an address that leads nowhere
+ERROR_TEMPLATES = {"404.html"}
 
 
 def frontend_files() -> dict[str, Path]:
@@ -65,7 +67,7 @@ def test_every_template_script_and_stylesheet_is_used():
     unused = [
         str(path.relative_to(PROJECT_ROOT))
         for name, path in sorted(frontend_files().items())
-        if name not in HELP_TEMPLATES | EMAIL_TEMPLATES
+        if name not in HELP_TEMPLATES | EMAIL_TEMPLATES | ERROR_TEMPLATES
         and not is_loaded_by_allauth(name)
         and not any(name in text for source, text in sources.items() if source != path)
     ]

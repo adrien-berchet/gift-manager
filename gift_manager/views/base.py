@@ -405,6 +405,7 @@ class BaseCreateView(LoginRequiredMixin, CreatePermissionMixin, HTMXResponseMixi
     template_name = "gift_manager/create_form.html"
     htmx_template_name = "gift_manager/includes/form_partial.html"
     form_fields_template = "gift_manager/includes/forms/generic_fields.html"
+    form_title = ""
     form_css_class = "entity-form"
     form_type = "entity"
     form_id = ""
@@ -414,8 +415,7 @@ class BaseCreateView(LoginRequiredMixin, CreatePermissionMixin, HTMXResponseMixi
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)
-        context["translated_type"] = gettext(self.object_type)
-        context["action"] = gettext("Create")
+        context["form_title"] = self.form_title
         context["cancel_url"] = self.get_cancel_url()
         context.setdefault("form_action_url", self.request.path)
         context["form_fields_template"] = self.form_fields_template
@@ -589,6 +589,7 @@ class BaseUpdateView(
     template_name = "gift_manager/create_form.html"
     htmx_template_name = "gift_manager/includes/form_partial.html"
     form_fields_template = "gift_manager/includes/forms/generic_fields.html"
+    form_title = ""
     form_css_class = "entity-form"
     form_type = "entity"
     form_id = ""
@@ -619,8 +620,7 @@ class BaseUpdateView(
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)
-        context["translated_type"] = gettext(self.object_type)
-        context["action"] = gettext("Edit")
+        context["form_title"] = self.form_title
         context["cancel_url"] = self.get_cancel_url()
         context.setdefault("form_action_url", self.request.path)
         context["form_fields_template"] = self.form_fields_template

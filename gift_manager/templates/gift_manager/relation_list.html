@@ -29,7 +29,7 @@
         </a>
         {% elif show_advanced_list %}
         <a href="{% url 'gift_manager:relations' %}" class="btn btn-outline-secondary">
-            <i class="fas fa-table-cells-large me-2" aria-hidden="true"></i>{% trans "Workspace" %}
+            <i class="fas fa-table-cells-large me-2" aria-hidden="true"></i>{% trans "Gift plans" %}
         </a>
         {% endif %}
     </div>
@@ -37,28 +37,20 @@
 
 {% if show_workspace %}
 <section class="gift-plan-workspace" aria-labelledby="gift-plan-workspace-heading">
-    <div class="gift-plan-workspace-header">
-        <div>
-            <h2 id="gift-plan-workspace-heading">{% trans "Workspace" %}</h2>
-        </div>
-        <div class="gift-plan-summary-strip" aria-label="{% trans 'Gift plan summary' %}">
-            <span class="gift-plan-summary-item">
-                <strong>{{ workspace_summary.total }}</strong>
-                <span>{% trans "Total" %}</span>
-            </span>
-            <span class="gift-plan-summary-item{% if workspace_summary.attention %} gift-plan-summary-item--attention{% endif %}">
-                <strong>{{ workspace_summary.attention }}</strong>
-                <span>{% trans "Needs attention" %}</span>
-            </span>
-            <span class="gift-plan-summary-item">
-                <strong>{{ workspace_summary.needs_details }}</strong>
-                <span>{% trans "Needs details" %}</span>
-            </span>
-            <span class="gift-plan-summary-item">
-                <strong>{{ workspace_summary.ideas }}</strong>
-                <span>{% trans "Ideas" %}</span>
-            </span>
-        </div>
+    <h2 id="gift-plan-workspace-heading" class="visually-hidden">{% trans "Gift plans" %}</h2>
+    <div class="gift-plan-summary-strip" aria-label="{% trans 'Gift plan summary' %}">
+        <span class="gift-plan-summary-item">
+            <strong>{{ workspace_summary.total }}</strong>
+            <span>{% trans "Total" %}</span>
+        </span>
+        <span class="gift-plan-summary-item{% if workspace_summary.attention %} gift-plan-summary-item--attention{% endif %}">
+            <strong>{{ workspace_summary.attention }}</strong>
+            <span>{% trans "Needs attention" %}</span>
+        </span>
+        <span class="gift-plan-summary-item">
+            <strong>{{ workspace_summary.ideas }}</strong>
+            <span>{% trans "Ideas" %}</span>
+        </span>
     </div>
 
     {% if workspace_focus %}
@@ -353,7 +345,9 @@
                 id: 'status',
                 name: '{{ column_names.status|escapejs }}',
                 attributes: { 'data-card-icon': 'status' },
-                // Cells hold the status id: statuses sort in the order they are listed in
+                // Cells hold the status id: statuses sort in the order they are listed in, and
+                // the filter offers them by name
+                filterOptions: relationStatusOptions,
                 sort: {
                     compare: GridUtils.sortNumber()
                 },
