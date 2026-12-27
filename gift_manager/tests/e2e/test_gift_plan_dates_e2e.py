@@ -268,3 +268,56 @@ def test_a_phone_keeps_a_single_date_field(browser, playwright, live_server, see
     expect(page.locator("#gift-plan-dates input[type='date']")).to_have_count(1)
     expect(page.locator("input[name='gift_date']")).to_have_value("2031-12-28")
     context.close()
+
+
+def _select_plans(page: Page, plans):
+    page.locator(".advanced-list-tools-summary").first.click()
+    page.locator("#toggle-selection-relation-grid").click()
+    for plan in plans:
+        page.locator(f"#relation-grid .bulk-select-item[value='{plan.relation_id}']").check()
+
+
+def test_several_plans_change_their_occasion_then_their_day(page: Page, live_server, seed_data_e2e):
+    christmas = seed_data_e2e.events["christmas"]
+    first = christmas.next_occurrence(timezone.localdate())
+    second = christmas.next_occurrence(first + timedelta(days=1))
+    plans = seed_data_e2e.relations[:2]
+    _login(page, live_server.url)
+    page.goto(f"{live_server.url}/relations/advanced/", wait_until="networkidle")
+    toolbar = page.locator(".bulk-actions-toolbar")
+    panel = page.locator("#editPanel")
+
+    _select_plans(page, plans)
+    toolbar.get_by_role("button", name="Change the occasion").click()
+    expect(panel).to_contain_text("2 gift plans will be changed.")
+    expect(panel.locator(".offcanvas-title-text")).to_have_text("Change the occasion")
+    with _wait_for_dates(page):
+        panel.locator("select[name='event']").select_option(str(christmas.pk), force=True)
+    # The dates that are not in the list are found page by page, as for a single plan
+    with _wait_for_dates(page):
+        panel.locator("#id_occasion_date").select_option("other")
+    with _wait_for_dates(page):
+        panel.locator(".occasion-page-date", has_text=str(second.year)).click()
+    expect(panel.locator("#id_occasion_date")).to_have_value(second.isoformat())
+    expect(panel.locator("input[name='gift_date']")).to_have_count(0)
+    panel.get_by_role("button", name="Save").click()
+
+    expect(panel).not_to_be_visible()
+    expect(page.locator(".toast", has_text="2 gift plans updated")).to_be_visible()
+    expect(toolbar.locator(".selected-count")).to_have_text("0")
+    for plan in plans:
+        plan.refresh_from_db()
+        assert (plan.event, plan.occasion_date, plan.gift_date) == (christmas, second, second)
+
+    day = second + timedelta(days=3)
+    for plan in plans:
+        page.locator(f"#relation-grid .bulk-select-item[value='{plan.relation_id}']").check()
+    toolbar.get_by_role("button", name="Change the gift day").click()
+    expect(panel.locator("input[name='gift_date']")).to_have_value(second.isoformat())
+    _pick_day(page, day)
+    panel.get_by_role("button", name="Save").click()
+
+    expect(panel).not_to_be_visible()
+    for plan in plans:
+        plan.refresh_from_db()
+        assert (plan.occasion_date, plan.gift_date) == (second, day)

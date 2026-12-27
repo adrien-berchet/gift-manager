@@ -52,6 +52,8 @@
                 enableBulkStatus: false,
                 statusOptions: [],
                 bulkStatusLabels: {},
+                // Actions with a form of their own, opened in the edit panel: { url, icon, label }
+                bulkPanels: [],
                 ...options,
             };
 
@@ -138,6 +140,7 @@
                         </div>
                         <div class="bulk-actions">
                             ${this.getBulkStatusControlsHtml()}
+                            ${this.options.bulkPanels.map((panel) => this.getBulkPanelButtonHtml(panel)).join("")}
                             ${
                                 this.options.enableBulkDelete
                                     ? `
@@ -216,6 +219,19 @@
                         <i class="fas fa-rotate me-1"></i>${this.escapeHtml(labels.applyStatus)}
                     </button>
                 </div>
+            `;
+        },
+
+        // app-shell.js opens the panel of the data-action="edit" buttons
+        getBulkPanelButtonHtml({ url, icon, label: text }) {
+            return `
+                <button type="button"
+                        class="btn btn-outline-secondary btn-sm quick-action-btn bulk-action-btn"
+                        data-action="edit"
+                        data-panel-url="${this.escapeHtml(url)}"
+                        disabled>
+                    <i class="fas ${icon} me-1" aria-hidden="true"></i>${this.escapeHtml(text)}
+                </button>
             `;
         },
 
@@ -501,7 +517,7 @@
                         const btn = e.target.matches(this.config.selectors.bulkActionBtn)
                             ? e.target
                             : e.target.closest(this.config.selectors.bulkActionBtn);
-                        this.handleBulkAction(btn.getAttribute("data-action"));
+                        this.handleBulkAction(btn.getAttribute("data-action"), btn);
                     }
                 });
                 toolbar.addEventListener("change", (e) => {
@@ -520,6 +536,8 @@
                     this.exitSelectionMode();
                 }
             });
+
+            document.addEventListener("bulk:saved", () => this.clearSelection());
 
             // Listen for grid refresh events to re-enforce column widths if in selection mode
             document.addEventListener("grid:refreshed", (event) => {
@@ -660,7 +678,7 @@
         /**
          * Handle bulk actions
          */
-        handleBulkAction(action) {
+        handleBulkAction(action, button) {
             const selectedIds = Array.from(this.state.selectedItems);
 
             if (selectedIds.length === 0) {
@@ -677,6 +695,10 @@
                     break;
                 case "bulk-update-status":
                     this.handleBulkUpdateStatus(selectedIds);
+                    break;
+                case "edit":
+                    // Read by the listener of the document, which runs after this one
+                    button.dataset.editUrl = `${button.dataset.panelUrl}?plans=${selectedIds.join(",")}`;
                     break;
                 default:
                     console.warn(`[BulkOperations] Unknown action: ${action}`);

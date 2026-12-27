@@ -4,6 +4,8 @@ from django.urls import path
 
 from . import views
 from .views.bulk_operations import BulkDeleteConfirmationView
+from .views.bulk_operations import BulkGiftDayView
+from .views.bulk_operations import BulkOccasionView
 from .views.bulk_operations import BulkOperationView
 from .views.inline_editing import EventInlineUpdateView
 from .views.inline_editing import GiftInlineUpdateView
@@ -734,6 +736,8 @@ urlpatterns = [
         name="relation_inline_update",
     ),
     # Bulk operations endpoints
+    path("relations/bulk/gift-day/", BulkGiftDayView.as_view(), name="bulk_gift_day"),
+    path("relations/bulk/occasion/", BulkOccasionView.as_view(), name="bulk_occasion"),
     path("api/bulk-operations/", BulkOperationView.as_view(), name="bulk_operations"),
     path(
         "api/bulk-delete-confirmation/",

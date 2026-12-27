@@ -5,6 +5,7 @@ import logging
 from typing import Any
 
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import NON_FIELD_ERRORS
 from django.core.exceptions import PermissionDenied
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -12,12 +13,17 @@ from django.http import HttpRequest
 from django.http import HttpResponse
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
+from django.shortcuts import render
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.utils.translation import ngettext
 from django.views import View
 from django.views.generic import TemplateView
 
 from gift_manager import wishlist
+from gift_manager.forms import RelationForm
+from gift_manager.forms import RelationGiftDayForm
+from gift_manager.forms import RelationOccasionForm
 from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
@@ -27,6 +33,7 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
 from gift_manager.services import PermissionService
 from gift_manager.statuses import RelationStatus
+from gift_manager.views.base import HTMXResponseMixin
 from gift_manager.views.sharing import share_page_url
 
 logger = logging.getLogger(__name__)
@@ -255,7 +262,7 @@ class BulkOperationView(LoginRequiredMixin, View):
                 permission_denied_count = len(results["permission_denied"])
 
                 if updated_count > 0:
-                    results["message"] = self._bulk_update_status_success_message(
+                    results["message"] = _updated_plans_message(
                         updated_count,
                         failed_count,
                         permission_denied_count,
@@ -310,34 +317,198 @@ class BulkOperationView(LoginRequiredMixin, View):
         relation.save(update_fields=["status"])
         results["updated"].append(str(entity_id))
 
-    def _bulk_update_status_success_message(
-        self,
-        updated_count: int,
-        failed_count: int,
-        permission_denied_count: int,
-    ) -> str:
-        """Build the feedback message for a bulk status update."""
-        message = ngettext(
-            "%(count)d gift plan updated",
-            "%(count)d gift plans updated",
-            updated_count,
-        ) % {"count": updated_count}
 
-        if permission_denied_count > 0:
-            message += ngettext(
-                ", %(count)d skipped (insufficient permissions)",
-                ", %(count)d skipped (insufficient permissions)",
-                permission_denied_count,
-            ) % {"count": permission_denied_count}
+class BulkPlanDatesView(LoginRequiredMixin, View):
+    """Change the same dates of several gift plans, in a panel.
 
-        if failed_count > 0:
-            message += ngettext(
-                ", %(count)d failed",
-                ", %(count)d failed",
-                failed_count,
-            ) % {"count": failed_count}
+    The panel shows one form for all the plans, but each plan is saved by a form of its own: it
+    applies the rules of that plan, and nothing is saved when one of them is refused.
+    """
 
-        return message
+    template_name = "gift_manager/includes/bulk_plan_dates_form.html"
+    title: str
+
+    def get(self, request: HttpRequest) -> HttpResponse:
+        plans, skipped_count = self._selected_plans(request.GET)
+        return self._render_form(plans, skipped_count, self.shared_values(plans))
+
+    def post(self, request: HttpRequest) -> HttpResponse:
+        plans, skipped_count = self._selected_plans(request.POST)
+        refused_plan, refusal = self._save_plans(plans)
+        if refusal:
+            return self._render_form(
+                plans,
+                skipped_count,
+                request.POST.dict(),
+                refused_plan=refused_plan,
+                refusal=refusal,
+            )
+
+        response = HttpResponse("")
+        response["HX-Reswap"] = "none"
+        response["HX-Trigger"] = HTMXResponseMixin.build_hx_trigger_header(
+            [
+                {
+                    "showNotification": {
+                        "message": _updated_plans_message(len(plans), 0, skipped_count),
+                        "type": "warning" if skipped_count else "success",
+                    }
+                },
+                "bulk:saved",
+                "offcanvas:close",
+                "list:update",
+            ]
+        )
+        return response
+
+    def _save_plans(self, plans: list[Relation]) -> tuple:
+        """Save all the plans, or none, and return the first one refused with its form, if any.
+
+        A value that no plan can take is refused with the form alone.
+        """
+        shared_form = self.plan_form(Relation())
+        if shared_form.errors.keys() - {NON_FIELD_ERRORS}:
+            return None, shared_form
+        with transaction.atomic():
+            for plan in plans:
+                form = self.plan_form(plan)
+                if not form.is_valid():
+                    transaction.set_rollback(True)
+                    return plan, form
+                form.save()
+        return None, None
+
+    def _selected_plans(self, values) -> tuple[list[Relation], int]:
+        """Return the selected plans the user can edit, and how many of the others there are."""
+        selected_ids = set(values.get("plans", "").split(","))
+        try:
+            accessible = list(
+                Relation.objects.accessible_by(self.request.user)
+                .with_related_objects()
+                .filter(relation_id__in=selected_ids)
+            )
+        except ValidationError:
+            accessible = []
+        permissions = PermissionService.get_effective_permissions(accessible, self.request.user)
+        plans = [plan for plan in accessible if permissions[plan.pk] >= PermissionLevel.EDITOR]
+        if not plans:
+            raise PermissionDenied
+        return plans, len(selected_ids) - len(plans)
+
+    def _render_form(
+        self, plans, skipped_count, values, *, refused_plan=None, refusal=None
+    ) -> HttpResponse:
+        return render(
+            self.request,
+            self.template_name,
+            {
+                "form": self.shown_form(plans, values),
+                "title": self.title,
+                "selection": (self.request.POST or self.request.GET)["plans"],
+                "plan_count": len(plans),
+                "skipped_count": skipped_count,
+                "refused_plan": refused_plan,
+                "refusal": refusal,
+                **self.extra_context(),
+            },
+            status=422 if refusal else 200,
+        )
+
+    def shared_values(self, plans: list[Relation]) -> dict:
+        """Return the current values that all the plans have in common."""
+        raise NotImplementedError
+
+    def shown_form(self, plans: list[Relation], values: dict):
+        """Return the form of the panel, filled in with ``values``."""
+        raise NotImplementedError
+
+    def plan_form(self, plan: Relation):
+        """Return the submitted form of one plan."""
+        raise NotImplementedError
+
+    def extra_context(self) -> dict:
+        return {}
+
+
+def _shared_value(values) -> object:
+    """Return the value all the items have, or None when they differ."""
+    distinct = set(values)
+    return distinct.pop() if len(distinct) == 1 else None
+
+
+class BulkGiftDayView(BulkPlanDatesView):
+    """Give the same day to several gift plans."""
+
+    title = gettext_lazy("Change the gift day")
+
+    def shared_values(self, plans):
+        return {"gift_date": _shared_value(plan.gift_date for plan in plans)}
+
+    def shown_form(self, plans, values):
+        return RelationGiftDayForm(initial={"gift_date": values.get("gift_date")})
+
+    def plan_form(self, plan):
+        return RelationGiftDayForm(self.request.POST, instance=plan)
+
+
+class BulkOccasionView(BulkPlanDatesView):
+    """Make several gift plans for the same event and date."""
+
+    title = gettext_lazy("Change the occasion")
+
+    def shared_values(self, plans):
+        event = _shared_value(plan.event_id for plan in plans)
+        return {
+            "event": event,
+            "occasion_date": event and _shared_value(plan.occasion_date for plan in plans),
+        }
+
+    def shown_form(self, plans, values):
+        # The dates of a birthday depend on the recipient: there are some to choose for one only
+        recipient = _shared_value(plan.recipient_key for plan in plans)
+        form = RelationForm(
+            initial={
+                "recipient": recipient or "",
+                "event": values.get("event"),
+                "occasion_date": values.get("occasion_date"),
+            },
+            user=self.request.user,
+        )
+        form.fields["event"].required = True
+        return form
+
+    def plan_form(self, plan):
+        return RelationOccasionForm(self.request.POST, instance=plan, user=self.request.user)
+
+    def extra_context(self):
+        return {"changes_occasion": True}
+
+
+def _updated_plans_message(
+    updated_count: int, failed_count: int, permission_denied_count: int
+) -> str:
+    """Build the feedback message for the update of several gift plans."""
+    message = ngettext(
+        "%(count)d gift plan updated",
+        "%(count)d gift plans updated",
+        updated_count,
+    ) % {"count": updated_count}
+
+    if permission_denied_count > 0:
+        message += ngettext(
+            ", %(count)d skipped (insufficient permissions)",
+            ", %(count)d skipped (insufficient permissions)",
+            permission_denied_count,
+        ) % {"count": permission_denied_count}
+
+    if failed_count > 0:
+        message += ngettext(
+            ", %(count)d failed",
+            ", %(count)d failed",
+            failed_count,
+        ) % {"count": failed_count}
+
+    return message
 
 
 class BulkDeleteConfirmationView(LoginRequiredMixin, TemplateView):

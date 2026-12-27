@@ -22,6 +22,7 @@
 {% endif %}
 {# The occasion the gift day was filled in for: the day follows a new occasion only when it is the same #}
 <input type="hidden" name="offered_occasion" value="{{ dates_form.offered_occasion|date:'Y-m-d' }}">
+{% if not only_occasion %}
 {% include "gift_manager/includes/forms/field.html" with field=dates_form.gift_date %}
 <div id="gift-day-distance"
      class="form-text mb-3"
@@ -42,3 +43,4 @@
           hx-swap="innerHTML">{% blocktrans with day=dates_form.offered_occasion|date:"MONTH_DAY_FORMAT" %}Back to {{ day }}{% endblocktrans %}</button>
   {% endif %}
 </div>
+{% endif %}

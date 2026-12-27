@@ -40,7 +40,7 @@ vm.createContext(context);
 vm.runInContext(fs.readFileSync(SCRIPT_PATH, "utf8"), context);
 const bulk = context.window.BulkOperations;
 bulk.gridId = "gift-grid";
-bulk.options = { enableBulkDelete: true, enableBulkShare: true, bulkStatusLabels: {} };
+bulk.options = { enableBulkDelete: true, enableBulkShare: true, bulkStatusLabels: {}, bulkPanels: [] };
 bulk.addBulkToolbar();
 bulk.updateToggleButton(true);
 const active = toggle.innerHTML;
