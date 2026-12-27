@@ -110,7 +110,7 @@ def build_unplanned_events(user, today: date, lookahead_days: int) -> list[dict]
         }
         for occurrence, event in candidates
         if not any(
-            plan_covers(event, plan, occurrence, today) for plan in plans_by_event.get(event.pk, [])
+            plan_covers(event, plan, occurrence) for plan in plans_by_event.get(event.pk, [])
         )
     ]
     return sorted(items, key=lambda item: (item["date"], name_sort_key(item["event"].name)))

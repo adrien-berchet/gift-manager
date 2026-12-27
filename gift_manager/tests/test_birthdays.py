@@ -355,7 +355,7 @@ class TestBuildUpcomingBirthdays:
 
         assert build_upcoming_birthdays(user, TODAY)[0]["has_plan"] is False
 
-    def test_plan_due_after_the_birthday_does_not_cover_it(self, user):
+    def test_birthday_plan_given_after_the_birthday_covers_it(self, user):
         person = make_person(user, day=5, month=10)
         relation = RelationFactory(
             person=person, event=Event.objects.get_birthday_event(), gift_date=date(2026, 10, 20)
@@ -364,7 +364,7 @@ class TestBuildUpcomingBirthdays:
             user=user, relation=relation, permission_type=PermissionLevel.VIEWER
         )
 
-        assert build_upcoming_birthdays(user, TODAY)[0]["has_plan"] is False
+        assert build_upcoming_birthdays(user, TODAY)[0]["has_plan"] is True
 
     def test_item_links_to_the_prefilled_plan_form(self, user):
         person = make_person(user, day=5, month=10)

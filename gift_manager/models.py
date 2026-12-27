@@ -8,6 +8,7 @@ from datetime import date as date_class
 from datetime import timedelta
 from decimal import Decimal
 
+from dateutil.relativedelta import relativedelta
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import EmptyResultSet
@@ -143,6 +144,46 @@ def next_yearly_occurrence(month: int, day: int, today: date_class) -> date_clas
     if candidate >= today:
         return candidate
     return date_in_year(today.year + 1, month, day)
+
+
+# How long after an occasion a gift can still be given for it, when the occasion is not known
+MAX_GIFT_LATENESS_DAYS = 30
+
+
+class LoadedValuesMixin:
+    """Remember the values read from the database, so that ``save`` can tell what changed."""
+
+    tracked_fields: tuple[str, ...] = ()
+
+    @classmethod
+    def from_db(cls, db, field_names, values, *, fetch_mode=None):
+        instance = super().from_db(db, field_names, values, fetch_mode=fetch_mode)
+        instance._remember_values()  # noqa: SLF001
+        return instance
+
+    def refresh_from_db(self, using=None, fields=None, from_queryset=None):
+        super().refresh_from_db(using=using, fields=fields, from_queryset=from_queryset)
+        if fields is None:
+            self._remember_values()
+        else:
+            for name in self.tracked_fields:
+                if name in fields:
+                    self._loaded_values[name] = self.__dict__[name]
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        self._remember_values()
+
+    def _remember_values(self) -> None:
+        # Deferred fields are left out: reading them would run a query
+        self._loaded_values = {
+            name: self.__dict__[name] for name in self.tracked_fields if name in self.__dict__
+        }
+
+    def _has_changed(self, *names: str) -> bool:
+        """Return whether one of the fields differs from its value in the database."""
+        loaded = getattr(self, "_loaded_values", {})
+        return any(name in loaded and loaded[name] != getattr(self, name) for name in names)
 
 
 class UserPermissionQuerySet(models.QuerySet):
@@ -338,7 +379,7 @@ class RelationQuerySet(UserPermissionQuerySet):
         rows (``plan_ordering.by_plan_date`` sorts plans already loaded): the gift day of a plan
         in progress, the day the status of a given or abandoned plan changed, else its gift day.
         Given plans whose status change was never recorded and that have no gift day are
-        undated here, while ``plan_date`` falls back to their event's occasion.
+        undated here, while ``plan_date`` falls back to their occasion.
         """
         plan_date = Case(
             When(
@@ -349,6 +390,18 @@ class RelationQuerySet(UserPermissionQuerySet):
             output_field=models.DateField(),
         )
         return self.order_by(plan_date.desc(nulls_last=True), by_name("gift__name"), "pk")
+
+    def follow_event_dates(self, event: Event, *, past_too: bool = False) -> None:
+        """Move the plans of ``event`` to its new dates, whoever they belong to.
+
+        See ``Relation.follow_event_dates``. The dates are written directly: nothing else of the
+        plans changes.
+        """
+        plans = list(self.filter(event=event).select_related("person"))
+        for plan in plans:
+            plan.event = event
+            plan.follow_event_dates(past_too=past_too)
+        self.model.objects.bulk_update(plans, ["occasion_date", "gift_date"], batch_size=500)
 
 
 class RelationManager(models.Manager.from_queryset(RelationQuerySet)):
@@ -595,7 +648,7 @@ class Invitation(models.Model):
         return timezone.now() > expires_at
 
 
-class Person(models.Model):
+class Person(LoadedValuesMixin, models.Model):
     """Model for a person."""
 
     person_id = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
@@ -648,6 +701,8 @@ class Person(models.Model):
     # Custom manager
     objects = PersonManager()
 
+    tracked_fields = ("birthday_day", "birthday_month")
+
     class Meta:
         verbose_name = gettext_lazy("Person")
         verbose_name_plural = gettext_lazy("Persons")
@@ -676,6 +731,15 @@ class Person(models.Model):
 
     def __str__(self) -> str:
         return (self.first_name + " " + (self.family_name or "")).strip()
+
+    def save(self, *args, **kwargs):
+        birthday_changed = self._has_changed(*self.tracked_fields)
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if birthday_changed:
+                Relation.objects.filter(person=self).follow_event_dates(
+                    Event.objects.get_birthday_event()
+                )
 
     def get_absolute_url(self) -> str:
         return reverse("gift_manager:person_detail", kwargs={"pk": self.person_id})
@@ -1205,7 +1269,7 @@ def birthday_event_name_q(query: str, prefix: str = "") -> Q:
     return Q()
 
 
-class Event(models.Model):
+class Event(LoadedValuesMixin, models.Model):
     """Model for an event."""
 
     class ScheduleType(models.TextChoices):
@@ -1222,6 +1286,8 @@ class Event(models.Model):
 
     # Stored name of the global Birthday event; it reads translated (see EventNameDescriptor)
     BIRTHDAY_EVENT_NAME = "Birthday"
+
+    tracked_fields = ("schedule_type", "date", "recurrence")
 
     event_id = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
     name = EventNameField(unique=False, null=False)
@@ -1263,6 +1329,17 @@ class Event(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name}"
+
+    def save(self, *args, **kwargs):
+        dates_changed = self._has_changed(*self.tracked_fields)
+        # Every plan of a one-time event is for its only date, past or not
+        was_one_time = (
+            dates_changed and self._loaded_values["schedule_type"] == self.ScheduleType.ONE_TIME
+        )
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if dates_changed:
+                Relation.objects.follow_event_dates(self, past_too=was_one_time)
 
     def get_absolute_url(self) -> str:
         return reverse("gift_manager:event_detail", kwargs={"pk": self.event_id})
@@ -1329,6 +1406,78 @@ class Event(models.Model):
 
         if errors:
             raise ValidationError(errors)
+
+    @property
+    def is_one_time(self) -> bool:
+        return self.is_scheduled and self.schedule_type == self.ScheduleType.ONE_TIME
+
+    @property
+    def has_yearly_occasions(self) -> bool:
+        return self.is_birthday or (self.is_recurring and self.recurrence == "yearly")
+
+    def next_occasion(
+        self, person: Person | None, today: date_class | None = None
+    ) -> date_class | None:
+        """Return the date a new gift plan for ``person`` is for, or None without a date.
+
+        The next occurrence, or the person's next birthday for the Birthday event (none for a
+        group). A one-time event has a single date, even when it is past.
+        """
+        if self.is_birthday:
+            return person.next_birthday(today) if person else None
+        return self.date if self.is_one_time else self.next_occurrence(today)
+
+    def previous_occasion(self, person: Person | None, before: date_class) -> date_class | None:
+        """Return the last date gift plans for ``person`` could be for strictly before a day."""
+        if self.is_birthday:
+            return person.next_birthday(before - relativedelta(years=1)) if person else None
+        return self.previous_occurrence(before)
+
+    def is_occasion(self, person: Person | None, day: date_class) -> bool:
+        """Return whether a gift plan for ``person`` can be for this date of the event."""
+        return self.next_occasion(person, day) == day
+
+    def default_occasion(
+        self, person: Person | None, gift_day: date_class | None
+    ) -> date_class | None:
+        """Return the occasion of a plan that names none, from its gift day when it has one."""
+        if gift_day is None:
+            return self.next_occasion(person)
+        return self.occasion_for_gift_day(person, gift_day)
+
+    def occasion_for_gift_day(self, person: Person | None, day: date_class) -> date_class | None:
+        """Return the date of the event a gift given on ``day`` is most likely for.
+
+        A gift is given on the day, before it, or a little after it: Christmas can be celebrated
+        on December 28 with a part of the family.
+        """
+        following = self.next_occasion(person, day)
+        if following is None or following <= day:
+            return following
+        previous = self.previous_occasion(person, following)
+        if previous is None:
+            return following
+        # Half a period at most, or most gifts of a weekly event would go to the previous week
+        lateness = min(MAX_GIFT_LATENESS_DAYS, (following - previous).days // 2)
+        return previous if (day - previous).days <= lateness else following
+
+    def nearest_occasion(self, person: Person | None, day: date_class) -> date_class | None:
+        """Return the date of the event that is the closest to ``day``."""
+        following = self.next_occasion(person, day)
+        if following is None or following <= day:
+            return following
+        previous = self.previous_occasion(person, following)
+        if previous is not None and day - previous < following - day:
+            return previous
+        return following
+
+    def occasion_label(self, day: date_class) -> str:
+        """Return the name of one date of the event, such as "Christmas 2026"."""
+        if self.has_yearly_occasions:
+            return f"{self.name} {day.year}"
+        if self.is_recurring:
+            return f"{self.name} · {formats.date_format(day, 'DATE_FORMAT')}"
+        return self.name
 
     def next_occurrence(self, today=None):
         """Return the next occurrence date for scheduled events."""
@@ -1553,10 +1702,7 @@ class SplitMode(models.TextChoices):
     CUSTOM = "custom", gettext_lazy("Custom amounts")
 
 
-_STATUS_NOT_LOADED = object()
-
-
-class Relation(models.Model):
+class Relation(LoadedValuesMixin, models.Model):
     """Model for a relation between a person and a gift."""
 
     relation_id = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
@@ -1573,6 +1719,9 @@ class Relation(models.Model):
     status = models.PositiveSmallIntegerField(
         choices=RelationStatus.choices, default=RelationStatus.IDEA
     )
+    # The date of the event the plan is for ("Christmas 2026"). It means nothing without an event.
+    occasion_date = models.DateField(null=True, blank=True)
+    # The day the gift is, or was, given: not always the occasion
     gift_date = models.DateField(unique=False, null=True, blank=True)
     comment = models.TextField(unique=False, null=True, blank=True)
     # Optional overrides of the gift's link and price for this plan
@@ -1640,6 +1789,8 @@ class Relation(models.Model):
     # Custom manager
     objects = RelationManager()
 
+    tracked_fields = ("status", "event_id", "person_id", "occasion_date", "gift_date")
+
     class Meta:
         verbose_name = gettext_lazy("Relation")
         verbose_name_plural = gettext_lazy("Relations")
@@ -1675,16 +1826,74 @@ class Relation(models.Model):
         Note: Validation is handled at the form level to avoid recursion issues
         when updating existing instances.
         """
+        updated = set()
         if self._status_has_changed():
             self.status_changed_at = timezone.now()
-            update_fields = kwargs.get("update_fields")
-            if update_fields is not None:
-                kwargs["update_fields"] = {*update_fields, "status_changed_at"}
+            updated.add("status_changed_at")
+        if self._state.adding or self._has_changed(
+            "event_id", "person_id", "occasion_date", "gift_date"
+        ):
+            self._settle_dates()
+            updated.update(("occasion_date", "gift_date"))
+        if updated and kwargs.get("update_fields") is not None:
+            kwargs["update_fields"] = {*kwargs["update_fields"], *updated}
         super().save(*args, **kwargs)
-        self._loaded_status = self.status
 
     def get_absolute_url(self) -> str:
         return reverse("gift_manager:relation_detail", kwargs={"pk": self.relation_id})
+
+    def _settle_dates(self) -> None:
+        """Keep the occasion and the gift day consistent with the event and the recipient.
+
+        An occasion that is missing, or that is not one of the event's dates, is chosen again. The
+        gift day follows the occasion unless another day was chosen. An unchanged occasion is
+        kept even when the event has moved since: it is the one the plan was made for.
+        """
+        previous = getattr(self, "_loaded_values", {}).get("occasion_date")
+        follows = self.gift_date is None or self.gift_date == previous
+        if self.event is None:
+            self.occasion_date = None
+        elif self.occasion_date is None or (
+            (self._state.adding or self._has_changed("event_id", "person_id", "occasion_date"))
+            and not self.event.is_occasion(self.person, self.occasion_date)
+        ):
+            self.occasion_date = self.event.default_occasion(
+                self.person, None if follows else self.gift_date
+            )
+        self._follow_occasion(follows=follows)
+
+    def _follow_occasion(self, *, follows: bool) -> None:
+        # The day of a finished plan is a fact: it does not move with the event
+        if follows and self.occasion_date and not is_terminal_status(self.status):
+            self.gift_date = self.occasion_date
+
+    def follow_event_dates(self, *, past_too: bool = False) -> None:
+        """Move the plan (unsaved) after the dates of its event changed.
+
+        An upcoming occasion goes to the nearest new date. A past one stays, unless ``past_too``.
+        """
+        previous = self.occasion_date
+        has_dates = self.event.next_occasion(self.person) is not None
+        if has_dates and previous is None:
+            if is_terminal_status(self.status) and not self.event.is_one_time:
+                return
+            self.occasion_date = self.event.next_occasion(self.person)
+        elif has_dates and previous < timezone.localdate() and not past_too:
+            return
+        else:
+            self.occasion_date = (
+                self.event.nearest_occasion(self.person, previous) if has_dates else None
+            )
+        self._follow_occasion(follows=self.gift_date in (None, previous))
+
+    @property
+    def occasion_label(self) -> str:
+        """Return the name of the event with the date the plan is for, such as "Christmas 2026"."""
+        if self.event is None:
+            return ""
+        if self.occasion_date is None:
+            return self.event.name
+        return self.event.occasion_label(self.occasion_date)
 
     @property
     def is_claimed(self) -> bool:
@@ -1722,40 +1931,29 @@ class Relation(models.Model):
                     gettext_lazy("The recipient person must represent the wisher of this wish.")
                 )
 
-    @classmethod
-    def from_db(cls, db, field_names, values, *, fetch_mode=None):
-        """Remember the loaded status so ``save`` can detect status changes."""
-        instance = super().from_db(db, field_names, values, fetch_mode=fetch_mode)
-        instance._loaded_status = instance.__dict__.get(  # noqa: SLF001
-            "status", _STATUS_NOT_LOADED
-        )
-        return instance
-
-    def refresh_from_db(self, using=None, fields=None, from_queryset=None):
-        """Re-sync the remembered status when the status is reloaded."""
-        super().refresh_from_db(using=using, fields=fields, from_queryset=from_queryset)
-        if fields is None or "status" in fields:
-            self._loaded_status = self.__dict__.get("status", _STATUS_NOT_LOADED)
-
     def _status_has_changed(self) -> bool:
         """Return whether the status differs from the value loaded from the database."""
         if self._state.adding:
             return self.status_changed_at is None
-        loaded_status = getattr(self, "_loaded_status", _STATUS_NOT_LOADED)
-        return loaded_status is not _STATUS_NOT_LOADED and loaded_status != self.status
+        return self._has_changed("status")
 
     @property
     def given_on(self) -> date_class | None:
         """Return the day a Given plan was given, or None when unknown or not given.
 
         The day the status became Given. Plans whose status change was never recorded fall
-        back to their gift day, then to the date of their event.
+        back to their gift day, then to their occasion.
         """
         if not is_given_status(self.status):
             return None
         if self.status_changed_at:
             return timezone.localdate(self.status_changed_at)
-        return self.gift_date or self._past_event_occasion()
+        if self.gift_date:
+            return self.gift_date
+        # A given plan was given already: an occasion still to come says nothing
+        if self.occasion_date and self.occasion_date <= timezone.localdate():
+            return self.occasion_date
+        return None
 
     @property
     def completed_on(self) -> date_class | None:
@@ -1783,27 +1981,6 @@ class Relation(models.Model):
         if is_terminal_status(self.status):
             return self.completed_on
         return self.gift_date
-
-    def _past_event_occasion(self) -> date_class | None:
-        """Return the occasion of the plan's event it was made for, or None when unknown.
-
-        A one-time event has a single date. A recurring event, or the Birthday event (on the
-        person's birthday), counts its first occurrence on or after the day the plan was
-        created. An occasion still to come is not returned: a given plan was given already.
-        """
-        event = self.event
-        if event is None or self.creation_date is None:
-            return None
-        created_on = timezone.localdate(self.creation_date)
-        if event.is_birthday:
-            occasion = self.person.next_birthday(created_on) if self.person else None
-        elif event.schedule_type == Event.ScheduleType.ONE_TIME:
-            occasion = event.date
-        else:
-            occasion = event.next_occurrence(created_on)
-        if occasion is None or occasion > timezone.localdate():
-            return None
-        return occasion
 
     @property
     def has_visible_reaction(self) -> bool:

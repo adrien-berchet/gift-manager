@@ -250,10 +250,11 @@ def test_birthday_planning_ignores_the_hidden_plan(scene):
 def test_expected_recipients_ignore_the_hidden_plan(scene):
     """The recipient expecting themselves still sees "Plan expected", on the event and dashboard."""
     today = date.today()
-    Event.objects.filter(pk=scene.event.pk).update(
-        schedule_type=Event.ScheduleType.ONE_TIME, recurrence=None, date=today + timedelta(days=3)
-    )
     scene.event.refresh_from_db()
+    scene.event.schedule_type = Event.ScheduleType.ONE_TIME
+    scene.event.recurrence = None
+    scene.event.date = today + timedelta(days=3)
+    scene.event.save()
     for user in (scene.recipient, scene.collaborator):
         expected_recipients.add_people(user, scene.event, [scene.person])
 

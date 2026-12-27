@@ -66,7 +66,9 @@ class TestUpcomingExpectedEvents:
     def test_event_leaves_once_everyone_is_covered(self, user, christmas):
         anna = person(user, "Anna")
         service.add_people(user, christmas, [anna])
-        RelationFactory(person=anna, event=christmas, gift_date=None, shared_with=[user])
+        RelationFactory(
+            person=anna, event=christmas, gift_date=date(2026, 12, 28), shared_with=[user]
+        )
 
         assert build_upcoming_expected_events(user, TODAY) == []
 
@@ -74,7 +76,9 @@ class TestUpcomingExpectedEvents:
         kids = PersonGroupFactory(shared_with=[user])
         lea = PersonFactory(groups=[kids], shared_with=[user])
         service.add_people(user, christmas, [lea])
-        GroupRelationFactory(group=kids, event=christmas, gift_date=None, shared_with=[user])
+        GroupRelationFactory(
+            group=kids, event=christmas, gift_date=date(2026, 12, 28), shared_with=[user]
+        )
 
         assert build_upcoming_expected_events(user, TODAY) == []
 
@@ -94,7 +98,9 @@ class TestUpcomingExpectedEvents:
     def test_expected_group_leaves_once_its_plan_exists(self, user, christmas):
         family = PersonGroupFactory(shared_with=[user])
         service.add_groups(user, christmas, [family])
-        GroupRelationFactory(group=family, event=christmas, gift_date=None, shared_with=[user])
+        GroupRelationFactory(
+            group=family, event=christmas, gift_date=date(2026, 12, 28), shared_with=[user]
+        )
 
         assert build_upcoming_expected_events(user, TODAY) == []
 

@@ -576,6 +576,7 @@ urlpatterns = [
         views.repeat_gift_hint,
         name="repeat_gift_hint",
     ),
+    path("relations/dates/", views.gift_plan_dates, name="gift_plan_dates"),
     path(
         "relations/surprise-default/",
         views.surprise_default_hint,

@@ -80,6 +80,13 @@ class TestFindRepeatCandidates:
         assert candidate.relation == plan
         assert candidate.gift_date == date(2026, 12, 25)
 
+    def test_a_gift_given_after_christmas_can_be_planned_again(self, user, event):
+        plan = _plan(user, event, gift_date=date(2025, 12, 28))
+
+        [candidate] = find_repeat_candidates(user, event, TODAY)
+
+        assert (candidate.relation, candidate.gift_date) == (plan, date(2026, 12, 25))
+
     def test_ignores_older_occurrences_and_abandoned_plans(self, user, event):
         _plan(user, event, gift_date=date(2023, 12, 25))
         _plan(user, event, gift_date=date(2025, 12, 25), status="Abandoned")
@@ -328,7 +335,8 @@ class TestDuplicatePlan:
         assert initial["recipient"] == f"person:{plan.person.person_id}"
         assert initial["gift"] == plan.gift_id
         assert initial["event"] == event.pk
-        assert initial["gift_date"] == date(2030, 5, 1)
+        assert initial["occasion_date"] == plan.occasion_date
+        assert initial["gift_date"] == plan.occasion_date
         assert initial["comment"] == "Wrap it"
         assert "reaction_rating" not in initial
         assert "status" not in initial

@@ -10,6 +10,7 @@ from datetime import date
 from datetime import timedelta
 from urllib.parse import urlencode
 
+from django.db.models import Q
 from django.urls import reverse
 
 from gift_manager.models import Person
@@ -18,8 +19,6 @@ from gift_manager.name_ordering import name_sort_key
 from gift_manager.statuses import is_abandoned_status
 
 UPCOMING_BIRTHDAYS_DAYS = 30
-# A plan due up to this long before a birthday (bought early, or overdue) still covers it
-PLAN_COVERAGE_DAYS = 60
 BIRTHDAY_FOR_PARAM = "birthday_for"
 
 
@@ -29,23 +28,31 @@ def birthday_plan_url(person: Person) -> str:
     return f"{reverse('gift_manager:relation_create')}?{query}"
 
 
-def _covering_gift_dates(user, people: list[Person], since: date, until: date) -> dict:
-    """Return, per person pk, the (gift day, uses Birthday event) of their live plans.
+def _covered_dates(user, people: list[Person], since: date, until: date) -> dict[int, set[date]]:
+    """Return, per person pk, the dates their live plans are for.
 
-    Only plans the user can see count, and abandoned plans never cover a birthday.
+    The occasion of a plan that uses the Birthday event, whatever day the gift is given, and the
+    gift day of any plan: a gift given on the birthday covers it. Only plans the user can see
+    count, and abandoned plans never cover a birthday.
     """
+    window = (since, until)
     plans = (
         Relation.objects.accessible_by(user)
-        .filter(person_id__in=[person.pk for person in people], gift_date__range=(since, until))
+        .filter(person_id__in=[person.pk for person in people])
+        .filter(
+            Q(event__is_birthday=True, occasion_date__range=window) | Q(gift_date__range=window)
+        )
         .select_related("event")
     )
-    gift_dates: dict[int, list[tuple[date, bool]]] = {}
+    covered: dict[int, set[date]] = {}
     for plan in plans:
         if is_abandoned_status(plan.status):
             continue
-        is_birthday_event = plan.event is not None and plan.event.is_birthday
-        gift_dates.setdefault(plan.person_id, []).append((plan.gift_date, is_birthday_event))
-    return gift_dates
+        dates = covered.setdefault(plan.person_id, set())
+        dates.add(plan.gift_date)
+        if plan.event is not None and plan.event.is_birthday:
+            dates.add(plan.occasion_date)
+    return covered
 
 
 def build_upcoming_birthdays(
@@ -55,9 +62,8 @@ def build_upcoming_birthdays(
 
     Items are ordered by next occurrence (today included), then by name. Each item tells
     whether a gift plan already covers that birthday: a live (not abandoned) plan for the
-    person, visible to the user, due up to ``PLAN_COVERAGE_DAYS`` before the birthday or on
-    it, that uses the Birthday event or is due exactly on the birthday. Plans without a due
-    date, or addressed to a group the person belongs to, are not counted.
+    person, visible to the user, that uses the Birthday event for that birthday or is given on
+    it. Plans addressed to a group the person belongs to are not counted.
     """
     horizon = today + timedelta(days=window_days)
     people = (
@@ -80,12 +86,7 @@ def build_upcoming_birthdays(
     if not upcoming:
         return []
 
-    gift_dates = _covering_gift_dates(
-        user,
-        [person for _, person in upcoming],
-        since=today - timedelta(days=PLAN_COVERAGE_DAYS),
-        until=horizon,
-    )
+    covered = _covered_dates(user, [person for _, person in upcoming], since=today, until=horizon)
 
     items = []
     for occurrence, person in sorted(
@@ -98,11 +99,7 @@ def build_upcoming_birthdays(
                 "date": occurrence,
                 "days_until": days_until,
                 "is_today": days_until == 0,
-                "has_plan": any(
-                    occurrence - timedelta(days=PLAN_COVERAGE_DAYS) <= gift_date <= occurrence
-                    and (is_birthday_event or gift_date == occurrence)
-                    for gift_date, is_birthday_event in gift_dates.get(person.pk, [])
-                ),
+                "has_plan": occurrence in covered.get(person.pk, set()),
                 "create_url": birthday_plan_url(person),
             }
         )

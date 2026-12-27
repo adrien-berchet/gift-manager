@@ -1,0 +1,12 @@
+{# The occasion and the gift day of a plan form (``dates_form``): they follow its event and recipient. #}
+{# hx-params only names fields the form has: htmx sends "undefined" for the others #}
+<div id="gift-plan-dates"
+     hx-get="{% url 'gift_manager:gift_plan_dates' %}"
+     hx-trigger="change from:closest form target:([name='event'], [name='event_mode'], [name='recipient'], [name='occasion_date'])"
+     hx-include="closest form"
+     hx-params="event,recipient,{% if dates_form.mode %}event_mode,recipient_mode,{% endif %}occasion_date,offered_occasion,gift_date"
+     {% if dates_form.fixed_recipient_key %}hx-vals='{"recipient": "{{ dates_form.fixed_recipient_key }}"}'{% endif %}
+     hx-target="this"
+     hx-swap="innerHTML">
+  {% include "gift_manager/includes/forms/gift_plan_dates_fields.html" %}
+</div>

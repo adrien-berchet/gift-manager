@@ -793,7 +793,7 @@ class RelationCreateView(RevealOfferMixin, BaseCreateView):
         return duplicate_initial(source) if source else {}
 
     def _birthday_initial(self) -> dict:
-        """Pre-fill recipient, Birthday event and gift day for a person's next birthday.
+        """Pre-fill recipient, Birthday event and occasion for a person's next birthday.
 
         The occasion is computed from the person's birthday: no event is created for it.
         Unknown, invalid or inaccessible people are ignored, like any other bad query value.
@@ -808,7 +808,7 @@ class RelationCreateView(RevealOfferMixin, BaseCreateView):
         return {
             "recipient": f"person:{person.person_id}",
             "event": Event.objects.get_birthday_event().pk,
-            "gift_date": person.next_birthday(),
+            "occasion_date": person.next_birthday(),
         }
 
     def get_form_kwargs(self):
@@ -1081,6 +1081,34 @@ def _reaction_guard_response(user, relation) -> JsonResponse | None:
             status=400,
         )
     return None
+
+
+@login_required
+@require_GET
+def gift_plan_dates(request):
+    """Return the occasion and gift day fields for the event and recipient chosen in a plan form.
+
+    A gift day that was only filled in from the occasion is filled in again.
+    """
+    values = request.GET
+    # The guided form keeps what was entered in its other modes
+    event = values.get("event") if values.get("event_mode", "existing") == "existing" else ""
+    recipient = (
+        values.get("recipient") if values.get("recipient_mode", "existing") == "existing" else ""
+    )
+    follows = values.get("gift_date") == values.get("offered_occasion")
+    form = RelationForm(
+        initial={
+            "event": event,
+            "recipient": recipient or "",
+            "occasion_date": values.get("occasion_date"),
+            "gift_date": "" if follows else values.get("gift_date"),
+        },
+        user=request.user,
+    )
+    return render(
+        request, "gift_manager/includes/forms/gift_plan_dates_fields.html", {"dates_form": form}
+    )
 
 
 @login_required

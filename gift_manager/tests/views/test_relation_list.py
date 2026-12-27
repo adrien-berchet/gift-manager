@@ -211,12 +211,14 @@ class TestRelationList:
 
     def test_ideas_group_exposes_recipient_filter_options(self, person_factory, relation_factory):
         """The Ideas section offers a recipient filter built from its own cards."""
+        self.relation.event = None
         self.relation.gift_date = None
         self.relation.save()
         other_person = person_factory(first_name="Alice", family_name="Zephyr")
         other_relation = relation_factory(
             person=other_person,
             status=self.relation.status,
+            event=None,
             gift_date=None,
             shared_with=[self.user],
         )
@@ -350,7 +352,7 @@ class TestRelationList:
         )
         needs_details_relation = relation_factory(
             gift=gift_factory(name="Needs details quick action gift"),
-            event=event_factory(),
+            event=event_factory(schedule_type="unscheduled", date=None, recurrence=None),
             status=planned_status,
             gift_date=None,
         )
@@ -531,7 +533,9 @@ class TestRelationList:
         planned_relation = self.relation.__class__.objects.create(
             person=self.relation.person,
             gift=gift_factory(name="Deadline Needed Gift"),
-            event=event_factory(name="Birthday"),
+            event=event_factory(
+                name="Birthday", schedule_type="unscheduled", date=None, recurrence=None
+            ),
             status=planned_status,
             gift_date=None,
         )
@@ -563,7 +567,7 @@ class TestRelationList:
         planned_status = RelationStatus.PLANNED
         self.relation.status = planned_status
         self.relation.gift_date = None
-        self.relation.event = event_factory()
+        self.relation.event = event_factory(schedule_type="unscheduled", date=None, recurrence=None)
         self.relation.save()
 
         response = self.client.get(reverse("gift_manager:relation_advanced_list"))
@@ -593,7 +597,7 @@ class TestRelationList:
         purchased_status = RelationStatus.PURCHASED
         self.relation.status = purchased_status
         self.relation.gift_date = None
-        self.relation.event = event_factory()
+        self.relation.event = event_factory(schedule_type="unscheduled", date=None, recurrence=None)
         self.relation.save()
 
         response = self.client.get(reverse("gift_manager:relation_advanced_list"))

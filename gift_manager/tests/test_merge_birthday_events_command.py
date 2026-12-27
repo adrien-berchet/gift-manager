@@ -14,6 +14,7 @@ from gift_manager.models import RelationPermission
 from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GroupRelationFactory
+from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import UserFactory
 
@@ -69,6 +70,22 @@ class TestApply:
         assert _plans_on(global_event) == {plan.pk for plan in plans}
         assert _plans_on(old_event) == set()
         assert "Moved 3 gift plan(s)" in output
+
+    def test_each_plan_takes_the_birthday_of_its_recipient(self, global_event, old_event):
+        plans = [
+            RelationFactory(
+                event=old_event,
+                person=PersonFactory(birthday_day=day, birthday_month=6),
+                gift_date=date(2026, 6, day),
+            )
+            for day in (3, 17)
+        ]
+
+        _run("--apply")
+
+        for plan, day in zip(plans, (3, 17), strict=True):
+            plan.refresh_from_db()
+            assert plan.occasion_date == plan.gift_date == date(2026, 6, day)
 
     def test_gift_plans_keep_their_data_and_sharing(self, global_event, old_event):
         user = UserFactory()

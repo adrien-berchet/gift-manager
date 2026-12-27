@@ -27,7 +27,9 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.statuses import RelationStatus
+from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import PersonFactory
+from gift_manager.tests.factories import RelationFactory
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -1071,9 +1073,7 @@ class TestRelationListGridLoading:
             relation = Relation.objects.create(
                 person=seed_data_e2e.persons["dad"],
                 gift=gift,
-                event=seed_data_e2e.events["christmas"],
                 status=RelationStatus.PLANNED,
-                gift_date=None,
                 comment=comment,
             )
             create_or_update_permission(
@@ -1081,6 +1081,13 @@ class TestRelationListGridLoading:
                 relation,
                 permission_level=PermissionLevel.OWNER,
             )
+        RelationFactory(
+            person=seed_data_e2e.persons["mom"],
+            event=None,
+            status=RelationStatus.IDEA,
+            gift_date=None,
+            shared_with=[seed_data_e2e.alice],
+        )
 
         page.set_viewport_size({"width": 1280, "height": 800})
         _login(page, live_server.url)
@@ -1238,11 +1245,19 @@ class TestRelationListGridLoading:
         relation = Relation.objects.create(
             person=seed_data_e2e.persons["dad"],
             gift=gift,
-            event=seed_data_e2e.events["christmas"],
+            event=EventFactory(schedule_type="unscheduled", date=None, recurrence=None),
             status=RelationStatus.PLANNED,
-            gift_date=None,
             comment="Needs a date from the quick action",
         )
+        # The page stays long enough to keep its scroll position once the card has moved
+        for _ in range(4):
+            RelationFactory(
+                person=seed_data_e2e.persons["mom"],
+                event=None,
+                status=RelationStatus.IDEA,
+                gift_date=None,
+                shared_with=[seed_data_e2e.alice],
+            )
         create_or_update_permission(
             seed_data_e2e.alice,
             relation,
@@ -1261,8 +1276,8 @@ class TestRelationListGridLoading:
         expect(card).to_be_visible()
         expect(button).to_be_visible()
 
-        card.scroll_into_view_if_needed()
-        page.evaluate("window.scrollBy(0, -80)")
+        # The picker opens under the card: without room for it, clicking a day scrolls the page
+        card.evaluate("card => card.scrollIntoView({block: 'center', behavior: 'instant'})")
         before_scroll = page.evaluate("window.scrollY")
         before_box = card.bounding_box()
         button.click()

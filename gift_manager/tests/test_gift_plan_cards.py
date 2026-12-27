@@ -159,7 +159,7 @@ class TestCardDueBadge:
         assert "gift-plan-due-relative" not in html
 
     def test_plan_without_date(self, user):
-        html = _render(user, _person_plan(gift_date=None))
+        html = _render(user, _person_plan(gift_date=None, event=None))
         assert "gift-plan-due-badge--no_date" in html
         assert "No date" in html
         assert "gift-plan-due-text" not in html

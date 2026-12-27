@@ -4,6 +4,7 @@ from datetime import date
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 
 from gift_manager.expected_recipients.service import expected_plan_url
 from gift_manager.models import Event
@@ -119,10 +120,10 @@ def test_undated_event_has_no_gift_date(client, user, anna):
 
     assert initial["recipient"] == f"person:{anna.person_id}"
     assert initial["event"] == someday.pk
-    assert "gift_date" not in initial
+    assert initial["gift_date"] is None
 
 
-def test_date_that_is_not_an_occurrence_is_ignored(client, anna, christmas):
+def test_date_that_is_not_an_occurrence_is_replaced_by_the_next_one(client, anna, christmas):
     initial = initial_for(
         client,
         expected_for=str(anna.person_id),
@@ -131,7 +132,7 @@ def test_date_that_is_not_an_occurrence_is_ignored(client, anna, christmas):
     )
 
     assert initial["event"] == christmas.pk
-    assert "gift_date" not in initial
+    assert initial["occasion_date"] == christmas.next_occurrence(timezone.localdate())
 
 
 def test_inaccessible_person_is_ignored(client, christmas):

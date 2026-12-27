@@ -461,7 +461,8 @@ class TestDashboardLayout:
     @pytest.mark.parametrize("viewport_width", [1280, 390], ids=["desktop", "mobile"])
     @pytest.mark.parametrize(
         ("group_key", "due_in_days"),
-        [("overdue", -1), ("upcoming", 1)],
+        # The oldest overdue plan comes first: a phone shows one card per page
+        [("overdue", -1000), ("upcoming", 1)],
         ids=["overdue", "due_soon"],
     )
     def test_status_actions_update_in_place(

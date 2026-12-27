@@ -109,7 +109,7 @@
         <div class="gift-plan-card-meta-row gift-plan-card-row">
             <span class="gift-plan-card-icon"><i class="fas fa-calendar-alt field-icon--event" aria-hidden="true"></i></span>
             <a href="{% url 'gift_manager:event_detail' card.relation.event.event_id %}"
-               class="gift-plan-card-text">{{ card.relation.event.name }}</a>
+               class="gift-plan-card-text">{{ card.relation.occasion_label }}</a>
         </div>
         {% elif card.has_missing_event %}
         <div class="gift-plan-card-meta-row gift-plan-card-row">

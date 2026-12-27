@@ -18,6 +18,9 @@ from django.utils.translation import gettext_lazy
 
 from .email_encoding import decode_email
 from .email_encoding import encode_email
+from .gift_plan_dates import gift_day_distance
+from .gift_plan_dates import occasion_choices
+from .gift_plan_dates import parse_day
 from .group_hierarchy_service import GroupHierarchyService
 from .models import Event
 from .models import Gift
@@ -43,6 +46,7 @@ from .sharing_service import SharingService
 from .statuses import TERMINAL_STATUSES
 from .statuses import can_rate_status
 from .statuses import is_abandoned_status
+from .statuses import is_terminal_status
 from .validators import validate_http_url
 
 
@@ -859,13 +863,24 @@ class BaseRelationScopedForm(
 
     class Meta:
         model = Relation
-        fields = ["gift", "comment", "url", "price", "event", "status", "gift_date", "is_surprise"]
+        fields = [
+            "gift",
+            "comment",
+            "url",
+            "price",
+            "event",
+            "occasion_date",
+            "gift_date",
+            "status",
+            "is_surprise",
+        ]
         widgets = {
             "gift": type_filter_select(),
             "event": type_filter_select(),
             "status": forms.Select(attrs={"class": "form-select"}),
             "comment": forms.Textarea(attrs={"rows": 3}),
             **link_price_widgets(),
+            "occasion_date": forms.Select(attrs={"class": "form-select"}),
             # ISO format: an <input type="date"> ignores values in the locale's format
             "gift_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         }
@@ -874,6 +889,7 @@ class BaseRelationScopedForm(
             "comment": gettext_lazy("Comment"),
             "event": gettext_lazy("Event"),
             "status": gettext_lazy("Status"),
+            "occasion_date": gettext_lazy("Occasion"),
             "gift_date": gettext_lazy("Gift day"),
             "is_surprise": gettext_lazy("Surprise"),
         }
@@ -891,6 +907,52 @@ class BaseRelationScopedForm(
             self.fields["event"].queryset = _accessible_or_none(Event, self.user).order_by(
                 by_name("name")
             )
+        self._offer_dates()
+
+    def _offer_dates(self) -> None:
+        """Offer the occasions of the chosen event, and fill in the dates of an unsent form."""
+        event = self._chosen_event()
+        field = self.fields["occasion_date"]
+        self.offered_occasion = None
+        self.gift_day_distance = ""
+        choices = []
+        if event is not None:
+            person = self._chosen_person()
+            gift_day = parse_day(self._entered("gift_date"))
+            occasion = parse_day(self._entered("occasion_date"))
+            if occasion is None or not (
+                occasion == self.instance.occasion_date or event.is_occasion(person, occasion)
+            ):
+                occasion = event.default_occasion(person, gift_day)
+            if gift_day is None and not is_terminal_status(self.instance.status):
+                gift_day = occasion
+            if occasion and gift_day:
+                self.gift_day_distance = gift_day_distance(event, occasion, gift_day)
+            choices = occasion_choices(event, person, occasion)
+            self.initial.update(occasion_date=occasion, gift_date=gift_day)
+            self.offered_occasion = occasion
+        if choices:
+            field.widget.choices = choices
+        else:
+            field.widget = forms.DateInput(format="%Y-%m-%d")
+            field.widget.input_type = "hidden"
+
+    def _entered(self, name: str) -> object:
+        """Return the submitted value of a field, or its initial one while nothing is submitted."""
+        return self.data.get(self.add_prefix(name)) if self.is_bound else self.initial.get(name)
+
+    def _chosen_event(self) -> Event | None:
+        try:
+            return self.fields["event"].clean(self._entered("event"))
+        except DjangoValidationError:
+            return None
+
+    def _chosen_person(self) -> Person | None:
+        """Return the recipient when it is a person: a birthday is an occasion of a person."""
+        try:
+            return resolve_recipient_choice(self._entered("recipient") or "", self.user)[0]
+        except DjangoValidationError:
+            return self.instance.person
 
     def _offer_new_gift(self) -> None:
         """Let a new plan name a gift that does not exist yet, instead of choosing one."""
@@ -949,6 +1011,11 @@ class BaseRecipientBoundRelationForm(BaseRelationScopedForm):
         self.recipient_id = kwargs.pop(self.recipient_param, None)
         super().__init__(*args, **kwargs)
 
+    @property
+    def fixed_recipient_key(self) -> str:
+        """Return the typed key of the recipient, which has no field in the form."""
+        return f"{self.recipient_attr}:{self.recipient_id}" if self.recipient_id else ""
+
     def _surprise_recipient(self) -> Model | None:
         if not (self.recipient_id and self.user and self.user.is_authenticated):
             return None
@@ -957,6 +1024,10 @@ class BaseRecipientBoundRelationForm(BaseRelationScopedForm):
             .filter(**{self.recipient_param: self.recipient_id})
             .first()
         )
+
+    def _chosen_person(self) -> Person | None:
+        recipient = self._surprise_recipient()
+        return recipient if isinstance(recipient, Person) else None
 
     def clean(self):
         cleaned_data = super().clean()
@@ -1062,8 +1133,9 @@ class GiftRelationForm(BaseRelationScopedForm):
             "url",
             "price",
             "event",
-            "status",
+            "occasion_date",
             "gift_date",
+            "status",
             "is_surprise",
         ]
 

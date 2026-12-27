@@ -178,9 +178,9 @@ class TestUnplannedEvents:
 
         assert build_unplanned_events(user, TODAY, 14) == []
 
-    def test_event_with_an_open_undated_plan_is_not_listed(self, user):
+    def test_event_with_a_plan_given_after_it_is_not_listed(self, user):
         event = EventFactory(date=TODAY + timedelta(days=4), shared_with=[user])
-        make_plan(user, due_in=None, event=event)
+        make_plan(user, due_in=7, event=event)
 
         assert build_unplanned_events(user, TODAY, 14) == []
 
@@ -192,8 +192,7 @@ class TestUnplannedEvents:
 
     def test_plan_given_for_last_years_occurrence_does_not_hide_this_one(self, user):
         event = EventFactory(date=date(2020, 10, 5), recurrence="yearly", shared_with=[user])
-        make_plan(user, due_in=-300, status="Given", event=event)
-        make_plan(user, due_in=None, status="Given", event=event)
+        make_plan(user, status="Given", event=event, occasion_date=date(2025, 10, 5))
 
         assert len(build_unplanned_events(user, TODAY, 14)) == 1
 

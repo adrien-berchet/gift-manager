@@ -230,16 +230,6 @@ class TestOccasionForm:
         assert form.cleaned_data["event"] is None
         assert form.cleaned_data["gift_date"] is None
 
-    def test_occasion_form_defaults_gift_date_from_event(self, user):
-        event = EventFactory(shared_with=[user], date=date(2030, 12, 25))
-
-        form = GuidedOccasionForm(
-            {"event": event.pk, "status": RelationStatus.IDEA, "is_surprise": "false"}, user=user
-        )
-
-        assert form.is_valid(), form.errors
-        assert form.cleaned_data["gift_date"] == date(2030, 12, 25)
-
     def test_occasion_form_explicit_gift_date_wins(self, user):
         event = EventFactory(shared_with=[user], date=date(2030, 12, 25))
 
@@ -255,14 +245,6 @@ class TestOccasionForm:
 
         assert form.is_valid(), form.errors
         assert form.cleaned_data["gift_date"] == date(2030, 12, 1)
-
-    def test_occasion_form_defaults_gift_date_from_new_event_date(self, user):
-        form = GuidedOccasionForm(
-            {**_event_data(), "status": RelationStatus.IDEA, "is_surprise": "false"}, user=user
-        )
-
-        assert form.is_valid(), (form.errors, form.new_form.errors)
-        assert form.cleaned_data["gift_date"] == date(2030, 5, 4)
 
     def test_occasion_form_new_event_defaults_to_one_time(self, user):
         form = GuidedOccasionForm(user=user)

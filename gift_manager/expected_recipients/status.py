@@ -163,9 +163,9 @@ def build_event_recipient_status(
     """
     occurrence = resolve_occurrence(event, occurrence, today)
     plans = event_plans(user, event, with_actions=with_actions)
-    covering = [plan for plan in plans if plan_covers(event, plan, occurrence, today)]
+    covering = [plan for plan in plans if plan_covers(event, plan, occurrence)]
     if event.is_scheduled:
-        others = [plan for plan in plans if plan_occurrence(event, plan, today) is None]
+        others = [plan for plan in plans if plan_occurrence(event, plan) is None]
     else:
         others = [plan for plan in plans if is_abandoned_status(plan.status)]
     others = by_plan_date(others)

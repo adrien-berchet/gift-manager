@@ -88,20 +88,13 @@ def test_given_on_falls_back_to_a_one_time_event_date(user):
 
 
 @pytest.mark.django_db
-def test_given_on_falls_back_to_the_recurring_occurrence_the_plan_was_made_for(user):
+def test_given_on_falls_back_to_the_occasion_unless_it_is_still_to_come(user):
     christmas = EventFactory(date=date(2020, 12, 25), recurrence="yearly")
     relation = _undated_given_plan(user, christmas, date(2024, 11, 2))
+    relation.occasion_date = date(2024, 12, 25)
     assert relation.given_on == date(2024, 12, 25)
 
-
-@pytest.mark.django_db
-def test_given_on_falls_back_to_the_birthday_the_plan_was_made_for(user):
-    birthday = Event.objects.get_birthday_event()
-    relation = _undated_given_plan(user, birthday, date(2025, 2, 10))
-    relation.person.birthday_day, relation.person.birthday_month = 14, 4
-    assert relation.given_on == date(2025, 4, 14)
-
-    relation.person.birthday_day = relation.person.birthday_month = None
+    relation.occasion_date = christmas.next_occurrence(timezone.localdate() + timedelta(days=1))
     assert relation.given_on is None
 
 
@@ -180,7 +173,7 @@ def test_detail_page_does_not_repeat_a_given_date_taken_from_the_gift_date(clien
 
 @pytest.mark.django_db
 def test_detail_page_of_a_plan_in_progress_still_asks_for_a_date(client, user):
-    relation = _plan(user, "Planned")
+    relation = _plan(user, "Planned", event=None)
 
     content = client.get(
         reverse("gift_manager:relation_detail", args=[relation.relation_id])

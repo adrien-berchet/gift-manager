@@ -1,0 +1,24 @@
+{% load i18n %}
+{% include "gift_manager/includes/forms/field.html" with field=dates_form.occasion_date %}
+{# The occasion the gift day was filled in for: the day follows a new occasion only when it is the same #}
+<input type="hidden" name="offered_occasion" value="{{ dates_form.offered_occasion|date:'Y-m-d' }}">
+{% include "gift_manager/includes/forms/field.html" with field=dates_form.gift_date %}
+<div id="gift-day-distance"
+     class="form-text mb-3"
+     role="status"
+     hx-get="{% url 'gift_manager:gift_plan_dates' %}"
+     hx-trigger="change from:#{{ dates_form.gift_date.id_for_label }}"
+     hx-target="this"
+     hx-select="#gift-day-distance"
+     hx-swap="outerHTML">
+  {% if dates_form.gift_day_distance %}
+  {{ dates_form.gift_day_distance }}
+  <button type="button"
+          class="btn btn-link btn-sm p-0 align-baseline"
+          hx-get="{% url 'gift_manager:gift_plan_dates' %}"
+          hx-vals='{"gift_date": ""}'
+          hx-target="#gift-plan-dates"
+          hx-select="unset"
+          hx-swap="innerHTML">{% blocktrans with day=dates_form.offered_occasion|date:"MONTH_DAY_FORMAT" %}Back to {{ day }}{% endblocktrans %}</button>
+  {% endif %}
+</div>

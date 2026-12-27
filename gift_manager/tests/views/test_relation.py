@@ -123,7 +123,7 @@ class TestRelationQuickAction:
         self.client = Client()
         self.client.force_login(user)
         self.relation = person_relation
-        self.relation.event = event_factory()
+        self.relation.event = event_factory(schedule_type="unscheduled", date=None, recurrence=None)
         self.relation.gift_date = timezone.localdate() + timedelta(days=2)
         self.relation.status = RelationStatus.PLANNED
         self.relation.save()
@@ -396,7 +396,7 @@ class TestRelationQuickActionUndo:
         self.client = Client()
         self.client.force_login(user)
         self.relation = person_relation
-        self.relation.event = event_factory()
+        self.relation.event = event_factory(schedule_type="unscheduled", date=None, recurrence=None)
         self.relation.gift_date = timezone.localdate() + timedelta(days=2)
         self.relation.status = RelationStatus.PLANNED
         self.relation.save()
@@ -845,7 +845,9 @@ class TestRelationStatusDetailView:
             ("Soon A", today + timedelta(days=2)),
         ]
         for name, gift_date in specs:
-            relation = RelationFactory(status=status, gift__name=name, gift_date=gift_date)
+            relation = RelationFactory(
+                status=status, gift__name=name, gift_date=gift_date, event=None
+            )
             create_or_update_permission(self.user, relation, permission_level=PermissionLevel.OWNER)
 
         response = self.client.get(self.status_detail_url(status), HTTP_HX_REQUEST="true")

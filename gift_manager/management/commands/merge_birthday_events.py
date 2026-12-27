@@ -170,7 +170,12 @@ class Command(BaseCommand):
             moved = 0
             deleted = 0
             for event in candidates:
-                count = Relation.objects.filter(event=event).update(event=target)
+                plans = list(Relation.objects.filter(event=event).select_related("person"))
+                count = len(plans)
+                for plan in plans:
+                    # Saved one by one: each plan takes the birthday of its own recipient
+                    plan.event = target
+                    plan.save(update_fields=["event"])
                 moved += count
                 self.stdout.write(
                     f"  {event.name!r} ({event.event_id}): moved {count} gift plan(s)"

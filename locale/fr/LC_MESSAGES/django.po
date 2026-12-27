@@ -859,6 +859,25 @@ msgstr "Projet de cadeau marqué comme acheté."
 msgid "Gift plan abandoned."
 msgstr "Projet de cadeau abandonné."
 
+#: gift_manager/gift_plan_dates.py
+#, python-format
+msgid "%(days)s day after %(occasion)s."
+msgid_plural "%(days)s days after %(occasion)s."
+msgstr[0] "%(days)s jour après %(occasion)s."
+msgstr[1] "%(days)s jours après %(occasion)s."
+
+#: gift_manager/gift_plan_dates.py
+#, python-format
+msgid "%(days)s day before %(occasion)s."
+msgid_plural "%(days)s days before %(occasion)s."
+msgstr[0] "%(days)s jour avant %(occasion)s."
+msgstr[1] "%(days)s jours avant %(occasion)s."
+
+#: gift_manager/templates/gift_manager/includes/forms/gift_plan_dates_fields.html
+#, python-format
+msgid "Back to %(day)s"
+msgstr "Revenir au %(day)s"
+
 #: gift_manager/gift_plan_cards.py:50
 msgctxt "gift day"
 msgid "Today"

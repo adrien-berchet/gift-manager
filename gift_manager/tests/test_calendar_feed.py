@@ -66,7 +66,7 @@ class TestDocument:
         assert "Red scarf" in event["SUMMARY"]
 
     def test_plans_without_gift_date_or_already_finished_are_left_out(self, user):
-        plan_for(user, due=None)
+        plan_for(user, due=None, event=None)
         plan_for(user, due=TODAY, status="Given")
         plan_for(user, due=TODAY, status="Abandoned")
 
