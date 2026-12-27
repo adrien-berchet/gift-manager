@@ -7,6 +7,7 @@ from datetime import datetime
 import pytest
 from django.utils import timezone
 
+from gift_manager.gift_plan_actions import set_relation_quick_action_plan
 from gift_manager.models import Event
 from gift_manager.models import Relation
 from gift_manager.statuses import RelationStatus
@@ -130,6 +131,18 @@ def test_a_given_plan_moved_to_another_event_stays_in_its_time(christmas):
     plan.save()
 
     assert _dates(plan) == (date(2026, 1, 1), day)
+
+
+def test_planning_an_old_idea_moves_it_to_the_occasion_of_the_chosen_day(christmas, user):
+    day = date(2025, 12, 25)
+    christmas.shared_with.add(user)
+    plan = _plan(christmas, occasion_date=day, gift_date=day)
+
+    set_relation_quick_action_plan(
+        plan, user, event_id=christmas.event_id, gift_date_value="2026-12-28"
+    )
+
+    assert _dates(plan) == (CHRISTMAS_2026, date(2026, 12, 28))
 
 
 def test_an_emptied_gift_day_goes_back_to_the_occasion(christmas):

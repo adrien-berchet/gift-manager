@@ -113,7 +113,7 @@ class TestHomeDashboard:
 
         RelationFactory(
             gift=GiftFactory(name="Overdue scarf"),
-            status=idea,
+            status=planned,
             gift_date=today - timedelta(days=1),
             shared_with=[self.user],
         )
@@ -138,6 +138,12 @@ class TestHomeDashboard:
             shared_with=[self.user],
         )
         RelationFactory(
+            gift=GiftFactory(name="Past idea"),
+            status=idea,
+            gift_date=today - timedelta(days=1),
+            shared_with=[self.user],
+        )
+        RelationFactory(
             gift=GiftFactory(name="Loose future idea"),
             event=None,
             status=idea,
@@ -158,9 +164,9 @@ class TestHomeDashboard:
             shared_with=[self.user],
         )
         stale_plan = RelationFactory(
-            gift=GiftFactory(name="Old idea"),
+            gift=GiftFactory(name="Old plan"),
             event=stale_event,
-            status=idea,
+            status=planned,
             gift_date=today + timedelta(days=70),
             shared_with=[self.user],
         )
@@ -216,7 +222,7 @@ class TestHomeDashboard:
         assert "Loose future idea" not in content
         assert "Later planned gift" not in content
         assert "Rejected gadget" not in content
-        assert "Old idea" in content
+        assert "Old plan" in content
         assert "Already done" not in content
         assert "Private plan" not in content
         assert "gift-plan-card gift-plan-card--due_soon" in content

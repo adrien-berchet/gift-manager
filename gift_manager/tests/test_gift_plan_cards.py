@@ -10,6 +10,7 @@ from django.template.loader import render_to_string
 from django.test import RequestFactory
 from django.utils import translation
 
+from gift_manager.gift_plan_actions import gift_plan_urgency_key
 from gift_manager.gift_plan_cards import build_gift_plan_card
 from gift_manager.gift_plan_cards import gift_plan_due_relative_label
 from gift_manager.gift_plan_cards import gift_plan_gift_date_display
@@ -243,3 +244,28 @@ class TestCardTitleAndSubtitle:
         assert row and row.group(1) == slot_icon
         # The link keeps its own icon only when the price holds the slot
         assert html.count("fa-up-right-from-square") == (1 if url else 0)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("days", "idea", "planned", "idea_label"),
+    [
+        (-1, "ideas", "overdue", ""),
+        (0, "due_soon", "due_soon", "today"),
+        (7, "due_soon", "due_soon", "in 7 days"),
+        (8, "ideas", "later", "in 8 days"),
+    ],
+)
+def test_an_idea_is_urgent_in_its_last_days_only(user, days, idea, planned, idea_label):
+    """An idea is no commitment: it is never late."""
+    plan = _person_plan(gift_date=TODAY + timedelta(days=days), status=RelationStatus.IDEA)
+
+    assert gift_plan_urgency_key(plan, today=TODAY) == idea
+    card = build_gift_plan_card(
+        plan, urgency_key=idea, permission=PermissionLevel.OWNER, today=TODAY
+    )
+    assert card["due_relative_label"].lower() == idea_label
+    assert card["gift_date_display"]
+
+    plan.status = RelationStatus.PLANNED
+    assert gift_plan_urgency_key(plan, today=TODAY) == planned

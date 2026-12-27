@@ -152,16 +152,23 @@ REACTION_PROMPT_ACTIONS = frozenset(("given", "abandoned"))
 
 
 def gift_plan_urgency_key(relation, *, today=None, window_days=7) -> str:
-    """Return the urgency bucket for a gift plan."""
+    """Return the urgency bucket for a gift plan.
+
+    An idea is no commitment: it is never late, and only its last days make it urgent, when it is
+    time to choose.
+    """
     today = today or timezone.localdate()
+    is_idea = is_idea_status(relation.status)
     if is_terminal_status(relation.status):
         urgency_key = "completed"
     elif relation.gift_date is None:
-        urgency_key = "ideas" if is_idea_status(relation.status) else "needs_details"
+        urgency_key = "ideas" if is_idea else "needs_details"
     elif relation.gift_date < today:
-        urgency_key = "overdue"
+        urgency_key = "ideas" if is_idea else "overdue"
     elif relation.gift_date <= today + timedelta(days=window_days):
         urgency_key = "due_soon"
+    elif is_idea:
+        urgency_key = "ideas"
     elif gift_plan_requires_planning_fields(relation) and relation.event_id is None:
         urgency_key = "needs_details"
     else:
@@ -255,6 +262,7 @@ def set_relation_quick_action_plan(
     relation.status = RelationStatus.PLANNED
     relation.event = event
     relation.gift_date = gift_date
+    relation.occasion_date = event.default_occasion(relation.person, gift_date)
     with transaction.atomic():
         # The new event is shown to everyone the gift plan is shared with
         SharingService.cascade_relation_reassignment(user, relation, previous_related_ids)

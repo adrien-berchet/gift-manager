@@ -70,6 +70,7 @@ class TestRelationList:
         event = event_factory(name="Birthday")
         tag = gift_tag_factory(name="Books", shared_with=[self.user])
         self.relation.event = event
+        self.relation.status = RelationStatus.PLANNED
         self.relation.gift_date = timezone.localdate() - timedelta(days=1)
         self.relation.gift.tags.add(tag)
         self.relation.save()
@@ -81,7 +82,7 @@ class TestRelationList:
         assert 'class="gift-plan-workspace"' in content
         assert "gift-plan-urgency-section--overdue" in content
         assert "gift-plan-card--overdue" in content
-        assert "gift-plan-status-badge gift-plan-status--idea" in content
+        assert "gift-plan-status-badge gift-plan-status--planned" in content
         assert "gift-plan-due-badge gift-plan-due-badge--overdue" in content
         assert self.relation.gift.name in content
         assert self.relation.recipient_name in content
@@ -481,6 +482,7 @@ class TestRelationList:
 
     def test_advanced_grid_marks_overdue_rows_as_needing_attention(self):
         """The advanced list exposes row metadata for overdue attention styling."""
+        self.relation.status = RelationStatus.PLANNED
         self.relation.gift_date = timezone.localdate() - timedelta(days=1)
         self.relation.save()
 

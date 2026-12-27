@@ -49,9 +49,11 @@ day it is given (the *gift day*, 28 December).
 - Choosing an event fills the occasion (previous, next and following ones, plus the stored one) and
   the gift day. A one-time event shows no occasion field. A hint says how far the gift day is from
   the occasion and offers to go back to it.
-- Date label, never a status change: idea or to prepare, past day: "2 days late"; to give, past
+- Date label, never a status change: to prepare, past day: "2 days late"; to give, past
   day: "Given?"; given: "Given on"; abandoned: the date without alert. "Given?" plans get their own
   "To confirm" section, apart from late plans, in the dashboard, the workspace and the email.
+- An idea is no commitment: it stays in "Ideas" with its date, moves to "Due soon" in its last
+  7 days, and goes back to "Ideas" afterwards, never late.
 - Marking as given keeps the planned day, or uses today when it is empty or still to come. The
   reaction panel shows it, editable. Undo restores status and date. A given plan cannot have a
   future day.

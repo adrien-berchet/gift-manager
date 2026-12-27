@@ -107,8 +107,11 @@ def build_gift_plan_card(
     is_given = is_given_status(relation.status)
     # A given plan shows when it was given instead of its gift day
     shows_gift_date = relation.gift_date is not None and not is_given
-    # A given or abandoned plan is over: "3 days late" would mean nothing there
-    shows_relative_due = shows_gift_date and not is_terminal_status(relation.status)
+    # "3 days late" would mean nothing for a given or abandoned plan, nor for an idea
+    is_never_late = is_terminal_status(relation.status) or (
+        is_idea_status(relation.status) and shows_gift_date and relation.gift_date < today
+    )
+    shows_relative_due = shows_gift_date and not is_never_late
     can_edit = permission >= PermissionLevel.EDITOR
     quick_actions = build_gift_plan_quick_actions(relation, urgency_key, can_edit=can_edit)
     has_planning_action = any(action["kind"] == "planning" for action in quick_actions)
@@ -204,13 +207,17 @@ def _classify_dashboard_group_key(
     due_soon_end: date,
     stale_before,
 ) -> str | None:
-    """Return the active dashboard bucket key for a non-terminal plan, or None."""
-    if relation.gift_date and relation.gift_date < today:
-        return "overdue"
-    if relation.gift_date and relation.gift_date <= due_soon_end:
+    """Return the active dashboard bucket key for a non-terminal plan, or None.
+
+    Ideas follow the rule of ``gift_plan_urgency_key``: they are listed only when due soon.
+    """
+    is_past = relation.gift_date is not None and relation.gift_date < today
+    if relation.gift_date and not is_past and relation.gift_date <= due_soon_end:
         return "upcoming"
-    if relation.gift_date is None and is_idea_status(relation.status):
+    if is_idea_status(relation.status):
         return None
+    if is_past:
+        return "overdue"
     if gift_plan_requires_planning_fields(relation) and (
         relation.gift_date is None or relation.event_id is None
     ):
