@@ -24,6 +24,7 @@ from gift_manager.models import Person
 from gift_manager.models import Wish
 from gift_manager.models import WishPriority
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import WishFactory
@@ -396,21 +397,21 @@ def test_the_list_warns_when_a_restarted_plan_leaves_its_wish_free(
     page: Page, live_server, seed_data_e2e, control
 ):
     """Alice restarts a plan for a wish of someone who is not her friend."""
-    alice, statuses = seed_data_e2e.alice, seed_data_e2e.statuses
+    alice = seed_data_e2e.alice
     wish = WishFactory()
     plan = RelationFactory(
         person=PersonFactory(account=wish.wisher),
         gift__name="Telescope",
         event=None,
         wish=wish,
-        status=statuses["abandoned"],
+        status=RelationStatus.ABANDONED,
     )
     for obj in (plan, plan.person, plan.gift):
         create_or_update_permission(alice, obj, permission_level=PermissionLevel.OWNER)
     login_as(page, live_server.url, "alice")
     open_page(page, f"{live_server.url}/en/relations/advanced/")
     row = page.locator("#relation-grid .gridjs-tr", has_text="Telescope")
-    idea = str(statuses["idea"].pk)
+    idea = str(RelationStatus.IDEA)
 
     if control == "row":
         row.locator(".status-selector").select_option(idea)

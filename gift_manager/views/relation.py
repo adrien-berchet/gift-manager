@@ -7,6 +7,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core import signing
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -20,6 +21,7 @@ from django.db.models import When
 from django.db.models.functions import Coalesce
 from django.db.models.functions import Concat
 from django.db.models.functions import NullIf
+from django.http import Http404
 from django.http import HttpResponse
 from django.http import HttpResponseBadRequest
 from django.http import JsonResponse
@@ -37,7 +39,7 @@ from django.utils.translation import gettext_noop
 from django.views.decorators.http import require_GET
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.http import require_POST
-from django.views.generic import DetailView
+from django.views.generic import TemplateView
 
 from gift_manager import group_gifts
 from gift_manager import plan_coordination
@@ -76,7 +78,6 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import Relation
 from gift_manager.models import RelationPermission
-from gift_manager.models import RelationStatus
 from gift_manager.name_ordering import by_name
 from gift_manager.name_ordering import name_sort_key
 from gift_manager.person_profile import append_person_provenance_note
@@ -93,6 +94,7 @@ from gift_manager.plan_repeat import parse_duplicate_source
 from gift_manager.received_gifts import can_reveal_plan
 from gift_manager.received_gifts import revealable_relation_pks
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.statuses import can_rate_status
 from gift_manager.statuses import is_abandoned_status
 from gift_manager.statuses import is_given_status
@@ -115,9 +117,7 @@ class RevealOfferMixin:
 
     def form_valid(self, form):
         previous = (
-            Relation.objects.select_related("status").filter(pk=form.instance.pk).first()
-            if form.instance.pk
-            else None
+            Relation.objects.filter(pk=form.instance.pk).first() if form.instance.pk else None
         )
         was_given = previous is not None and is_given_status(previous.status)
         response = super().form_valid(form)
@@ -239,7 +239,6 @@ class GiftRelationCreateView(RevealOfferMixin, BaseCreateView):
 
 
 class RelationStatusListView(BaseListView):
-    model = RelationStatus
     template_name = "gift_manager/status_list.html"
     object_type = "Status"
 
@@ -251,60 +250,48 @@ class RelationStatusListView(BaseListView):
         }
 
     def get_queryset(self):
-        """Return RelationStatus."""
-        return RelationStatus.objects.values("pk", "status").order_by("pk")
+        return list(RelationStatus)
 
     def get_plan_counts(self) -> dict:
-        """Return how many gift plans the user can access, per status id."""
+        """Return how many gift plans the user can access, per status."""
         return dict(
             Relation.objects.accessible_by(self.request.user)
             .order_by()
-            .values_list("status_id")
+            .values_list("status")
             .annotate(count=Count("pk", distinct=True))
         )
 
-    def get_grid_data(self, items, plan_counts: dict | None = None) -> list:
+    def get_grid_data(self, items, plan_counts: dict) -> list:
         """Format status rows for Grid.js: name, number of gift plans, id and detail URL."""
-        plan_counts = plan_counts or {}
-        rows = []
-        for item in items:
-            pk = str(item["pk"])
-            rows.append(
-                [
-                    item.get("status") or "",
-                    plan_counts.get(item["pk"], 0),
-                    pk,
-                    reverse("gift_manager:relation_status_detail", args=[pk]),
-                ]
-            )
-        return rows
+        return [
+            [
+                status.label,
+                plan_counts.get(status, 0),
+                str(status.value),
+                reverse("gift_manager:relation_status_detail", args=[status.value]),
+            ]
+            for status in items
+        ]
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)
         context["translated_type"] = gettext("Statuses")
-        context["grid_data"] = self.get_grid_data(context.get("data", []), self.get_plan_counts())
+        context["grid_data"] = self.get_grid_data(context["data"], self.get_plan_counts())
         return context
 
 
-class RelationStatusDetailView(BaseDetailView):
-    model = RelationStatus
+class RelationStatusDetailView(LoginRequiredMixin, HTMXResponseMixin, TemplateView):
     template_name = "gift_manager/relation_status_detail.html"
     htmx_template_name = "gift_manager/includes/relation_status_detail_partial.html"
-    context_object_name = "status"
-    pk_name = "pk"  # RelationStatus uses default 'id' field, not 'status_id'
-
-    def get_queryset(self):
-        """Return all RelationStatus objects without user filtering.
-
-        RelationStatus is a global lookup table shared by all users,
-        so it doesn't have a 'shared_with' field.
-        """
-        return RelationStatus.objects.all()
+    login_url = "/accounts/login/"
 
     def get_context_data(self, **kwargs):
-        # Skip BaseDetailView's mixins that expect 'shared_with' field
-        # Call DetailView's get_context_data directly
-        context = DetailView.get_context_data(self, **kwargs)
+        context = super().get_context_data(**kwargs)
+        try:
+            status = RelationStatus(self.kwargs["pk"])
+        except ValueError as exc:
+            raise Http404 from exc
+        context["status"] = status
 
         # Add relations that have this status (filtered by user)
         # Use with_related_objects() to avoid N+1 queries when accessing
@@ -313,7 +300,7 @@ class RelationStatusDetailView(BaseDetailView):
         relations = by_plan_date(
             Relation.objects.accessible_by(user)
             .with_related_objects()
-            .filter(status=self.object)
+            .filter(status=status)
             .with_edit_flag(user)
         )
         context["relations"] = relations
@@ -361,7 +348,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
             "comment": gettext("Comment"),
             "related_object": gettext("Recipient"),
             "event": gettext("Event"),
-            "status__status": gettext("Status"),
+            "status": gettext("Status"),
             "due_date": gettext("Due date"),
         }
 
@@ -425,7 +412,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
                     to_attr="current_user_permissions",
                 ),
             )
-            .order_by("due_date", "status__pk", by_name("gift__name"))
+            .order_by("due_date", "status", by_name("gift__name"))
         )
 
     def get_workspace_groups(self, relations):
@@ -633,7 +620,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
         def sort_key(row: dict) -> tuple:
             relation = relations_by_id.get(str(row.get("relation_id")))
             return (
-                row.get("status") or 0,
+                row["status"],
                 name_sort_key(row.get("related_object")),
                 newest_first(relation) if relation is not None else (True, 0),
                 name_sort_key(row.get("gift__name")),
@@ -641,8 +628,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
 
         return sorted(rows, key=sort_key)
 
-    def get_grid_data(self, items, statuses=None) -> list:
-        status_map = {stat.pk: stat.status for stat in (statuses or [])}
+    def get_grid_data(self, items) -> list:
         rows = []
         for item in items:
             relation_id = str(item.get("relation_id") or "")
@@ -694,8 +680,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
             else:
                 due_date_data = None
 
-            status_pk = item.get("status")
-            status_label = status_map.get(status_pk, "")
+            status = RelationStatus(item["status"])
 
             attention_data = {
                 "urgencyKey": item.get("urgency_key") or "unknown",
@@ -716,8 +701,8 @@ class RelationListView(PermissionContextMixin, BaseListView):
                     recipient_data,
                     event_data,
                     item.get("comment") or "",
-                    str(status_pk) if status_pk is not None else "",
-                    status_label,
+                    str(status.value),
+                    status.label,
                     due_date_data,
                     attention_data,
                     relation_id,
@@ -733,14 +718,13 @@ class RelationListView(PermissionContextMixin, BaseListView):
         context = super().get_context_data(**kwargs)
         context["show_workspace"] = self.show_workspace
         context["show_advanced_list"] = self.show_advanced_list
-        relation_statuses = list(RelationStatus.objects.all())
-        context["relation_statuses"] = relation_statuses
+        context["relation_statuses"] = RelationStatus
 
         if self.show_advanced_list:
             data_rows = self.add_advanced_list_row_state(list(context["data"]))
             context["data"] = data_rows
             context["object_list"] = data_rows
-            context["grid_data"] = self.get_grid_data(data_rows, relation_statuses)
+            context["grid_data"] = self.get_grid_data(data_rows)
         else:
             context["grid_data"] = []
 
@@ -867,7 +851,7 @@ class RelationUpdateView(RevealOfferMixin, BaseUpdateView):
     def form_valid(self, form):
         response = super().form_valid(form)
         # Not form.changed_data: it trusts the initial status that the browser sends back
-        if form.initial["status"] != self.object.status_id:
+        if form.initial["status"] != self.object.status:
             # The owners added in this form were not known yet when the plan was saved
             wishlist.sync_wish_on_plan_change(self.object)
             warning = wishlist.wish_reservation_warning([self.object], self.request.user)
@@ -1006,11 +990,6 @@ def relation_quick_action(request, pk):
         message = apply_relation_quick_action(relation, request.user, action, request.POST)
     except ValueError as exc:
         return HttpResponseBadRequest(str(exc))
-    except RelationStatus.DoesNotExist:
-        return JsonResponse(
-            {"error": gettext("Required relation status is not configured.")},
-            status=400,
-        )
     undo = (
         build_quick_action_undo(relation, request.user, action, previous)
         if action in UNDOABLE_QUICK_ACTIONS
@@ -1234,7 +1213,7 @@ def relation_reaction(request, pk):
 def update_relation_status(request):
     relation_id = request.POST.get("relation_id")
     try:
-        new_status = int(request.POST.get("new_status"))
+        new_status = RelationStatus(int(request.POST.get("new_status")))
     except (TypeError, ValueError):
         return JsonResponse({"error": gettext("Choose a valid status.")}, status=400)
 
@@ -1246,16 +1225,15 @@ def update_relation_status(request):
         ):
             return JsonResponse({"error": gettext("You cannot edit this gift plan.")}, status=403)
 
-        relation.status = RelationStatus.objects.get(pk=new_status)
+        relation.status = new_status
         relation.save()
 
         # Build HTML manually to avoid template recursion issues
-        relation_statuses = RelationStatus.objects.all()
         options_html = ""
-        for stat in relation_statuses:
-            selected = "selected" if new_status == stat.pk else ""
+        for stat in RelationStatus:
+            selected = "selected" if new_status == stat else ""
             options_html += (
-                f'<option value="{stat.pk}" {selected}>{conditional_escape(stat.status)}</option>'
+                f'<option value="{stat.value}" {selected}>{conditional_escape(stat.label)}</option>'
             )
 
         status_class = gift_plan_status_class(relation.status)
@@ -1267,7 +1245,7 @@ def update_relation_status(request):
                     name="new_status"
                     data-relation-id="{relation.relation_id}"
                     data-update-url="{reverse("gift_manager:relation_status_update")}"
-                    data-current-value="{relation.status_id}">
+                    data-current-value="{new_status.value}">
                 {options_html}
             </select>
         </form>"""
@@ -1278,6 +1256,4 @@ def update_relation_status(request):
 
     except Relation.DoesNotExist:
         return JsonResponse({"error": gettext("Gift Plan not found")}, status=404)
-    except RelationStatus.DoesNotExist:
-        return JsonResponse({"error": gettext("Choose a valid status.")}, status=400)
     return response

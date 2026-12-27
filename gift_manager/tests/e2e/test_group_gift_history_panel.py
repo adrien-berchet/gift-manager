@@ -9,8 +9,8 @@ from playwright.sync_api import Page
 from playwright.sync_api import expect
 
 from gift_manager.models import PermissionLevel
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.e2e.base_test import BaseE2ETest
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
@@ -25,9 +25,7 @@ class TestGroupGiftHistoryPanel(BaseE2ETest):
         group = PersonGroupFactory(name="History panel group")
         member = PersonFactory(first_name="Ada", family_name="Panel")
         member.groups.add(group)
-        given, _ = RelationStatus.objects.get_or_create(
-            status_en="Given", defaults={"status": "Given"}
-        )
+        given = RelationStatus.GIVEN
         relation = RelationFactory(person=member, gift=GiftFactory(name="Panel gift"), status=given)
         for obj in (group, member, relation.gift, relation):
             create_or_update_permission(test_user, obj, permission_level=PermissionLevel.VIEWER)

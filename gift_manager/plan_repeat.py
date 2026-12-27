@@ -26,8 +26,8 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.statuses import is_abandoned_status
 
 DUPLICATE_OF_PARAM = "duplicate_of"
@@ -120,7 +120,7 @@ def _usable_plans(user, event: Event) -> list[Relation]:
             Q(person__isnull=False, person__in=Person.objects.accessible_by(user))
             | Q(group__isnull=False, group__in=PersonGroup.objects.accessible_by(user))
         )
-        .select_related("person", "group", "gift", "status")
+        .select_related("person", "group", "gift")
         .distinct()
     )
 
@@ -196,7 +196,7 @@ def repeat_plans(
                 group=source.group,
                 gift=source.gift,
                 event=event,
-                status_id=RelationStatus.get_default_pk(),
+                status=RelationStatus.IDEA,
                 due_date=candidate.due_date,
                 comment=source.comment,
                 url=source.url,

@@ -18,12 +18,12 @@ from gift_manager.models import GiftTag
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import ReceivedGiftFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 from gift_manager.tests.factories import WishFactory
 
@@ -213,7 +213,7 @@ class TestDashboard:
         plan = Relation.objects.create(
             gift=GiftFactory(name="Thanked Scarf"),
             person=_own(user, PersonFactory()),
-            status=RelationStatusFactory(status="Given"),
+            status=RelationStatus.GIVEN,
             due_date=timezone.localdate(),
         )
         return _own(user, plan)
@@ -225,7 +225,7 @@ class TestDashboard:
         plan = Relation.objects.create(
             gift=GiftFactory(name="Late Lamp"),
             person=_own(user, PersonFactory()),
-            status=RelationStatusFactory(status="Planned"),
+            status=RelationStatus.PLANNED,
             due_date=timezone.localdate() - timedelta(days=2),
         )
         _own(user, plan)

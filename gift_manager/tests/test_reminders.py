@@ -11,10 +11,10 @@ from gift_manager.reminders import build_digest
 from gift_manager.reminders import build_unplanned_events
 from gift_manager.reminders import make_unsubscribe_token
 from gift_manager.reminders import read_unsubscribe_token
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 TODAY = date(2026, 9, 30)
@@ -24,7 +24,7 @@ def make_plan(user, *, due_in=None, status="Planned", **kwargs):
     """Create a plan visible to user, due ``due_in`` days from TODAY (no due date if None)."""
     return RelationFactory(
         due_date=None if due_in is None else TODAY + timedelta(days=due_in),
-        status=RelationStatusFactory(status=status),
+        status=RelationStatus[status.upper()],
         shared_with=[user],
         **kwargs,
     )
@@ -76,7 +76,7 @@ class TestPermissionFiltering:
         stranger = UserFactory()
         RelationFactory(
             due_date=TODAY - timedelta(days=2),
-            status=RelationStatusFactory(status="Planned"),
+            status=RelationStatus.PLANNED,
             shared_with=[stranger],
         )
 
@@ -202,7 +202,7 @@ class TestUnplannedEvents:
         RelationFactory(
             event=event,
             due_date=TODAY + timedelta(days=4),
-            status=RelationStatusFactory(status="Planned"),
+            status=RelationStatus.PLANNED,
             shared_with=[UserFactory()],
         )
 

@@ -8,9 +8,9 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
@@ -110,7 +110,7 @@ def test_share_action_of_the_group_tree_selects_the_group(authenticated_client, 
 
 
 def _plan(user, level, *, status="Planned", due_date=None):
-    status, _created = RelationStatus.objects.get_or_create(status=status)
+    status = RelationStatus[status.upper()]
     return _grant(user, RelationFactory(status=status, due_date=due_date), level)
 
 

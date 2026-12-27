@@ -30,9 +30,9 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.models import Wish
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import PersonFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 from gift_manager.tests.factories import WishFactory
 
@@ -195,7 +195,7 @@ def test_format_claimer_label_empty_for_wisher(wish, bob, wisher_person, alice, 
         wishlist.plan_wish(wish, bob, wisher_person)
     elif state == "fulfilled":
         rel = wishlist.plan_wish(wish, bob, wisher_person)
-        rel.status = RelationStatusFactory(status="Given")
+        rel.status = RelationStatus.GIVEN
         rel.save()
         wishlist.sync_wish_on_plan_change(rel)
         wish.refresh_from_db()
@@ -383,7 +383,7 @@ def test_wisher_views_render_identically_whether_claimed_or_not(client, alice, b
 
     # 4. Fulfilled wish
     rel = Relation.objects.filter(wish=wish).first()
-    rel.status = RelationStatusFactory(status="Given")
+    rel.status = RelationStatus.GIVEN
     rel.save()
     wishlist.sync_wish_on_plan_change(rel)
     res_fulfilled = client.get(url)

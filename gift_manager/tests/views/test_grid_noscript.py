@@ -66,6 +66,6 @@ def test_detail_pages_explain_that_their_tables_need_javascript(authenticated_cl
     for url in (
         reverse("gift_manager:gift_tag_detail", kwargs={"pk": tag.tag_id}),
         reverse("gift_manager:person_group_detail", kwargs={"pk": group.group_id}),
-        reverse("gift_manager:relation_status_detail", kwargs={"pk": plan.status_id}),
+        reverse("gift_manager:relation_status_detail", kwargs={"pk": plan.status}),
     ):
         assert_every_grid_has_a_message(authenticated_client.get(url))

@@ -14,13 +14,13 @@ from gift_manager.plan_repeat import find_repeat_candidates
 from gift_manager.plan_repeat import repeat_plans
 from gift_manager.plan_repeat import supports_plan_again
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.statuses import is_idea_status
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GroupRelationFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -52,7 +52,7 @@ def _plan(user, event, *, due_date, status="Given", level=PermissionLevel.OWNER,
         gift=gift,
         event=event,
         due_date=due_date,
-        status=RelationStatusFactory(status=status),
+        status=RelationStatus[status.upper()],
         **kwargs,
     )
     _grant(user, plan, level)
@@ -129,7 +129,7 @@ class TestFindRepeatCandidates:
 
     def test_group_recipients_are_supported(self, user, event):
         group_plan = GroupRelationFactory(
-            event=event, due_date=date(2025, 12, 25), status=RelationStatusFactory(status="Given")
+            event=event, due_date=date(2025, 12, 25), status=RelationStatus.GIVEN
         )
         for obj in (event, group_plan.group, group_plan.gift):
             _grant(user, obj, PermissionLevel.VIEWER)
@@ -344,7 +344,7 @@ class TestDuplicatePlan:
                 "recipient": form.initial["recipient"],
                 "gift": plan.gift_id,
                 "event": event.pk,
-                "status": RelationStatusFactory(status="Idea").pk,
+                "status": RelationStatus.IDEA,
                 "due_date": "2030-05-01",
                 "comment": form.initial["comment"],
             },

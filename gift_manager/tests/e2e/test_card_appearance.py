@@ -4,6 +4,7 @@ import pytest
 from playwright.sync_api import Page
 from playwright.sync_api import expect
 
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import RelationFactory
 
@@ -64,7 +65,7 @@ def test_grid_card_matches_gift_plan_card(logged_in_page: Page, live_server, see
         person=seed_data_e2e.persons["dad"],
         gift=GiftFactory(name="Card parity gift"),
         event=None,
-        status=seed_data_e2e.statuses["planned"],
+        status=RelationStatus.PLANNED,
         shared_with=[seed_data_e2e.alice],
     )
 

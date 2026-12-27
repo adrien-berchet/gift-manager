@@ -3,10 +3,10 @@
 import pytest
 from django.urls import reverse
 
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 
@@ -14,14 +14,14 @@ from gift_manager.tests.factories import UserFactory
 def plan(client):
     user = UserFactory()
     client.force_login(user)
-    status = RelationStatusFactory(status="Planned")
+    status = RelationStatus.PLANNED
     person = PersonFactory(first_name="Ada", family_name="Lovelace", shared_with=[user])
     gift = GiftFactory(name="Book", shared_with=[user])
     return RelationFactory(person=person, gift=gift, status=status, shared_with=[user])
 
 
 def _status_link(plan) -> str:
-    url = reverse("gift_manager:relation_status_detail", args=[plan.status.pk])
+    url = reverse("gift_manager:relation_status_detail", args=[plan.status])
     return f'<a href="{url}" class="status-link"'
 
 

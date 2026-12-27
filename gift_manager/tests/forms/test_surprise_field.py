@@ -9,12 +9,12 @@ from gift_manager.forms import RelationForm
 from gift_manager.models import PermissionLevel
 from gift_manager.plan_repeat import duplicate_initial
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GroupRelationFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -41,7 +41,7 @@ def _data(gift, **overrides):
         "gift": str(gift.pk),
         "comment": "",
         "event": "",
-        "status": str(RelationStatusFactory(status="Idea").pk),
+        "status": str(RelationStatus.IDEA),
         "due_date": "",
     }
     data.update(overrides)
@@ -174,7 +174,7 @@ def test_editors_and_owners_can_set_and_clear_the_flag_on_edit(creator, gift, le
     person = PersonFactory(account=UserFactory(), shared_with=[creator])
     relation = RelationFactory(person=person, gift=gift, is_surprise=False)
     _share(relation, creator, level, "relation")
-    data = _data(gift, recipient=f"person:{person.person_id}", status=str(relation.status_id))
+    data = _data(gift, recipient=f"person:{person.person_id}", status=str(relation.status))
 
     for posted, expected in (({"is_surprise": "on"}, True), ({}, False)):
         form = RelationForm(instance=relation, data={**data, **posted}, user=creator)
@@ -192,7 +192,7 @@ def test_viewers_do_not_get_the_field_and_cannot_change_the_flag(creator, gift):
 
     form = RelationForm(
         instance=relation,
-        data=_data(gift, recipient=f"person:{person.person_id}", status=str(relation.status_id)),
+        data=_data(gift, recipient=f"person:{person.person_id}", status=str(relation.status)),
         user=creator,
     )
 
@@ -208,7 +208,7 @@ def test_editing_a_plan_keeps_the_flag_when_the_field_is_left_ticked(creator, gi
     data = _data(
         gift,
         recipient=f"person:{person.person_id}",
-        status=str(relation.status_id),
+        status=str(relation.status),
         is_surprise="on",
     )
 
@@ -227,7 +227,7 @@ def test_field_is_absent_and_flag_forced_off_when_the_recipient_owns_the_plan(cr
     data = _data(
         gift,
         recipient=f"person:{person.person_id}",
-        status=str(relation.status_id),
+        status=str(relation.status),
         is_surprise="on",
     )
 

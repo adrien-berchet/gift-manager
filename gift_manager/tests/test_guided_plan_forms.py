@@ -19,9 +19,9 @@ from gift_manager.models import Gift
 from gift_manager.models import GiftTag
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
@@ -30,11 +30,6 @@ from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
-
-
-def _idea_status() -> RelationStatus:
-    status, _ = RelationStatus.objects.get_or_create(status_en="Idea", defaults={"status": "Idea"})
-    return status
 
 
 def _owned(user, obj):
@@ -226,9 +221,10 @@ class TestGiftForm:
 
 class TestOccasionForm:
     def test_occasion_form_event_is_optional(self, user):
-        _idea_status()
 
-        form = GuidedOccasionForm({"status": _idea_status().pk, "is_surprise": "false"}, user=user)
+        form = GuidedOccasionForm(
+            {"status": RelationStatus.IDEA, "is_surprise": "false"}, user=user
+        )
 
         assert form.is_valid(), form.errors
         assert form.cleaned_data["event"] is None
@@ -238,7 +234,7 @@ class TestOccasionForm:
         event = EventFactory(shared_with=[user], date=date(2030, 12, 25))
 
         form = GuidedOccasionForm(
-            {"event": event.pk, "status": _idea_status().pk, "is_surprise": "false"}, user=user
+            {"event": event.pk, "status": RelationStatus.IDEA, "is_surprise": "false"}, user=user
         )
 
         assert form.is_valid(), form.errors
@@ -251,7 +247,7 @@ class TestOccasionForm:
             {
                 "event": event.pk,
                 "due_date": "2030-12-01",
-                "status": _idea_status().pk,
+                "status": RelationStatus.IDEA,
                 "is_surprise": "false",
             },
             user=user,
@@ -262,7 +258,7 @@ class TestOccasionForm:
 
     def test_occasion_form_defaults_due_date_from_new_event_date(self, user):
         form = GuidedOccasionForm(
-            {**_event_data(), "status": _idea_status().pk, "is_surprise": "false"}, user=user
+            {**_event_data(), "status": RelationStatus.IDEA, "is_surprise": "false"}, user=user
         )
 
         assert form.is_valid(), (form.errors, form.new_form.errors)
@@ -277,7 +273,7 @@ class TestOccasionForm:
         form = GuidedOccasionForm(
             {
                 **_event_data(**{"new_event-schedule_type": "recurring"}),
-                "status": _idea_status().pk,
+                "status": RelationStatus.IDEA,
                 "is_surprise": "false",
             },
             user=user,
@@ -291,7 +287,7 @@ class TestOccasionForm:
         del data["new_event-date"]
 
         form = GuidedOccasionForm(
-            {**data, "status": _idea_status().pk, "is_surprise": "false"}, user=user
+            {**data, "status": RelationStatus.IDEA, "is_surprise": "false"}, user=user
         )
 
         assert not form.is_valid()
@@ -299,7 +295,7 @@ class TestOccasionForm:
 
     def test_occasion_form_new_event_details_without_a_new_mode_are_ignored_and_kept(self, user):
         form = GuidedOccasionForm(
-            {"new_event-comment": "x", "status": _idea_status().pk, "is_surprise": "false"},
+            {"new_event-comment": "x", "status": RelationStatus.IDEA, "is_surprise": "false"},
             user=user,
         )
 
@@ -314,7 +310,7 @@ class TestOccasionForm:
             {
                 "event": event.pk,
                 **_event_data(),
-                "status": _idea_status().pk,
+                "status": RelationStatus.IDEA,
                 "is_surprise": "false",
             },
             user=user,
@@ -328,7 +324,7 @@ class TestOccasionForm:
         event = EventFactory()
 
         form = GuidedOccasionForm(
-            {"event": event.pk, "status": _idea_status().pk, "is_surprise": "false"}, user=user
+            {"event": event.pk, "status": RelationStatus.IDEA, "is_surprise": "false"}, user=user
         )
 
         assert not form.is_valid()
@@ -338,18 +334,18 @@ class TestOccasionForm:
         birthday = Event.objects.get_birthday_event()
 
         form = GuidedOccasionForm(
-            {"event": birthday.pk, "status": _idea_status().pk, "is_surprise": "false"}, user=user
+            {"event": birthday.pk, "status": RelationStatus.IDEA, "is_surprise": "false"}, user=user
         )
 
         assert form.is_valid(), form.errors
         assert form.cleaned_data["due_date"] is None
 
     def test_occasion_form_plan_fields_defaults(self, user):
-        idea = _idea_status()
+        idea = RelationStatus.IDEA
 
         form = GuidedOccasionForm(user=user)
 
-        assert form.fields["status"].initial == idea.pk
+        assert form.fields["status"].initial == idea
         assert form.fields["is_surprise"].initial is False
 
     def test_occasion_form_surprise_default_for_linked_recipient(self, user):
@@ -360,13 +356,11 @@ class TestOccasionForm:
         assert form.fields["is_surprise"].initial is True
 
     def test_occasion_form_accepts_plan_details(self, user):
-        planned, _ = RelationStatus.objects.get_or_create(
-            status_en="Planned", defaults={"status": "Planned"}
-        )
+        planned = RelationStatus.PLANNED
 
         form = GuidedOccasionForm(
             {
-                "status": planned.pk,
+                "status": planned,
                 "url": "https://example.com/override",
                 "price": "12.50",
                 "comment": "Notes",
@@ -436,7 +430,7 @@ class TestOccasionPlanDetails:
         form = GuidedOccasionForm(
             {
                 "new_event-date": "2030-05-04",
-                "status": _idea_status().pk,
+                "status": RelationStatus.IDEA,
                 "is_surprise": "false",
             },
             user=user,
@@ -450,7 +444,7 @@ class TestOccasionPlanDetails:
         form = GuidedOccasionForm(
             {
                 "new_event-schedule_type": "one_time",
-                "status": _idea_status().pk,
+                "status": RelationStatus.IDEA,
                 "is_surprise": "false",
             },
             user=user,
@@ -459,17 +453,13 @@ class TestOccasionPlanDetails:
         assert form.is_valid(), form.errors
 
     def test_plan_details_closed_for_defaults(self, user):
-        _idea_status()
 
         assert not GuidedOccasionForm(user=user).plan_details_open
 
     def test_a_non_default_status_does_not_open_the_plan_details(self, user):
-        planned, _ = RelationStatus.objects.get_or_create(
-            status_en="Planned", defaults={"status": "Planned"}
-        )
-        _idea_status()
+        planned = RelationStatus.PLANNED
 
-        form = GuidedOccasionForm(user=user, initial_values={"status": str(planned.pk)})
+        form = GuidedOccasionForm(user=user, initial_values={"status": str(planned)})
 
         assert not form.plan_details_open
 
@@ -485,7 +475,6 @@ class TestOccasionPlanDetails:
         assert form.initial["is_surprise"] is False
 
     def test_plan_details_open_for_a_non_default_surprise(self, user):
-        _idea_status()
         value = ""
 
         form = GuidedOccasionForm(
@@ -501,7 +490,7 @@ def _forms(user, *, recipient, gift, occasion):
     recipient_form = GuidedRecipientForm(recipient, user=user)
     gift_form = GuidedGiftForm(gift, user=user)
     occasion_form = GuidedOccasionForm(
-        {**occasion, "status": _idea_status().pk, "is_surprise": "false"}, user=user
+        {**occasion, "status": RelationStatus.IDEA, "is_surprise": "false"}, user=user
     )
     for form in (recipient_form, gift_form, occasion_form):
         assert form.is_valid(), (form.errors, form.new_form.errors)
@@ -630,13 +619,11 @@ class TestBuildRelationData:
     def test_build_relation_data_carries_plan_fields(self, user):
         person = PersonFactory(shared_with=[user])
         gift = GiftFactory(shared_with=[user])
-        planned, _ = RelationStatus.objects.get_or_create(
-            status_en="Planned", defaults={"status": "Planned"}
-        )
+        planned = RelationStatus.PLANNED
         recipient_form = GuidedRecipientForm({"recipient": f"person:{person.person_id}"}, user=user)
         occasion_form = GuidedOccasionForm(
             {
-                "status": planned.pk,
+                "status": planned,
                 "url": "https://example.com/o",
                 "price": "5",
                 "comment": "Wrap it",
@@ -653,7 +640,7 @@ class TestBuildRelationData:
         assert data["recipient"] == f"person:{person.person_id}"
         assert data["gift"] == gift.pk
         assert data["event"] == ""
-        assert data["status"] == planned.pk
+        assert data["status"] == planned
         assert data["url"] == "https://example.com/o"
         assert data["price"] == Decimal(5)
         assert data["comment"] == "Wrap it"
@@ -669,17 +656,10 @@ class TestBuildRelationData:
 
         assert data["recipient"] == inline.recipient_value
         assert data["recipient"].startswith("person:")
-        assert data["status"] == _idea_status().pk
+        assert data["status"] == RelationStatus.IDEA
 
 
 class TestFollowUps:
-    def test_default_status_is_created_when_missing(self, user):
-        RelationStatus.objects.all().delete()
-
-        form = GuidedOccasionForm(user=user)
-
-        assert form.fields["status"].initial == RelationStatus.objects.get(status_en="Idea").pk
-
     def test_recipient_choices_are_built_once(self, user):
         with patch(
             "gift_manager.guided_plan.build_recipient_choices", wraps=build_recipient_choices

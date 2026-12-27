@@ -17,12 +17,12 @@ from gift_manager.forms import PersonGroupRelationForm
 from gift_manager.forms import PersonRelationForm
 from gift_manager.forms import RelationForm
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.permissions import get_permission
 from gift_manager.sharing_service import RelationExposureDenied
 from gift_manager.sharing_service import SharingService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
@@ -111,7 +111,7 @@ def _edit_data(relation, **overrides):
         "recipient": relation.recipient_key,
         "gift": str(relation.gift.pk),
         "event": str(relation.event.pk) if relation.event else "",
-        "status": str(relation.status.pk),
+        "status": str(relation.status),
         "due_date": relation.due_date.isoformat() if relation.due_date else "",
         "comment": relation.comment,
     }
@@ -394,8 +394,7 @@ class TestRelationEditView:
 class TestPlanQuickAction:
     @pytest.fixture
     def idea_relation(self, relation):
-        RelationStatus.objects.get_or_create(status="Planned")
-        relation.status = RelationStatus.objects.get_or_create(status="Idea")[0]
+        relation.status = RelationStatus.IDEA
         relation.event = None
         relation.due_date = None
         relation.save(update_fields=["status", "event", "due_date"])

@@ -12,6 +12,7 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.suggestions.ai.prompt import IDEAS_SCHEMA
 from gift_manager.suggestions.ai.prompt import PROMPT_VERSION
 from gift_manager.suggestions.ai.prompt import build_ai_payload
@@ -76,7 +77,7 @@ def test_payload_contains_no_names_emails_or_ids(user):
         gift_id=456,
         gift_name="Album photo Marguerite",
         tag_ids=frozenset([tag.pk]),
-        status_slug="given",
+        status=RelationStatus.GIVEN,
         rating=5,
         note="Marguerite loved it, ask adrien at marguerite@example.com",
         comment="Famille Dupont photo collection",
@@ -144,7 +145,7 @@ def test_group_payload_labels_members(user):
         gift_id=10,
         gift_name="Group gift",
         tag_ids=frozenset(),
-        status_slug="given",
+        status=RelationStatus.GIVEN,
         rating=4,
         note="",
         comment="",
@@ -158,7 +159,7 @@ def test_group_payload_labels_members(user):
         gift_id=11,
         gift_name="Alice gift",
         tag_ids=frozenset(),
-        status_slug="given",
+        status=RelationStatus.GIVEN,
         rating=5,
         note="",
         comment="",
@@ -172,7 +173,7 @@ def test_group_payload_labels_members(user):
         gift_id=12,
         gift_name="Bob gift",
         tag_ids=frozenset(),
-        status_slug="given",
+        status=RelationStatus.GIVEN,
         rating=3,
         note="",
         comment="",
@@ -213,7 +214,7 @@ def test_ratings_and_notes_only_when_visible(user):
         gift_id=2,
         gift_name="Scarf",
         tag_ids=frozenset(),
-        status_slug="given",
+        status=RelationStatus.GIVEN,
         rating=None,
         note="",
         comment="Secret plan",
@@ -254,7 +255,7 @@ def test_caps_are_applied(user):
             gift_id=100 + i,
             gift_name=f"Gift {i}",
             tag_ids=frozenset(),
-            status_slug="given",
+            status=RelationStatus.GIVEN,
             rating=5,
             note="N" * 500,
             comment="C" * 500,
@@ -309,7 +310,7 @@ def test_french_stopwords_and_tags_are_not_mutilated(user):
         gift_id=10,
         gift_name="Bracelet en or rose",
         tag_ids=frozenset([tag1.pk]),
-        status_slug="given",
+        status=RelationStatus.GIVEN,
         rating=5,
         note="Offert par Jean Martin, Camille a adoré",
         comment="",
@@ -447,7 +448,7 @@ def test_payload_includes_event_price_and_budget(user):
         gift_id=10,
         gift_name="Lego Star Wars",
         tag_ids=frozenset(),
-        status_slug="given",
+        status=RelationStatus.GIVEN,
         rating=5,
         note="",
         comment="",
@@ -463,7 +464,7 @@ def test_payload_includes_event_price_and_budget(user):
         gift_id=11,
         gift_name="Livre BD",
         tag_ids=frozenset(),
-        status_slug="given",
+        status=RelationStatus.GIVEN,
         rating=4,
         note="",
         comment="",

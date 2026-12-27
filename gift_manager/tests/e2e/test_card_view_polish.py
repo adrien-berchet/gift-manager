@@ -12,6 +12,7 @@ from playwright.sync_api import expect
 from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import RelationFactory
@@ -142,7 +143,7 @@ def test_action_bar_matches_the_dashboard_card(
         person=seed_data_e2e.persons["dad"],
         gift=GiftFactory(name="Parity plan gift"),
         event=None,
-        status=seed_data_e2e.statuses["planned"],
+        status=RelationStatus.PLANNED,
     )
     _own(seed_data_e2e.alice, relation, relation.gift)
 
@@ -325,7 +326,7 @@ def test_gift_plan_due_date_and_status_read_as_dashboard_badges(
     relation = RelationFactory(
         person=seed_data_e2e.persons["dad"],
         gift=GiftFactory(name="Late plan gift"),
-        status=seed_data_e2e.statuses["planned"],
+        status=RelationStatus.PLANNED,
         due_date=date.today() - timedelta(days=3),
     )
     _own(seed_data_e2e.alice, relation, relation.gift, relation.event)
@@ -493,7 +494,7 @@ def test_field_icons_share_one_color_per_kind_across_pages(
     relation = RelationFactory(
         person=seed_data_e2e.persons["dad"],
         gift=GiftFactory(name="Toned plan gift"),
-        status=seed_data_e2e.statuses["planned"],
+        status=RelationStatus.PLANNED,
         # Due soon, so the plan and its comment show on the dashboard (cards without a comment
         # have no note row)
         due_date=timezone.localdate() + timedelta(days=2),

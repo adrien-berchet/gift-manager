@@ -40,6 +40,7 @@ from .plan_coordination import is_recipient_of_plan
 from .services import PermissionService
 from .sharing_service import RelationExposureDenied
 from .sharing_service import SharingService
+from .statuses import TERMINAL_STATUSES
 from .statuses import can_rate_status
 from .statuses import is_abandoned_status
 from .validators import validate_http_url
@@ -1220,9 +1221,7 @@ class RelationForm(BaseRelationScopedForm):
         self.fields["recipient"].choices = build_recipient_choices(self.user)
         if self.instance and self.instance.pk:
             self.initial["recipient"] = self.instance.recipient_key
-        self.rateable_status_ids = {
-            str(status.pk) for status in self.fields["status"].queryset if can_rate_status(status)
-        }
+        self.rateable_status_ids = {str(status) for status in TERMINAL_STATUSES}
         self.fields["status"].widget.attrs["data-rateable-statuses"] = ",".join(
             sorted(self.rateable_status_ids)
         )

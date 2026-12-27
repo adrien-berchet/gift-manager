@@ -94,10 +94,8 @@ def build_unplanned_events(user, today: date, lookahead_days: int) -> list[dict]
     if not candidates:
         return []
 
-    plans = (
-        Relation.objects.accessible_by(user)
-        .filter(event__in=[event.pk for _, event in candidates])
-        .select_related("status")
+    plans = Relation.objects.accessible_by(user).filter(
+        event__in=[event.pk for _, event in candidates]
     )
     plans_by_event: dict[int, list[Relation]] = {}
     for plan in plans:

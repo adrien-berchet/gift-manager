@@ -25,8 +25,8 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.views.sharing import share_page_url
 
 logger = logging.getLogger(__name__)
@@ -226,16 +226,8 @@ class BulkOperationView(LoginRequiredMixin, View):
             )
 
         try:
-            status_id = int(new_status)
+            relation_status = RelationStatus(int(new_status))
         except (TypeError, ValueError):
-            return JsonResponse(
-                {"success": False, "error": _("Choose a valid status.")},
-                status=400,
-            )
-
-        try:
-            relation_status = RelationStatus.objects.get(pk=status_id)
-        except RelationStatus.DoesNotExist:
             return JsonResponse(
                 {"success": False, "error": _("Choose a valid status.")},
                 status=400,

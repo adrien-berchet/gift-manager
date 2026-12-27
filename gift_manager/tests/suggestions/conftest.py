@@ -2,8 +2,8 @@ import pytest
 from django.test import Client
 
 from gift_manager.models import PermissionLevel
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 
 
 @pytest.fixture
@@ -26,13 +26,10 @@ def share():
 
 @pytest.fixture
 def status():
-    """Helper to get or create a relation status by canonical English name."""
+    """Helper to get a gift plan status by name."""
 
     def _status(name: str):
-        instance, _ = RelationStatus.objects.get_or_create(
-            status_en=name, defaults={"status": name}
-        )
-        return instance
+        return RelationStatus[name.upper()]
 
     return _status
 

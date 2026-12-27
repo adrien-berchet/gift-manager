@@ -7,12 +7,12 @@ import pytest
 from gift_manager.expected_recipients import service
 from gift_manager.expected_recipients.status import build_event_recipient_status
 from gift_manager.models import Event
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GroupRelationFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 TODAY = date(2026, 12, 16)
@@ -39,7 +39,7 @@ def plan(user, event, recipient=None, *, due=CHRISTMAS_2026, status="Planned", *
         person=recipient,
         event=event,
         due_date=due,
-        status=RelationStatusFactory(status=status),
+        status=RelationStatus[status.upper()],
         shared_with=[user],
         **kwargs,
     )
@@ -97,7 +97,7 @@ class TestRows:
             group=kids,
             event=christmas,
             due_date=CHRISTMAS_2026,
-            status=RelationStatusFactory(status="Planned"),
+            status=RelationStatus.PLANNED,
             shared_with=[user],
         )
 
@@ -124,7 +124,7 @@ class TestRows:
             group=hidden,
             event=christmas,
             due_date=CHRISTMAS_2026,
-            status=RelationStatusFactory(status="Planned"),
+            status=RelationStatus.PLANNED,
             shared_with=[user],
         )
 
@@ -177,7 +177,7 @@ def group_plan(user, event, group, *, due=CHRISTMAS_2026, status="Planned"):
         group=group,
         event=event,
         due_date=due,
-        status=RelationStatusFactory(status=status),
+        status=RelationStatus[status.upper()],
         shared_with=[user],
     )
 

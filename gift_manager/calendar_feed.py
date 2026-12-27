@@ -128,7 +128,7 @@ def _plan_entries(user, stamp: str) -> list[list[str]]:
             summary=gettext("%(gift)s for %(recipient)s")
             % {"gift": plan.gift.name, "recipient": plan.recipient_name},
             stamp=stamp,
-            description=gettext("Status: %(status)s") % {"status": plan.status},
+            description=gettext("Status: %(status)s") % {"status": plan.get_status_display()},
             url=_absolute(plan.get_absolute_url()),
         )
         for plan in plans

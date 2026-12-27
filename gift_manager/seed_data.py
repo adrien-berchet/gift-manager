@@ -40,10 +40,10 @@ from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import PersonGroupPermission
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.models import Wish
 from gift_manager.models import WishPriority
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 
 
 @dataclass(frozen=True)
@@ -62,7 +62,6 @@ class SeedData:
 
     alice: User
     bob: User
-    statuses: dict[str, RelationStatus] = field(default_factory=dict)
     groups: dict[str, PersonGroup] = field(default_factory=dict)
     persons: dict[str, Person] = field(default_factory=dict)
     tags: dict[str, GiftTag] = field(default_factory=dict)
@@ -142,31 +141,6 @@ def create_seed_data() -> SeedData:  # noqa: PLR0915
             email=plain_email,
             defaults={"verified": True, "primary": True},
         )
-
-    # ------------------------------------------------------------------
-    # 2. Relation statuses (with fr translations)
-    # ------------------------------------------------------------------
-    statuses: dict[str, RelationStatus] = {}
-    for status_en, status_fr in [
-        ("Idea", "Idée"),
-        ("Planned", "Planifié"),
-        ("Purchased", "Acheté"),
-        ("Abandoned", "Abandonné"),
-        ("Given", "Offert"),
-    ]:
-        obj = (
-            RelationStatus.objects.filter(status_en=status_en).first()
-            or RelationStatus.objects.filter(status=status_en).first()
-            or RelationStatus()
-        )
-        # Also set the base ``status`` field to the English value so that
-        # look-ups via ``RelationStatus.objects.get(status=…)`` work
-        # regardless of the active language.
-        obj.status_en = status_en
-        obj.status_fr = status_fr
-        obj.status = status_en
-        obj.save()
-        statuses[status_en.lower()] = obj
 
     # ------------------------------------------------------------------
     # 3. Person groups (with hierarchy)
@@ -318,19 +292,19 @@ def create_seed_data() -> SeedData:  # noqa: PLR0915
         person=mom,
         gift=smartphone,
         event=christmas,
-        status=statuses["idea"],
+        status=RelationStatus.IDEA,
     )
     relation_1 = Relation.objects.create(
         person=dad,
         gift=novel,
         event=mom_birthday,
-        status=statuses["planned"],
+        status=RelationStatus.PLANNED,
     )
     relation_2 = Relation.objects.create(
         person=best_friend,
         gift=watch,
         event=graduation,
-        status=statuses["purchased"],
+        status=RelationStatus.PURCHASED,
         price=Decimal("150.00"),
         claimed_by=alice,
         claimed_at=timezone.now(),
@@ -340,7 +314,7 @@ def create_seed_data() -> SeedData:  # noqa: PLR0915
         group=family,
         gift=scarf,
         event=christmas,
-        status=statuses["given"],
+        status=RelationStatus.GIVEN,
         reaction_rating=5,
         reaction_note="Everyone loved it.",
     )
@@ -442,7 +416,6 @@ def create_seed_data() -> SeedData:  # noqa: PLR0915
     return SeedData(
         alice=alice,
         bob=bob,
-        statuses=statuses,
         groups=groups,
         persons=persons,
         tags=tags,

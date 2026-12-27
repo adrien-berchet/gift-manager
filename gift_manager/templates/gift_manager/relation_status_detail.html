@@ -4,7 +4,7 @@
 
 {% block content %}
 <h1 class="my-4">{% trans "Gift Plan status details" %}</h1>
-<p><strong>{% trans "Status" %}:</strong> {{ status.status }}</p>
+<p><strong>{% trans "Status" %}:</strong> {{ status.label }}</p>
 
 <h2 class="my-4">{% trans "Gift Plans with this status" %}</h2>
 {% if relations %}

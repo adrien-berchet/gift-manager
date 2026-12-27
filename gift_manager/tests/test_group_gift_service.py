@@ -31,6 +31,7 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import RelationContribution
 from gift_manager.models import SplitMode
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GroupRelationFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
@@ -778,9 +779,8 @@ class TestGroupGiftOperations:
         assert buyer_row_after.share_amount == Decimal("25.00")
 
     def test_has_unsettled_funds_on_abandoned_plan(self):
-        from gift_manager.models import RelationStatus
 
-        abandoned_status, _ = RelationStatus.objects.get_or_create(status="Abandoned")
+        abandoned_status = RelationStatus.ABANDONED
         owner = UserFactory()
         collab = UserFactory()
         relation = RelationFactory(is_group_gift=True, price=Decimal("100.00"))

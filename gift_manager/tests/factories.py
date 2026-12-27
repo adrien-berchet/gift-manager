@@ -38,13 +38,13 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
 from gift_manager.models import RelationContribution
-from gift_manager.models import RelationStatus
 from gift_manager.models import Wish
 from gift_manager.models import WishPriority
 from gift_manager.secret_santa.models import Exchange
 from gift_manager.secret_santa.models import ExchangeParticipant
 from gift_manager.secret_santa.models import ExchangeWish
 from gift_manager.secret_santa.models import ExclusionSet
+from gift_manager.statuses import RelationStatus
 
 
 class UserFactory(DjangoModelFactory):
@@ -232,16 +232,6 @@ class EventFactory(DjangoModelFactory):
             )
 
 
-class RelationStatusFactory(DjangoModelFactory):
-    """Factory for creating RelationStatus instances."""
-
-    class Meta:
-        model = RelationStatus
-        django_get_or_create = ("status",)
-
-    status = factory.Iterator(["Idea", "Planned", "Purchased", "Given"])
-
-
 class RelationFactory(DjangoModelFactory):
     """Factory for creating Relation instances."""
 
@@ -253,7 +243,7 @@ class RelationFactory(DjangoModelFactory):
     group = None
     gift = factory.SubFactory(GiftFactory)
     event = factory.SubFactory(EventFactory)
-    status = factory.SubFactory(RelationStatusFactory, status="Idea")
+    status = RelationStatus.IDEA
     comment = factory.Faker("sentence")
     due_date = factory.LazyFunction(lambda: date.today() + timedelta(days=30))
     wish = None

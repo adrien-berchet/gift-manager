@@ -12,6 +12,7 @@ from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.e2e.test_received_gift_e2e import _setup_friend_recipient
 from gift_manager.tests.e2e.test_received_gift_e2e import login_as
 from gift_manager.tests.e2e.test_received_gift_e2e import open_page
@@ -20,9 +21,7 @@ from gift_manager.tests.e2e.test_received_gift_e2e import open_page
 def _given_plan(seed_data_e2e, name):
     alice, _bob, best_friend = _setup_friend_recipient(seed_data_e2e)
     gift = Gift.objects.create(name=name)
-    plan = Relation.objects.create(
-        gift=gift, person=best_friend, status=seed_data_e2e.statuses["given"]
-    )
+    plan = Relation.objects.create(gift=gift, person=best_friend, status=RelationStatus.GIVEN)
     for obj in (gift, plan):
         PermissionService.create_or_update_permission(
             alice, obj, permission_level=PermissionLevel.OWNER
@@ -68,7 +67,7 @@ def test_reveal_panel_is_readable_in_dark_mode_and_does_not_scroll_sideways(
 @pytest.mark.e2e
 def test_reveal_toast_link_stays_until_closed(page: Page, live_server, seed_data_e2e):
     plan = _given_plan(seed_data_e2e, "Lingering Toast Mug")
-    plan.status = seed_data_e2e.statuses["planned"]
+    plan.status = RelationStatus.PLANNED
     plan.due_date = date.today() - timedelta(days=1)
     plan.event = seed_data_e2e.events["christmas"]
     plan.save()
@@ -78,7 +77,7 @@ def test_reveal_toast_link_stays_until_closed(page: Page, live_server, seed_data
     card = page.locator(".gift-plan-card", has_text="Lingering Toast Mug")
     card.locator('a[data-action="edit"][aria-label="Edit"]').click()
     panel = page.locator("#editPanel")
-    panel.locator('select[name="status"]').select_option(str(seed_data_e2e.statuses["given"].pk))
+    panel.locator('select[name="status"]').select_option(str(RelationStatus.GIVEN))
     panel.locator('button[type="submit"].btn-primary').click()
 
     toast_link = page.locator("#toastContainer [data-toast-action]", has_text="Reveal to recipient")

@@ -8,7 +8,7 @@ from django.utils.translation import gettext
 from gift_manager.account_links import link_label as _link_label
 from gift_manager.email_encoding import decode_email as _decode_email
 from gift_manager.metadata_visibility import VisibleMetadata
-from gift_manager.statuses import relation_status_slug
+from gift_manager.statuses import RelationStatus
 
 register = template.Library()
 
@@ -39,36 +39,32 @@ def person_link_label(person, viewer):
 
 
 _STATUS_BADGE_MAP = {
-    "idea": "bg-secondary",
-    "planned": "bg-primary",
-    "purchased": "bg-info text-dark",
-    "abandoned": "bg-dark",
-    "given": "bg-success",
+    RelationStatus.IDEA: "bg-secondary",
+    RelationStatus.PLANNED: "bg-primary",
+    RelationStatus.PURCHASED: "bg-info text-dark",
+    RelationStatus.ABANDONED: "bg-dark",
+    RelationStatus.GIVEN: "bg-success",
 }
 
 _STATUS_BORDER_MAP = {
-    "idea": "border-status-secondary",
-    "planned": "border-status-primary",
-    "purchased": "border-status-info",
-    "abandoned": "border-status-secondary",
-    "given": "border-status-success",
+    RelationStatus.IDEA: "border-status-secondary",
+    RelationStatus.PLANNED: "border-status-primary",
+    RelationStatus.PURCHASED: "border-status-info",
+    RelationStatus.ABANDONED: "border-status-secondary",
+    RelationStatus.GIVEN: "border-status-success",
 }
 
 
 @register.filter
 def status_badge_class(status):
-    """Map a RelationStatus to a Bootstrap badge class string."""
-    if status is None:
-        return "bg-secondary"
-    return _STATUS_BADGE_MAP.get(relation_status_slug(status), "bg-secondary")
+    """Map a gift plan status to a Bootstrap badge class string."""
+    return _STATUS_BADGE_MAP[status]
 
 
 @register.filter
 def status_border_class(status):
-    """Map a RelationStatus to a CSS border class for relation cards."""
-    if status is None:
-        return "border-status-secondary"
-    return _STATUS_BORDER_MAP.get(relation_status_slug(status), "border-status-secondary")
+    """Map a gift plan status to a CSS border class for relation cards."""
+    return _STATUS_BORDER_MAP[status]
 
 
 RATING_VALUES = (5, 4, 3, 2, 1)

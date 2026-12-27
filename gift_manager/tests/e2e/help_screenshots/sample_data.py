@@ -28,11 +28,11 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import Profile
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.secret_santa import service as secret_santa
 from gift_manager.secret_santa.models import ExchangeParticipant
 from gift_manager.secret_santa.models import ExchangeWish
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
@@ -46,15 +46,6 @@ if TYPE_CHECKING:
     from django.contrib.auth.models import User
 
 PASSWORD = "help-screenshots-1"
-
-# Canonical statuses with the names the app shows in each language
-STATUS_NAMES = {
-    "Idea": "Idée",
-    "Planned": "Planifié",
-    "Purchased": "Acheté",
-    "Given": "Offert",
-    "Abandoned": "Abandonné",
-}
 
 SAMPLE_TEXT: dict[str, dict[str, str]] = {
     "en": {
@@ -139,23 +130,6 @@ class HelpSampleData:
     participant: ExchangeParticipant
 
 
-def ensure_statuses() -> dict[str, RelationStatus]:
-    """Return the canonical statuses, named in English and French."""
-    statuses = {}
-    for english, french in STATUS_NAMES.items():
-        status = (
-            RelationStatus.objects.filter(status_en=english).first()
-            or RelationStatus.objects.filter(status=english).first()
-            or RelationStatus(status=english)
-        )
-        status.status = english
-        status.status_en = english
-        status.status_fr = french
-        status.save()
-        statuses[english] = status
-    return statuses
-
-
 def _sample_token(label: str) -> str:
     """Return a fixed secret shaped like ``secrets.token_urlsafe(32)``, for stable figures."""
     digest = hashlib.sha256(f"help-screenshots-{label}".encode()).digest()
@@ -213,7 +187,6 @@ def _build_secret_santa(user: User, text: dict[str, str]) -> ExchangeParticipant
 def build_help_sample_data(lang: str) -> HelpSampleData:
     """Create the sample account of ``lang`` and return what the captures need."""
     text = SAMPLE_TEXT[lang]
-    statuses = ensure_statuses()
     today = timezone.localdate()
 
     user = _make_user(text["username"], text["first_name"], text["last_name"], lang)
@@ -265,7 +238,7 @@ def build_help_sample_data(lang: str) -> HelpSampleData:
         person=recipient,
         gift=gift_planned,
         event=event,
-        status=statuses["Planned"],
+        status=RelationStatus.PLANNED,
         comment="",
         due_date=today + timedelta(days=12),
     )
@@ -273,7 +246,7 @@ def build_help_sample_data(lang: str) -> HelpSampleData:
         person=grandma,
         gift=gift_shared,
         event=event,
-        status=statuses["Planned"],
+        status=RelationStatus.PLANNED,
         comment="",
         due_date=today + timedelta(days=12),
     )

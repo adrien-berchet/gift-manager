@@ -5,11 +5,11 @@ from django.core.exceptions import PermissionDenied
 from django.test import Client
 from django.urls import reverse
 
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.permissions import get_permission
 from gift_manager.sharing_service import SharingService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
@@ -130,14 +130,14 @@ class TestEntryPointsShareTheSameGraph:
     def test_create_form_cascades(self, actor, friend):
         person, gift = PersonFactory(), GiftFactory()
         _own(actor, person, gift)
-        status = RelationStatus.objects.get_or_create(status="Idea")[0]
+        status = RelationStatus.IDEA
 
         response = self._client(actor).post(
             reverse("gift_manager:relation_create"),
             {
                 "recipient": f"person:{person.person_id}",
                 "gift": gift.pk,
-                "status": status.pk,
+                "status": status,
                 f"share_with_{friend.id}": str(PermissionLevel.VIEWER),
             },
         )
@@ -154,14 +154,14 @@ class TestEntryPointsShareTheSameGraph:
         person, gift = PersonFactory(), GiftFactory()
         _own(actor, person)
         create_or_update_permission(actor, gift, permission_level=PermissionLevel.EDITOR)
-        status = RelationStatus.objects.get_or_create(status="Idea")[0]
+        status = RelationStatus.IDEA
 
         response = self._client(actor).post(
             reverse("gift_manager:relation_create"),
             {
                 "recipient": f"person:{person.person_id}",
                 "gift": gift.pk,
-                "status": status.pk,
+                "status": status,
                 f"share_with_{friend.id}": str(PermissionLevel.VIEWER),
             },
         )
@@ -177,7 +177,7 @@ class TestEntryPointsShareTheSameGraph:
                 "recipient": relation.recipient_key,
                 "gift": relation.gift.pk,
                 "event": relation.event.pk,
-                "status": relation.status.pk,
+                "status": relation.status,
                 "due_date": relation.due_date.isoformat(),
                 f"permission_{friend.id}": str(PermissionLevel.VIEWER),
             },

@@ -17,9 +17,9 @@ from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import PersonGroupPermission
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.seed_data import SeedData
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 
 
 @pytest.fixture
@@ -40,12 +40,6 @@ class TestObjectCounts:
 
     def test_user_count(self, data):
         assert User.objects.filter(username__in=["alice", "bob"]).count() == 2
-
-    def test_status_count(self, data):
-        assert len(data.statuses) == 5
-        assert RelationStatus.objects.count() >= 5
-        assert data.statuses["abandoned"].status_en == "Abandoned"
-        assert data.statuses["abandoned"].status_fr == "Abandonné"
 
     def test_group_count(self, data):
         assert len(data.groups) == 3
@@ -398,21 +392,21 @@ class TestRelations:
         assert r.person == data.persons["mom"]
         assert r.gift == data.gifts["smartphone"]
         assert r.event == data.events["christmas"]
-        assert r.status == data.statuses["idea"]
+        assert r.status == RelationStatus.IDEA
 
     def test_relation_1_dad_novel_mom_birthday_planned(self, data):
         r = data.relations[1]
         assert r.person == data.persons["dad"]
         assert r.gift == data.gifts["novel"]
         assert r.event == data.events["mom_birthday"]
-        assert r.status == data.statuses["planned"]
+        assert r.status == RelationStatus.PLANNED
 
     def test_relation_2_bestfriend_watch_graduation_purchased(self, data):
         r = data.relations[2]
         assert r.person == data.persons["best_friend"]
         assert r.gift == data.gifts["watch"]
         assert r.event == data.events["graduation"]
-        assert r.status == data.statuses["purchased"]
+        assert r.status == RelationStatus.PURCHASED
         assert r.is_group_gift is True
         assert r.claimed_by == data.alice
         assert r.contributions.count() == 3
@@ -444,7 +438,7 @@ class TestRelations:
         assert r.group == data.groups["family"]
         assert r.gift == data.gifts["scarf"]
         assert r.event == data.events["christmas"]
-        assert r.status == data.statuses["given"]
+        assert r.status == RelationStatus.GIVEN
 
 
 # =====================================================================

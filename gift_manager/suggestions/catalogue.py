@@ -27,9 +27,9 @@ INTEREST_SIGNAL = 1.0
 def _item_signal(item) -> float:
     if item.rating is not None:
         return {5: 2.0, 4: 1.0, 3: 0.0, 2: -1.0, 1: -2.0}.get(item.rating, 0.0)
-    if is_abandoned_status(item.status_slug):
+    if is_abandoned_status(item.status):
         return -1.0
-    if is_given_status(item.status_slug):
+    if is_given_status(item.status):
         return 0.5
     return 0.0
 
@@ -146,10 +146,8 @@ def _compute_dismissed_signals(
 
 
 def _compute_popularity(user) -> dict[int, float]:
-    relations_qs = (
-        Relation.objects.accessible_by(user)
-        .filter(reaction_rating__isnull=False, gift__isnull=False)
-        .select_related("status")
+    relations_qs = Relation.objects.accessible_by(user).filter(
+        reaction_rating__isnull=False, gift__isnull=False
     )
     ratings_by_gift: dict[int, list[int]] = defaultdict(list)
     for rel in relations_qs:

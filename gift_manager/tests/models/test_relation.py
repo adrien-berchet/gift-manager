@@ -10,7 +10,6 @@ from django.db import transaction
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.models import RelationPermission
-from gift_manager.models import RelationStatus
 
 
 @pytest.mark.django_db
@@ -44,7 +43,7 @@ class TestRelation:
     def test_relation_string_representation(self, person, gift, status):
         """Test the string representation of a relation."""
         relation = Relation.objects.create(person=person, gift=gift, status=status)
-        expected = f"{person} - {gift} ({status})"
+        expected = f"{person} - {gift} ({status.label})"
         assert str(relation) == expected
 
     def test_relation_validation_error(self, person, group, gift, status):
@@ -78,29 +77,8 @@ class TestRelation:
         assert permission.permission_type == PermissionLevel.OWNER
         assert permission.user == user
         assert permission.relation == relation
-        assert str(permission) == f"{username} - {person} - {gift} ({status}) -> owner"
+        assert str(permission) == f"{username} - {person} - {gift} ({status.label}) -> owner"
         assert user in relation.shared_with.all()
-
-
-@pytest.mark.django_db
-class TestRelationStatus:
-    """Tests for the RelationStatus model."""
-
-    def test_relation_status_creation(self):
-        """Test creating a relation status."""
-        status = RelationStatus.objects.create(status="Purchased")
-        assert status.status == "Purchased"
-
-    def test_relation_status_string_representation(self):
-        """Test the string representation of a relation status."""
-        status = RelationStatus.objects.create(status="Purchased")
-        assert str(status) == "Purchased"
-
-    def test_relation_status_uniqueness(self):
-        """Test that relation status must be unique."""
-        RelationStatus.objects.create(status="Purchased")
-        with pytest.raises(IntegrityError):
-            RelationStatus.objects.create(status="Purchased")
 
 
 @pytest.mark.django_db
@@ -139,32 +117,3 @@ class TestRelationManagerMethods:
 
         assert hasattr(fetched, "related_object")
         assert fetched.related_object == group.name
-
-
-@pytest.mark.django_db
-class TestRelationStatusDefaultPk:
-    """Tests for RelationStatus.get_default_pk classmethod."""
-
-    def test_get_default_pk_creates_status(self):
-        """Test get_default_pk creates default status if not exists."""
-        # Clear any existing default status
-        RelationStatus.objects.filter(status=RelationStatus.DEFAULT_STATUS).delete()
-
-        pk = RelationStatus.get_default_pk()
-
-        # Should have created the default status
-        status = RelationStatus.objects.get(pk=pk)
-        assert status.status == RelationStatus.DEFAULT_STATUS
-
-    def test_get_default_pk_returns_existing(self):
-        """Test get_default_pk returns existing status pk."""
-        # Create the default status first
-        existing = RelationStatus.objects.create(status=RelationStatus.DEFAULT_STATUS)
-
-        pk = RelationStatus.get_default_pk()
-
-        # Should return existing pk
-        assert pk == existing.pk
-
-        # Should not create a duplicate
-        assert RelationStatus.objects.filter(status=RelationStatus.DEFAULT_STATUS).count() == 1

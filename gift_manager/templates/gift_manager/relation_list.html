@@ -262,20 +262,9 @@
         const missingEventLabel = "{% trans 'Missing event' %}";
         const relationStatusOptions = [
             {% for status in relation_statuses %}
-            { value: "{{ status.pk }}", label: "{{ status.status|escapejs }}" }{% if not forloop.last %},{% endif %}
+            { value: "{{ status.value }}", label: "{{ status.label|escapejs }}", cssClass: "gift-plan-status--{{ status.slug }}" }{% if not forloop.last %},{% endif %}
             {% endfor %}
         ];
-
-        function giftPlanStatusClass(statusLabel) {
-            const slug = String(statusLabel || '')
-                .trim()
-                .toLowerCase()
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .replace(/[^a-z0-9]+/g, '-')
-                .replace(/^-+|-+$/g, '');
-            return `gift-plan-status--${slug || 'unknown'}`;
-        }
 
         function escapeHtml(value) {
             return GridUtils.escapeHtml(value);
@@ -362,7 +351,7 @@
             },
             {
                 id: 'status',
-                name: '{{ column_names.status__status|escapejs }}',
+                name: '{{ column_names.status|escapejs }}',
                 attributes: { 'data-card-icon': 'status' },
                 // Cells hold the status id: statuses sort in the order they are listed in
                 sort: {
@@ -370,10 +359,9 @@
                 },
                 formatter: function (cell, row) {
                     const statusPk = row.cells[5].data;
-                    const statusLabel = row.cells[6].data;
                     const rowState = row.cells[8].data || {};
                     const relationId = row.cells[9].data;
-                    const statusClass = giftPlanStatusClass(statusLabel);
+                    const statusClass = relationStatusOptions.find(({ value }) => value === statusPk).cssClass;
                     const permission = Number(userPermissions[relationId] || 0);
                     const canEditStatus = permission >= editorPermission;
                     const urgencyKey = escapeHtml(rowState.urgencyKey || 'unknown');

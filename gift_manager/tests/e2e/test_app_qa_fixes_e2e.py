@@ -13,6 +13,7 @@ from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.e2e.test_received_gift_e2e import login_as
 from gift_manager.tests.e2e.test_received_gift_e2e import open_page
 
@@ -35,7 +36,7 @@ def test_person_page_refreshes_after_editing_a_plan_in_the_side_panel(
     plan = Relation.objects.create(
         gift=gift,
         person=person,
-        status=seed_data_e2e.statuses["planned"],
+        status=RelationStatus.PLANNED,
         due_date=date.today() + timedelta(days=10),
     )
     _own(alice, person, gift, plan)
@@ -45,11 +46,11 @@ def test_person_page_refreshes_after_editing_a_plan_in_the_side_panel(
         page, f"{live_server.url}{reverse('gift_manager:person_detail', args=[person.person_id])}"
     )
     in_progress = page.locator(".relations-list .relation-item", has_text="Refreshing Teapot")
-    expect(in_progress).to_contain_text("Planned")
+    expect(in_progress).to_contain_text("To prepare")
 
     in_progress.locator('a[data-action="edit"]').click()
     panel = page.locator("#editPanel")
-    panel.locator('select[name="status"]').select_option(str(seed_data_e2e.statuses["given"].pk))
+    panel.locator('select[name="status"]').select_option(str(RelationStatus.GIVEN))
     with page.expect_response(lambda r: f"/relations/{plan.relation_id}/edit/" in r.url):
         panel.locator('button[type="submit"].btn-primary').click()
     expect(panel).not_to_be_visible()
@@ -72,9 +73,7 @@ def test_editing_a_plan_on_the_person_page_loads_its_form_once(
     alice = seed_data_e2e.alice
     person = seed_data_e2e.persons["best_friend"]
     gift = Gift.objects.create(name="Single Load Teapot")
-    plan = Relation.objects.create(
-        gift=gift, person=person, status=seed_data_e2e.statuses["planned"]
-    )
+    plan = Relation.objects.create(gift=gift, person=person, status=RelationStatus.PLANNED)
     _own(alice, person, gift, plan)
     edit_path = reverse("gift_manager:relation_edit", args=[plan.relation_id])
 
@@ -111,7 +110,7 @@ def test_inline_rating_on_the_person_page_updates_only_the_gift_history(
     plan = Relation.objects.create(
         gift=gift,
         person=person,
-        status=seed_data_e2e.statuses["given"],
+        status=RelationStatus.GIVEN,
         due_date=date.today(),
     )
     _own(alice, person, gift, plan)

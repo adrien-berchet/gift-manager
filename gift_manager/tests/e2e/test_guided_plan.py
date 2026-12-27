@@ -8,6 +8,7 @@ from playwright.sync_api import expect
 
 from gift_manager.models import Event
 from gift_manager.models import Relation
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.e2e.test_dashboard_layout import login
 
 
@@ -62,7 +63,7 @@ class TestGuidedPlanWorkflow:
         expect(panel).to_be_hidden()
         plan = Relation.objects.get(gift__name="Guided Scarf")
         assert plan.person == dad
-        assert plan.status.status_en == "Idea"
+        assert plan.status == RelationStatus.IDEA
         assert plan.event.name == "Guided Housewarming"
         assert plan.event.schedule_type == Event.ScheduleType.ONE_TIME
         assert plan.due_date == date(2031, 5, 4)
@@ -202,7 +203,7 @@ class TestGuidedPlanFullData:
         panel.get_by_label("Repeating").check()
         panel.locator("#id_new_event-recurrence").select_option("yearly")
         open_details(panel, "More gift plan details")
-        panel.locator("#id_status").select_option(label="Planned")
+        panel.locator("#id_status").select_option(label="To prepare")
         panel.locator("#id_is_surprise").uncheck()
         panel.get_by_role("button", name="Create gift plan").click()
 
@@ -224,7 +225,7 @@ class TestGuidedPlanFullData:
             Event.ScheduleType.RECURRING,
             "yearly",
         )
-        assert plan.status.status_en == "Planned"
+        assert plan.status == RelationStatus.PLANNED
         assert plan.is_surprise is False
 
     def test_back_keeps_multi_valued_selection(self, page: Page, live_server, seed_data_e2e):

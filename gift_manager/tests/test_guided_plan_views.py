@@ -13,9 +13,9 @@ from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
@@ -35,8 +35,7 @@ def url():
 
 @pytest.fixture
 def idea_status():
-    status, _ = RelationStatus.objects.get_or_create(status_en="Idea", defaults={"status": "Idea"})
-    return status
+    return RelationStatus.IDEA
 
 
 @pytest.fixture
@@ -59,7 +58,7 @@ def _post(client, view_url, step, *, nav="next", htmx=False, **data):
 
 
 def _plan_fields(idea_status, **extra) -> dict:
-    return {"status": idea_status.pk, "is_surprise": "false", **extra}
+    return {"status": idea_status, "is_surprise": "false", **extra}
 
 
 def _new_person(**extra) -> dict:
@@ -194,7 +193,7 @@ class TestSteps:
             recipient=_recipient(linked),
             gift=gift.pk,
             surprise_for=_recipient(linked),
-            status=idea_status.pk,
+            status=idea_status,
         )
         carried = dict(back.context["carried"])
         assert "is_surprise" not in carried
@@ -287,9 +286,7 @@ class TestFinalSubmit:
     ):
         group = _owned(user, PersonGroupFactory())
         tag = _owned(user, GiftTagFactory())
-        planned, _ = RelationStatus.objects.get_or_create(
-            status_en="Planned", defaults={"status": "Planned"}
-        )
+        planned = RelationStatus.PLANNED
 
         response = _post(
             authenticated_client,
@@ -307,7 +304,7 @@ class TestFinalSubmit:
                 "new_event-schedule_type": "recurring",
                 "new_event-date": "2030-05-04",
                 "new_event-recurrence": "yearly",
-                "status": planned.pk,
+                "status": planned,
                 "url": "https://example.com/override",
                 "price": "12.50",
                 "comment": "Notes",
@@ -360,7 +357,7 @@ class TestFinalSubmit:
                 "recipient": _recipient(person),
                 "gift": gift.pk,
                 "event": event.pk,
-                "status": idea_status.pk,
+                "status": idea_status,
                 "due_date": "2030-12-25",
                 "comment": "Wrap it",
             },
@@ -393,7 +390,7 @@ class TestFinalSubmit:
                 "recipient": _recipient(person),
                 "gift": gift.pk,
                 "event": event.pk,
-                "status": idea_status.pk,
+                "status": idea_status,
                 "due_date": "2030-05-04",
                 "comment": "Wrap it",
             },

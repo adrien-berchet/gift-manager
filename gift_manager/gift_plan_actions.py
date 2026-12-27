@@ -14,21 +14,20 @@ from django.utils.translation import gettext
 from gift_manager import wishlist
 from gift_manager.models import Event
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.models import Wish
 from gift_manager.services import PermissionService
 from gift_manager.sharing_service import RelationExposureDenied
 from gift_manager.sharing_service import SharingService
+from gift_manager.statuses import RelationStatus
 from gift_manager.statuses import is_abandoned_status
 from gift_manager.statuses import is_idea_status
 from gift_manager.statuses import is_terminal_status
-from gift_manager.statuses import relation_status_slug
 
-ACTION_STATUS_SLUGS = {
-    "given": "given",
-    "purchased": "purchased",
-    "planned": "planned",
-    "abandoned": "abandoned",
+ACTION_STATUSES = {
+    "given": RelationStatus.GIVEN,
+    "purchased": RelationStatus.PURCHASED,
+    "planned": RelationStatus.PLANNED,
+    "abandoned": RelationStatus.ABANDONED,
 }
 
 
@@ -91,7 +90,6 @@ def build_gift_plan_quick_actions(relation, urgency_key: str, *, can_edit: bool)
     if not can_edit:
         return []
 
-    current_status_slug = relation_status_slug(relation.status)
     current_status_is_terminal = is_terminal_status(relation.status)
     actions = []
 
@@ -108,7 +106,7 @@ def build_gift_plan_quick_actions(relation, urgency_key: str, *, can_edit: bool)
     if (
         urgency_key in {"overdue", "due_soon", "later"}
         and not current_status_is_terminal
-        and current_status_slug != "purchased"
+        and relation.status != RelationStatus.PURCHASED
     ):
         actions.append(
             _status_action(
@@ -128,7 +126,7 @@ def build_gift_plan_quick_actions(relation, urgency_key: str, *, can_edit: bool)
             actions.append(_date_action())
 
     if urgency_key == "ideas" and not current_status_is_terminal:
-        if current_status_slug != "planned":
+        if relation.status != RelationStatus.PLANNED:
             actions.append(_planning_action())
         actions.append(
             _status_action(
@@ -176,14 +174,6 @@ def gift_plan_has_missing_due_date(relation) -> bool:
     return gift_plan_requires_planning_fields(relation) and relation.due_date is None
 
 
-def _get_relation_status_by_slug(status_slug: str) -> RelationStatus:
-    """Return a relation status by canonical slug."""
-    for status in RelationStatus.objects.all():
-        if relation_status_slug(status) == status_slug:
-            return status
-    raise RelationStatus.DoesNotExist
-
-
 def relation_undo_state(relation, *, field: str) -> dict:
     """Return the JSON-safe values an undo token tracks for a relation."""
     if field == "due_date":
@@ -191,7 +181,7 @@ def relation_undo_state(relation, *, field: str) -> dict:
     changed_at = relation.status_changed_at
     revealed_at = relation.revealed_at
     return {
-        "status": relation.status_id,
+        "status": relation.status,
         "status_changed_at": changed_at.isoformat() if changed_at else None,
         # A reaction saved meanwhile must block the undo: it would stay on the reverted plan
         "reaction_rating": relation.reaction_rating,
@@ -240,7 +230,7 @@ def set_relation_quick_action_due_date(relation, due_date_value: str | None) -> 
 
 def set_relation_quick_action_status(relation, action: str) -> None:
     """Set a relation status for a status quick action."""
-    relation.status = _get_relation_status_by_slug(ACTION_STATUS_SLUGS[action])
+    relation.status = ACTION_STATUSES[action]
     relation.save(update_fields=["status"])
 
 
@@ -262,7 +252,7 @@ def set_relation_quick_action_plan(
         raise ValueError from exc
 
     previous_related_ids = SharingService.relation_related_ids(relation)
-    relation.status = _get_relation_status_by_slug("planned")
+    relation.status = RelationStatus.PLANNED
     relation.event = event
     relation.due_date = due_date
     with transaction.atomic():
@@ -286,7 +276,7 @@ def apply_relation_quick_action(relation, user, action: str, post_data) -> str:
             raise ValueError(msg) from exc
         except RelationExposureDenied as exc:
             raise ValueError(str(exc.message)) from exc
-        return gettext("Gift plan marked as planned.")
+        return gettext('Gift plan moved to "To prepare".')
 
     if action == "set_date":
         try:
@@ -300,7 +290,7 @@ def apply_relation_quick_action(relation, user, action: str, post_data) -> str:
     messages = {
         "given": gettext("Gift plan marked as given."),
         "purchased": gettext("Gift plan marked as purchased."),
-        "planned": gettext("Gift plan marked as planned."),
+        "planned": gettext('Gift plan moved to "To prepare".'),
         "abandoned": gettext("Gift plan abandoned."),
     }
     return messages[action]
@@ -331,7 +321,7 @@ def restore_relation_from_undo(relation, payload: dict) -> bool:
 
         changed_at = previous["status_changed_at"]
         updates = {
-            "status_id": previous["status"],
+            "status": previous["status"],
             "status_changed_at": datetime.fromisoformat(changed_at) if changed_at else None,
         }
         # A queryset update keeps status_changed_at: save() would stamp it with now().

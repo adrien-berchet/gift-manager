@@ -25,9 +25,9 @@ from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import PersonGroupPermission
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.services import PermissionService
 from gift_manager.sharing_service import SharingService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
@@ -111,7 +111,7 @@ def _plan() -> Shared:
         "recipient": plan.recipient_key,
         "gift": plan.gift_id,
         "event": plan.event_id,
-        "status": plan.status_id,
+        "status": plan.status,
         "due_date": date(2030, 1, 1).isoformat(),
         "comment": EDITED,
     }
@@ -811,11 +811,11 @@ def new_object(request, owner) -> NewObject:
         gift, person = GiftFactory(), PersonFactory()
         for obj in (gift, person):
             PermissionService.create_or_update_permission(owner, obj, permission_level=OWNER)
-        status = RelationStatus.objects.get_or_create(status="Idea")[0]
+        status = RelationStatus.IDEA
         data = {
             "recipient": f"person:{person.person_id}",
             "gift": gift.pk,
-            "status": status.pk,
+            "status": status,
         }
         return NewObject("relation", Relation, data)
     return {

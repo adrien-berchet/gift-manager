@@ -2,17 +2,16 @@
 
 import pytest
 from django.urls import reverse
-from django.utils import translation
 
 from gift_manager.getting_started import compute_getting_started
 from gift_manager.models import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import InvitationFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import WishFactory
 
 
@@ -74,7 +73,7 @@ class TestComputeGettingStarted:
 
     def test_owned_plan_ticks_plan_step_but_not_progress_when_idea(self, user):
         """An owned plan at Idea ticks the plan step only."""
-        _own(user, RelationFactory(status=RelationStatusFactory(status="Idea")))
+        _own(user, RelationFactory(status=RelationStatus.IDEA))
 
         assert _step(user, "plan").done
         assert not _step(user, "progress").done
@@ -82,34 +81,22 @@ class TestComputeGettingStarted:
     @pytest.mark.parametrize("status", ["Purchased", "Given"])
     def test_purchased_or_given_plan_ticks_progress(self, user, status):
         """A plan moved to Purchased or Given ticks the progress step."""
-        _own(user, RelationFactory(status=RelationStatusFactory(status=status)))
+        _own(user, RelationFactory(status=RelationStatus[status.upper()]))
 
         assert _step(user, "progress").done
 
     def test_planned_plan_does_not_tick_progress(self, user):
         """Planned is not far enough."""
-        _own(user, RelationFactory(status=RelationStatusFactory(status="Planned")))
+        _own(user, RelationFactory(status=RelationStatus.PLANNED))
 
         assert not _step(user, "progress").done
-
-    def test_progress_detected_under_french_locale(self, user):
-        """Detection goes through the English status slug, not the active language."""
-        given = RelationStatusFactory(status="Given")
-        given.status_fr = "Offert"
-        given.save()
-        _own(user, RelationFactory(status=given))
-
-        with translation.override("fr"):
-            assert _step(user, "progress").done
 
     def test_shared_only_objects_tick_nothing(self, user, user_factory):
         """Objects a friend owns and shares with the user do not tick any core step."""
         friend = user_factory()
         person = PersonFactory(owner=friend)
         gift = GiftFactory()
-        plan = RelationFactory(
-            person=person, gift=gift, status=RelationStatusFactory(status="Given")
-        )
+        plan = RelationFactory(person=person, gift=gift, status=RelationStatus.GIVEN)
         for obj in (gift, plan):
             _own(friend, obj)
         create_or_update_permission(user, person, permission_level=PermissionLevel.VIEWER)
@@ -163,7 +150,7 @@ class TestComputeGettingStarted:
         """Every step done, optional ones included, makes all_done true."""
         PersonFactory(owner=user)
         _own(user, GiftFactory())
-        _own(user, RelationFactory(status=RelationStatusFactory(status="Given")))
+        _own(user, RelationFactory(status=RelationStatus.GIVEN))
         WishFactory(wisher=user)
         user.profile.friends.add(user_factory().profile)
 
@@ -176,7 +163,7 @@ class TestComputeGettingStarted:
         """Optional steps are part of all_done."""
         PersonFactory(owner=user)
         _own(user, GiftFactory())
-        _own(user, RelationFactory(status=RelationStatusFactory(status="Given")))
+        _own(user, RelationFactory(status=RelationStatus.GIVEN))
 
         getting_started = compute_getting_started(user)
 

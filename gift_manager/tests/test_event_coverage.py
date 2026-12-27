@@ -9,7 +9,7 @@ from gift_manager.event_coverage import plan_occurrence
 from gift_manager.event_coverage import visible_group_members
 from gift_manager.models import Event
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import UserFactory
@@ -32,7 +32,7 @@ def unscheduled() -> Event:
 
 
 def plan(due_date: date | None, status: str = "Planned") -> Relation:
-    return Relation(due_date=due_date, status=RelationStatus(status=status))
+    return Relation(due_date=due_date, status=RelationStatus[status.upper()])
 
 
 CHRISTMAS = recurring(date(2020, 12, 25), "yearly")

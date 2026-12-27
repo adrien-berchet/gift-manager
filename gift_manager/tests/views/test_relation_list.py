@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from gift_manager.permissions import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.views import RelationAdvancedListView
 from gift_manager.views import RelationListView
 
@@ -97,7 +98,7 @@ class TestRelationList:
 
     def test_workspace_focus_filters_to_requested_bucket(self, event_factory):
         """Dashboard links can focus a real workspace urgency bucket server-side."""
-        planned_status, _ = self.relation.status.__class__.objects.get_or_create(status="Planned")
+        planned_status = RelationStatus.PLANNED
         self.relation.status = planned_status
         self.relation.event = event_factory(name="Anniversary")
         self.relation.due_date = timezone.localdate() + timedelta(days=2)
@@ -121,9 +122,6 @@ class TestRelationList:
         Covers each status, person and group recipients, with and without event and due date,
         and plans both owned by and only shared with the user.
         """
-        status_model = self.relation.status.__class__
-        for name in ("Idea", "Planned", "Purchased", "Given", "Abandoned"):
-            status_model.objects.get_or_create(status=name)
         today = timezone.localdate()
         event = event_factory(name="Anniversary")
         recipients = (
@@ -131,7 +129,7 @@ class TestRelationList:
             {"person": None, "group": group_factory()},
         )
         relations = [self.relation]
-        for status in status_model.objects.all():
+        for status in RelationStatus:
             for recipient in recipients:
                 for due_date in (None, today - timedelta(days=2), today + timedelta(days=40)):
                     for plan_event in (None, event):
@@ -150,7 +148,7 @@ class TestRelationList:
                             relations.append(relation)
         relations.extend(
             relation_factory(
-                status=status_model.objects.get(status="Idea"),
+                status=RelationStatus.IDEA,
                 due_date=None,
                 event=None,
                 shared_with=[self.user],
@@ -242,7 +240,7 @@ class TestRelationList:
 
     def test_non_ideas_group_also_renders_recipient_filter(self, event_factory):
         """Every urgency section, not just Ideas, offers the recipient filter."""
-        planned_status, _ = self.relation.status.__class__.objects.get_or_create(status="Planned")
+        planned_status = RelationStatus.PLANNED
         self.relation.status = planned_status
         self.relation.event = event_factory(name="Anniversary")
         self.relation.due_date = timezone.localdate() + timedelta(days=2)
@@ -321,8 +319,8 @@ class TestRelationList:
     ):
         """Workspace cards expose useful shortcuts for their current bucket."""
         today = timezone.localdate()
-        idea_status = self.relation.status.__class__.objects.get(status_en="Idea")
-        planned_status, _ = self.relation.status.__class__.objects.get_or_create(status="Planned")
+        idea_status = RelationStatus.IDEA
+        planned_status = RelationStatus.PLANNED
 
         due_soon_relation = self.relation
         due_soon_relation.gift.name = "Due soon quick action gift"
@@ -499,7 +497,7 @@ class TestRelationList:
 
     def test_advanced_grid_does_not_mark_open_ideas_without_due_date(self):
         """Open-ended ideas without due dates should stay unmarked in the advanced list."""
-        idea_status = self.relation.status.__class__.objects.get(status_en="Idea")
+        idea_status = RelationStatus.IDEA
         self.relation.status = idea_status
         self.relation.due_date = None
         self.relation.save()
@@ -524,8 +522,8 @@ class TestRelationList:
 
     def test_workspace_separates_open_ideas_from_needs_details(self, event_factory, gift_factory):
         """Open-ended ideas should not appear in the actionable details bucket."""
-        planned_status, _ = self.relation.status.__class__.objects.get_or_create(status="Planned")
-        self.relation.status = self.relation.status.__class__.objects.get(status_en="Idea")
+        planned_status = RelationStatus.PLANNED
+        self.relation.status = RelationStatus.IDEA
         self.relation.due_date = None
         self.relation.event = None
         self.relation.save()
@@ -560,7 +558,7 @@ class TestRelationList:
 
     def test_advanced_grid_marks_planned_rows_without_due_date_as_missing_data(self, event_factory):
         """Active gift plans without due dates should show missing-data metadata."""
-        planned_status, _ = self.relation.status.__class__.objects.get_or_create(status="Planned")
+        planned_status = RelationStatus.PLANNED
         self.relation.status = planned_status
         self.relation.due_date = None
         self.relation.event = event_factory()
@@ -590,9 +588,7 @@ class TestRelationList:
         self, event_factory
     ):
         """Purchased gift plans should still expose missing due-date data."""
-        purchased_status, _ = self.relation.status.__class__.objects.get_or_create(
-            status="Purchased"
-        )
+        purchased_status = RelationStatus.PURCHASED
         self.relation.status = purchased_status
         self.relation.due_date = None
         self.relation.event = event_factory()
@@ -612,7 +608,7 @@ class TestRelationList:
 
     def test_advanced_grid_marks_active_rows_with_due_date_and_event_missing_data(self):
         """Rows missing both due date and event should expose both column warnings."""
-        planned_status, _ = self.relation.status.__class__.objects.get_or_create(status="Planned")
+        planned_status = RelationStatus.PLANNED
         self.relation.status = planned_status
         self.relation.due_date = None
         self.relation.event = None
@@ -637,7 +633,7 @@ class TestRelationList:
 
     def test_advanced_grid_marks_planned_rows_without_event_as_missing_data(self):
         """Active gift plans with due dates should still show missing event data."""
-        planned_status, _ = self.relation.status.__class__.objects.get_or_create(status="Planned")
+        planned_status = RelationStatus.PLANNED
         self.relation.status = planned_status
         self.relation.due_date = timezone.localdate() + timedelta(days=20)
         self.relation.event = None
@@ -662,7 +658,7 @@ class TestRelationList:
 
     def test_advanced_grid_does_not_mark_terminal_rows_without_due_date(self):
         """Terminal gift plans should not ask for a due date."""
-        given_status, _ = self.relation.status.__class__.objects.get_or_create(status="Given")
+        given_status = RelationStatus.GIVEN
         self.relation.status = given_status
         self.relation.due_date = None
         self.relation.save()
@@ -682,7 +678,7 @@ class TestRelationList:
         self, event_factory
     ):
         """Active gift plans with due date and event should not show a missing-data warning."""
-        planned_status, _ = self.relation.status.__class__.objects.get_or_create(status="Planned")
+        planned_status = RelationStatus.PLANNED
         self.relation.status = planned_status
         self.relation.due_date = timezone.localdate() + timedelta(days=20)
         self.relation.event = event_factory()
@@ -701,7 +697,7 @@ class TestRelationList:
 
     def test_completed_workspace_group_wins_over_overdue_due_date(self):
         """Completed statuses should not stay in the attention bucket."""
-        completed_status = self.relation.status.__class__.objects.create(status="Given")
+        completed_status = RelationStatus.GIVEN
         self.relation.status = completed_status
         self.relation.due_date = timezone.localdate() - timedelta(days=3)
         self.relation.save()
@@ -717,9 +713,8 @@ class TestRelationList:
 
     def test_completed_workspace_group_lists_the_latest_first(self, relation_factory):
         """Completed plans are listed from the most recently given or abandoned, undated last."""
-        status_class = self.relation.status.__class__
-        given = status_class.objects.create(status="Given")
-        abandoned = status_class.objects.get(status_en="Abandoned")
+        given = RelationStatus.GIVEN
+        abandoned = RelationStatus.ABANDONED
         today = timezone.localdate()
 
         def plan(status, *, changed_days_ago=None, due_days_ago=None):
@@ -761,7 +756,7 @@ class TestRelationList:
 
     def test_abandoned_workspace_group_wins_over_missing_due_date(self):
         """Abandoned ideas should stay visible without requiring attention."""
-        abandoned_status = self.relation.status.__class__.objects.get(status_en="Abandoned")
+        abandoned_status = RelationStatus.ABANDONED
         self.relation.status = abandoned_status
         self.relation.due_date = None
         self.relation.save()

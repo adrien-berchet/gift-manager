@@ -17,6 +17,7 @@ from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import ReceivedGift
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.suggestions.history import PreferenceProfile
 from gift_manager.suggestions.history import RecipientHistory
 from gift_manager.wishlist import get_friend_visible_wishes
@@ -338,7 +339,7 @@ def _build_history_payload(
             "recipient": label,
             "gift": scrub_text(it.gift_name, terms, min_length=3),
             "tags": item_tags,
-            "status": it.status_slug,
+            "status": RelationStatus(it.status).slug,
             "rating": it.rating,
             "when": format_relative_recency(it.created),
         }

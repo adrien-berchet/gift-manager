@@ -14,10 +14,8 @@ from gift_manager.models import Invitation
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.models import Wish
-from gift_manager.statuses import is_given_status
-from gift_manager.statuses import is_purchased_status
+from gift_manager.statuses import RelationStatus
 
 
 @dataclass(frozen=True)
@@ -66,14 +64,6 @@ def _help_url(topic: str, anchor: str | None = None) -> str:
     return f"{url}#{anchor}" if anchor else url
 
 
-def _progress_status_ids() -> list:
-    return [
-        status.pk
-        for status in RelationStatus.objects.all()
-        if is_purchased_status(status) or is_given_status(status)
-    ]
-
-
 def compute_getting_started(user) -> GettingStarted:
     """Return the checklist of ``user``, each step ticked from data they own."""
     owned_plans = Relation.objects.owned_by(user)
@@ -108,8 +98,10 @@ def compute_getting_started(user) -> GettingStarted:
         ),
         GettingStartedStep(
             key="progress",
-            label=gettext("Move a plan to Purchased or Given"),
-            done=owned_plans.filter(status_id__in=_progress_status_ids()).exists(),
+            label=gettext('Move a plan to "To give" or "Given"'),
+            done=owned_plans.filter(
+                status__in=(RelationStatus.PURCHASED, RelationStatus.GIVEN)
+            ).exists(),
             action_url=reverse("gift_manager:relations"),
             help_url=_help_url("how-it-works", "statuses"),
             optional=False,

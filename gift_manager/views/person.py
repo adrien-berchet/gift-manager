@@ -349,7 +349,7 @@ class PersonDetailView(BaseDetailView):
         relations = by_status_then_plan_date(
             Relation.objects.accessible_by(self.request.user)
             .filter(Q(person=self.object) | Q(group__in=visible_groups + ancestor_groups))
-            .select_related("status", "gift", "event", "person", "group", "claimed_by")
+            .select_related("gift", "event", "person", "group", "claimed_by")
             .with_edit_flag(self.request.user)
             .prefetch_related("gift__tags")
         )
@@ -476,7 +476,7 @@ class PersonDetailView(BaseDetailView):
             person=self.object,
             relationpermission__user=self.request.user,
             relationpermission__permission_type=PermissionLevel.OWNER,
-        ).select_related("status")
+        )
         planned_relations_by_wish = {
             plan.wish_id: plan for plan in active_plans if wishlist.reserves_wish(plan)
         }

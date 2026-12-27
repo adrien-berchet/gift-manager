@@ -8,8 +8,8 @@ from gift_manager.models import GiftSuggestion
 from gift_manager.models import GiftSuggestionGeneration
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import PersonFactory
@@ -19,10 +19,6 @@ from gift_manager.tests.factories import UserFactory
 from gift_manager.tests.suggestions.conftest import FakeAIClient
 
 pytestmark = pytest.mark.django_db
-
-
-def _status(name: str) -> RelationStatus:
-    return RelationStatus.objects.get_or_create(status_en=name, defaults={"status": name})[0]
 
 
 def _share(user, obj, level=PermissionLevel.VIEWER):
@@ -173,7 +169,7 @@ def test_reason_never_mentions_data_from_unshared_plans(client, user):
     other_person = PersonFactory()
     unshared_gift = GiftFactory(tags=[secret_tag])
     unshared_plan = RelationFactory(
-        person=other_person, gift=unshared_gift, status=_status("Given"), reaction_rating=5
+        person=other_person, gift=unshared_gift, status=RelationStatus.GIVEN, reaction_rating=5
     )
     _share(other_user, unshared_plan, level=PermissionLevel.OWNER)
 

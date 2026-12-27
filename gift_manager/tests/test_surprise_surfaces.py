@@ -36,12 +36,12 @@ from gift_manager.plan_repeat import find_repeat_candidates
 from gift_manager.reminders import build_digest
 from gift_manager.services import BudgetService
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -190,7 +190,7 @@ def test_list_pages_do_not_show_the_hidden_plan(client, scene):
 
 def test_gift_history_ignores_the_hidden_plan(client, scene):
     Relation.objects.filter(pk=scene.plan.pk).update(
-        status=RelationStatusFactory(status="Given"),
+        status=RelationStatus.GIVEN,
         due_date=date.today() - timedelta(days=400),
     )
     if scene.kind == "person":

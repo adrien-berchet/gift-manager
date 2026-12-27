@@ -12,10 +12,10 @@ from gift_manager.forms import ReceivedGiftForm
 from gift_manager.models import PermissionLevel
 from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.received_gifts import annotate_snapshot_givers
 from gift_manager.received_gifts import reveal_plan
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import ReceivedGiftFactory
@@ -30,7 +30,7 @@ def _own(user, obj):
 
 
 def _given():
-    return RelationStatus.objects.get_or_create(status_en="Given", defaults={"status": "Given"})[0]
+    return RelationStatus.GIVEN
 
 
 @pytest.fixture

@@ -22,6 +22,7 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import PersonGroupPermission
 from gift_manager.models import Relation
 from gift_manager.name_ordering import by_name
+from gift_manager.statuses import RelationStatus
 
 sharing_logger = logging.getLogger("gift_manager.sharing")
 
@@ -711,18 +712,11 @@ class BudgetSummary:
         return bool(self.planned or self.spent or self.without_price)
 
 
-def _status_is(*names: str) -> Q:
-    """Match plans whose status is one of *names* (canonical English status names)."""
-    return Q(status__status_en__in=names) | (
-        Q(status__status_en__isnull=True) & Q(status__status__in=names)
-    )
-
-
 class BudgetService:
     """Budget totals computed from the plans a user can access."""
 
-    ABANDONED = _status_is("Abandoned")
-    SPENT = _status_is("Purchased", "Given")
+    ABANDONED = Q(status=RelationStatus.ABANDONED)
+    SPENT = Q(status__in=(RelationStatus.PURCHASED, RelationStatus.GIVEN))
 
     @classmethod
     def for_person(cls, user, person) -> BudgetSummary:

@@ -11,9 +11,9 @@ from gift_manager.forms import ReceivedGiftForm
 from gift_manager.forms import RelationRevealForm
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.received_gifts import reveal_plan
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import ReceivedGiftFactory
@@ -32,7 +32,7 @@ def _own(user, obj):
 
 
 def _status(name):
-    return RelationStatus.objects.get_or_create(status_en=name, defaults={"status": name})[0]
+    return RelationStatus[name.upper()]
 
 
 @pytest.fixture
@@ -52,7 +52,7 @@ def given_plan(owner, recipient_person):
     plan = Relation.objects.create(
         gift=_own(owner, GiftFactory(name="Desk Lamp")),
         person=recipient_person,
-        status=_status("Given"),
+        status=RelationStatus.GIVEN,
     )
     return _own(owner, plan)
 
@@ -101,7 +101,7 @@ class TestAlreadyRevealedPlan:
         assert "offcanvas:close" in triggers
 
     def test_plan_that_cannot_be_revealed_is_still_forbidden(self, client, owner, given_plan):
-        given_plan.status = _status("Planned")
+        given_plan.status = RelationStatus.PLANNED
         given_plan.save()
         client.force_login(owner)
 
@@ -118,7 +118,7 @@ class TestRevealOfferedOnCreate:
             {
                 "gift": gift.pk,
                 "recipient": f"person:{recipient_person.person_id}",
-                "status": _status("Given").pk,
+                "status": RelationStatus.GIVEN,
             },
             HTTP_HX_REQUEST="true",
         )
@@ -139,7 +139,7 @@ class TestRevealOfferedOnCreate:
             {
                 "gift": gift.pk,
                 "recipient": f"person:{recipient_person.person_id}",
-                "status": _status("Planned").pk,
+                "status": RelationStatus.PLANNED,
             },
             HTTP_HX_REQUEST="true",
         )

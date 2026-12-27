@@ -11,10 +11,10 @@ from gift_manager.expected_recipients import service
 from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -52,7 +52,7 @@ def make_plan(user, event, person, due, status="Planned", gift_name="Scarf", lev
         person=person,
         event=event,
         due_date=due,
-        status=RelationStatusFactory(status=status),
+        status=RelationStatus[status.upper()],
         gift__name=gift_name,
     )
     PermissionService.create_or_update_permission(

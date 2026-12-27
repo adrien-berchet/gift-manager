@@ -186,7 +186,7 @@ def test_plan_edit_refuses_its_own_gift_and_event_once_hidden(plan, user, client
             "recipient": plan.recipient_key,
             "gift": plan.gift_id,
             "event": plan.event_id,
-            "status": plan.status_id,
+            "status": plan.status,
         },
     )
 

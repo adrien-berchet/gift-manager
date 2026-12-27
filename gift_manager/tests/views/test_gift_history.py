@@ -12,8 +12,8 @@ from django.utils import timezone
 
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GroupRelationFactory
@@ -21,10 +21,6 @@ from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import UserFactory
-
-
-def _status(name: str) -> RelationStatus:
-    return RelationStatus.objects.get_or_create(status_en=name, defaults={"status": name})[0]
 
 
 @pytest.fixture
@@ -46,7 +42,7 @@ def _share(user, obj, level=PermissionLevel.VIEWER):
 def _plan(user, person, status="Given", event_year=2023, given_on=None, **kwargs):
     if "event" not in kwargs:
         kwargs["event"] = EventFactory(date=date(event_year, 12, 25)) if event_year else None
-    relation = RelationFactory(person=person, status=_status(status), **kwargs)
+    relation = RelationFactory(person=person, status=RelationStatus[status.upper()], **kwargs)
     if given_on is not None:
         # ``status_changed_at`` is not editable: it records the day the plan was given
         changed_at = datetime(
@@ -117,7 +113,7 @@ class TestPersonGiftHistory:
 
     def test_other_users_plans_are_hidden(self, client, user):
         RelationFactory(
-            person=self.person, status=_status("Given"), gift=GiftFactory(name="Secret gift")
+            person=self.person, status=RelationStatus.GIVEN, gift=GiftFactory(name="Secret gift")
         )
 
         response = client.get(_history_url(self.person))
@@ -211,7 +207,7 @@ class TestPersonGiftHistory:
         _share(user, visible_group)
         for group, gift_name in ((visible_group, "Family gift"), (hidden_group, "Club gift")):
             relation = GroupRelationFactory(
-                group=group, status=_status("Given"), gift=GiftFactory(name=gift_name)
+                group=group, status=RelationStatus.GIVEN, gift=GiftFactory(name=gift_name)
             )
             _share(user, relation)
 
@@ -252,7 +248,7 @@ class TestGroupGiftHistory:
         group = PersonGroupFactory()
         _share(user, group)
         relation = GroupRelationFactory(
-            group=group, status=_status("Given"), gift=GiftFactory(name="Group Unrated")
+            group=group, status=RelationStatus.GIVEN, gift=GiftFactory(name="Group Unrated")
         )
         _share(user, relation, level=PermissionLevel.EDITOR)
 
@@ -269,7 +265,7 @@ class TestGroupGiftHistory:
         group = PersonGroupFactory()
         _share(user, group)
         relation = GroupRelationFactory(
-            group=group, status=_status("Given"), gift=GiftFactory(name="Team gift")
+            group=group, status=RelationStatus.GIVEN, gift=GiftFactory(name="Team gift")
         )
         _share(user, relation)
 
@@ -318,7 +314,7 @@ class TestGroupGiftHistory:
         group = PersonGroupFactory(name="Viewed team")
         _share(user, group)
         relation = GroupRelationFactory(
-            group=group, status=_status("Given"), gift=GiftFactory(name="Team gift")
+            group=group, status=RelationStatus.GIVEN, gift=GiftFactory(name="Team gift")
         )
         _share(user, relation)
 
@@ -427,7 +423,7 @@ class TestRepeatGiftHint:
 
     def test_inaccessible_recipient_gets_no_hint(self, client, user):
         stranger = PersonFactory()
-        RelationFactory(person=stranger, gift=self.gift, status=_status("Planned"))
+        RelationFactory(person=stranger, gift=self.gift, status=RelationStatus.PLANNED)
 
         assert "data-repeat-gift-hint" not in self.hint(
             client, f"person:{stranger.person_id}", self.gift
@@ -441,7 +437,7 @@ class TestRepeatGiftHint:
     def test_group_recipient_gets_repeat_warning_but_no_suggestions(self, client, user):
         group = PersonGroupFactory()
         _share(user, group)
-        relation = GroupRelationFactory(group=group, gift=self.gift, status=_status("Planned"))
+        relation = GroupRelationFactory(group=group, gift=self.gift, status=RelationStatus.PLANNED)
         _share(user, relation)
 
         content = self.hint(client, f"group:{group.group_id}", self.gift)
@@ -456,13 +452,13 @@ class TestGroupDetailSplitsPlans:
         group = PersonGroupFactory()
         _share(user, group)
         planned = GroupRelationFactory(
-            group=group, status=_status("Planned"), gift=GiftFactory(name="In progress gift")
+            group=group, status=RelationStatus.PLANNED, gift=GiftFactory(name="In progress gift")
         )
         given = GroupRelationFactory(
-            group=group, status=_status("Given"), gift=GiftFactory(name="Given gift")
+            group=group, status=RelationStatus.GIVEN, gift=GiftFactory(name="Given gift")
         )
         abandoned = GroupRelationFactory(
-            group=group, status=_status("Abandoned"), gift=GiftFactory(name="Dropped gift")
+            group=group, status=RelationStatus.ABANDONED, gift=GiftFactory(name="Dropped gift")
         )
         for relation in (planned, given, abandoned):
             _share(user, relation)

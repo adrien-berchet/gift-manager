@@ -9,9 +9,9 @@ from gift_manager import wishlist
 from gift_manager.models import PermissionLevel
 from gift_manager.models import ReceivedGift
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 from gift_manager.tests.factories import WishFactory
 
@@ -114,7 +114,7 @@ class TestWishlistPage:
             friend, wisher_person, permission_level=PermissionLevel.OWNER
         )
         plan = wishlist.plan_wish(wish, friend, wisher_person)
-        plan.status = RelationStatusFactory(status="Given")
+        plan.status = RelationStatus.GIVEN
         plan.save()
         wishlist.sync_wish_on_plan_change(plan)
         wish.refresh_from_db()

@@ -37,7 +37,7 @@ def _covering_due_dates(user, people: list[Person], since: date, until: date) ->
     plans = (
         Relation.objects.accessible_by(user)
         .filter(person_id__in=[person.pk for person in people], due_date__range=(since, until))
-        .select_related("status", "event")
+        .select_related("event")
     )
     due_dates: dict[int, list[tuple[date, bool]]] = {}
     for plan in plans:

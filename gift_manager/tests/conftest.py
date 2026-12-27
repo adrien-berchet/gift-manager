@@ -30,7 +30,7 @@ from gift_manager.models import GiftTag
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
-from gift_manager.models import RelationStatus
+from gift_manager.statuses import RelationStatus
 
 # Import factories for convenient access
 from gift_manager.tests.factories import EventFactory
@@ -41,7 +41,6 @@ from gift_manager.tests.factories import InvitationFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
-from gift_manager.tests.factories import RelationStatusFactory
 from gift_manager.tests.factories import UserFactory
 
 
@@ -311,14 +310,8 @@ def event_factory():
 
 @pytest.fixture
 def status():
-    """Create a test relation status."""
-    return RelationStatus.objects.create(status="Idea")
-
-
-@pytest.fixture
-def status_factory():
-    """Return the RelationStatusFactory for creating statuses in tests."""
-    return RelationStatusFactory
+    """Return the status of the test gift plans."""
+    return RelationStatus.IDEA
 
 
 @pytest.fixture

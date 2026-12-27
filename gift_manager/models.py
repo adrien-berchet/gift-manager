@@ -48,6 +48,8 @@ from gift_manager.name_ordering import by_name
 
 from .email_encoding import decode_email
 from .email_encoding import encode_email
+from .statuses import TERMINAL_STATUSES
+from .statuses import RelationStatus
 from .statuses import can_rate_status
 from .statuses import is_given_status
 from .statuses import is_terminal_status
@@ -295,7 +297,7 @@ class RelationQuerySet(UserPermissionQuerySet):
 
     def with_related_objects(self):
         """Return relations with all related objects selected."""
-        return self.select_related("person", "group", "gift", "event", "status")
+        return self.select_related("person", "group", "gift", "event")
 
     def with_edit_flag(self, user):
         """Annotate ``can_edit``: whether ``user`` may edit each plan (the edit view's check)."""
@@ -338,12 +340,9 @@ class RelationQuerySet(UserPermissionQuerySet):
         Given plans whose status change was never recorded and that have no due date are
         undated here, while ``plan_date`` falls back to their event's occasion.
         """
-        terminal_status_ids = [
-            status.pk for status in RelationStatus.objects.all() if is_terminal_status(status)
-        ]
         plan_date = Case(
             When(
-                status_id__in=terminal_status_ids,
+                status__in=TERMINAL_STATUSES,
                 then=Coalesce(TruncDate("status_changed_at"), F("due_date")),
             ),
             default=F("due_date"),
@@ -1554,32 +1553,6 @@ class SplitMode(models.TextChoices):
     CUSTOM = "custom", gettext_lazy("Custom amounts")
 
 
-class RelationStatus(models.Model):
-    """Model for a relation status."""
-
-    DEFAULT_STATUS = "Idea"
-
-    status = models.TextField(unique=True, null=False)
-
-    class Meta:
-        verbose_name = gettext_lazy("Relation Status")
-        verbose_name_plural = gettext_lazy("Relation Statuses")
-
-    def __str__(self) -> str:
-        return f"{self.status}"
-
-    @classmethod
-    def get_default_pk(cls):
-        """Get or create the default status and return its primary key.
-
-        This is used as the default for the Relation.status ForeignKey.
-        Using a callable that returns a PK avoids migration issues.
-        """
-        # Use status_en to avoid issues with modeltranslation when the site is in another language
-        status, _ = cls.objects.get_or_create(status_en=cls.DEFAULT_STATUS)
-        return status.pk
-
-
 _STATUS_NOT_LOADED = object()
 
 
@@ -1597,10 +1570,8 @@ class Relation(models.Model):
     event = models.ForeignKey(
         Event, on_delete=models.SET_NULL, related_name="relations", null=True, blank=True
     )
-    status = models.ForeignKey(
-        RelationStatus,
-        on_delete=models.PROTECT,
-        default=RelationStatus.get_default_pk,
+    status = models.PositiveSmallIntegerField(
+        choices=RelationStatus.choices, default=RelationStatus.IDEA
     )
     due_date = models.DateField(unique=False, null=True, blank=True)
     comment = models.TextField(unique=False, null=True, blank=True)
@@ -1696,7 +1667,7 @@ class Relation(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"{self.recipient_name} - {self.gift} ({self.status})"
+        return f"{self.recipient_name} - {self.gift} ({self.get_status_display()})"
 
     def save(self, *args, **kwargs):
         """Override save method.
@@ -1710,7 +1681,7 @@ class Relation(models.Model):
             if update_fields is not None:
                 kwargs["update_fields"] = {*update_fields, "status_changed_at"}
         super().save(*args, **kwargs)
-        self._loaded_status_id = self.status_id
+        self._loaded_status = self.status
 
     def get_absolute_url(self) -> str:
         return reverse("gift_manager:relation_detail", kwargs={"pk": self.relation_id})
@@ -1755,23 +1726,23 @@ class Relation(models.Model):
     def from_db(cls, db, field_names, values, *, fetch_mode=None):
         """Remember the loaded status so ``save`` can detect status changes."""
         instance = super().from_db(db, field_names, values, fetch_mode=fetch_mode)
-        instance._loaded_status_id = instance.__dict__.get(  # noqa: SLF001
-            "status_id", _STATUS_NOT_LOADED
+        instance._loaded_status = instance.__dict__.get(  # noqa: SLF001
+            "status", _STATUS_NOT_LOADED
         )
         return instance
 
     def refresh_from_db(self, using=None, fields=None, from_queryset=None):
         """Re-sync the remembered status when the status is reloaded."""
         super().refresh_from_db(using=using, fields=fields, from_queryset=from_queryset)
-        if fields is None or {"status", "status_id"} & set(fields):
-            self._loaded_status_id = self.__dict__.get("status_id", _STATUS_NOT_LOADED)
+        if fields is None or "status" in fields:
+            self._loaded_status = self.__dict__.get("status", _STATUS_NOT_LOADED)
 
     def _status_has_changed(self) -> bool:
         """Return whether the status differs from the value loaded from the database."""
         if self._state.adding:
             return self.status_changed_at is None
-        loaded_status_id = getattr(self, "_loaded_status_id", _STATUS_NOT_LOADED)
-        return loaded_status_id is not _STATUS_NOT_LOADED and loaded_status_id != self.status_id
+        loaded_status = getattr(self, "_loaded_status", _STATUS_NOT_LOADED)
+        return loaded_status is not _STATUS_NOT_LOADED and loaded_status != self.status
 
     @property
     def given_on(self) -> date_class | None:

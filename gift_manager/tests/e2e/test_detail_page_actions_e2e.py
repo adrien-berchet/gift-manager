@@ -15,6 +15,7 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import PersonGroup
 from gift_manager.models import ReceivedGift
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.e2e.test_received_gift_e2e import login_as
 from gift_manager.tests.e2e.test_received_gift_e2e import open_page
 from gift_manager.tests.e2e.test_relation_reaction import make_plan
@@ -230,7 +231,7 @@ def test_plan_given_from_its_page_updates_it_and_asks_for_a_reaction(
     panel.locator("#editPanelUndo").get_by_role("button", name="Undo").click()
     expect(page.locator('[data-action="quick-given"]')).to_be_visible()
     plan.refresh_from_db()
-    assert plan.status == seed_data_e2e.statuses["planned"]
+    assert plan.status == RelationStatus.PLANNED
     assert page.evaluate("window.notReloaded")
 
 
@@ -259,17 +260,17 @@ def test_plan_given_from_its_panel_asks_for_a_reaction_then_shows_it(
     expect(details.locator(".gift-plan-status-badge")).to_have_text("Given")
     expect(page.locator("#editPanel")).to_be_hidden()
     plan.refresh_from_db()
-    assert plan.status == seed_data_e2e.statuses["given"]
+    assert plan.status == RelationStatus.GIVEN
     assert plan.reaction_rating == 4
 
 
 def test_plan_purchased_from_its_panel_can_be_undone(page: Page, plan_panel):
     _plan, details = plan_panel
     details.locator('[data-action="quick-purchased"]').click()
-    expect(details.locator(".gift-plan-status-badge")).to_have_text("Purchased")
+    expect(details.locator(".gift-plan-status-badge")).to_have_text("To give")
 
     page.locator(".toast", has_text="purchased").get_by_role("button", name="Undo").click()
-    expect(details.locator(".gift-plan-status-badge")).to_have_text("Planned")
+    expect(details.locator(".gift-plan-status-badge")).to_have_text("To prepare")
     expect(details).to_be_visible()
 
 
