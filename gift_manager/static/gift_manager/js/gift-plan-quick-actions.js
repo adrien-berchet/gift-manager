@@ -267,7 +267,9 @@
 
     function updatePlanningSaveState(panel) {
         const eventInput = panel.querySelector('[name="event"]');
-        const giftDateInput = panel.querySelector('[name="gift_date"]');
+        // The date picker only fills in the field that is sent when the user leaves the one it shows
+        const giftDateInput =
+            activePlanPicker?.altInput || panel.querySelector('[name="gift_date"]');
         const saveButton = panel.querySelector("[data-gift-plan-plan-save]");
 
         if (!saveButton) return;
@@ -434,42 +436,19 @@
             event.preventDefault();
             submitPlanning(form, panelForm, button);
         });
-        eventInput.addEventListener("change", function () {
+        panelForm.addEventListener("input", function () {
             updatePlanningSaveState(panel);
-        });
-        giftDateInput.addEventListener("input", function () {
-            updatePlanningSaveState(panel);
-            if (activePlanPicker && giftDateInput.value) {
-                activePlanPicker.close();
-            }
         });
         cancelButton.addEventListener("click", closePlanningPanel);
 
         document.body.appendChild(panel);
 
         if (window.flatpickr && giftDateInput) {
-            activePlanPicker = window.flatpickr(giftDateInput, {
-                allowInput: true,
+            activePlanPicker = window.UIEnhancements.createDatePicker(giftDateInput, {
                 appendTo: document.body,
-                dateFormat: "Y-m-d",
-                defaultDate: button.dataset.currentGiftDate || null,
                 disableMobile: true,
-                locale: getFlatpickrLocale(),
-                positionElement: giftDateInput,
-                onChange: function (_selectedDates, dateStr, instance) {
-                    giftDateInput.value = dateStr;
-                    updatePlanningSaveState(panel);
-                    if (dateStr) {
-                        instance.close();
-                    }
-                },
-                onReady: function (_selectedDates, _dateStr, instance) {
-                    instance.calendarContainer.classList.add(
-                        "modern-datepicker",
-                        "gift-plan-quick-date-picker"
-                    );
-                },
             });
+            activePlanPicker.calendarContainer.classList.add("gift-plan-quick-date-picker");
         }
 
         updatePlanningSaveState(panel);

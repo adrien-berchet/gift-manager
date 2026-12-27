@@ -14,7 +14,6 @@
         flatpickr: {
             dateFormat: 'Y-m-d',
             altInput: true,
-            altFormat: 'F j, Y',
             allowInput: true,
             animate: true
         },
@@ -28,31 +27,48 @@
     // Date Picker (Flatpickr)
     // =========================================================================
 
-    function initDatePickers() {
+    function initDatePickers(container = document) {
         if (typeof flatpickr === 'undefined') {
             console.warn('Flatpickr not loaded, skipping date picker initialization');
             return;
         }
 
-        const dateInputs = document.querySelectorAll('input[type="date"]');
-
-        dateInputs.forEach(input => {
+        // On phones, flatpickr shows a date input of its own
+        container.querySelectorAll('input[type="date"]:not(.flatpickr-mobile)').forEach(input => {
             // Skip if already initialized
-            if (input._flatpickr) return;
+            if (!input._flatpickr) createDatePicker(input);
+        });
+    }
 
-            // Get locale from html lang attribute
-            const locale = document.documentElement.lang || 'en';
+    // Show the dates of an input in the language of the page. It still sends ISO dates.
+    function createDatePicker(input, options = {}) {
+        const isFrench = document.documentElement.lang === 'fr';
 
-            const fpConfig = {
-                ...config.flatpickr,
-                locale: locale === 'fr' ? 'fr' : 'default',
-                onReady: function(selectedDates, dateStr, instance) {
-                    // Add custom styling class
-                    instance.calendarContainer.classList.add('modern-datepicker');
-                }
-            };
+        return flatpickr(input, {
+            ...config.flatpickr,
+            locale: isFrench ? 'fr' : 'default',
+            altFormat: isFrench ? 'j F Y' : 'F j, Y',
+            onReady: function(selectedDates, dateStr, instance) {
+                // Add custom styling class
+                instance.calendarContainer?.classList.add('modern-datepicker');
+                describeShownInput(input, instance.mobileInput || instance.altInput);
+            },
+            ...options
+        });
+    }
 
-            flatpickr(input, fpConfig);
+    // Flatpickr hides the input and shows another one: give it the label and the errors
+    function describeShownInput(input, shown) {
+        if (!input.id) return;
+        shown.id = `${input.id}_shown`;
+        const label = document.querySelector(`label[for="${input.id}"]`);
+        if (label) label.htmlFor = shown.id;
+        // The links of the error summary
+        document.querySelectorAll(`a[href="#${input.id}"]`).forEach(link => {
+            link.hash = shown.id;
+        });
+        ['aria-describedby', 'aria-invalid'].forEach(name => {
+            if (input.hasAttribute(name)) shown.setAttribute(name, input.getAttribute(name));
         });
     }
 
@@ -323,6 +339,8 @@
     // =========================================================================
 
     window.UIEnhancements = {
+        createDatePicker,
+        initDatePickers,
         enhanceMobileTables
     };
 
