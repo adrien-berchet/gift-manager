@@ -1,17 +1,37 @@
 """Custom allauth adapters for handling email encryption."""
 
+from contextlib import contextmanager
+
 from allauth.account.adapter import DefaultAccountAdapter
 
 from gift_manager.email_encoding import decode_email
 from gift_manager.email_encoding import encode_email
-from gift_manager.email_encoding import is_encrypted_email
 
 
 def ensure_user_email_encoded(user) -> None:
     """Ensure Django's User.email field remains encoded after allauth sync hooks."""
-    if user.email and not is_encrypted_email(user.email):
+    # An encoded value never contains "@", even one that the current key cannot decode
+    if "@" in user.email:
         user.email = encode_email(user.email)
         user.save(update_fields=["email"])
+
+
+@contextmanager
+def readable_user_email(user):
+    """Let allauth read the address of the user in clear, and keep it encoded in the database.
+
+    allauth compares ``User.email`` with the addresses of the account. It takes the encoded value
+    for another address, and would add it to the account as a change waiting for confirmation.
+    """
+    email = decode_email(user.email)
+    # allauth ignores an empty address, but would add a value that cannot be decoded
+    user.email = email if "@" in email else ""
+    try:
+        yield
+    finally:
+        # allauth may have saved another value
+        user.refresh_from_db(fields=["email"])
+        ensure_user_email_encoded(user)
 
 
 class EncryptedEmailAccountAdapter(DefaultAccountAdapter):  # pylint: disable=abstract-method
