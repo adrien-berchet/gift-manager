@@ -8281,9 +8281,12 @@ msgstr "Cette modification ne peut plus être annulée."
 
 #: gift_manager/views/relation.py:1033
 msgid "This gift plan changed since, so the change was not undone."
-msgstr ""
+msgid_plural "One of these gift plans changed since, so nothing was undone."
+msgstr[0] ""
 "Ce projet de cadeau a changé depuis, la modification n'a donc pas été "
 "annulée."
+msgstr[1] ""
+"L'un de ces projets de cadeaux a changé depuis, rien n'a donc été annulé."
 
 #: gift_manager/views/relation.py:1043
 msgid "Change undone."
@@ -8808,6 +8811,35 @@ msgstr "Créer « {name} »"
 
 msgid "New"
 msgstr "Nouveau"
+
+msgid "Untick the gifts that were not given."
+msgstr "Décochez les cadeaux qui n'ont pas été offerts."
+
+#, python-format
+msgid "Mark %(total)s gift as given"
+msgid_plural "Mark %(total)s gifts as given"
+msgstr[0] "Marquer %(total)s cadeau comme offert"
+msgstr[1] "Marquer %(total)s cadeaux comme offerts"
+
+#, python-format
+msgid "%(occasion)s: %(count)d gift marked as given."
+msgid_plural "%(occasion)s: %(count)d gifts marked as given."
+msgstr[0] "%(occasion)s : %(count)d cadeau marqué comme offert."
+msgstr[1] "%(occasion)s : %(count)d cadeaux marqués comme offerts."
+
+msgid "No gift was marked as given: choose gifts that are still to confirm."
+msgstr ""
+"Aucun cadeau n'a été marqué comme offert : choisissez des cadeaux encore à "
+"confirmer."
+
+msgid ""
+"Once the day of a gift you have ready is past, the home page asks you to "
+"confirm that it was given. The gifts of one event are confirmed together: "
+"untick the ones that were not given."
+msgstr ""
+"Une fois passé le jour d'un cadeau que vous avez déjà, la page d'accueil "
+"vous demande de confirmer qu'il a été offert. Les cadeaux d'un même "
+"événement se confirment ensemble : décochez ceux qui n'ont pas été offerts."
 
 #~ msgid "Add the first"
 #~ msgstr "Ajoutez le premier"

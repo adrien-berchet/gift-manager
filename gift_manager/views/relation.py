@@ -37,6 +37,7 @@ from django.utils.html import conditional_escape
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import gettext_noop
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_GET
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.http import require_POST
@@ -67,6 +68,7 @@ from gift_manager.gift_plan_actions import gift_plan_has_missing_gift_date
 from gift_manager.gift_plan_actions import gift_plan_urgency_key
 from gift_manager.gift_plan_actions import relation_undo_state
 from gift_manager.gift_plan_actions import restore_relation_from_undo
+from gift_manager.gift_plan_actions import set_relation_quick_action_status
 from gift_manager.gift_plan_cards import build_gift_plan_card
 from gift_manager.gift_plan_cards import gift_plan_status_class
 from gift_manager.gift_plan_creation import GiftPlanCreateForm
@@ -941,10 +943,14 @@ class RelationDetailView(BaseDetailView):
 
 
 def _relation_quick_action_response(
-    message: str, *extra_events, undo: dict | None = None, list_update="list:update"
+    message: str,
+    *extra_events,
+    undo: dict | None = None,
+    list_update="list:update",
+    message_type="success",
 ) -> HttpResponse:
     """Return a no-swap HTMX response that refreshes card lists."""
-    notification = {"message": message, "type": "success"}
+    notification = {"message": message, "type": message_type}
     if undo:
         notification["undo"] = undo
     response = HttpResponse("")
@@ -982,7 +988,7 @@ def relation_quick_action(request, pk):
     except ValueError as exc:
         return HttpResponseBadRequest(str(exc))
     undo = (
-        build_quick_action_undo(relation, request.user, action, previous)
+        build_quick_action_undo([(relation, previous)], request.user, action)
         if action in UNDOABLE_QUICK_ACTIONS
         else None
     )
@@ -996,8 +1002,56 @@ def relation_quick_action(request, pk):
 
 @login_required
 @require_POST
-def relation_quick_action_undo(request, pk):
-    """Revert a quick action while the plan still has the values the action produced."""
+def relations_mark_given(request):
+    """Mark the chosen gift plans of a past occasion as given, all at once."""
+    changes = []
+    try:
+        with transaction.atomic():
+            # Locked, so that Undo restores what each plan really was
+            relations = list(
+                Relation.objects.accessible_by(request.user)
+                .with_related_objects()
+                .select_for_update(of=("self",))
+                .filter(relation_id__in=request.POST.getlist("relation"))
+            )
+            permissions = PermissionService.get_effective_permissions(relations, request.user)
+            for relation in relations:
+                # The page may be old: a plan that changed since is left as it is
+                if (
+                    permissions[relation.pk] < PermissionLevel.EDITOR
+                    or gift_plan_urgency_key(relation) != "to_confirm"
+                ):
+                    continue
+                previous = relation_undo_state(relation, field="status")
+                set_relation_quick_action_status(relation, "given")
+                changes.append((relation, previous))
+    except ValidationError:
+        return HttpResponseBadRequest()
+
+    is_htmx = request.headers.get("HX-Request") == "true"
+    if not changes:
+        message = gettext("No gift was marked as given: choose gifts that are still to confirm.")
+        if is_htmx:
+            return _relation_quick_action_response(message, message_type="warning")
+        messages.warning(request, message)
+        return redirect("gift_manager:home")
+
+    message = ngettext(
+        "%(occasion)s: %(count)d gift marked as given.",
+        "%(occasion)s: %(count)d gifts marked as given.",
+        len(changes),
+    ) % {"occasion": changes[0][0].occasion_label, "count": len(changes)}
+    if is_htmx:
+        undo = build_quick_action_undo(changes, request.user, "given")
+        return _relation_quick_action_response(message, undo=undo)
+    messages.success(request, message)
+    return redirect("gift_manager:home")
+
+
+@login_required
+@require_POST
+def relation_quick_action_undo(request):
+    """Revert a quick action while its plans still have the values the action produced."""
     try:
         payload = signing.loads(
             request.POST.get("token", ""),
@@ -1005,20 +1059,32 @@ def relation_quick_action_undo(request, pk):
             max_age=QUICK_ACTION_UNDO_MAX_AGE,
         )
     except signing.BadSignature:
-        return JsonResponse({"error": gettext("This change can no longer be undone.")}, status=400)
-    if payload.get("relation") != str(pk) or payload.get("user") != request.user.pk:
+        payload = {}
+    if payload.get("user") != request.user.pk:
         return JsonResponse({"error": gettext("This change can no longer be undone.")}, status=400)
 
-    relation = get_object_or_404(Relation.objects.accessible_by(request.user), relation_id=pk)
-    if PermissionService.get_effective_permission(relation, request.user) < PermissionLevel.EDITOR:
+    changes = {change["relation"]: change for change in payload["changes"]}
+    relations = list(Relation.objects.accessible_by(request.user).filter(relation_id__in=changes))
+    permissions = PermissionService.get_effective_permissions(relations, request.user)
+    if len(relations) < len(changes) or min(permissions.values()) < PermissionLevel.EDITOR:
         return JsonResponse({"error": gettext("You cannot edit this gift plan.")}, status=403)
 
     with transaction.atomic():
-        # Lock the row so a concurrent edit cannot slip in between the check and the restore.
-        relation = Relation.objects.select_for_update().get(pk=relation.pk)
-        if not restore_relation_from_undo(relation, payload):
+        # Lock the rows so a concurrent edit cannot slip in between the check and the restore.
+        relations = list(Relation.objects.select_for_update().filter(relation_id__in=changes))
+        if not all(
+            restore_relation_from_undo(relation, changes[str(relation.relation_id)])
+            for relation in relations
+        ):
+            transaction.set_rollback(True)
             return JsonResponse(
-                {"error": gettext("This gift plan changed since, so the change was not undone.")},
+                {
+                    "error": ngettext(
+                        "This gift plan changed since, so the change was not undone.",
+                        "One of these gift plans changed since, so nothing was undone.",
+                        len(changes),
+                    )
+                },
                 status=409,
             )
 
@@ -1031,8 +1097,8 @@ def relation_quick_action_undo(request, pk):
             {"showNotification": {"message": gettext("Change undone."), "type": "success"}},
         ]
     )
-    if payload["field"] == "status":
-        warning = wishlist.wish_reservation_warning([relation], request.user)
+    if any(change["field"] == "status" for change in changes.values()):
+        warning = wishlist.wish_reservation_warning(relations, request.user)
         report_warning(request, response, warning)
     return response
 

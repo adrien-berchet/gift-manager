@@ -1,0 +1,56 @@
+{% load i18n %}
+{% comment %}
+  The gift plans to confirm for one occasion, marked as given together.
+  Required context: occasion (from gift_plan_cards.build_gift_plan_action_groups).
+{% endcomment %}
+<form class="gift-plan-card gift-plan-card--to_confirm gift-plan-occasion-card"
+      action="{% url 'gift_manager:relations_mark_given' %}"
+      method="post"
+      hx-post="{% url 'gift_manager:relations_mark_given' %}"
+      hx-swap="none"
+      aria-label="{{ occasion.occasion_label }}"
+      data-gift-plan-occasion-card
+      data-dashboard-action-paginated
+      data-dashboard-page-key="{{ occasion.page_key }}"
+      data-dashboard-rows-per-page="3">
+    {% csrf_token %}
+    <div class="gift-plan-occasion-card-heading">
+        <h4 class="gift-plan-card-title gift-plan-card-row">
+            <span class="gift-plan-card-icon"><i class="fas fa-calendar-alt field-icon--event" aria-hidden="true"></i></span>
+            <a href="{% url 'gift_manager:event_detail' occasion.cards.0.relation.event.event_id %}" class="gift-plan-card-text" title="{{ occasion.occasion_label }}">{{ occasion.occasion_label }}</a>
+        </h4>
+        {% include "gift_manager/includes/dashboard_pagination.html" %}
+    </div>
+    <p class="gift-plan-occasion-card-hint">{% trans "Untick the gifts that were not given." %}</p>
+    <ul class="gift-plan-occasion-card-list" data-dashboard-action-list>
+        {% for card in occasion.cards %}
+        {% with relation=card.relation %}
+        <li>
+            <input type="checkbox"
+                   class="form-check-input"
+                   id="given-{{ relation.relation_id }}"
+                   name="relation"
+                   value="{{ relation.relation_id }}"
+                   aria-describedby="given-gift-{{ relation.relation_id }}"
+                   checked>
+            <label for="given-{{ relation.relation_id }}" title="{{ relation.recipient_name }}">{{ relation.recipient_name }}</label>
+            <span class="gift-plan-occasion-card-date">{{ card.gift_date_display }}</span>
+            <a href="{{ card.detail_url }}"
+               id="given-gift-{{ relation.relation_id }}"
+               title="{{ relation.gift.name }}"
+               data-action="detail"
+               data-detail-url="{{ card.detail_url }}">{{ relation.gift.name }}</a>
+        </li>
+        {% endwith %}
+        {% endfor %}
+    </ul>
+    <div class="gift-plan-card-actions">
+        <button type="submit"
+                class="btn btn-sm btn-success"
+                data-label-one="{% blocktrans count n=1 with total="{count}" %}Mark {{ total }} gift as given{% plural %}Mark {{ total }} gifts as given{% endblocktrans %}"
+                data-label-many="{% blocktrans count n=2 with total="{count}" %}Mark {{ total }} gift as given{% plural %}Mark {{ total }} gifts as given{% endblocktrans %}">
+            <i class="fas fa-circle-check me-1" aria-hidden="true"></i>
+            <span data-gift-plan-occasion-count>{% blocktrans count n=occasion.cards|length with total=occasion.cards|length %}Mark {{ total }} gift as given{% plural %}Mark {{ total }} gifts as given{% endblocktrans %}</span>
+        </button>
+    </div>
+</form>

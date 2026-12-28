@@ -8,9 +8,9 @@ Gift-plan card quick actions (Given, Purchased, Abandon, Set date) now show a to
 with an Undo button for 5 seconds. `showNotification` in `app-shell.js` accepts
 `options.action` ({label, onClick}); the toast is then `role="status"` /
 `aria-live="polite"`. `relation_quick_action` returns a signed token (5 minutes max
-age, bound to the user and plan) holding the previous and resulting values, and
+age, bound to the user) holding the previous and resulting values of each plan, and
 `relation_quick_action_undo` restores them (including `status_changed_at`) only if
-the plan still matches the resulting state (409 otherwise) and the user can still
+every plan still matches the resulting state (409 otherwise) and the user can still
 edit it. Given and Abandon open the reaction prompt, which offers the Undo itself (a toast
 is out of the keyboard's reach while the panel is open); closing the prompt without saving
 moves the Undo to a toast. Undoing also closes the prompt. The "Plan"

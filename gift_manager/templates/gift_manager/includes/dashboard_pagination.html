@@ -1,0 +1,20 @@
+{% load i18n %}
+{# The page buttons of a [data-dashboard-action-paginated] block, shown when it has several pages #}
+<div class="dashboard-action-pagination" data-dashboard-pagination hidden>
+    <button type="button"
+            class="btn btn-sm btn-outline-secondary"
+            data-dashboard-page="previous"
+            aria-label="{% trans 'Previous page' %}">
+        <i class="fas fa-chevron-left" aria-hidden="true"></i>
+    </button>
+    <span class="dashboard-action-page-status"
+          data-dashboard-page-status
+          aria-live="polite"
+          aria-atomic="true">1 / 1</span>
+    <button type="button"
+            class="btn btn-sm btn-outline-secondary"
+            data-dashboard-page="next"
+            aria-label="{% trans 'Next page' %}">
+        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+    </button>
+</div>

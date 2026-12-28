@@ -133,6 +133,7 @@ from .relation import gift_plan_dates
 from .relation import relation_quick_action
 from .relation import relation_quick_action_undo
 from .relation import relation_reaction
+from .relation import relations_mark_given
 from .relation import surprise_default_hint
 from .relation import update_relation_status
 
@@ -339,6 +340,7 @@ __all__ = [
     "relation_quick_action_undo",
     "relation_reaction",
     "relation_release",
+    "relations_mark_given",
     "remove_person_from_group",
     "reparent_group",
     "repeat_gift_hint",

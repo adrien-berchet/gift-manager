@@ -574,6 +574,12 @@ urlpatterns = [
         name="repeat_gift_hint",
     ),
     path("relations/dates/", views.gift_plan_dates, name="gift_plan_dates"),
+    path("relations/mark-given/", views.relations_mark_given, name="relations_mark_given"),
+    path(
+        "relations/quick-action/undo/",
+        views.relation_quick_action_undo,
+        name="relation_quick_action_undo",
+    ),
     path(
         "relations/surprise-default/",
         views.surprise_default_hint,
@@ -598,11 +604,6 @@ urlpatterns = [
         "relations/<uuid:pk>/quick-action/",
         views.relation_quick_action,
         name="relation_quick_action",
-    ),
-    path(
-        "relations/<uuid:pk>/quick-action/undo/",
-        views.relation_quick_action_undo,
-        name="relation_quick_action_undo",
     ),
     path("relations/<uuid:pk>/claim/", views.relation_claim, name="relation_claim"),
     path("relations/<uuid:pk>/release/", views.relation_release, name="relation_release"),
