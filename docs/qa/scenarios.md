@@ -7,7 +7,7 @@ feature ships or a pass finds a gap.
 ## Gift plans
 
 - **Create and edit** (any user): create a plan from the dashboard side panel, then from a
-  person page; edit it to Given. Check the lists and counters update without a reload, the
+  person page; edit it to Given. Check the lists and their counts update without a reload, the
   dropdowns are styled, and the "Reveal to recipient" toast stays until closed when the
   recipient is a friend with an account.
 - **Quick actions** (any user): mark a card Given; the reaction prompt offers "Save & reveal"
@@ -54,13 +54,20 @@ feature ships or a pass finds a gap.
 
 ## Dashboard and lists
 
-- "Needs attention" is highlighted only when its count is not 0; "Awaiting reaction" has its
-  own section.
-- "Unassigned gifts" opens the Gifts page in "Not in a plan yet"; planning one of them removes
-  it from that view.
+- **Next actions** (alice): every plan counted next to a dashboard group, "Stale" and "Awaiting
+  reaction" included, is reached with the page buttons (up to 24 per group). "View all" opens
+  the filter of the Gift Plans page with the same plans; "Stale" has none.
+- **Shortcuts** (alice, 390 px): the row at the top has one link per section with something in
+  it, stays visible while scrolling, and leads to the section without covering its title.
+- **New account** (a user without any data): the dashboard shows only "Getting started" until
+  the first gift plan, or until the list is hidden. With its four main steps done, one line is
+  left with the optional ones; with these done too, it disappears and Help does not offer it.
+- **Gift plan filters** (alice): the filters of the Gift Plans page count the plans of each
+  group; one shows only its group and is marked as chosen, "All" shows them all again.
+- "Not in a plan yet" on the Gifts page lists the gifts without a plan; planning one of them
+  removes it from that view.
 - Group member counts match on the recipients page and the group explorer.
-- The Recipients page lists the user's own person with "This is you" and no "New gift plan";
-  its count matches the dashboard's Recipients tile.
+- The Recipients page lists the user's own person with "This is you" and no "New gift plan".
 - The Statuses page gives the number of the user's plans per status; a status badge on a
   card or a detail page opens that status's plans.
 - The filter panel of a grid is fully translated in French and offers no "checkbox" sort.

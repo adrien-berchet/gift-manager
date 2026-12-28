@@ -302,17 +302,6 @@ class TestUnassignedGifts:
         )
         return planned, idle
 
-    def test_unassigned_gifts_do_not_need_attention(self, client, owner, gifts):
-        client.force_login(owner)
-
-        response = client.get(reverse("gift_manager:home"))
-
-        assert response.context["dashboard_summary"]["unassigned_gifts"] == 1
-        assert response.context["dashboard_summary"]["attention"] == 0
-        content = response.content.decode()
-        assert "dashboard-summary-tile--attention" not in content
-        assert f'href="{reverse("gift_manager:gifts")}?unassigned=1"' in content
-
     def test_gift_list_can_show_only_gifts_not_in_a_plan(self, client, owner, gifts):
         client.force_login(owner)
         url = reverse("gift_manager:gifts")

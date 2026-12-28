@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -11,7 +12,6 @@ from gift_manager.permissions import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.statuses import RelationStatus
 from gift_manager.views import RelationAdvancedListView
-from gift_manager.views import RelationListView
 
 
 @pytest.mark.django_db
@@ -111,7 +111,11 @@ class TestRelationList:
         assert response.context["workspace_focus"] == "due_soon"
         assert [group["key"] for group in response.context["workspace_groups"]] == ["due_soon"]
         content = response.content.decode()
-        assert "gift-plan-focus-note" in content
+        # Every group stays one click away, with the chosen one marked
+        filters = re.findall(r'class="count-chip"(.*?)>(.*?) <strong>(\d+)</strong>', content)
+        chosen = [(label, count) for state, label, count in filters if "aria-current" in state]
+        assert chosen == [("Due soon", "1")]
+        assert ("", "All", "1") in filters
         assert "gift-plan-urgency-section--due_soon" in content
         assert "gift-plan-urgency-section--ideas" not in content
 
@@ -174,9 +178,10 @@ class TestRelationList:
             "needs_details",
             "later",
             "ideas",
+            "reaction",
             "completed",
         }
-        assert response.context["workspace_summary"]["total"] == len(relations)
+        assert response.context["workspace_total"] == len(relations)
         content = response.content.decode()
         assert content.count('<article class="gift-plan-card ') == len(relations)
         # Paged sections still announce their full size, not just the first page.
@@ -260,7 +265,9 @@ class TestRelationList:
         content = response.content.decode()
         assert 'data-group-recipient-filter="due_soon"' in content
 
-    def test_workspace_cards_use_prefetched_permissions(self, gift_factory, relation_factory):
+    def test_workspace_cards_do_not_query_permissions_one_by_one(
+        self, gift_factory, relation_factory
+    ):
         """Workspace cards should not query permissions once per relation."""
         editor_relation = relation_factory(
             gift=gift_factory(name="Editor gift"),
@@ -299,21 +306,29 @@ class TestRelationList:
         assert cards_by_relation_id[editor_relation.relation_id]["can_edit"] is True
         assert cards_by_relation_id[owner_relation.relation_id]["can_edit"] is True
 
-    def test_workspace_card_permission_falls_back_for_unoptimized_relation(self):
-        """Direct workspace card calls should still use the permission service."""
-        request = RequestFactory().get(reverse("gift_manager:relations"))
-        request.user = self.user
-        view = RelationListView()
-        view.request = request
+    @pytest.mark.parametrize("is_superuser", [False, True])
+    @pytest.mark.parametrize(
+        ("url_name", "groups_name", "cards_name"),
+        [
+            ("home", "dashboard_attention_groups", "items"),
+            ("relations", "workspace_groups", "cards"),
+        ],
+    )
+    def test_cards_offer_what_the_edit_view_allows(
+        self, is_superuser, url_name, groups_name, cards_name
+    ):
+        """A superuser may edit a plan shared with them as a viewer, other users may not."""
+        self.user.is_superuser = is_superuser
+        self.user.save(update_fields=["is_superuser"])
+        self.relation.status = RelationStatus.PLANNED
+        self.relation.gift_date = timezone.localdate() - timedelta(days=1)
+        self.relation.save()
 
-        with patch(
-            "gift_manager.views.relation.PermissionService.get_permission",
-            return_value=PermissionLevel.EDITOR,
-        ) as get_permission:
-            card = view.get_workspace_card(self.relation, timezone.localdate())
+        response = self.client.get(reverse(f"gift_manager:{url_name}"))
 
-        get_permission.assert_called_once_with(self.relation, self.user)
-        assert card["can_edit"] is True
+        (group,) = response.context[groups_name]
+        (card,) = group[cards_name]
+        assert card["can_edit"] is is_superuser
 
     def test_workspace_cards_expose_contextual_quick_actions(
         self,
@@ -557,8 +572,7 @@ class TestRelationList:
         assert planned_relation in [
             card["relation"] for card in groups_by_key["needs_details"]["cards"]
         ]
-        assert response.context["workspace_summary"]["attention"] == 1
-        assert response.context["workspace_summary"]["ideas"] == 1
+        assert response.context["workspace_total"] == 2
         content = response.content.decode()
         assert "gift-plan-urgency-section--ideas" in content
         assert "gift-plan-urgency-section--needs_details" in content

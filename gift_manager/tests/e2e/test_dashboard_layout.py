@@ -499,8 +499,6 @@ class TestDashboardLayout:
         dashboard = page.locator("#dashboard-live")
         group = dashboard.locator(f".dashboard-action-group--{group_key}")
         card = group.locator(".gift-plan-card", has_text="Dashboard Inline Purchase")
-        attention = dashboard.locator(".dashboard-summary-tile strong").first
-        count = int(attention.inner_text())
 
         card.evaluate("card => card.scrollIntoView({block: 'center', behavior: 'instant'})")
         card.locator("[data-action='quick-purchased']").click()
@@ -510,7 +508,6 @@ class TestDashboardLayout:
         card = group.locator(".gift-plan-card", has_text="Dashboard Inline Purchase")
         expect(card.locator(".gift-plan-status-badge")).to_have_text("To give")
         expect(card.locator("[data-action='quick-purchased']")).to_have_count(0)
-        expect(attention).to_have_text(str(count))
         expect(dashboard.locator(".loading-skeleton")).to_have_count(0)
         assert page.url == dashboard_url
         assert page.evaluate("window.__dashboardDocument === document")
@@ -522,7 +519,6 @@ class TestDashboardLayout:
         card.locator("[data-action='quick-given']").click()
 
         expect(card).to_have_count(0)
-        expect(attention).to_have_text(str(count - 1))
         expect(dashboard.locator(".loading-skeleton")).to_have_count(0)
         assert page.url == dashboard_url
         assert page.evaluate("window.__dashboardDocument === document")
@@ -854,3 +850,51 @@ class TestDashboardLayout:
         assert mobile_title_box is not None
         assert mobile_detail_box is not None
         assert mobile_detail_box["y"] > mobile_title_box["y"]
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+@pytest.mark.django_db(transaction=True)
+def test_shortcuts_lead_to_the_sections_and_stay_visible(page: Page, live_server, seed_data_e2e):
+    create_dashboard_action_plans(
+        seed_data_e2e, prefix="Late", count=2, due_soon=False, overdue=True
+    )
+    create_dashboard_action_plans(seed_data_e2e, prefix="Undated", count=4, due_soon=False)
+    page.set_viewport_size({"width": 390, "height": 700})
+    login(page, live_server.url)
+    page.goto(f"{live_server.url}{reverse('gift_manager:home')}", wait_until="networkidle")
+    shortcuts = page.locator(".dashboard-shortcuts")
+
+    shortcuts.get_by_role("link", name="Needs details").click()
+
+    heading = page.locator("#dashboard-action-group-incomplete")
+    expect(heading).to_be_in_viewport(ratio=1)
+    # Nothing covers the shortcuts nor the title they lead to
+    for target in (shortcuts.locator("a").first, heading):
+        page.wait_for_function(
+            """element => {
+                const box = element.getBoundingClientRect();
+                return [box.top + 1, box.bottom - 1].every(y => element.contains(
+                    document.elementFromPoint(box.left + 20, y)));
+            }""",
+            arg=target.element_handle(),
+        )
+
+    page.set_viewport_size({"width": 1280, "height": 900})
+    expect(shortcuts).to_be_hidden()
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+@pytest.mark.django_db(transaction=True)
+def test_other_things_are_created_from_the_menu_of_the_main_button(
+    page: Page, live_server, seed_data_e2e
+):
+    page.set_viewport_size({"width": 1280, "height": 900})
+    login(page, live_server.url)
+    page.goto(f"{live_server.url}{reverse('gift_manager:home')}", wait_until="networkidle")
+
+    page.get_by_role("button", name="Create something else").click()
+    page.locator("#main-content").get_by_role("link", name="New person").click()
+
+    expect(page.locator("#editPanel [name='first_name']")).to_be_visible()

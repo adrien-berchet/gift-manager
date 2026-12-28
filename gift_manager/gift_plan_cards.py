@@ -160,17 +160,14 @@ def build_gift_plan_card(
 
 DASHBOARD_QUICK_ACTION_DUE_SOON_DAYS = 7
 DASHBOARD_STALE_AFTER_DAYS = 30
-DASHBOARD_REACTION_WINDOW_DAYS = 30
-DASHBOARD_PAGINATED_ACTION_GROUPS = frozenset(("overdue", "to_confirm", "upcoming", "incomplete"))
-DASHBOARD_COMPACT_ACTION_GROUPS = frozenset(("overdue", "to_confirm", "upcoming", "incomplete"))
+REACTION_WINDOW_DAYS = 30
 DASHBOARD_MAX_RENDERED_ACTIONS_PER_GROUP = 24
 
 
 def _build_dashboard_action_item(
     relation: Relation,
     action_key: str,
-    user,
-    permission: int | None = None,
+    permission: int,
     *,
     today: date,
     can_reveal: bool = False,
@@ -182,8 +179,6 @@ def _build_dashboard_action_item(
         "stale": "later",
         "reaction": "completed",
     }.get(action_key, action_key)
-    if permission is None:
-        permission = PermissionService.get_permission(relation, user)
     return build_gift_plan_card(
         relation,
         urgency_key=urgency_key,
@@ -193,15 +188,13 @@ def _build_dashboard_action_item(
     )
 
 
-def _awaits_reaction(relation: Relation, *, today: date) -> bool:
+def awaits_reaction(relation: Relation, *, today: date) -> bool:
     """Return whether a recently given, unrated gift plan is waiting for a reaction."""
     if relation.reaction_rating is not None:
         return False
 
     given_on = relation.given_on
-    return given_on is not None and given_on >= today - timedelta(
-        days=DASHBOARD_REACTION_WINDOW_DAYS
-    )
+    return given_on is not None and given_on >= today - timedelta(days=REACTION_WINDOW_DAYS)
 
 
 def _classify_dashboard_group_key(
@@ -309,13 +302,15 @@ def build_gift_plan_action_groups(
         },
     }
 
-    reaction_entries: list[tuple[Relation, int]] = []
+    permissions = PermissionService.get_effective_permissions(relations, user)
+    awaiting_reaction: list[Relation] = []
     for relation in relations:
         if is_terminal_status(relation.status):
-            if _awaits_reaction(relation, today=today):
-                permission = PermissionService.get_effective_permission(relation, user)
-                if permission >= PermissionLevel.EDITOR:
-                    reaction_entries.append((relation, permission))
+            if (
+                awaits_reaction(relation, today=today)
+                and permissions[relation.pk] >= PermissionLevel.EDITOR
+            ):
+                awaiting_reaction.append(relation)
             continue
 
         group_key = _classify_dashboard_group_key(
@@ -326,18 +321,21 @@ def build_gift_plan_action_groups(
         )
         if group_key is not None:
             groups[group_key]["items"].append(
-                _build_dashboard_action_item(relation, group_key, user, today=today)
+                _build_dashboard_action_item(
+                    relation, group_key, permissions[relation.pk], today=today
+                )
             )
 
-    if reaction_entries:
-        revealable_pks = revealable_relation_pks([rel for rel, _perm in reaction_entries], user)
-        for relation, permission in reaction_entries:
+    if awaiting_reaction:
+        # Finished plans are most useful latest first
+        awaiting_reaction.sort(key=lambda relation: relation.given_on, reverse=True)
+        revealable_pks = revealable_relation_pks(awaiting_reaction, user)
+        for relation in awaiting_reaction:
             groups["reaction"]["items"].append(
                 _build_dashboard_action_item(
                     relation,
                     "reaction",
-                    user,
-                    permission,
+                    permissions[relation.pk],
                     today=today,
                     can_reveal=relation.pk in revealable_pks,
                 )
@@ -346,35 +344,14 @@ def build_gift_plan_action_groups(
     group_order = ("overdue", "to_confirm", "upcoming", "incomplete", "stale", "reaction")
     action_groups = [groups[key] for key in group_order if groups[key]["items"]]
     for group in action_groups:
-        is_paginated = group["key"] in DASHBOARD_PAGINATED_ACTION_GROUPS
-        group["is_paginated"] = is_paginated
-        group["is_compact"] = group["key"] in DASHBOARD_COMPACT_ACTION_GROUPS
         group["workspace_focus"] = {
             "overdue": "overdue",
             "to_confirm": "to_confirm",
             "upcoming": "due_soon",
             "incomplete": "needs_details",
+            "reaction": "reaction",
         }.get(group["key"], "")
-        display_limit = DASHBOARD_MAX_RENDERED_ACTIONS_PER_GROUP if is_paginated else 4
-        group["display_items"] = group["items"][:display_limit]
+        group["display_items"] = group["items"][:DASHBOARD_MAX_RENDERED_ACTIONS_PER_GROUP]
         if group["key"] == "to_confirm":
             group["display_items"] = _gather_by_occasion(group["display_items"])
     return action_groups
-
-
-def build_dashboard_summary(action_groups: list[dict], unassigned_gift_count: int) -> dict:
-    """Return compact action counts for the dashboard summary strip."""
-    action_counts = {group["key"]: len(group["items"]) for group in action_groups}
-    # Unassigned gifts are ideas kept for later, not something to act on: they have their own
-    # tile (and gift list filter) but do not count as needing attention
-    attention_count = sum(count for key, count in action_counts.items() if key != "reaction")
-    return {
-        "attention": attention_count,
-        "overdue": action_counts.get("overdue", 0),
-        "to_confirm": action_counts.get("to_confirm", 0),
-        "upcoming": action_counts.get("upcoming", 0),
-        "incomplete": action_counts.get("incomplete", 0),
-        "stale": action_counts.get("stale", 0),
-        "reaction": action_counts.get("reaction", 0),
-        "unassigned_gifts": unassigned_gift_count,
-    }

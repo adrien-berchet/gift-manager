@@ -905,16 +905,9 @@ def test_card_history_and_edit_toast_reveal_shortcuts(page: Page, live_server, s
 
 @pytest.mark.frontend
 @pytest.mark.e2e
-def test_warning_colors_match_dashboard_badge_in_light_and_dark_mode(
+def test_thank_you_pending_button_has_the_warning_color_in_both_themes(
     page: Page, live_server, seed_data_e2e
 ):
-    """Thank-you pending button matches the dashboard 'No gift plan yet' badge in both themes."""
-    upcoming = date.today() + timedelta(days=5)
-    birthday_person = seed_data_e2e.persons["sister"]
-    birthday_person.birthday_day = upcoming.day
-    birthday_person.birthday_month = upcoming.month
-    birthday_person.save(update_fields=["birthday_day", "birthday_month"])
-
     ReceivedGift.objects.create(
         recipient_user=seed_data_e2e.alice,
         title="Unthanked Mug",
@@ -926,15 +919,6 @@ def test_warning_colors_match_dashboard_badge_in_light_and_dark_mode(
 
     expected_bg = {"light": "rgb(245, 158, 11)", "dark": "rgb(217, 119, 6)"}
     for theme, expected_color in expected_bg.items():
-        open_page(page, f"{live_server.url}{reverse('gift_manager:home')}")
-        page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
-        page.wait_for_timeout(250)
-        badge = page.locator(
-            ".birthday-card .badge.text-bg-warning", has_text="No gift plan yet"
-        ).first
-        expect(badge).to_be_visible()
-        expect(badge).to_have_css("background-color", expected_color)
-
         open_page(page, f"{live_server.url}{reverse('gift_manager:received_gift_list')}")
         page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
         page.wait_for_timeout(250)

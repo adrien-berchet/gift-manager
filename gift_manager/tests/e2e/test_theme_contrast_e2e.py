@@ -116,7 +116,8 @@ def test_gift_plan_workspace_badges_are_readable(page: Page, live_server, seed_d
         page,
         url,
         [
-            ".gift-plan-summary-item--attention span",
+            ".count-chip[aria-current]",
+            ".count-chip:not([aria-current])",
             ".gift-plan-status-badge",
             ".gift-plan-due-badge",
         ],
@@ -151,27 +152,6 @@ def test_grid_filter_panel_buttons_are_readable(page: Page, live_server, seed_da
             assert cells, (theme, selector)
             unreadable = [cell for cell in cells if _contrast(cell[1], cell[2]) < MIN_CONTRAST]
             assert not unreadable, (theme, selector, unreadable)
-
-
-@pytest.mark.frontend
-@pytest.mark.e2e
-def test_needs_attention_chip_is_highlighted_only_when_not_zero(
-    page: Page, live_server, seed_data_e2e
-):
-    login_as(page, live_server.url, "alice")
-    open_page(page, f"{live_server.url}{reverse('gift_manager:relations')}")
-    chips = page.locator(".gift-plan-summary-item", has_text="Needs attention")
-    count = int(chips.locator("strong").inner_text())
-    highlighted = chips.evaluate("el => el.classList.contains('gift-plan-summary-item--attention')")
-    assert highlighted == (count > 0)
-
-    login_as(page, live_server.url, "testuser")
-    open_page(page, f"{live_server.url}{reverse('gift_manager:relations')}")
-    chips = page.locator(".gift-plan-summary-item", has_text="Needs attention")
-    if int(chips.locator("strong").inner_text()) == 0:
-        assert not chips.evaluate(
-            "el => el.classList.contains('gift-plan-summary-item--attention')"
-        )
 
 
 # Own colours of an element and its first opaque background, after a hover if asked

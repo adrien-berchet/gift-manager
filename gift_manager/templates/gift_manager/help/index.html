@@ -30,7 +30,7 @@
   {% endfor %}
 </ul>
 
-{% if getting_started_hidden %}
+{% if can_show_getting_started %}
 <form method="post" action="{% url 'gift_manager:getting_started_show' %}" class="help-show-again">
   {% csrf_token %}
   <p class="mb-2">{% trans "You hid the getting-started checklist from your dashboard." %}</p>

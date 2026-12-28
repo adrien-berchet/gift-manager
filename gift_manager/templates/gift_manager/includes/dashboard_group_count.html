@@ -1,0 +1,12 @@
+{% load i18n %}
+{# The number of gift plans of a dashboard group, and the link to them on the gift plans page #}
+<div class="d-flex align-items-center gap-2">
+    {% if group.workspace_focus %}
+    <a href="{% url 'gift_manager:relations' %}?focus={{ group.workspace_focus }}"
+       class="dashboard-action-link">
+        {% trans "View all" %}
+        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+    </a>
+    {% endif %}
+    <span class="dashboard-action-count">{{ group.items|length }}</span>
+</div>

@@ -1605,12 +1605,15 @@ h4, h5, h6 {
    Responsive Improvements
    ========================================================================== */
 
+/* The menu button makes the bar taller */
+@media (max-width: 991.98px) {
+    :root {
+        --navbar-height: 73px;
+    }
+}
+
 /* Mobile devices - Small */
 @media (max-width: 576px) {
-    :root {
-        --navbar-height: 56px;
-    }
-
     .navbar-brand {
         font-size: var(--text-lg);
     }
@@ -1906,6 +1909,8 @@ h4, h5, h6 {
 @media print {
     .navbar,
     .bottom-nav,
+    .dashboard-shortcuts,
+    .gift-plan-filters,
     .grid-action-bar,
     .btn,
     .theme-toggle {

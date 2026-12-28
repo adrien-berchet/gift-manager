@@ -15,7 +15,6 @@ from django.db import transaction
 from django.db.models import Case
 from django.db.models import CharField
 from django.db.models import Count
-from django.db.models import Prefetch
 from django.db.models import TextField
 from django.db.models import Value
 from django.db.models import When
@@ -69,6 +68,8 @@ from gift_manager.gift_plan_actions import gift_plan_urgency_key
 from gift_manager.gift_plan_actions import relation_undo_state
 from gift_manager.gift_plan_actions import restore_relation_from_undo
 from gift_manager.gift_plan_actions import set_relation_quick_action_status
+from gift_manager.gift_plan_cards import REACTION_WINDOW_DAYS
+from gift_manager.gift_plan_cards import awaits_reaction
 from gift_manager.gift_plan_cards import build_gift_plan_card
 from gift_manager.gift_plan_cards import gift_plan_status_class
 from gift_manager.gift_plan_creation import GiftPlanCreateForm
@@ -260,6 +261,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
         "needs_details",
         "later",
         "ideas",
+        "reaction",
         "completed",
     )
     attention_urgency_keys = frozenset(("overdue", "to_confirm", "due_soon"))
@@ -324,24 +326,15 @@ class RelationListView(PermissionContextMixin, BaseListView):
         return (
             Relation.objects.accessible_by(self.request.user)
             .with_related_objects()
-            .prefetch_related(
-                "gift__tags",
-                Prefetch(
-                    "relationpermission_set",
-                    queryset=RelationPermission.objects.filter(user=self.request.user).only(
-                        "permission_type",
-                        "relation_id",
-                    ),
-                    to_attr="current_user_permissions",
-                ),
-            )
-            .order_by("gift_date", "status", by_name("gift__name"))
+            .prefetch_related("gift__tags")
+            .order_by_gift_day()
         )
 
     def get_workspace_groups(self, relations):
         """Group gift plans by urgency for the primary workspace."""
         today = timezone.localdate()
         relations = list(relations)
+        permissions = PermissionService.get_effective_permissions(relations, self.request.user)
         revealable_pks = revealable_relation_pks(relations, self.request.user)
         event_options = list(
             Event.objects.accessible_by(self.request.user)
@@ -391,6 +384,14 @@ class RelationListView(PermissionContextMixin, BaseListView):
                 "icon": "fa-lightbulb",
                 "cards": [],
             },
+            "reaction": {
+                "key": "reaction",
+                "label": gettext("Awaiting reaction"),
+                "description": gettext("Given in the last %(days)s days, not rated yet")
+                % {"days": REACTION_WINDOW_DAYS},
+                "icon": "fa-heart",
+                "cards": [],
+            },
             "completed": {
                 "key": "completed",
                 "label": gettext("Completed"),
@@ -403,16 +404,21 @@ class RelationListView(PermissionContextMixin, BaseListView):
         for relation in relations:
             card = self.get_workspace_card(
                 relation,
+                permissions[relation.pk],
                 today,
                 event_options,
                 can_reveal=relation.pk in revealable_pks,
             )
-            groups[card["urgency_key"]]["cards"].append(card)
+            group_key = card["urgency_key"]
+            if card["can_edit"] and awaits_reaction(relation, today=today):
+                group_key = "reaction"
+            groups[group_key]["cards"].append(card)
 
         # The other groups keep the gift day order; finished plans are most useful latest first
-        groups["completed"]["cards"].sort(
-            key=lambda card: card["relation"].completed_on or date.min, reverse=True
-        )
+        for group_key in ("reaction", "completed"):
+            groups[group_key]["cards"].sort(
+                key=lambda card: card["relation"].completed_on or date.min, reverse=True
+            )
 
         for group in groups.values():
             group["recipient_options"] = self.get_group_recipient_options(group["cards"])
@@ -435,14 +441,15 @@ class RelationListView(PermissionContextMixin, BaseListView):
             )
         ]
 
-    def get_workspace_card(self, relation, today, event_options=None, *, can_reveal: bool = False):
+    def get_workspace_card(
+        self, relation, permission: int, today, event_options=None, *, can_reveal: bool = False
+    ):
         """Return presentation data for a single gift-plan card."""
         urgency_key = gift_plan_urgency_key(
             relation,
             today=today,
             window_days=self.workspace_window_days,
         )
-        permission = self.get_workspace_card_permission(relation)
         return build_gift_plan_card(
             relation,
             urgency_key=urgency_key,
@@ -451,31 +458,6 @@ class RelationListView(PermissionContextMixin, BaseListView):
             can_reveal=can_reveal,
             today=today,
         )
-
-    def get_workspace_card_permission(self, relation) -> int:
-        """Return the current user's permission using workspace prefetch data."""
-        current_user_permissions = getattr(relation, "current_user_permissions", None)
-        if current_user_permissions is not None:
-            if not current_user_permissions:
-                return PermissionLevel.NONE
-            return current_user_permissions[0].permission_type
-
-        return PermissionService.get_permission(relation, self.request.user)
-
-    def get_workspace_summary(self, workspace_groups):
-        """Return compact counts for the workspace summary strip."""
-        counts = {group["key"]: len(group["cards"]) for group in workspace_groups}
-        total = sum(counts.values())
-        attention = sum(
-            counts.get(key, 0) for key in (*self.attention_urgency_keys, "needs_details")
-        )
-        return {
-            "total": total,
-            "attention": attention,
-            "overdue": counts.get("overdue", 0),
-            "due_soon": counts.get("due_soon", 0),
-            "ideas": counts.get("ideas", 0),
-        }
 
     def get_advanced_list_row_state(self, relation, today):
         """Return row metadata used to mark attention-worthy advanced list rows."""
@@ -660,24 +642,15 @@ class RelationListView(PermissionContextMixin, BaseListView):
 
         if self.show_workspace:
             workspace_groups = self.get_workspace_groups(self.get_workspace_queryset())
-            context["workspace_summary"] = self.get_workspace_summary(workspace_groups)
+            context["workspace_filters"] = workspace_groups
+            context["workspace_total"] = sum(len(group["cards"]) for group in workspace_groups)
             workspace_focus = self.request.GET.get("focus", "")
-            available_group_keys = {group["key"] for group in workspace_groups}
-            if workspace_focus not in available_group_keys:
-                workspace_focus = ""
-
-            context["workspace_focus"] = workspace_focus
-            context["workspace_focus_label"] = ""
-            if workspace_focus:
-                focused_groups = []
-                for group in workspace_groups:
-                    if group["key"] == workspace_focus:
-                        focused_groups = [group]
-                        context["workspace_focus_label"] = group["label"]
-                        break
-                context["workspace_groups"] = focused_groups
-            else:
-                context["workspace_groups"] = workspace_groups
+            focused_groups = [
+                group for group in workspace_groups if group["key"] == workspace_focus
+            ]
+            # An unknown or empty group shows every gift plan
+            context["workspace_focus"] = workspace_focus if focused_groups else ""
+            context["workspace_groups"] = focused_groups or workspace_groups
         return context
 
 

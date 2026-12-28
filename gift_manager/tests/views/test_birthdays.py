@@ -14,6 +14,7 @@ from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import UserFactory
 
@@ -189,18 +190,18 @@ class TestDashboardBirthdays:
         assert "Upcoming birthdays" in content
         assert "Anna Smith" in content
         assert "In 3 days" in content
-        assert "No gift plan yet" in content
         assert f"birthday_for={person.person_id}" in content
 
-    def test_section_sits_between_needs_attention_and_library(self, client_user, user):
+    def test_section_comes_right_after_needs_attention(self, client_user, user):
+        from gift_manager.tests.factories import RelationFactory
+
         _person_with_birthday_in(3, user=user)
+        RelationFactory(status=RelationStatus.GIVEN, shared_with=[user])
 
         content = client_user.get(reverse("gift_manager:home")).content.decode()
 
-        assert (
-            content.index("Needs attention")
-            < content.index("Upcoming birthdays")
-            < content.index("Library")
+        assert content.index('id="next-action-heading"') < content.index(
+            'id="dashboard-birthdays-heading"'
         )
 
     def test_section_is_absent_without_upcoming_birthdays(self, client_user, user):
@@ -377,11 +378,6 @@ class TestGlobalBirthdayEventAccess:
         buttons = {button["type"]: button for button in response.context["action_buttons"]}
         assert buttons["edit"]["enabled"] is False
         assert buttons["delete"]["enabled"] is False
-
-    def test_dashboard_counts_the_global_event(self, client_user):
-        response = client_user.get(reverse("gift_manager:home"))
-
-        assert response.context["stats"]["events"] >= 1
 
     def test_regular_user_cannot_edit_it(self, client_user, birthday_event):
         url = self._url("event_edit", birthday_event)
@@ -613,13 +609,13 @@ class TestBirthdayEventScheduleDisplay:
 
 
 class TestDashboardBirthdayCards:
-    """Upcoming birthdays are small cards laid out in a grid, not full-width rows."""
+    """Upcoming birthdays are short rows laid out in a grid."""
 
     @staticmethod
     def _cards(content):
-        section = content[content.index('class="birthday-cards"') :]
+        section = content[content.index('class="birthday-list"') :]
         section = section[: section.index("</ul>")]
-        return re.findall(r'<li class="birthday-card">(.*?)</li>', section, re.DOTALL)
+        return re.findall(r"<li>(.*?)</li>", section, re.DOTALL)
 
     def test_one_card_per_upcoming_birthday(self, client_user, user):
         for days in (2, 9, 20):
@@ -630,13 +626,13 @@ class TestDashboardBirthdayCards:
         assert len(self._cards(content)) == 3
         assert 'class="dashboard-action-count">3<' in content
 
-    def test_card_without_a_plan_holds_the_warning_and_the_create_link(self, client_user, user):
+    def test_card_without_a_plan_holds_the_create_link(self, client_user, user):
         person = _person_with_birthday_in(4, user=user, first_name="Anna", family_name="Smith")
 
         (card,) = self._cards(client_user.get(reverse("gift_manager:home")).content.decode())
 
         assert "Anna Smith" in card
-        assert "No gift plan yet" in card
+        assert "Plan in progress" not in card
         assert f"birthday_for={person.person_id}" in card
         assert 'data-action="create"' in card
 
@@ -654,7 +650,7 @@ class TestDashboardBirthdayCards:
 
         (card,) = self._cards(client_user.get(reverse("gift_manager:home")).content.decode())
 
-        assert "Gift plan in progress" in card
+        assert "Plan in progress" in card
         assert "New gift plan" not in card
 
     def test_dashboard_does_not_use_the_form_row_class(self, client_user, user):

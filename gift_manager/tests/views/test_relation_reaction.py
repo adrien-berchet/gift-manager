@@ -1,6 +1,7 @@
 """Tests for the gift plan reaction prompt, endpoint and edit form section."""
 
 import json
+import re
 from datetime import timedelta
 
 import pytest
@@ -17,6 +18,7 @@ from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import GroupRelationFactory
 from gift_manager.tests.factories import PersonFactory
+from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import UserFactory
 
@@ -533,8 +535,97 @@ class TestReactionDashboardGroup:
         assert group is not None
         assert [card["relation"].pk for card in group["items"]] == [relation.pk]
         assert group["label"] == "Awaiting reaction"
-        assert response.context["dashboard_summary"]["reaction"] == 1
         assert _reaction_url(relation) in response.content.decode()
+
+    def _workspace_groups(self):
+        """Return the plans of each group of the gift plans page."""
+        response = self.client.get(reverse("gift_manager:relations"))
+        return {
+            group["key"]: [card["relation"] for card in group["cards"]]
+            for group in response.context["workspace_groups"]
+        }
+
+    def test_the_latest_given_plan_comes_first_on_both_pages(self):
+        today = timezone.localdate()
+        middle = self._make(gift_date=today - timedelta(days=5))
+        oldest = self._make(gift_date=today - timedelta(days=20))
+        latest = self._make(gift_date=today - timedelta(days=1))
+
+        group, _ = self._group()
+
+        assert [card["relation"] for card in group["items"]] == [latest, middle, oldest]
+        assert self._workspace_groups()["reaction"] == [latest, middle, oldest]
+
+    def test_plans_of_the_same_day_are_in_alphabetical_order_on_both_pages(self):
+        """By recipient, person or group, then by gift, whatever the order they were created in."""
+        zoe = self._make(person=PersonFactory(first_name="Zoe"))
+        emile_puzzle, emile_book = (
+            self._make(person=PersonFactory(first_name="Émile", family_name="Roy"), gift=gift)
+            for gift in (GiftFactory(name="Puzzle"), GiftFactory(name="book"))
+        )
+        family = self._make(person=None, group=PersonGroupFactory(name="family"))
+        expected = [emile_book, emile_puzzle, family, zoe]
+
+        group, _ = self._group()
+
+        assert [card["relation"] for card in group["items"]] == expected
+        assert self._workspace_groups()["reaction"] == expected
+
+    def test_a_rated_plan_moves_to_the_completed_ones(self):
+        relation = self._make()
+        assert self._workspace_groups() == {"reaction": [relation]}
+
+        self.client.post(_reaction_url(relation), {"reaction_rating": "4", "reaction_note": ""})
+
+        assert self._workspace_groups() == {"completed": [relation]}
+        assert self._group()[0] is None
+
+    def test_a_superuser_has_the_same_plans_on_both_pages(self):
+        """A superuser may edit every plan they see, whatever the level it is shared at."""
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        relation = self._make(level=PermissionLevel.VIEWER)
+
+        group, _ = self._group()
+
+        assert [card["relation"] for card in group["items"]] == [relation]
+        assert self._workspace_groups() == {"reaction": [relation]}
+
+    def test_plans_after_the_first_page_have_a_card(self):
+        for _ in range(6):
+            self._make()
+
+        group, _ = self._group()
+
+        assert len(group["display_items"]) == len(group["items"]) == 6
+
+    def test_section_links_to_the_plans_awaiting_a_reaction(self):
+        """The gift plans page has the same plans in a group of their own."""
+        relation = self._make()
+        self._make(reaction_rating=4)
+        self._make("Abandoned")
+        self._make(level=PermissionLevel.VIEWER)
+
+        _, response = self._group()
+
+        content = response.content.decode()
+        section = content[content.index('id="dashboard-reaction-heading"') :].split("</section>")[0]
+        url = f"{reverse('gift_manager:relations')}?focus=reaction"
+        assert f'href="{url}"' in section
+        listed = self.client.get(url)
+        (group,) = listed.context["workspace_groups"]
+        assert group["key"] == "reaction"
+        assert [card["relation"] for card in group["cards"]] == [relation]
+        assert _reaction_url(relation) in listed.content.decode()
+
+    def test_only_the_sections_of_the_page_have_a_shortcut(self):
+        self._make()
+
+        _, response = self._group()
+
+        content = response.content.decode()
+        shortcuts = content[content.index('class="dashboard-shortcuts') :].split("</nav>")[0]
+        assert re.findall(r'href="(.*?)"', shortcuts) == ["#dashboard-reaction-heading"]
 
     def test_card_has_inline_stars_and_no_rate_button(self):
         relation = self._make()
@@ -590,7 +681,7 @@ class TestReactionDashboardGroup:
 
         _, response = self._group()
 
-        assert response.context["dashboard_summary"]["attention"] == 0
+        assert response.context["dashboard_attention_groups"] == []
 
 
 @pytest.mark.django_db
