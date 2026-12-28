@@ -416,9 +416,7 @@ class TestRelationQuickActionUndo:
         self.action_url = reverse(
             "gift_manager:relation_quick_action", kwargs={"pk": self.relation.relation_id}
         )
-        self.undo_url = reverse(
-            "gift_manager:relation_quick_action_undo", kwargs={"pk": self.relation.relation_id}
-        )
+        self.undo_url = reverse("gift_manager:relation_quick_action_undo")
 
     def do_action(self, **data):
         response = self.client.post(self.action_url, data, HTTP_HX_REQUEST="true")
@@ -572,21 +570,6 @@ class TestRelationQuickActionUndo:
         assert response.status_code == 409
         self.relation.refresh_from_db()
         assert self.relation.status == RelationStatus.PLANNED
-
-    @override_settings(USE_I18N=False)
-    def test_undo_token_is_bound_to_its_relation(self):
-        undo = self.do_action(action="given")
-        other = RelationFactory(person=self.relation.person)
-        create_or_update_permission(self.user, other, permission_level=PermissionLevel.EDITOR)
-        other_url = reverse(
-            "gift_manager:relation_quick_action_undo", kwargs={"pk": other.relation_id}
-        )
-
-        response = self.client.post(other_url, {"token": undo["token"]})
-
-        assert response.status_code == 400
-        self.relation.refresh_from_db()
-        assert self.relation.status == RelationStatus.GIVEN
 
     @override_settings(USE_I18N=False)
     def test_undo_restores_missing_status_changed_at(self):

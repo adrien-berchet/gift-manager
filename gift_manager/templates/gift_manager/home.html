@@ -343,6 +343,7 @@
 {% block extra_js %}
 {{ block.super }}
 <script src="{% static 'gift_manager/js/gift-plan-quick-actions.js' %}"></script>
+<script src="{% static 'gift_manager/js/gift-plan-occasion-card.js' %}"></script>
 <script>
     (function () {
         const defaultRowsPerPage = 2;
@@ -459,12 +460,22 @@
             });
         }
 
+        // A card of a group can have pages of its own: its elements are not the group's
+        function findOwn(group, selector) {
+            return Array.from(group.querySelectorAll(selector)).find(
+                (element) => element.closest('[data-dashboard-action-paginated]') === group
+            );
+        }
+
         function updateGroup(group) {
-            const list = group.querySelector('[data-dashboard-action-list]');
-            const pagination = group.querySelector('[data-dashboard-pagination]');
-            const previousButton = group.querySelector('[data-dashboard-page="previous"]');
-            const nextButton = group.querySelector('[data-dashboard-page="next"]');
-            const status = group.querySelector('[data-dashboard-page-status]');
+            // The columns of a list that is not shown cannot be counted
+            if (group.closest('[hidden]')) return;
+
+            const list = findOwn(group, '[data-dashboard-action-list]');
+            const pagination = findOwn(group, '[data-dashboard-pagination]');
+            const previousButton = findOwn(group, '[data-dashboard-page="previous"]');
+            const nextButton = findOwn(group, '[data-dashboard-page="next"]');
+            const status = findOwn(group, '[data-dashboard-page-status]');
             const cards = list ? getCards(list) : [];
 
             if (!list || cards.length === 0) return;
@@ -483,6 +494,7 @@
             cards.forEach((card, index) => {
                 card.hidden = index < firstVisibleIndex || index >= firstHiddenIndex;
             });
+            list.querySelectorAll('[data-dashboard-action-paginated]').forEach(updateGroup);
 
             if (!pagination) return;
 

@@ -91,7 +91,7 @@ def _bulk_update(client, plan, status):
 def _undo_abandon(client, plan, status):
     previous = {**relation_undo_state(plan, field="status"), "status": status}
     [owner] = plan.shared_with.all()
-    undo = build_quick_action_undo(plan, owner, "abandoned", previous)
+    undo = build_quick_action_undo([(plan, previous)], owner, "abandoned")
     return client.post(undo["url"], {"token": undo["token"]}, headers=HX)
 
 

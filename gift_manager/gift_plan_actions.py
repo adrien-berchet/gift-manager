@@ -213,23 +213,31 @@ def relation_undo_state(relation, *, field: str) -> dict:
     }
 
 
-def build_quick_action_undo(relation, user, action: str, previous: dict) -> dict:
-    """Return the notification payload that lets the user revert a quick action."""
+def build_quick_action_undo(changes: list[tuple[Relation, dict]], user, action: str) -> dict:
+    """Return the notification payload that lets the user revert a quick action.
+
+    ``changes`` holds each changed plan with its ``relation_undo_state`` before the action.
+    """
     field = "gift_date" if action == "set_date" else "status"
     token = signing.dumps(
         {
-            "relation": str(relation.relation_id),
             "user": user.pk,
-            "field": field,
-            "previous": previous,
-            "current": relation_undo_state(relation, field=field),
+            "changes": [
+                {
+                    "relation": str(relation.relation_id),
+                    "field": field,
+                    "previous": previous,
+                    "current": relation_undo_state(relation, field=field),
+                }
+                for relation, previous in changes
+            ],
         },
         salt=QUICK_ACTION_UNDO_SALT,
+        # It is sent in a response header, whose size the reverse proxy limits
+        compress=True,
     )
     return {
-        "url": reverse(
-            "gift_manager:relation_quick_action_undo", kwargs={"pk": relation.relation_id}
-        ),
+        "url": reverse("gift_manager:relation_quick_action_undo"),
         "token": token,
         "label": gettext("Undo"),
     }
@@ -328,13 +336,13 @@ def apply_relation_quick_action(relation, user, action: str, post_data) -> str:
     return messages[action]
 
 
-def restore_relation_from_undo(relation, payload: dict) -> bool:
+def restore_relation_from_undo(relation, change: dict) -> bool:
     """Restore the previous values when the relation still matches the undone state."""
-    field = payload["field"]
-    if relation_undo_state(relation, field=field) != payload["current"]:
+    field = change["field"]
+    if relation_undo_state(relation, field=field) != change["current"]:
         return False
 
-    previous = payload["previous"]
+    previous = change["previous"]
     if field == "gift_date":
         updates = {
             "gift_date": date.fromisoformat(previous["gift_date"])

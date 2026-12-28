@@ -29,27 +29,14 @@
     <div class="dashboard-action-list gift-plan-card-grid{% if group.is_paginated %} gift-plan-card-grid--paginated{% endif %}"
          {% if group.is_paginated %}data-dashboard-action-list{% endif %}>
         {% for card in group.display_items %}
+        {% if card.cards %}
+        {% include "gift_manager/includes/gift_plan_occasion_card.html" with occasion=card %}
+        {% else %}
         {% include "gift_manager/includes/gift_plan_card.html" with card=card %}
+        {% endif %}
         {% endfor %}
     </div>
     {% if group.is_paginated %}
-    <div class="dashboard-action-pagination" data-dashboard-pagination hidden>
-        <button type="button"
-                class="btn btn-sm btn-outline-secondary"
-                data-dashboard-page="previous"
-                aria-label="{% trans 'Previous page' %}">
-            <i class="fas fa-chevron-left" aria-hidden="true"></i>
-        </button>
-        <span class="dashboard-action-page-status"
-              data-dashboard-page-status
-              aria-live="polite"
-              aria-atomic="true">1 / 1</span>
-        <button type="button"
-                class="btn btn-sm btn-outline-secondary"
-                data-dashboard-page="next"
-                aria-label="{% trans 'Next page' %}">
-            <i class="fas fa-chevron-right" aria-hidden="true"></i>
-        </button>
-    </div>
+    {% include "gift_manager/includes/dashboard_pagination.html" %}
     {% endif %}
 </section>

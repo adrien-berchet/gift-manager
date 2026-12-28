@@ -231,6 +231,30 @@ def _classify_dashboard_group_key(
     return None
 
 
+def _gather_by_occasion(cards: list[dict]) -> list[dict]:
+    """Gather the cards of plans for the same date of an event into one, at the first one's place.
+
+    Only plans that the user can mark as given are gathered. A plan that is alone keeps its card.
+    """
+    occasions: dict[tuple, dict] = {}
+    gathered = []
+    for card in cards:
+        relation = card["relation"]
+        if relation.event_id is None or not card["can_edit"]:
+            gathered.append(card)
+            continue
+        key = (relation.event_id, relation.occasion_date)
+        if key not in occasions:
+            occasions[key] = {
+                "occasion_label": relation.occasion_label,
+                "page_key": f"to-confirm-{relation.event_id}-{relation.occasion_date}",
+                "cards": [],
+            }
+            gathered.append(occasions[key])
+        occasions[key]["cards"].append(card)
+    return [entry["cards"][0] if len(entry.get("cards", ())) == 1 else entry for entry in gathered]
+
+
 def build_gift_plan_action_groups(
     relations: list[Relation],
     *,
@@ -333,6 +357,8 @@ def build_gift_plan_action_groups(
         }.get(group["key"], "")
         display_limit = DASHBOARD_MAX_RENDERED_ACTIONS_PER_GROUP if is_paginated else 4
         group["display_items"] = group["items"][:display_limit]
+        if group["key"] == "to_confirm":
+            group["display_items"] = _gather_by_occasion(group["display_items"])
     return action_groups
 
 
