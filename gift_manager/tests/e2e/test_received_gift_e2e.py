@@ -808,9 +808,7 @@ def test_undo_quick_action_closes_chained_reveal_panel(page: Page, live_server, 
     expect(panel.locator("#relation-reveal-form")).to_be_visible()
 
     with page.expect_response(
-        lambda r: (
-            f"/relations/{relation.relation_id}/quick-action/undo/" in r.url and r.status == 200
-        )
+        lambda r: reverse("gift_manager:relation_quick_action_undo") in r.url and r.status == 200
     ):
         panel.get_by_role("button", name="Undo").click()
 
