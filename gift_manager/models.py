@@ -373,6 +373,16 @@ class RelationQuerySet(UserPermissionQuerySet):
             )
         )
 
+    def order_by_gift_day(self):
+        """Return the plans by gift day, then in the alphabetical order of their cards.
+
+        The home page, the gift plans page and the reminders share it, so plans for the same day
+        are always listed in the same order.
+        """
+        return self.with_related_object_name().order_by(
+            "gift_date", by_name("related_object"), by_name("gift__name"), "pk"
+        )
+
     def order_by_plan_date(self):
         """Return the plans newest first, then by gift name, sorting in the database.
 

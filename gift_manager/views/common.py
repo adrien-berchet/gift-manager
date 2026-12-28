@@ -25,7 +25,6 @@ from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
 from gift_manager.models import Wish
 from gift_manager.models import birthday_event_name_q
-from gift_manager.name_ordering import by_name
 from gift_manager.secret_santa import dashboard as secret_santa_dashboard
 from gift_manager.statuses import is_terminal_status
 
@@ -92,7 +91,7 @@ def home(request):
             Relation.objects.accessible_by(user)
             .with_related_objects()
             .prefetch_related("gift__tags")
-            .order_by("gift_date", "creation_date", by_name("gift__name"))
+            .order_by_gift_day()
         )
         gift_plans = list(gift_plan_queryset)
         context["has_gift_plans"] = bool(gift_plans)

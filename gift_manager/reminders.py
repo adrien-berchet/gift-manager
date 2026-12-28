@@ -22,7 +22,6 @@ from gift_manager.event_coverage import plan_covers
 from gift_manager.gift_plan_cards import build_gift_plan_action_groups
 from gift_manager.models import Event
 from gift_manager.models import Relation
-from gift_manager.name_ordering import by_name
 from gift_manager.name_ordering import name_sort_key
 
 UNSUBSCRIBE_SALT = "gift_manager.digest_unsubscribe"
@@ -134,11 +133,7 @@ def build_digest(user, today: date | None = None, lookahead_days: int | None = N
         lookahead_days = user.profile.digest_lookahead_days
     now = timezone.now()
 
-    plans = list(
-        Relation.objects.accessible_by(user)
-        .with_related_objects()
-        .order_by("gift_date", "creation_date", by_name("gift__name"))
-    )
+    plans = list(Relation.objects.accessible_by(user).with_related_objects().order_by_gift_day())
     groups = {
         group["key"]: [item["relation"] for item in group["items"]]
         for group in build_gift_plan_action_groups(

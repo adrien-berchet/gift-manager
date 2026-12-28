@@ -327,7 +327,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
             Relation.objects.accessible_by(self.request.user)
             .with_related_objects()
             .prefetch_related("gift__tags")
-            .order_by("gift_date", "status", by_name("gift__name"))
+            .order_by_gift_day()
         )
 
     def get_workspace_groups(self, relations):

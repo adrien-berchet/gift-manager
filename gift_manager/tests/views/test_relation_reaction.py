@@ -18,6 +18,7 @@ from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import GroupRelationFactory
 from gift_manager.tests.factories import PersonFactory
+from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import UserFactory
 
@@ -554,6 +555,21 @@ class TestReactionDashboardGroup:
 
         assert [card["relation"] for card in group["items"]] == [latest, middle, oldest]
         assert self._workspace_groups()["reaction"] == [latest, middle, oldest]
+
+    def test_plans_of_the_same_day_are_in_alphabetical_order_on_both_pages(self):
+        """By recipient, person or group, then by gift, whatever the order they were created in."""
+        zoe = self._make(person=PersonFactory(first_name="Zoe"))
+        emile_puzzle, emile_book = (
+            self._make(person=PersonFactory(first_name="Émile", family_name="Roy"), gift=gift)
+            for gift in (GiftFactory(name="Puzzle"), GiftFactory(name="book"))
+        )
+        family = self._make(person=None, group=PersonGroupFactory(name="family"))
+        expected = [emile_book, emile_puzzle, family, zoe]
+
+        group, _ = self._group()
+
+        assert [card["relation"] for card in group["items"]] == expected
+        assert self._workspace_groups()["reaction"] == expected
 
     def test_a_rated_plan_moves_to_the_completed_ones(self):
         relation = self._make()
