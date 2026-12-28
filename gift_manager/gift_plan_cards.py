@@ -167,8 +167,7 @@ DASHBOARD_MAX_RENDERED_ACTIONS_PER_GROUP = 24
 def _build_dashboard_action_item(
     relation: Relation,
     action_key: str,
-    user,
-    permission: int | None = None,
+    permission: int,
     *,
     today: date,
     can_reveal: bool = False,
@@ -180,8 +179,6 @@ def _build_dashboard_action_item(
         "stale": "later",
         "reaction": "completed",
     }.get(action_key, action_key)
-    if permission is None:
-        permission = PermissionService.get_permission(relation, user)
     return build_gift_plan_card(
         relation,
         urgency_key=urgency_key,
@@ -305,13 +302,15 @@ def build_gift_plan_action_groups(
         },
     }
 
-    reaction_entries: list[tuple[Relation, int]] = []
+    permissions = PermissionService.get_effective_permissions(relations, user)
+    awaiting_reaction: list[Relation] = []
     for relation in relations:
         if is_terminal_status(relation.status):
-            if awaits_reaction(relation, today=today):
-                permission = PermissionService.get_effective_permission(relation, user)
-                if permission >= PermissionLevel.EDITOR:
-                    reaction_entries.append((relation, permission))
+            if (
+                awaits_reaction(relation, today=today)
+                and permissions[relation.pk] >= PermissionLevel.EDITOR
+            ):
+                awaiting_reaction.append(relation)
             continue
 
         group_key = _classify_dashboard_group_key(
@@ -322,18 +321,21 @@ def build_gift_plan_action_groups(
         )
         if group_key is not None:
             groups[group_key]["items"].append(
-                _build_dashboard_action_item(relation, group_key, user, today=today)
+                _build_dashboard_action_item(
+                    relation, group_key, permissions[relation.pk], today=today
+                )
             )
 
-    if reaction_entries:
-        revealable_pks = revealable_relation_pks([rel for rel, _perm in reaction_entries], user)
-        for relation, permission in reaction_entries:
+    if awaiting_reaction:
+        # Finished plans are most useful latest first
+        awaiting_reaction.sort(key=lambda relation: relation.given_on, reverse=True)
+        revealable_pks = revealable_relation_pks(awaiting_reaction, user)
+        for relation in awaiting_reaction:
             groups["reaction"]["items"].append(
                 _build_dashboard_action_item(
                     relation,
                     "reaction",
-                    user,
-                    permission,
+                    permissions[relation.pk],
                     today=today,
                     can_reveal=relation.pk in revealable_pks,
                 )

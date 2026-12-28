@@ -536,6 +536,45 @@ class TestReactionDashboardGroup:
         assert group["label"] == "Awaiting reaction"
         assert _reaction_url(relation) in response.content.decode()
 
+    def _workspace_groups(self):
+        """Return the plans of each group of the gift plans page."""
+        response = self.client.get(reverse("gift_manager:relations"))
+        return {
+            group["key"]: [card["relation"] for card in group["cards"]]
+            for group in response.context["workspace_groups"]
+        }
+
+    def test_the_latest_given_plan_comes_first_on_both_pages(self):
+        today = timezone.localdate()
+        middle = self._make(gift_date=today - timedelta(days=5))
+        oldest = self._make(gift_date=today - timedelta(days=20))
+        latest = self._make(gift_date=today - timedelta(days=1))
+
+        group, _ = self._group()
+
+        assert [card["relation"] for card in group["items"]] == [latest, middle, oldest]
+        assert self._workspace_groups()["reaction"] == [latest, middle, oldest]
+
+    def test_a_rated_plan_moves_to_the_completed_ones(self):
+        relation = self._make()
+        assert self._workspace_groups() == {"reaction": [relation]}
+
+        self.client.post(_reaction_url(relation), {"reaction_rating": "4", "reaction_note": ""})
+
+        assert self._workspace_groups() == {"completed": [relation]}
+        assert self._group()[0] is None
+
+    def test_a_superuser_has_the_same_plans_on_both_pages(self):
+        """A superuser may edit every plan they see, whatever the level it is shared at."""
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        relation = self._make(level=PermissionLevel.VIEWER)
+
+        group, _ = self._group()
+
+        assert [card["relation"] for card in group["items"]] == [relation]
+        assert self._workspace_groups() == {"reaction": [relation]}
+
     def test_plans_after_the_first_page_have_a_card(self):
         for _ in range(6):
             self._make()

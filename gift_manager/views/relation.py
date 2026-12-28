@@ -15,7 +15,6 @@ from django.db import transaction
 from django.db.models import Case
 from django.db.models import CharField
 from django.db.models import Count
-from django.db.models import Prefetch
 from django.db.models import TextField
 from django.db.models import Value
 from django.db.models import When
@@ -327,17 +326,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
         return (
             Relation.objects.accessible_by(self.request.user)
             .with_related_objects()
-            .prefetch_related(
-                "gift__tags",
-                Prefetch(
-                    "relationpermission_set",
-                    queryset=RelationPermission.objects.filter(user=self.request.user).only(
-                        "permission_type",
-                        "relation_id",
-                    ),
-                    to_attr="current_user_permissions",
-                ),
-            )
+            .prefetch_related("gift__tags")
             .order_by("gift_date", "status", by_name("gift__name"))
         )
 
@@ -345,6 +334,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
         """Group gift plans by urgency for the primary workspace."""
         today = timezone.localdate()
         relations = list(relations)
+        permissions = PermissionService.get_effective_permissions(relations, self.request.user)
         revealable_pks = revealable_relation_pks(relations, self.request.user)
         event_options = list(
             Event.objects.accessible_by(self.request.user)
@@ -414,6 +404,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
         for relation in relations:
             card = self.get_workspace_card(
                 relation,
+                permissions[relation.pk],
                 today,
                 event_options,
                 can_reveal=relation.pk in revealable_pks,
@@ -424,9 +415,10 @@ class RelationListView(PermissionContextMixin, BaseListView):
             groups[group_key]["cards"].append(card)
 
         # The other groups keep the gift day order; finished plans are most useful latest first
-        groups["completed"]["cards"].sort(
-            key=lambda card: card["relation"].completed_on or date.min, reverse=True
-        )
+        for group_key in ("reaction", "completed"):
+            groups[group_key]["cards"].sort(
+                key=lambda card: card["relation"].completed_on or date.min, reverse=True
+            )
 
         for group in groups.values():
             group["recipient_options"] = self.get_group_recipient_options(group["cards"])
@@ -449,14 +441,15 @@ class RelationListView(PermissionContextMixin, BaseListView):
             )
         ]
 
-    def get_workspace_card(self, relation, today, event_options=None, *, can_reveal: bool = False):
+    def get_workspace_card(
+        self, relation, permission: int, today, event_options=None, *, can_reveal: bool = False
+    ):
         """Return presentation data for a single gift-plan card."""
         urgency_key = gift_plan_urgency_key(
             relation,
             today=today,
             window_days=self.workspace_window_days,
         )
-        permission = self.get_workspace_card_permission(relation)
         return build_gift_plan_card(
             relation,
             urgency_key=urgency_key,
@@ -465,16 +458,6 @@ class RelationListView(PermissionContextMixin, BaseListView):
             can_reveal=can_reveal,
             today=today,
         )
-
-    def get_workspace_card_permission(self, relation) -> int:
-        """Return the current user's permission using workspace prefetch data."""
-        current_user_permissions = getattr(relation, "current_user_permissions", None)
-        if current_user_permissions is not None:
-            if not current_user_permissions:
-                return PermissionLevel.NONE
-            return current_user_permissions[0].permission_type
-
-        return PermissionService.get_permission(relation, self.request.user)
 
     def get_advanced_list_row_state(self, relation, today):
         """Return row metadata used to mark attention-worthy advanced list rows."""
