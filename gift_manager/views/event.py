@@ -85,6 +85,7 @@ class EventCreateView(QueryStringPrefillMixin, BaseCreateView):
     success_url = reverse_lazy("gift_manager:events")
     context_object_name = "event"
     form_title = _("New event")
+    created_message = _("Event created: {name}")
     form_fields_template = "gift_manager/includes/forms/event_fields.html"
     form_css_class = "event-form"
     form_type = "event-edit"

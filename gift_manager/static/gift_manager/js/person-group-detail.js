@@ -206,6 +206,7 @@
         refreshController?.abort();
         const controller = new AbortController();
         refreshController = controller;
+        currentSection()?.setAttribute("aria-busy", "true"); // until the new section replaces it
 
         try {
             // A plain request: an HTMX one is answered with the detail panel partial

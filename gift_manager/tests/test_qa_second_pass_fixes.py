@@ -371,7 +371,9 @@ def test_creating_a_plan_as_given_says_it_was_created(client, owner):
         HTTP_HX_REQUEST="true",
     )
 
-    notification = json.loads(response.headers["HX-Trigger"])["showNotification"]
+    triggers = json.loads(response.headers["HX-Trigger"])
+    notification = triggers["showNotification"]
     assert notification["message"] == "Gift plan created."
     assert "link" in notification
+    assert "item:created" not in triggers  # one message is enough
     assert Gift.objects.filter(pk=gift.pk).exists()

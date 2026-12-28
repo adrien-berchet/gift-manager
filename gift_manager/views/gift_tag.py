@@ -177,6 +177,7 @@ class GiftTagCreateView(BaseCreateView):
     success_url = reverse_lazy("gift_manager:gift_tag_explorer")
     context_object_name = "gift_tag"
     form_title = _("New tag")
+    created_message = _("Tag created: {name}")
     form_fields_template = "gift_manager/includes/forms/gift_tag_fields.html"
     form_css_class = "gift-tag-form"
     form_type = "gift_tag"
