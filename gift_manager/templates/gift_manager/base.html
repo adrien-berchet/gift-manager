@@ -486,6 +486,7 @@
                 confirm: '{% trans "Confirm" as t %}{{ t|escapejs }}',
                 close: '{% trans "Close" as t %}{{ t|escapejs }}',
                 undo: '{% trans "Undo" as t %}{{ t|escapejs }}',
+                view: '{% trans "View" as t %}{{ t|escapejs }}',
                 loading: '{% trans "Loading..." as t %}{{ t|escapejs }}',
                 deleting: '{% trans "Deleting..." as t %}{{ t|escapejs }}',
                 submitting: '{% trans "Submitting..." as t %}{{ t|escapejs }}',
@@ -582,6 +583,7 @@
     <script src="{% static 'gift_manager/js/global-search.js' %}"></script>
     {% endif %}
     <script src="{% static 'gift_manager/js/app-shell.js' %}"></script>
+    <script src="{% static 'gift_manager/js/created-item.js' %}"></script>
 
     <!-- Block for custom JS scripts -->
     {% block body_end %}{% endblock %}

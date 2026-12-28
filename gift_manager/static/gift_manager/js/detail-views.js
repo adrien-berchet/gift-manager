@@ -59,6 +59,7 @@ document.addEventListener('DOMContentLoaded', function() {
             console.error('Failed to load detail view:', error);
         });
     }
+    window.GiftManager.openDetailView = openDetailView;
 
     /**
      * The URL of a request that loads the details, or null for any other request, such as

@@ -68,11 +68,11 @@
 
 /* Action buttons in toasts */
 .toast [data-toast-action] {
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-sm);
-    font-weight: 500;
-    text-decoration: none;
+    font-weight: 600;
+    text-decoration: underline;
     transition: all var(--transition-fast);
 }
 
@@ -126,6 +126,7 @@
     .toast-container {
         position: fixed !important;
         inset: var(--space-4) var(--space-4) auto var(--space-4) !important;
+        width: auto; /* Bootstrap sizes it to its text, which would push long messages off screen */
         max-width: none;
     }
 
@@ -153,6 +154,16 @@
     .toast-body {
         padding: var(--space-2);
     }
+}
+
+/* =========================================================================
+   Just Created Item
+   ========================================================================= */
+
+/* The cells of a table row and the state of a card have their own background */
+.just-created,
+.just-created > td {
+    background-color: var(--color-primary-light) !important;
 }
 
 /* =========================================================================

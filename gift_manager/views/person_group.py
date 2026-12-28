@@ -262,6 +262,7 @@ class PersonGroupCreateView(BaseCreateView):
     success_url = reverse_lazy("gift_manager:person_groups")
     context_object_name = "group"
     form_title = _("New group")
+    created_message = _("Group created: {name}")
     form_fields_template = "gift_manager/includes/forms/person_group_fields.html"
     form_css_class = "person-group-form"
     form_type = "person_group"

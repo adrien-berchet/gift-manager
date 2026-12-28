@@ -412,6 +412,7 @@ class BaseCreateView(LoginRequiredMixin, CreatePermissionMixin, HTMXResponseMixi
     htmx_template_name = "gift_manager/includes/form_partial.html"
     form_fields_template = "gift_manager/includes/forms/generic_fields.html"
     form_title = ""
+    created_message = ""
     form_css_class = "entity-form"
     form_type = "entity"
     form_id = ""
@@ -456,10 +457,25 @@ class BaseCreateView(LoginRequiredMixin, CreatePermissionMixin, HTMXResponseMixi
                     permission_level=PermissionLevel.OWNER,
                     object_attr=self.context_object_name,
                 )
+                if self.is_htmx:
+                    self._announce_created_item(response)
                 return response
         except Exception:
             logger.exception("Error in BaseCreateView.form_valid")
             raise
+
+    def get_created_message(self) -> str:
+        """Return the message naming the new item, shown when the page does not show it."""
+        return self.created_message.format(name=self.object)
+
+    def _announce_created_item(self, response: HttpResponse) -> None:
+        """Let the page point out the new item: only the browser knows if it is on screen."""
+        events = json.loads(response["HX-Trigger"])
+        events["item:created"] = {
+            "url": self.object.get_absolute_url(),
+            "message": self.get_created_message(),
+        }
+        response["HX-Trigger"] = json.dumps(events)
 
 
 class EditPermissionMixin:

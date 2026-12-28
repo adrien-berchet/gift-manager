@@ -160,6 +160,8 @@ class RevealOfferMixin:
             "url": reverse("gift_manager:relation_reveal", kwargs={"pk": self.object.relation_id}),
         }
         events["showNotification"] = notification
+        # This notification already says that the plan was created
+        events.pop("item:created", None)
         response["HX-Trigger"] = json.dumps(events)
 
 
@@ -738,6 +740,11 @@ class RelationCreateView(RevealOfferMixin, QueryStringPrefillMixin, BaseCreateVi
         # Not the path of the request: a new gift can be followed by this form in one answer
         context["form_action_url"] = reverse(f"gift_manager:{self.url_name}", kwargs=self.kwargs)
         return context
+
+    def get_created_message(self) -> str:
+        return gettext("Gift plan created: {gift} for {recipient}").format(
+            gift=self.object.gift, recipient=self.object.recipient_name
+        )
 
 
 class PersonRelationCreateView(RelationCreateView):

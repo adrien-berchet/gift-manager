@@ -159,6 +159,7 @@ class GiftCreateView(QueryStringPrefillMixin, BaseCreateView):
     success_url = reverse_lazy("gift_manager:gifts")
     context_object_name = "gift"
     form_title = _("New gift")
+    created_message = _("Gift created: {name}")
     form_fields_template = "gift_manager/includes/forms/gift_fields.html"
     form_css_class = "gift-form"
     form_type = "gift"

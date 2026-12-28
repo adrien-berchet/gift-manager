@@ -200,6 +200,7 @@ class PersonCreateView(QueryStringPrefillMixin, BaseCreateView):
     success_url = reverse_lazy("gift_manager:persons")
     context_object_name = "person"
     form_title = _("New person")
+    created_message = _("Person created: {name}")
     form_fields_template = "gift_manager/includes/forms/person_fields.html"
     form_css_class = "person-form"
     form_type = "person-edit"

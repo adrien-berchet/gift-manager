@@ -8844,6 +8844,36 @@ msgstr "C'est fait. Vous pouvez aussi :"
 msgid "Given in the last %(days)s days, not rated yet"
 msgstr "Offerts ces %(days)s derniers jours, pas encore notés"
 
+#: gift_manager/views/event.py
+#, python-brace-format
+msgid "Event created: {name}"
+msgstr "Événement créé : {name}"
+
+#: gift_manager/views/gift.py
+#, python-brace-format
+msgid "Gift created: {name}"
+msgstr "Cadeau créé : {name}"
+
+#: gift_manager/views/gift_tag.py
+#, python-brace-format
+msgid "Tag created: {name}"
+msgstr "Tag créé : {name}"
+
+#: gift_manager/views/person.py
+#, python-brace-format
+msgid "Person created: {name}"
+msgstr "Personne créée : {name}"
+
+#: gift_manager/views/person_group.py
+#, python-brace-format
+msgid "Group created: {name}"
+msgstr "Groupe créé : {name}"
+
+#: gift_manager/views/relation.py
+#, python-brace-format
+msgid "Gift plan created: {gift} for {recipient}"
+msgstr "Projet créé : {gift} pour {recipient}"
+
 #~ msgid "Add the first"
 #~ msgstr "Ajoutez le premier"
 

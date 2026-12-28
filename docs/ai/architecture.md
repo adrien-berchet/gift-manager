@@ -104,6 +104,11 @@
   Removed because visible: create and update confirmations, inline edits, bulk status updates
   (unless items were skipped), invitations sent, gift plans repeated for an event, a friendship
   accepted and a disabled calendar feed.
+- A new item: the create forms (`BaseCreateView`) answer a panel with an `item:created` event
+  holding its URL and a message naming it. Once the lists are refreshed, `js/created-item.js`
+  highlights the item if it is on screen, or else shows the message with a "View" button that
+  opens its details. A script that refreshes a list with its own `fetch` must mark it `aria-busy`
+  meanwhile, or the item is looked for too early.
 - Secret Santa: `gift_manager/secret_santa/` holds its own models (`Exchange`,
   `ExchangeParticipant`, `ExclusionSet`), a pure draw engine (`draw.py`, no Django), the business
   rules (`service.py`) and the emails (`emails.py`). An exchange belongs to its organizer only and
