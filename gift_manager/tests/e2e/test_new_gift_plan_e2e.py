@@ -375,6 +375,13 @@ def test_a_page_where_only_a_date_changed_is_left_with_a_warning(
     expect(page.locator("#unsaved-changes-modal")).to_be_visible()
 
 
+def wait_for_htmx(page: Page) -> None:
+    """Wait until the answers are in the page and what they brought reacts to the user."""
+    page.wait_for_function(
+        "!document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling')"
+    )
+
+
 def open_plan_over_page(page: Page) -> tuple:
     """Open the form of a second plan in the side panel, from a gift created over the page."""
     page.keyboard.press("Control+k")
@@ -383,7 +390,7 @@ def open_plan_over_page(page: Page) -> tuple:
     panel.locator("#id_name").fill("Blue scarf")
     panel.locator("[name='after_save']").click()
     expect(panel.locator("#id_recipient_filter")).to_be_visible()
-    page.wait_for_load_state("networkidle")
+    wait_for_htmx(page)
     return page.locator("#main-form"), panel
 
 
