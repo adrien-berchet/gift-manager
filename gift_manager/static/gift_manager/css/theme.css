@@ -1909,6 +1909,8 @@ h4, h5, h6 {
 @media print {
     .navbar,
     .bottom-nav,
+    .dashboard-shortcuts,
+    .gift-plan-filters,
     .grid-action-bar,
     .btn,
     .theme-toggle {

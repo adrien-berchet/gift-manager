@@ -203,7 +203,7 @@
     <section class="next-action-board dashboard-reaction-board" aria-labelledby="dashboard-reaction-heading">
         <div class="section-heading">
             <h2 id="dashboard-reaction-heading">{{ dashboard_reaction_group.label }}</h2>
-            <span class="dashboard-action-count">{{ dashboard_reaction_group.items|length }}</span>
+            {% include "gift_manager/includes/dashboard_group_count.html" with group=dashboard_reaction_group %}
         </div>
         <div class="action-group-grid">
             {% include "gift_manager/includes/dashboard_action_group.html" with group=dashboard_reaction_group labelled_by="dashboard-reaction-heading" %}

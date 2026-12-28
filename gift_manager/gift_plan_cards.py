@@ -349,6 +349,7 @@ def build_gift_plan_action_groups(
             "to_confirm": "to_confirm",
             "upcoming": "due_soon",
             "incomplete": "needs_details",
+            "reaction": "completed",
         }.get(group["key"], "")
         group["display_items"] = group["items"][:DASHBOARD_MAX_RENDERED_ACTIONS_PER_GROUP]
         if group["key"] == "to_confirm":

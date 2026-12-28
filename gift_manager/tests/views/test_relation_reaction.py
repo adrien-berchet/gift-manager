@@ -536,13 +536,27 @@ class TestReactionDashboardGroup:
         assert group["label"] == "Awaiting reaction"
         assert _reaction_url(relation) in response.content.decode()
 
-    def test_every_plan_counted_in_the_heading_has_a_card(self):
+    def test_plans_after_the_first_page_have_a_card(self):
         for _ in range(6):
             self._make()
 
         group, _ = self._group()
 
         assert len(group["display_items"]) == len(group["items"]) == 6
+
+    def test_section_links_to_the_completed_plans(self):
+        """The section shows a limited number of cards; the gift plans page has them all."""
+        relation = self._make()
+
+        _, response = self._group()
+
+        content = response.content.decode()
+        section = content[content.index('id="dashboard-reaction-heading"') :].split("</section>")[0]
+        url = f"{reverse('gift_manager:relations')}?focus=completed"
+        assert f'href="{url}"' in section
+        listed = self.client.get(url)
+        assert listed.context["workspace_focus"] == "completed"
+        assert _reaction_url(relation) in listed.content.decode()
 
     def test_only_the_sections_of_the_page_have_a_shortcut(self):
         self._make()
