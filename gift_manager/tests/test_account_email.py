@@ -136,15 +136,42 @@ def test_a_value_that_cannot_be_decoded_is_not_encoded_again(client, account):
 
     account.refresh_from_db()
     assert account.email == undecodable
+    assert _addresses(account) == {CURRENT}
 
 
-def test_the_migration_removes_only_the_encoded_addresses(account):
+def test_login_with_a_value_that_cannot_be_decoded_adds_no_address(client, mailoutbox):
+    undecodable = "gAAAAABunreadable"
+    user = User.objects.create_user("old", undecodable, PASSWORD)
+
+    client.post(reverse("account_login"), {"login": "old", "password": PASSWORD})
+
+    user.refresh_from_db()
+    assert user.email == undecodable
+    assert _addresses(user) == set()
+    assert mailoutbox == []
+
+
+@pytest.fixture
+def migration():
+    return importlib.import_module("gift_manager.migrations.0061_repair_account_emails")
+
+
+def test_the_migration_removes_only_the_encoded_addresses(account, migration):
     EmailAddress.objects.create(user=account, email=NEW)
     EmailAddress.objects.create(user=account, email=account.email.lower())
-    migration = importlib.import_module(
-        "gift_manager.migrations.0061_remove_encoded_email_addresses"
-    )
 
     migration.remove_encoded_addresses(apps, None)
 
     assert _addresses(account) == {CURRENT, NEW}
+
+
+def test_the_migration_encodes_the_readable_value_of_accounts_with_an_address(account, migration):
+    User.objects.filter(pk=account.pk).update(email=CURRENT)
+    EmailAddress.objects.create(user=account, email=NEW)
+    without_address = User.objects.create_user("old", "old@example.com", PASSWORD)
+
+    migration.encode_readable_user_emails(apps, None)
+
+    _assert_stored_encoded(account, CURRENT)
+    without_address.refresh_from_db()
+    assert without_address.email == "old@example.com"

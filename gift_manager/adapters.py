@@ -23,11 +23,13 @@ def readable_user_email(user):
     allauth compares ``User.email`` with the addresses of the account. It takes the encoded value
     for another address, and would add it to the account as a change waiting for confirmation.
     """
-    user.email = decode_email(user.email)
+    email = decode_email(user.email)
+    # allauth ignores an empty address, but would add a value that cannot be decoded
+    user.email = email if "@" in email else ""
     try:
         yield
     finally:
-        # allauth may have saved the readable value
+        # allauth may have saved another value
         user.refresh_from_db(fields=["email"])
         ensure_user_email_encoded(user)
 
