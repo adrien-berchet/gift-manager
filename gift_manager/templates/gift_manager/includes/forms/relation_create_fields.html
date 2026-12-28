@@ -1,8 +1,9 @@
 {% load i18n %}
 {# The questions of a new gift plan. What is folded has a default, told under its title. #}
-{% include "gift_manager/includes/forms/field.html" with field=form.recipient %}
+{# The recipient and the gift are needed, but the browser must accept a new one instead of a choice #}
+{% include "gift_manager/includes/forms/field.html" with field=form.recipient required=True %}
 {% include "gift_manager/includes/forms/new_object.html" with new_form=form.new_person %}
-{% include "gift_manager/includes/forms/field.html" with field=form.gift %}
+{% include "gift_manager/includes/forms/field.html" with field=form.gift required=True %}
 {% include "gift_manager/includes/forms/new_object.html" with new_form=form.new_gift replaces="plan-price-link" %}
 {% include "gift_manager/includes/forms/repeat_gift_hint.html" %}
 {% include "gift_manager/includes/forms/field.html" with field=form.event %}

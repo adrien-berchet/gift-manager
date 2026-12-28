@@ -1,6 +1,7 @@
 """Browser checks for the occasion and gift day of the gift plan forms."""
 
 import re
+import time
 from contextlib import contextmanager
 from datetime import date
 from datetime import timedelta
@@ -17,6 +18,7 @@ from gift_manager.statuses import RelationStatus
 from gift_manager.tests.e2e.test_new_gift_plan_e2e import name_new
 from gift_manager.tests.e2e.test_new_gift_plan_e2e import open_new_plan
 from gift_manager.tests.e2e.test_new_gift_plan_e2e import open_plan_over_page
+from gift_manager.tests.e2e.test_new_gift_plan_e2e import wait_for_htmx
 
 pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.frontend, pytest.mark.e2e]
 
@@ -34,9 +36,7 @@ def _wait_for_dates(page: Page):
     """Wait until the dates were answered and their fields are ready to be used again."""
     with page.expect_response(lambda response: "/relations/dates/" in response.url):
         yield
-    page.wait_for_function(
-        "!document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling')"
-    )
+    wait_for_htmx(page)
 
 
 def _login(page: Page, base_url: str):
@@ -116,6 +116,33 @@ def test_a_plan_in_the_panel_and_one_in_the_page_do_not_mix(page: Page, live_ser
     with _wait_for_dates(page):
         page_form.get_by_role("button", name="Back to").click()
     expect(page_day).to_have_value("2029-12-25")
+
+
+def test_a_late_distance_does_not_break_the_dates_that_replaced_it(
+    page: Page, live_server, seed_data_e2e
+):
+    christmas = seed_data_e2e.events["christmas"]
+    panel = open_new_plan(page, live_server)
+    with _wait_for_dates(page):
+        panel.locator("#id_event").select_option(str(christmas.pk))
+    with _wait_for_dates(page):
+        _pick_day(page, date(2031, 5, 4))
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+
+    def answer_the_distance_last(route):
+        if route.request.headers.get("hx-target") == "gift-day-distance":
+            time.sleep(0.5)
+        route.continue_()
+
+    page.route("**/relations/dates/**", answer_the_distance_last)
+
+    # The event and the gift day are both put back at once
+    panel.locator(".btn-close").first.click()
+    with _wait_for_dates(page):
+        page.locator("#discard-changes-btn").click()
+
+    assert errors == []
 
 
 def test_any_date_of_the_event_can_be_chosen(page: Page, live_server, seed_data_e2e):

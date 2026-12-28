@@ -387,6 +387,15 @@ class TestPage:
         assert 'name="comment"' in content.split("data-plan-details")[0]
         assert 'name="status"' in details
 
+    @pytest.mark.parametrize(
+        ("chooser", "is_marked"), [("recipient", True), ("gift", True), ("event", False)]
+    )
+    def test_what_is_needed_is_marked(self, authenticated_client, url, chooser, is_marked):
+        content = authenticated_client.get(url).content.decode()
+
+        label = re.search(rf'<label for="id_{chooser}".*?</label>', content, re.DOTALL)[0]
+        assert ("required" in label) == is_marked
+
     def test_the_gift_day_is_a_detail_until_there_is_an_event(
         self, authenticated_client, url, user
     ):

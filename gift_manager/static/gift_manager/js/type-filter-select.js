@@ -295,6 +295,25 @@
                     field.dispatchEvent(new Event("change", { bubbles: true }));
                 }
             });
+            this.clearNewObjectErrors();
+        }
+
+        /** The errors of the last save were about the object that is given up, not the next one. */
+        clearNewObjectErrors() {
+            const { newObject } = this;
+            newObject.querySelectorAll(".invalid-feedback").forEach((error) => error.remove());
+            newObject.querySelectorAll(".has-errors").forEach((group) => {
+                group.classList.remove("has-errors");
+            });
+            newObject.querySelectorAll("[aria-invalid]").forEach((field) => {
+                field.removeAttribute("aria-invalid");
+            });
+            const summary = newObject.form.querySelector(".form-error-summary");
+            if (!summary) return;
+            summary.querySelectorAll("a").forEach((link) => {
+                if (newObject.querySelector(link.hash)) link.closest("li").remove();
+            });
+            if (!summary.querySelector("li")) summary.remove();
         }
 
         /** The rest of the page follows the choice: the dates come from the event, new or not. */
