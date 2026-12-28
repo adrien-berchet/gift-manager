@@ -1,4 +1,5 @@
 from allauth.account.forms import LoginForm as AllAuthLoginForm
+from allauth.account.views import EmailView
 from allauth.account.views import LoginView
 from allauth.account.views import SignupView
 from django import forms
@@ -16,6 +17,7 @@ from django.utils.translation import gettext
 from django.views.generic import View
 
 from gift_manager.adapters import ensure_user_email_encoded
+from gift_manager.adapters import readable_user_email
 from gift_manager.invitations import get_request_pending_invitation
 from gift_manager.invitations import invitation_matches_email
 from gift_manager.invitations import store_pending_invitation_token
@@ -78,7 +80,18 @@ class CustomLoginView(LoginView):
             # Redirect to the account reactivation page
             self.request.session["inactive_user_id"] = user.pk
             return redirect("reactivate_account")
-        return super().form_valid(form)
+        with readable_user_email(user):
+            return super().form_valid(form)
+
+
+class AccountEmailView(EmailView):
+    """Email page of the account."""
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return super().dispatch(request, *args, **kwargs)  # redirects to the login page
+        with readable_user_email(request.user):
+            return super().dispatch(request, *args, **kwargs)
 
 
 class InvitationBoundSignupView(SignupView):

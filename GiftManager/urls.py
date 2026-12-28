@@ -46,6 +46,7 @@ urlpatterns = [
     path("i18n/setlang/", set_language, name="set_language"),
     path("i18n/", include("django.conf.urls.i18n")),
     path("accounts/login/", views.CustomLoginView.as_view(), name="account_login"),
+    path("accounts/email/", views.AccountEmailView.as_view(), name="account_email"),
     path("accounts/signup/", views.InvitationBoundSignupView.as_view(), name="account_signup"),
     path(
         "accounts/user_deactivate",
