@@ -160,7 +160,7 @@ def build_gift_plan_card(
 
 DASHBOARD_QUICK_ACTION_DUE_SOON_DAYS = 7
 DASHBOARD_STALE_AFTER_DAYS = 30
-DASHBOARD_REACTION_WINDOW_DAYS = 30
+REACTION_WINDOW_DAYS = 30
 DASHBOARD_MAX_RENDERED_ACTIONS_PER_GROUP = 24
 
 
@@ -191,15 +191,13 @@ def _build_dashboard_action_item(
     )
 
 
-def _awaits_reaction(relation: Relation, *, today: date) -> bool:
+def awaits_reaction(relation: Relation, *, today: date) -> bool:
     """Return whether a recently given, unrated gift plan is waiting for a reaction."""
     if relation.reaction_rating is not None:
         return False
 
     given_on = relation.given_on
-    return given_on is not None and given_on >= today - timedelta(
-        days=DASHBOARD_REACTION_WINDOW_DAYS
-    )
+    return given_on is not None and given_on >= today - timedelta(days=REACTION_WINDOW_DAYS)
 
 
 def _classify_dashboard_group_key(
@@ -310,7 +308,7 @@ def build_gift_plan_action_groups(
     reaction_entries: list[tuple[Relation, int]] = []
     for relation in relations:
         if is_terminal_status(relation.status):
-            if _awaits_reaction(relation, today=today):
+            if awaits_reaction(relation, today=today):
                 permission = PermissionService.get_effective_permission(relation, user)
                 if permission >= PermissionLevel.EDITOR:
                     reaction_entries.append((relation, permission))
@@ -349,7 +347,7 @@ def build_gift_plan_action_groups(
             "to_confirm": "to_confirm",
             "upcoming": "due_soon",
             "incomplete": "needs_details",
-            "reaction": "completed",
+            "reaction": "reaction",
         }.get(group["key"], "")
         group["display_items"] = group["items"][:DASHBOARD_MAX_RENDERED_ACTIONS_PER_GROUP]
         if group["key"] == "to_confirm":

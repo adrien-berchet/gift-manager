@@ -8839,6 +8839,11 @@ msgstr "Projet"
 msgid "Done. You can also:"
 msgstr "C'est fait. Vous pouvez aussi :"
 
+#: gift_manager/views/relation.py
+#, python-format
+msgid "Given in the last %(days)s days, not rated yet"
+msgstr "Offerts ces %(days)s derniers jours, pas encore notés"
+
 #~ msgid "Add the first"
 #~ msgstr "Ajoutez le premier"
 

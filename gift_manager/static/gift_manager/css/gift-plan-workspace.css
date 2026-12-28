@@ -100,7 +100,8 @@ a.count-chip[aria-current] {
     color: var(--color-info);
 }
 
-.gift-plan-urgency-section--ideas .gift-plan-urgency-heading h3 i {
+.gift-plan-urgency-section--ideas .gift-plan-urgency-heading h3 i,
+.gift-plan-urgency-section--reaction .gift-plan-urgency-heading h3 i {
     color: var(--color-primary);
 }
 

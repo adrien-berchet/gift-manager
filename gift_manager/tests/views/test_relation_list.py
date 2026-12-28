@@ -179,6 +179,7 @@ class TestRelationList:
             "needs_details",
             "later",
             "ideas",
+            "reaction",
             "completed",
         }
         assert response.context["workspace_total"] == len(relations)

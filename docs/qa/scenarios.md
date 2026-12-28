@@ -56,7 +56,7 @@ feature ships or a pass finds a gap.
 
 - **Next actions** (alice): every plan counted next to a dashboard group, "Stale" and "Awaiting
   reaction" included, is reached with the page buttons (up to 24 per group). "View all" opens
-  the matching filter of the Gift Plans page; "Stale" has none.
+  the filter of the Gift Plans page with the same plans; "Stale" has none.
 - **Shortcuts** (alice, 390 px): the row at the top has one link per section with something in
   it, stays visible while scrolling, and leads to the section without covering its title.
 - **New account** (a user without any data): the dashboard shows only "Getting started" until

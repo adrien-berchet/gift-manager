@@ -69,6 +69,8 @@ from gift_manager.gift_plan_actions import gift_plan_urgency_key
 from gift_manager.gift_plan_actions import relation_undo_state
 from gift_manager.gift_plan_actions import restore_relation_from_undo
 from gift_manager.gift_plan_actions import set_relation_quick_action_status
+from gift_manager.gift_plan_cards import REACTION_WINDOW_DAYS
+from gift_manager.gift_plan_cards import awaits_reaction
 from gift_manager.gift_plan_cards import build_gift_plan_card
 from gift_manager.gift_plan_cards import gift_plan_status_class
 from gift_manager.gift_plan_creation import GiftPlanCreateForm
@@ -260,6 +262,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
         "needs_details",
         "later",
         "ideas",
+        "reaction",
         "completed",
     )
     attention_urgency_keys = frozenset(("overdue", "to_confirm", "due_soon"))
@@ -391,6 +394,14 @@ class RelationListView(PermissionContextMixin, BaseListView):
                 "icon": "fa-lightbulb",
                 "cards": [],
             },
+            "reaction": {
+                "key": "reaction",
+                "label": gettext("Awaiting reaction"),
+                "description": gettext("Given in the last %(days)s days, not rated yet")
+                % {"days": REACTION_WINDOW_DAYS},
+                "icon": "fa-heart",
+                "cards": [],
+            },
             "completed": {
                 "key": "completed",
                 "label": gettext("Completed"),
@@ -407,7 +418,10 @@ class RelationListView(PermissionContextMixin, BaseListView):
                 event_options,
                 can_reveal=relation.pk in revealable_pks,
             )
-            groups[card["urgency_key"]]["cards"].append(card)
+            group_key = card["urgency_key"]
+            if card["can_edit"] and awaits_reaction(relation, today=today):
+                group_key = "reaction"
+            groups[group_key]["cards"].append(card)
 
         # The other groups keep the gift day order; finished plans are most useful latest first
         groups["completed"]["cards"].sort(

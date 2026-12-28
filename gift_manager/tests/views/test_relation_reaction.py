@@ -544,18 +544,23 @@ class TestReactionDashboardGroup:
 
         assert len(group["display_items"]) == len(group["items"]) == 6
 
-    def test_section_links_to_the_completed_plans(self):
-        """The section shows a limited number of cards; the gift plans page has them all."""
+    def test_section_links_to_the_plans_awaiting_a_reaction(self):
+        """The gift plans page has the same plans in a group of their own."""
         relation = self._make()
+        self._make(reaction_rating=4)
+        self._make("Abandoned")
+        self._make(level=PermissionLevel.VIEWER)
 
         _, response = self._group()
 
         content = response.content.decode()
         section = content[content.index('id="dashboard-reaction-heading"') :].split("</section>")[0]
-        url = f"{reverse('gift_manager:relations')}?focus=completed"
+        url = f"{reverse('gift_manager:relations')}?focus=reaction"
         assert f'href="{url}"' in section
         listed = self.client.get(url)
-        assert listed.context["workspace_focus"] == "completed"
+        (group,) = listed.context["workspace_groups"]
+        assert group["key"] == "reaction"
+        assert [card["relation"] for card in group["cards"]] == [relation]
         assert _reaction_url(relation) in listed.content.decode()
 
     def test_only_the_sections_of_the_page_have_a_shortcut(self):
