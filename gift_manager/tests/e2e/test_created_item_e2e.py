@@ -23,7 +23,9 @@ def create(page: Page, live_server, path: str, kind: str, fields: dict[str, str]
     login(page, live_server.url)
     page.goto(f"{live_server.url}{path}", wait_until="networkidle")
     # Dispatched, because the home page offers some of these links in a closed menu
-    page.locator(f"a[data-action='create'][href$='/{kind}/create/']").first.dispatch_event("click")
+    page.locator(f"main a[data-action='create'][href*='/{kind}/create/']").first.dispatch_event(
+        "click"
+    )
     panel = page.locator("#editPanel")
     for name, value in fields.items():
         panel.locator(f"[name='{name}']").fill(value)
@@ -91,6 +93,34 @@ def test_a_new_member_is_found_on_the_page_of_its_group(page: Page, live_server,
     panel.get_by_role("button", name="Save changes").click()
 
     expect(page.locator("#persons-grid tr.just-created")).to_contain_text("Zoe")
+
+
+@pytest.mark.parametrize(
+    ("path", "kind"), [("/gift-tags/", "gift-tag"), ("/person_groups/explore/", "person_groups")]
+)
+def test_a_new_item_is_found_in_its_explorer(
+    page: Page, live_server, seed_data_e2e, path: str, kind: str
+):
+    create(page, live_server, path, kind, {"name": "Aaa"})
+
+    expect(page.locator(".explorer-nav-link.just-created")).to_contain_text("Aaa")
+    expect(page.locator(".toast")).to_have_count(0)
+
+
+def test_a_new_gift_is_found_on_the_page_of_its_tag(page: Page, live_server, seed_data_e2e):
+    tag = next(iter(seed_data_e2e.tags.values()))
+    create(page, live_server, tag.get_absolute_url(), "gifts", {"name": "Aaa"})
+
+    expect(page.locator("tr.just-created")).to_contain_text("Aaa")
+
+
+def test_another_form_opened_at_once_is_not_covered(page: Page, live_server, seed_data_e2e):
+    create(page, live_server, "/", "gifts", {"name": "Cast iron teapot"})
+    page.locator("a[data-action='create'][href$='/gifts/create/']").first.dispatch_event("click")
+    expect(page.locator("#editPanel [name='name']")).to_be_visible()
+
+    page.wait_for_timeout(6000)  # past the longest wait for the page to settle
+    expect(page.locator(".toast")).to_have_count(0)
 
 
 @pytest.mark.mobile

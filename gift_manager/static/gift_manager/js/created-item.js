@@ -10,7 +10,8 @@
     const HIGHLIGHT_MS = 2000;
     // The lists being refreshed after the creation, and the form panel still closing over them
     const UNSETTLED = '.htmx-request, .htmx-settling, [aria-busy="true"], .offcanvas-backdrop';
-    const ITEM = 'tr, li, article, .recipient-row, .relation-item, .member-item, .gift-item';
+    const ITEM = 'tr, li, article, .explorer-nav-link, .recipient-row, .relation-item, ' +
+        '.member-item, .gift-item';
 
     function whenPageSettled(callback) {
         const startedAt = Date.now();
@@ -34,10 +35,10 @@
 
     function findOnScreen(url) {
         const prefix = CSS.escape(url);
-        // A badge or a table cell also links to the groups of a person: that row is not the group
+        // A badge or a further table cell links to a related item, e.g. the groups of a person
         const links = document.querySelectorAll(
             `[data-detail-url^="${prefix}"], [data-edit-url^="${prefix}"], ` +
-            `[href^="${prefix}"]:not(.badge, td *)`
+            `[href^="${prefix}"]:not(.badge, td:not(:first-child) *)`
         );
         return Array.from(links, (link) => link.closest(ITEM) || link).find(isOnScreen);
     }
@@ -45,6 +46,8 @@
     document.addEventListener('item:created', function (event) {
         const { url, message } = event.detail;
         whenPageSettled(function () {
+            // The user went on with another form, which the details would cover
+            if (document.querySelector('#editPanel.show')) return;
             const item = findOnScreen(url);
             if (item) {
                 item.classList.add('just-created');

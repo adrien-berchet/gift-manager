@@ -77,7 +77,7 @@
                     <ul class="explorer-node-list">
                         {% for tag in child_tags %}
                         <li>
-                            <a class="explorer-nav-link" href="{% url 'gift_manager:gift_tag_explorer_with_tag' pk=tag.tag_id %}?from_tag={{ selected_tag.tag_id }}">
+                            <a class="explorer-nav-link" href="{% url 'gift_manager:gift_tag_explorer_with_tag' pk=tag.tag_id %}?from_tag={{ selected_tag.tag_id }}" data-detail-url="{{ tag.get_absolute_url }}">
                                 <span class="explorer-item-icon" aria-hidden="true">
                                     <i class="fas fa-tag"></i>
                                 </span>
@@ -109,7 +109,7 @@
                     <ul class="explorer-node-list">
                         {% for tag in root_tags %}
                         <li>
-                            <a class="explorer-nav-link" href="{% url 'gift_manager:gift_tag_explorer_with_tag' pk=tag.tag_id %}">
+                            <a class="explorer-nav-link" href="{% url 'gift_manager:gift_tag_explorer_with_tag' pk=tag.tag_id %}" data-detail-url="{{ tag.get_absolute_url }}">
                                 <span class="explorer-item-icon" aria-hidden="true">
                                     <i class="fas fa-tag"></i>
                                 </span>

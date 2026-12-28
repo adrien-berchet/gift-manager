@@ -180,16 +180,15 @@
                         const parsed = new DOMParser().parseFromString(html, 'text/html');
                         const nextWorkspace = parsed.querySelector('.gift-plan-workspace');
                         const currentWorkspace = document.querySelector('.gift-plan-workspace');
-                        if (nextWorkspace && currentWorkspace) {
-                            currentWorkspace.replaceWith(nextWorkspace);
-                            if (window.GiftPlanRecipientFilter) {
-                                window.GiftPlanRecipientFilter.restore(nextWorkspace);
-                            }
-                            if (window.htmx) {
-                                window.htmx.process(nextWorkspace);
-                            }
-                            document.dispatchEvent(new CustomEvent('gift-plan-workspace:refreshed'));
+                        if (!nextWorkspace || !currentWorkspace) throw new Error('Workspace not found');
+                        currentWorkspace.replaceWith(nextWorkspace);
+                        if (window.GiftPlanRecipientFilter) {
+                            window.GiftPlanRecipientFilter.restore(nextWorkspace);
                         }
+                        if (window.htmx) {
+                            window.htmx.process(nextWorkspace);
+                        }
+                        document.dispatchEvent(new CustomEvent('gift-plan-workspace:refreshed'));
                     })
                     .catch((error) => {
                         if (error.name !== 'AbortError') {
