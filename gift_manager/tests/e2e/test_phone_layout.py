@@ -407,8 +407,8 @@ def test_bottom_nav_on_phone(phone_page, live_server):
     page.locator("#bottom-nav-create").click()
     sheet = page.locator("#quickCreateSheet")
     expect(sheet).to_be_visible()
-    expect(sheet.locator("a[data-action='create']")).to_have_count(4)
-    # All four actions are visible without scrolling inside the sheet
+    expect(sheet.locator("a[data-action='create']")).to_have_count(5)
+    # All five actions are visible without scrolling inside the sheet
     body = sheet.locator(".offcanvas-body")
     metrics = body.evaluate("""el => [el.scrollHeight, el.clientHeight,
         getComputedStyle(el.parentElement).height, getComputedStyle(el.parentElement).maxHeight]""")

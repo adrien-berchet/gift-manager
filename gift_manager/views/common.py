@@ -15,7 +15,6 @@ from django.views.decorators.http import require_GET
 from gift_manager.birthdays import build_upcoming_birthdays
 from gift_manager.expected_recipients.dashboard import build_upcoming_expected_events
 from gift_manager.getting_started import compute_getting_started
-from gift_manager.gift_plan_cards import build_dashboard_summary
 from gift_manager.gift_plan_cards import build_gift_plan_action_groups
 from gift_manager.models import Event
 from gift_manager.models import Gift
@@ -86,18 +85,6 @@ def home(request):
     if request.user.is_authenticated:
         user = request.user
 
-        # Statistics
-        person_count = Person.objects.accessible_by(user).count()
-        group_count = PersonGroup.objects.accessible_by(user).count()
-        context["stats"] = {
-            "recipients": person_count + group_count,
-            "persons": person_count,
-            "groups": group_count,
-            "gifts": Gift.objects.accessible_by(user).count(),
-            "events": Event.objects.accessible_by(user).count(),
-            "relations": Relation.objects.accessible_by(user).count(),
-        }
-
         now = timezone.now()
         today = timezone.localdate()
 
@@ -108,6 +95,7 @@ def home(request):
             .order_by("gift_date", "creation_date", by_name("gift__name"))
         )
         gift_plans = list(gift_plan_queryset)
+        context["has_gift_plans"] = bool(gift_plans)
         action_groups = build_gift_plan_action_groups(
             gift_plans,
             user=user,
@@ -115,19 +103,12 @@ def home(request):
             now=now,
         )
 
-        unassigned_gift_count = (
-            Gift.objects.accessible_by(user).not_in_visible_plans(user).distinct().count()
-        )
         # "Awaiting reaction" follows up on given plans: it gets its own section and stays out
-        # of "Needs attention" and its counter
+        # of "Needs attention"
         attention_groups = [group for group in action_groups if group["key"] != "reaction"]
         context["dashboard_attention_groups"] = attention_groups
         context["dashboard_reaction_group"] = next(
             (group for group in action_groups if group["key"] == "reaction"), None
-        )
-        context["dashboard_summary"] = build_dashboard_summary(
-            action_groups,
-            unassigned_gift_count,
         )
 
         context["upcoming_birthdays"] = build_upcoming_birthdays(user, today)
@@ -137,9 +118,10 @@ def home(request):
         if not attention_groups:
             context["next_upcoming_item"] = _find_next_upcoming_item(gift_plans, user, today)
 
-        context["getting_started"] = (
-            None if user.profile.getting_started_hidden_at else compute_getting_started(user)
-        )
+        if not user.profile.getting_started_hidden_at:
+            getting_started = compute_getting_started(user)
+            if not getting_started.all_done:
+                context["getting_started"] = getting_started
 
     return render(request, "gift_manager/home.html", context)
 

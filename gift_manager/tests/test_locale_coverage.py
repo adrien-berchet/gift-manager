@@ -202,9 +202,9 @@ def test_dashboard_renders_in_french(client, user):
     client.force_login(user)
     french = client.get("/fr/").content.decode()
 
-    for expected in ("Prochaines actions", "Bibliothèque", "Tableau de bord"):
+    for expected in ("Prochaines actions", "Bien démarrer", "Tableau de bord"):
         assert expected in french
-    for english in ("Next actions", ">Library<", "Dashboard summary"):
+    for english in ("Next actions", "Getting started", "Create something else"):
         assert english not in french
 
 

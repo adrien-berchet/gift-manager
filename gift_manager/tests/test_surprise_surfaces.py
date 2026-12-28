@@ -3,7 +3,7 @@
 Audit of the paths that read gift plans (``Relation``) outside ``accessible_by``, run once when
 the surprise flag was introduced (idea 0007):
 
-- ``views/common.py`` unassigned-gifts count used the raw reverse relation ``gifts__isnull``:
+- the unassigned gifts of the gift list used the raw reverse relation ``gifts__isnull``:
   LEAK (a hidden plan made the recipient's gift look planned), found by the final review and
   fixed by excluding gifts with a plan the user can see.
 - ``views/base.py`` ``get_related_objects`` counts ``object.relations`` for the delete
@@ -154,12 +154,12 @@ def test_direct_plan_urls_are_404_for_the_recipient(client, scene, url_name):
     assert _get(client, scene.recipient, url).status_code == 404
 
 
-def test_dashboard_plan_count_ignores_the_hidden_plan(client, scene):
+def test_dashboard_ignores_the_hidden_plan(client, scene):
     response = _get(client, scene.recipient, reverse("gift_manager:home"))
 
-    assert response.context["stats"]["relations"] == 0
+    assert response.context["has_gift_plans"] is False
     control = _get(client, scene.collaborator, reverse("gift_manager:home"))
-    assert control.context["stats"]["relations"] == 1
+    assert control.context["has_gift_plans"] is True
 
 
 def test_delete_confirmations_do_not_count_the_hidden_plan(client, scene):
@@ -300,12 +300,12 @@ def test_the_recipient_loses_nothing_when_the_flag_is_off(client, scene):
     assert any(marker in text for marker in scene.markers)
 
 
-def test_unassigned_gift_count_does_not_reveal_the_hidden_plan(client, scene):
-    """The recipient's gift looks unplanned: the count must be as if the plan did not exist."""
-    home = reverse("gift_manager:home")
+def test_unassigned_gifts_do_not_reveal_the_hidden_plan(client, scene):
+    """The recipient's gift looks unplanned, as if the plan did not exist."""
+    url = reverse("gift_manager:gifts") + "?unassigned=1"
 
-    recipient = _get(client, scene.recipient, home).context["dashboard_summary"]
-    collaborator = _get(client, scene.collaborator, home).context["dashboard_summary"]
+    recipient = _get(client, scene.recipient, url).context["grid_data"]
+    collaborator = _get(client, scene.collaborator, url).context["grid_data"]
 
-    assert recipient["unassigned_gifts"] == 1, "the surprise plan changed the recipient's count"
-    assert collaborator["unassigned_gifts"] == 0, "control: the gift is planned for them"
+    assert len(recipient) == 1, "the surprise plan changed what the recipient sees"
+    assert collaborator == [], "control: the gift is planned for them"

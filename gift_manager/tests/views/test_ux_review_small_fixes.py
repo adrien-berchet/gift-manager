@@ -2,6 +2,7 @@
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 from django.utils import translation
 
 from gift_manager.statuses import RelationStatus
@@ -35,6 +36,8 @@ def test_share_page_title_names_the_app_once(client, user):
 
 @pytest.mark.django_db
 def test_dashboard_invites_to_create_a_first_plan_only_without_plans(client, user):
+    user.profile.getting_started_hidden_at = timezone.now()
+    user.profile.save()
     invitation = "Create a gift plan to start tracking what you will give next."
     assert invitation in client.get(reverse("gift_manager:home")).content.decode()
 

@@ -359,7 +359,8 @@ def test_dashboard_has_record_received_gift_quick_action(client):
     content = client.get(reverse("gift_manager:home")).content.decode()
 
     create_url = reverse("gift_manager:received_gift_create")
-    assert f'href="{create_url}" class="quick-action-btn" data-action="create"' in content
+    # In the menu of the page, and in the sheet of the bottom bar on small screens
+    assert content.count(f'href="{create_url}" data-action="create"') == 2
 
 
 @pytest.mark.django_db

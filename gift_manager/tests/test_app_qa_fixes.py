@@ -1,7 +1,6 @@
 """Application fixes from the 2026-11-12 QA pass (outside the reveal and received-gift flows)."""
 
 import json
-from datetime import timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -218,28 +217,12 @@ class TestDashboard:
         )
         return _own(user, plan)
 
-    def test_attention_tile_is_highlighted_only_when_something_needs_attention(self, client, user):
-        content = client.get(reverse("gift_manager:home")).content.decode()
-        assert "dashboard-summary-tile--attention" not in content
-
-        plan = Relation.objects.create(
-            gift=GiftFactory(name="Late Lamp"),
-            person=_own(user, PersonFactory()),
-            status=RelationStatus.PLANNED,
-            gift_date=timezone.localdate() - timedelta(days=2),
-        )
-        _own(user, plan)
-
-        content = client.get(reverse("gift_manager:home")).content.decode()
-        assert "dashboard-summary-tile--attention" in content
-
     def test_awaiting_reaction_has_its_own_section(self, client, user):
         self._awaiting_reaction_plan(user)
 
         response = client.get(reverse("gift_manager:home"))
 
         content = response.content.decode()
-        assert response.context["dashboard_summary"]["attention"] == 0
         assert response.context["dashboard_attention_groups"] == []
         assert response.context["dashboard_reaction_group"]["key"] == "reaction"
         assert 'id="dashboard-reaction-heading"' in content

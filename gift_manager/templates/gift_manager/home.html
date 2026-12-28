@@ -17,13 +17,20 @@
             <div class="dashboard-kicker">{% trans "Dashboard" %}</div>
             <h1>{% trans "Next actions" %}{% if user.first_name %}, {{ user.first_name }}{% endif %}</h1>
         </div>
-        <div class="dashboard-top-actions">
+        {# The bottom bar of small screens has its own create button #}
+        <div class="btn-group d-none d-lg-inline-flex">
             <a href="{% url 'gift_manager:relation_create' %}" class="btn btn-primary" data-action="create">
                 <i class="fas fa-plus me-2" aria-hidden="true"></i>{% trans "New gift plan" %}
             </a>
-            <a href="{% url 'gift_manager:relations' %}" class="btn btn-outline-secondary">
-                <i class="fas fa-list me-2"></i>{% trans "Gift Plans" %}
-            </a>
+            <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="visually-hidden">{% trans "Create something else" %}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{% url 'gift_manager:gift_create' %}" data-action="create"><i class="fas fa-gift me-2" aria-hidden="true"></i>{% trans "New gift" %}</a></li>
+                <li><a class="dropdown-item" href="{% url 'gift_manager:person_create' %}" data-action="create"><i class="fas fa-user-plus me-2" aria-hidden="true"></i>{% trans "New person" %}</a></li>
+                <li><a class="dropdown-item" href="{% url 'gift_manager:event_create' %}" data-action="create"><i class="fas fa-calendar-plus me-2" aria-hidden="true"></i>{% trans "New event" %}</a></li>
+                <li><a class="dropdown-item" href="{% url 'gift_manager:received_gift_create' %}" data-action="create"><i class="fas fa-box-open me-2" aria-hidden="true"></i>{% trans "Received gift" %}</a></li>
+            </ul>
         </div>
     </div>
 
@@ -36,55 +43,34 @@
          hx-select="#dashboard-live"
          hx-target="this"
          hx-swap="outerHTML">
+    {% if dashboard_attention_groups or upcoming_birthdays or upcoming_expected_events or dashboard_reaction_group or secret_santa_cards %}
+    <nav class="dashboard-shortcuts d-lg-none" aria-label="{% trans 'On this page' %}">
+        {% for group in dashboard_attention_groups %}
+        <a href="#dashboard-action-group-{{ group.key }}" class="count-chip">{{ group.label }} <strong>{{ group.items|length }}</strong></a>
+        {% endfor %}
+        {% if upcoming_birthdays %}
+        <a href="#dashboard-birthdays-heading" class="count-chip">{% trans "Birthdays" %} <strong>{{ upcoming_birthdays|length }}</strong></a>
+        {% endif %}
+        {% if upcoming_expected_events %}
+        <a href="#dashboard-expected-events-heading" class="count-chip">{% trans "Events" %} <strong>{{ upcoming_expected_events|length }}</strong></a>
+        {% endif %}
+        {% if dashboard_reaction_group %}
+        <a href="#dashboard-reaction-heading" class="count-chip">{% trans "Reactions" %} <strong>{{ dashboard_reaction_group.items|length }}</strong></a>
+        {% endif %}
+        {% if secret_santa_cards %}
+        <a href="#dashboard-secret-santa-heading" class="count-chip">{% trans "Secret Santa" %} <strong>{{ secret_santa_cards|length }}</strong></a>
+        {% endif %}
+    </nav>
+    {% endif %}
     {% if getting_started %}
     {% include "gift_manager/includes/getting_started_card.html" %}
     {% endif %}
-    <div class="dashboard-summary-strip" aria-label="{% trans 'Dashboard summary' %}">
-        <a href="{% url 'gift_manager:relations' %}#gift-plan-workspace-heading" class="dashboard-summary-tile{% if dashboard_summary.attention %} dashboard-summary-tile--attention{% endif %}">
-            <i class="fas fa-bell" aria-hidden="true"></i>
-            <div>
-                <strong>{{ dashboard_summary.attention|default:0 }}</strong>
-                <span>{% trans "Needs attention" %}</span>
-            </div>
-        </a>
-        <a href="{% url 'gift_manager:relations' %}?focus=overdue#gift-plan-group-overdue" class="dashboard-summary-tile">
-            <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
-            <div>
-                <strong>{{ dashboard_summary.overdue|default:0 }}</strong>
-                <span>{% trans "Overdue" %}</span>
-            </div>
-        </a>
-        {% if dashboard_summary.to_confirm %}
-        <a href="{% url 'gift_manager:relations' %}?focus=to_confirm#gift-plan-group-to_confirm" class="dashboard-summary-tile">
-            <i class="fas fa-circle-question" aria-hidden="true"></i>
-            <div>
-                <strong>{{ dashboard_summary.to_confirm }}</strong>
-                <span>{% trans "To confirm" %}</span>
-            </div>
-        </a>
-        {% endif %}
-        <a href="{% url 'gift_manager:relations' %}?focus=due_soon#gift-plan-group-due_soon" class="dashboard-summary-tile">
-            <i class="fas fa-clock" aria-hidden="true"></i>
-            <div>
-                <strong>{{ dashboard_summary.upcoming|default:0 }}</strong>
-                <span>{% trans "Due soon" %}</span>
-            </div>
-        </a>
-        <a href="{% url 'gift_manager:gifts' %}?unassigned=1" class="dashboard-summary-tile">
-            <i class="fas fa-gift" aria-hidden="true"></i>
-            <div>
-                <strong>{{ dashboard_summary.unassigned_gifts|default:0 }}</strong>
-                <span>{% trans "Unassigned gifts" %}</span>
-            </div>
-        </a>
-    </div>
 
+    {# A new account only has its first steps to do #}
+    {% if has_gift_plans or not getting_started %}
     <section class="next-action-board" aria-labelledby="next-action-heading">
         <div class="section-heading">
             <h2 id="next-action-heading">{% trans "Needs attention" %}</h2>
-            <a href="{% url 'gift_manager:relations' %}#gift-plan-workspace-heading" class="btn btn-sm btn-outline-primary">
-                {% trans "Show all gift plans" %}
-            </a>
         </div>
 
         {% if dashboard_attention_groups %}
@@ -104,7 +90,7 @@
                 &middot; {{ next_upcoming_item.date|date:"MONTH_DAY_FORMAT" }}
                 ({% if next_upcoming_item.days_until == 0 %}{% trans "Today" %}{% elif next_upcoming_item.days_until == 1 %}{% trans "Tomorrow" %}{% else %}{% blocktrans with days=next_upcoming_item.days_until %}In {{ days }} days{% endblocktrans %}{% endif %})
             </p>
-            {% elif not stats.relations %}
+            {% elif not has_gift_plans %}
             <p class="mb-0">{% trans "Create a gift plan to start tracking what you will give next." %}</p>
             {% endif %}
             <a href="{% url 'gift_manager:relation_create' %}" class="btn btn-primary" data-action="create">
@@ -113,21 +99,6 @@
         </div>
         {% endif %}
     </section>
-
-    {% if dashboard_reaction_group %}
-    <section class="next-action-board dashboard-reaction-board" aria-labelledby="dashboard-reaction-heading">
-        <div class="section-heading">
-            <h2 id="dashboard-reaction-heading">{{ dashboard_reaction_group.label }}</h2>
-            <span class="dashboard-action-count">{{ dashboard_reaction_group.items|length }}</span>
-        </div>
-        <div class="action-group-grid">
-            {% include "gift_manager/includes/dashboard_action_group.html" with group=dashboard_reaction_group labelled_by="dashboard-reaction-heading" %}
-        </div>
-    </section>
-    {% endif %}
-
-    {% if secret_santa_cards %}
-    {% include "gift_manager/includes/secret_santa_dashboard.html" %}
     {% endif %}
 
     {% if upcoming_birthdays %}
@@ -136,29 +107,25 @@
             <h2 id="dashboard-birthdays-heading">{% trans "Upcoming birthdays" %}</h2>
             <span class="dashboard-action-count">{{ upcoming_birthdays|length }}</span>
         </div>
-        <ul class="birthday-cards">
+        <ul class="birthday-list">
             {% for birthday in upcoming_birthdays %}
-            <li class="birthday-card">
-                <div class="birthday-card-header">
-                    <i class="fas fa-cake-candles birthday-card-icon" aria-hidden="true"></i>
-                    <div class="birthday-card-body">
-                        <a href="{% url 'gift_manager:person_detail' pk=birthday.person.person_id %}" class="birthday-card-name">{{ birthday.person }}</a>
-                        <span class="birthday-card-when">
-                            {{ birthday.date|date:"MONTH_DAY_FORMAT" }} &middot;
-                            {% if birthday.is_today %}{% trans "Today" %}{% elif birthday.days_until == 1 %}{% trans "Tomorrow" %}{% else %}{% blocktrans with days=birthday.days_until %}In {{ days }} days{% endblocktrans %}{% endif %}
-                        </span>
-                    </div>
+            <li>
+                <i class="fas fa-cake-candles birthday-card-icon" aria-hidden="true"></i>
+                <div class="birthday-card-body">
+                    <a href="{% url 'gift_manager:person_detail' pk=birthday.person.person_id %}" class="birthday-card-name">{{ birthday.person }}</a>
+                    <span class="birthday-card-when">
+                        {{ birthday.date|date:"MONTH_DAY_FORMAT" }} &middot;
+                        {% if birthday.is_today %}{% trans "Today" %}{% elif birthday.days_until == 1 %}{% trans "Tomorrow" %}{% else %}{% blocktrans with days=birthday.days_until %}In {{ days }} days{% endblocktrans %}{% endif %}
+                    </span>
                 </div>
-                <div class="birthday-card-footer">
-                    {% if birthday.has_plan %}
-                    <span class="badge text-bg-success">{% trans "Gift plan in progress" %}</span>
-                    {% else %}
-                    <span class="badge text-bg-warning">{% trans "No gift plan yet" %}</span>
-                    <a href="{{ birthday.create_url }}" class="quick-action-btn" data-action="create">
-                        <i class="fas fa-plus" aria-hidden="true"></i>{% trans "New gift plan" %}
-                    </a>
-                    {% endif %}
-                </div>
+                {% if birthday.has_plan %}
+                <span class="badge text-bg-success">{% trans "Plan in progress" %}</span>
+                {% else %}
+                <a href="{{ birthday.create_url }}" class="btn btn-sm btn-outline-primary" data-action="create"
+                   aria-label="{% blocktrans with name=birthday.person %}New gift plan for {{ name }}{% endblocktrans %}">
+                    <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "Plan" context "gift plan" %}
+                </a>
+                {% endif %}
             </li>
             {% endfor %}
         </ul>
@@ -232,64 +199,21 @@
     </section>
     {% endif %}
 
-    <section class="dashboard-secondary-section" aria-labelledby="dashboard-library-heading">
+    {% if dashboard_reaction_group %}
+    <section class="next-action-board dashboard-reaction-board" aria-labelledby="dashboard-reaction-heading">
         <div class="section-heading">
-            <h2 id="dashboard-library-heading">{% trans "Library" %}</h2>
-            <div class="quick-actions">
-                <a href="{% url 'gift_manager:gift_create' %}" class="quick-action-btn" data-action="create">
-                    <i class="fas fa-plus-circle"></i>{% trans "New gift" %}
-                </a>
-                <a href="{% url 'gift_manager:person_create' %}" class="quick-action-btn" data-action="create">
-                    <i class="fas fa-user-plus"></i>{% trans "New person" %}
-                </a>
-                <a href="{% url 'gift_manager:event_create' %}" class="quick-action-btn" data-action="create">
-                    <i class="fas fa-calendar-plus"></i>{% trans "New event" %}
-                </a>
-                <a href="{% url 'gift_manager:received_gift_create' %}" class="quick-action-btn" data-action="create">
-                    <i class="fas fa-box-open"></i>{% trans "Received gift" %}
-                </a>
-            </div>
+            <h2 id="dashboard-reaction-heading">{{ dashboard_reaction_group.label }}</h2>
+            <span class="dashboard-action-count">{{ dashboard_reaction_group.items|length }}</span>
         </div>
-
-        <div class="stats-grid">
-            <a href="{% url 'gift_manager:recipients' %}" class="stat-card">
-                <div class="stat-icon persons">
-                    <i class="fas fa-users"></i>
-                </div>
-                <div class="stat-value">{{ stats.recipients|default:0 }}</div>
-                <div class="stat-label">{% trans "Recipients" %}</div>
-            </a>
-            <a href="{% url 'gift_manager:person_groups' %}" class="stat-card">
-                <div class="stat-icon groups">
-                    <i class="fas fa-layer-group"></i>
-                </div>
-                <div class="stat-value">{{ stats.groups|default:0 }}</div>
-                <div class="stat-label">{% trans "Groups" %}</div>
-            </a>
-            <a href="{% url 'gift_manager:gifts' %}" class="stat-card">
-                <div class="stat-icon gifts">
-                    <i class="fas fa-gift"></i>
-                </div>
-                <div class="stat-value">{{ stats.gifts|default:0 }}</div>
-                <div class="stat-label">{% trans "Gifts" %}</div>
-            </a>
-            <a href="{% url 'gift_manager:events' %}" class="stat-card">
-                <div class="stat-icon events">
-                    <i class="fas fa-calendar-alt"></i>
-                </div>
-                <div class="stat-value">{{ stats.events|default:0 }}</div>
-                <div class="stat-label">{% trans "Events" %}</div>
-            </a>
-            <a href="{% url 'gift_manager:relations' %}" class="stat-card">
-                <div class="stat-icon relations">
-                    <i class="fas fa-hand-holding-heart"></i>
-                </div>
-                <div class="stat-value">{{ stats.relations|default:0 }}</div>
-                <div class="stat-label">{% trans "Gift Plans" %}</div>
-            </a>
+        <div class="action-group-grid">
+            {% include "gift_manager/includes/dashboard_action_group.html" with group=dashboard_reaction_group labelled_by="dashboard-reaction-heading" %}
         </div>
-
     </section>
+    {% endif %}
+
+    {% if secret_santa_cards %}
+    {% include "gift_manager/includes/secret_santa_dashboard.html" %}
+    {% endif %}
     </div>
 
 {% else %}

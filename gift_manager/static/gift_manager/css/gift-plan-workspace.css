@@ -4,61 +4,49 @@
     margin-bottom: 1.5rem;
 }
 
-.gift-plan-summary-strip {
+.gift-plan-filters {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
     margin-bottom: 1rem;
 }
 
-.gift-plan-summary-item {
+/* A link to a group of gift plans, with their number */
+.count-chip {
     display: inline-flex;
-    align-items: baseline;
+    flex: none;
+    align-items: center;
     gap: 0.35rem;
     min-height: 2.25rem;
-    padding: 0.35rem 0.65rem;
+    padding: 0.35rem 0.75rem;
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
+    border-radius: 999px;
     background: var(--surface-card);
     color: var(--text-secondary);
-    box-shadow: var(--shadow-sm);
-}
-
-.gift-plan-summary-item strong {
-    color: var(--text-primary);
-    font-size: 1rem;
-}
-
-.gift-plan-summary-item span {
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
 }
 
-.gift-plan-summary-item--attention {
-    border-color: rgba(245, 158, 11, 0.4);
-    background: var(--color-warning-light);
-    color: var(--color-warning-text);
+.count-chip strong {
+    color: var(--text-primary);
 }
 
-.gift-plan-focus-note {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
-    padding: 0.625rem 0.75rem;
-    border: 1px solid rgba(99, 102, 241, 0.28);
-    border-radius: var(--radius-md);
-    background: var(--color-primary-light);
-    color: var(--color-primary-dark);
+.count-chip:hover {
+    border-color: var(--color-primary);
+    color: var(--text-primary);
 }
 
-.gift-plan-focus-note span {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
+/* The colors of a primary button, in both themes */
+a.count-chip[aria-current] {
+    border-color: #4f46e5;
+    background: #4f46e5;
+    color: #fff;
+}
+
+.count-chip[aria-current] strong {
+    color: inherit;
 }
 
 .gift-plan-urgency-board {
@@ -69,11 +57,6 @@
 .gift-plan-urgency-section {
     padding-top: 0.875rem;
     border-top: 1px solid var(--border-color);
-    scroll-margin-top: calc(var(--navbar-height, 64px) + 1rem);
-}
-
-.gift-plan-urgency-section:target {
-    border-top-color: var(--color-primary);
 }
 
 .gift-plan-urgency-heading {

@@ -161,8 +161,9 @@ def build_gift_plan_card(
 DASHBOARD_QUICK_ACTION_DUE_SOON_DAYS = 7
 DASHBOARD_STALE_AFTER_DAYS = 30
 DASHBOARD_REACTION_WINDOW_DAYS = 30
-DASHBOARD_PAGINATED_ACTION_GROUPS = frozenset(("overdue", "to_confirm", "upcoming", "incomplete"))
-DASHBOARD_COMPACT_ACTION_GROUPS = frozenset(("overdue", "to_confirm", "upcoming", "incomplete"))
+DASHBOARD_PAGINATED_ACTION_GROUPS = frozenset(
+    ("overdue", "to_confirm", "upcoming", "incomplete", "reaction")
+)
 DASHBOARD_MAX_RENDERED_ACTIONS_PER_GROUP = 24
 
 
@@ -348,7 +349,6 @@ def build_gift_plan_action_groups(
     for group in action_groups:
         is_paginated = group["key"] in DASHBOARD_PAGINATED_ACTION_GROUPS
         group["is_paginated"] = is_paginated
-        group["is_compact"] = group["key"] in DASHBOARD_COMPACT_ACTION_GROUPS
         group["workspace_focus"] = {
             "overdue": "overdue",
             "to_confirm": "to_confirm",
@@ -360,21 +360,3 @@ def build_gift_plan_action_groups(
         if group["key"] == "to_confirm":
             group["display_items"] = _gather_by_occasion(group["display_items"])
     return action_groups
-
-
-def build_dashboard_summary(action_groups: list[dict], unassigned_gift_count: int) -> dict:
-    """Return compact action counts for the dashboard summary strip."""
-    action_counts = {group["key"]: len(group["items"]) for group in action_groups}
-    # Unassigned gifts are ideas kept for later, not something to act on: they have their own
-    # tile (and gift list filter) but do not count as needing attention
-    attention_count = sum(count for key, count in action_counts.items() if key != "reaction")
-    return {
-        "attention": attention_count,
-        "overdue": action_counts.get("overdue", 0),
-        "to_confirm": action_counts.get("to_confirm", 0),
-        "upcoming": action_counts.get("upcoming", 0),
-        "incomplete": action_counts.get("incomplete", 0),
-        "stale": action_counts.get("stale", 0),
-        "reaction": action_counts.get("reaction", 0),
-        "unassigned_gifts": unassigned_gift_count,
-    }

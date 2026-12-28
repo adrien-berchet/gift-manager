@@ -90,8 +90,8 @@ def test_gift_list_switches_to_gifts_not_in_a_plan(page: Page, live_server, seed
     )
 
     login_as(page, live_server.url, "alice")
-    open_page(page, f"{live_server.url}{reverse('gift_manager:home')}")
-    page.locator(".dashboard-summary-tile", has_text="Unassigned gifts").click()
+    open_page(page, f"{live_server.url}{reverse('gift_manager:gifts')}")
+    page.get_by_role("link", name="Not in a plan yet").click()
 
     page.wait_for_url(re.compile(r"/gifts/\?unassigned=1$"))
     grid = page.locator("#gift-grid")

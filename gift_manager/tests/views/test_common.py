@@ -27,6 +27,12 @@ from gift_manager.tests.factories import RelationFactory
 from gift_manager.views import home
 
 
+def hide_getting_started(user):
+    """Show the dashboard of an established user: a new account only sees its first steps."""
+    user.profile.getting_started_hidden_at = timezone.now()
+    user.profile.save()
+
+
 @pytest.mark.django_db
 @patch("gift_manager.views.common.render")
 def test_home_view(mock_render, user):
@@ -196,23 +202,16 @@ class TestHomeDashboard:
             "incomplete",
             "stale",
         ]
-        assert response.context["dashboard_summary"]["overdue"] == 1
-        assert response.context["dashboard_summary"]["upcoming"] == 1
-        assert response.context["dashboard_summary"]["incomplete"] == 1
-        assert response.context["dashboard_summary"]["stale"] == 1
 
         content = response.content.decode()
         groups_by_key = {group["key"]: group for group in groups}
         assert groups_by_key["overdue"]["is_paginated"] is True
-        assert groups_by_key["overdue"]["is_compact"] is True
         assert groups_by_key["overdue"]["workspace_focus"] == "overdue"
         assert groups_by_key["overdue"]["display_items"] == groups_by_key["overdue"]["items"]
         assert groups_by_key["upcoming"]["is_paginated"] is True
-        assert groups_by_key["upcoming"]["is_compact"] is True
         assert groups_by_key["upcoming"]["workspace_focus"] == "due_soon"
         assert groups_by_key["upcoming"]["display_items"] == groups_by_key["upcoming"]["items"]
         assert groups_by_key["incomplete"]["is_paginated"] is True
-        assert groups_by_key["incomplete"]["is_compact"] is True
         assert groups_by_key["incomplete"]["workspace_focus"] == "needs_details"
         assert groups_by_key["incomplete"]["display_items"] == groups_by_key["incomplete"]["items"]
         assert "Overdue scarf" in content
@@ -236,8 +235,8 @@ class TestHomeDashboard:
         ) in content
         assert "dashboard-action-group--compact" in content
         assert 'data-dashboard-rows-per-page="1"' in content
-        assert "?focus=due_soon#gift-plan-group-due_soon" in content
-        assert "?focus=needs_details#gift-plan-group-needs_details" in content
+        assert "?focus=due_soon" in content
+        assert "?focus=needs_details" in content
         assert "dashboard-action-list--scrollable" not in content
         assert "dashboard-action-list--short-page" not in content
         assert "measureStablePageHeight" not in content
@@ -245,12 +244,11 @@ class TestHomeDashboard:
         assert "dashboard-action-item" not in content
         assert "data-dashboard-action-paginated" in content
         assert "data-dashboard-pagination" in content
-        assert "?focus=overdue#gift-plan-group-overdue" in content
+        assert "?focus=overdue" in content
         assert 'id="dashboard-live"' in content
         assert "data-list-container" in content
         assert 'hx-trigger="refresh"' in content
         assert 'hx-select="#dashboard-live"' in content
-        assert content.index("Next actions") < content.index('class="stats-grid"')
 
     def test_dashboard_paginated_action_groups_render_all_items(self):
         today = timezone.localdate()
@@ -453,7 +451,7 @@ class TestHomeDashboard:
         assert "gift-plan-date-action-input" not in content
         assert "form-control form-control-sm gift-plan-date-action-input" not in content
 
-    def test_dashboard_keeps_summary_count_without_support_cards(self):
+    def test_dashboard_leaves_out_gifts_without_a_plan(self):
         today = timezone.localdate()
         idea = RelationStatus.IDEA
         GiftFactory(name="Loose puzzle", shared_with=[self.user])
@@ -482,7 +480,6 @@ class TestHomeDashboard:
         response = self.client.get(reverse("gift_manager:home"))
 
         assert response.status_code == 200
-        assert response.context["dashboard_summary"]["unassigned_gifts"] == 1
         assert "upcoming_occasion_recipients" not in response.context
         assert "unassigned_gifts" not in response.context
 
@@ -495,7 +492,8 @@ class TestHomeDashboard:
         assert "Ada Lovelace" in content
         assert "Birthday" in content
 
-    def test_empty_dashboard_keeps_create_actions_before_secondary_counts(self):
+    def test_empty_dashboard_offers_to_create_a_plan(self):
+        hide_getting_started(self.user)
         response = self.client.get(reverse("gift_manager:home"))
 
         assert response.status_code == 200
@@ -508,8 +506,6 @@ class TestHomeDashboard:
         )
         assert "status-list" not in content
         assert "status-pill" not in content
-        assert content.index("Needs attention") < content.index("Library")
-        assert content.index("Library") < content.index('class="stats-grid"')
 
 
 @pytest.mark.django_db
@@ -919,6 +915,7 @@ class TestDashboardEmptyState:
         self.client = client
         self.user = user
         client.force_login(user)
+        hide_getting_started(user)
 
     @staticmethod
     def _new_plan_button_count(content):

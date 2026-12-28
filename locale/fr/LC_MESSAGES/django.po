@@ -4145,19 +4145,11 @@ msgstr "Ouvrir ma liste de souhaits"
 msgid "Next actions"
 msgstr "Prochaines actions"
 
-#: gift_manager/templates/gift_manager/home.html:45
-msgid "Dashboard summary"
-msgstr "Résumé du tableau de bord"
-
 #: gift_manager/templates/gift_manager/home.html:50
 #: gift_manager/templates/gift_manager/home.html:78
 #: gift_manager/templates/gift_manager/relation_list.html:51
 msgid "Needs attention"
 msgstr "À traiter"
-
-#: gift_manager/templates/gift_manager/home.html:71
-msgid "Unassigned gifts"
-msgstr "Cadeaux non attribués"
 
 #: gift_manager/templates/gift_manager/home.html:93
 msgid "No gift plans need attention."
@@ -4195,10 +4187,6 @@ msgstr ""
 "Créez un projet de cadeau pour commencer à suivre ce que vous offrirez "
 "ensuite."
 
-#: gift_manager/templates/gift_manager/home.html:151
-msgid "Gift plan in progress"
-msgstr "Projet de cadeau en cours"
-
 #: gift_manager/templates/gift_manager/home.html:168
 msgid "Upcoming events"
 msgstr "Événements à venir"
@@ -4223,10 +4211,6 @@ msgstr "Destinataires précédents"
 #: gift_manager/templates/gift_manager/home.html:221
 msgid "Next recipients"
 msgstr "Destinataires suivants"
-
-#: gift_manager/templates/gift_manager/home.html:234
-msgid "Library"
-msgstr "Bibliothèque"
 
 #: gift_manager/templates/gift_manager/home.html:246
 msgid "Received gift"
@@ -4918,13 +4902,6 @@ msgstr "%(done)s étapes sur 4 terminées"
 #: gift_manager/templates/gift_manager/includes/getting_started_card.html:13
 msgid "Hide"
 msgstr "Masquer"
-
-#: gift_manager/templates/gift_manager/includes/getting_started_card.html:18
-msgid ""
-"You're all set. You can hide this checklist; it stays available from Help."
-msgstr ""
-"Vous êtes prêt. Vous pouvez masquer cette liste ; elle reste accessible "
-"depuis l'Aide."
 
 #: gift_manager/templates/gift_manager/includes/getting_started_card.html:27
 msgid "Explore more"
@@ -6987,22 +6964,10 @@ msgstr "Détails du projet de cadeau"
 msgid "Advanced List"
 msgstr "Liste avancée"
 
-#: gift_manager/templates/gift_manager/relation_list.html:44
-msgid "Gift plan summary"
-msgstr "Résumé des projets de cadeaux"
-
-#: gift_manager/templates/gift_manager/relation_list.html:47
-msgid "Total"
-msgstr "Total"
-
 #: gift_manager/templates/gift_manager/relation_list.html:59
 #: gift_manager/views/relation.py:470
 msgid "Ideas"
 msgstr "Idées"
-
-#: gift_manager/templates/gift_manager/relation_list.html:71
-msgid "Show all gift plans"
-msgstr "Afficher tous les projets de cadeaux"
 
 #: gift_manager/templates/gift_manager/relation_list.html:98
 msgid "No matching recipients"
@@ -8840,6 +8805,39 @@ msgstr ""
 "Une fois passé le jour d'un cadeau que vous avez déjà, la page d'accueil "
 "vous demande de confirmer qu'il a été offert. Les cadeaux d'un même "
 "événement se confirment ensemble : décochez ceux qui n'ont pas été offerts."
+
+#: gift_manager/templates/gift_manager/relation_list.html
+msgid "Gift plans to show"
+msgstr "Projets de cadeaux à afficher"
+
+#: gift_manager/templates/gift_manager/home.html
+msgid "Create something else"
+msgstr "Créer autre chose"
+
+#: gift_manager/templates/gift_manager/home.html
+msgid "On this page"
+msgstr "Sur cette page"
+
+#: gift_manager/templates/gift_manager/home.html
+msgid "Birthdays"
+msgstr "Anniversaires"
+
+#: gift_manager/templates/gift_manager/home.html
+msgid "Reactions"
+msgstr "Réactions"
+
+#: gift_manager/templates/gift_manager/home.html
+msgid "Plan in progress"
+msgstr "Projet en cours"
+
+#: gift_manager/templates/gift_manager/home.html
+msgctxt "gift plan"
+msgid "Plan"
+msgstr "Projet"
+
+#: gift_manager/templates/gift_manager/includes/getting_started_card.html
+msgid "Done. You can also:"
+msgstr "C'est fait. Vous pouvez aussi :"
 
 #~ msgid "Add the first"
 #~ msgstr "Ajoutez le premier"

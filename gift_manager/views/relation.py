@@ -462,21 +462,6 @@ class RelationListView(PermissionContextMixin, BaseListView):
 
         return PermissionService.get_permission(relation, self.request.user)
 
-    def get_workspace_summary(self, workspace_groups):
-        """Return compact counts for the workspace summary strip."""
-        counts = {group["key"]: len(group["cards"]) for group in workspace_groups}
-        total = sum(counts.values())
-        attention = sum(
-            counts.get(key, 0) for key in (*self.attention_urgency_keys, "needs_details")
-        )
-        return {
-            "total": total,
-            "attention": attention,
-            "overdue": counts.get("overdue", 0),
-            "due_soon": counts.get("due_soon", 0),
-            "ideas": counts.get("ideas", 0),
-        }
-
     def get_advanced_list_row_state(self, relation, today):
         """Return row metadata used to mark attention-worthy advanced list rows."""
         urgency_key = gift_plan_urgency_key(
@@ -660,24 +645,15 @@ class RelationListView(PermissionContextMixin, BaseListView):
 
         if self.show_workspace:
             workspace_groups = self.get_workspace_groups(self.get_workspace_queryset())
-            context["workspace_summary"] = self.get_workspace_summary(workspace_groups)
+            context["workspace_filters"] = workspace_groups
+            context["workspace_total"] = sum(len(group["cards"]) for group in workspace_groups)
             workspace_focus = self.request.GET.get("focus", "")
-            available_group_keys = {group["key"] for group in workspace_groups}
-            if workspace_focus not in available_group_keys:
-                workspace_focus = ""
-
-            context["workspace_focus"] = workspace_focus
-            context["workspace_focus_label"] = ""
-            if workspace_focus:
-                focused_groups = []
-                for group in workspace_groups:
-                    if group["key"] == workspace_focus:
-                        focused_groups = [group]
-                        context["workspace_focus_label"] = group["label"]
-                        break
-                context["workspace_groups"] = focused_groups
-            else:
-                context["workspace_groups"] = workspace_groups
+            focused_groups = [
+                group for group in workspace_groups if group["key"] == workspace_focus
+            ]
+            # An unknown or empty group shows every gift plan
+            context["workspace_focus"] = workspace_focus if focused_groups else ""
+            context["workspace_groups"] = focused_groups or workspace_groups
         return context
 
 

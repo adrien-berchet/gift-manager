@@ -3,6 +3,7 @@
 from django.http import Http404
 from django.views.generic import TemplateView
 
+from gift_manager.getting_started import compute_getting_started
 from gift_manager.help_topics import HELP_TOPICS
 from gift_manager.help_topics import get_help_topic
 
@@ -16,8 +17,11 @@ class HelpIndexView(TemplateView):
         context = super().get_context_data(**kwargs)
         context["topics"] = HELP_TOPICS
         user = self.request.user
-        context["getting_started_hidden"] = bool(
-            user.is_authenticated and user.profile.getting_started_hidden_at
+        # A checklist with nothing left to do is not shown on the dashboard
+        context["can_show_getting_started"] = (
+            user.is_authenticated
+            and user.profile.getting_started_hidden_at is not None
+            and not compute_getting_started(user).all_done
         )
         return context
 

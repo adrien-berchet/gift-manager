@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -111,7 +112,11 @@ class TestRelationList:
         assert response.context["workspace_focus"] == "due_soon"
         assert [group["key"] for group in response.context["workspace_groups"]] == ["due_soon"]
         content = response.content.decode()
-        assert "gift-plan-focus-note" in content
+        # Every group stays one click away, with the chosen one marked
+        filters = re.findall(r'class="count-chip"(.*?)>(.*?) <strong>(\d+)</strong>', content)
+        chosen = [(label, count) for state, label, count in filters if "aria-current" in state]
+        assert chosen == [("Due soon", "1")]
+        assert ("", "All", "1") in filters
         assert "gift-plan-urgency-section--due_soon" in content
         assert "gift-plan-urgency-section--ideas" not in content
 
@@ -176,7 +181,7 @@ class TestRelationList:
             "ideas",
             "completed",
         }
-        assert response.context["workspace_summary"]["total"] == len(relations)
+        assert response.context["workspace_total"] == len(relations)
         content = response.content.decode()
         assert content.count('<article class="gift-plan-card ') == len(relations)
         # Paged sections still announce their full size, not just the first page.
@@ -557,8 +562,7 @@ class TestRelationList:
         assert planned_relation in [
             card["relation"] for card in groups_by_key["needs_details"]["cards"]
         ]
-        assert response.context["workspace_summary"]["attention"] == 1
-        assert response.context["workspace_summary"]["ideas"] == 1
+        assert response.context["workspace_total"] == 2
         content = response.content.decode()
         assert "gift-plan-urgency-section--ideas" in content
         assert "gift-plan-urgency-section--needs_details" in content

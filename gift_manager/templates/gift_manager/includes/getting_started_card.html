@@ -1,23 +1,32 @@
 {% load i18n %}
 {% comment %}
 Getting-started checklist on the dashboard. Expects ``getting_started`` (a GettingStarted).
+Once the core steps are done, one line is left with the optional ones.
 Step links open in the side panel like the dashboard's other create buttons, except the steps
 whose page has no side-panel version (``opens_in_panel`` is false).
 {% endcomment %}
 <section id="getting-started" class="getting-started-card" aria-labelledby="getting-started-heading">
   <div class="getting-started-header">
     <h2 id="getting-started-heading">{% trans "Getting started" %}</h2>
+    {% if getting_started.core_done %}
+    <p class="getting-started-more">
+    <i class="fas fa-circle-check me-1 text-success" aria-hidden="true"></i>{% trans "Done. You can also:" %}
+    {% for step in getting_started.optional_steps %}
+    {% if not step.done %}
+    <a href="{{ step.action_url }}"{% if step.opens_in_panel %} data-action="create"{% endif %} class="me-2">{{ step.label }}</a>
+    {% endif %}
+    {% endfor %}
+    </p>
+    {% else %}
     <span class="getting-started-count"><span aria-hidden="true">{{ getting_started.core_done_count }}/4</span><span class="visually-hidden">{% blocktrans with done=getting_started.core_done_count %}{{ done }} of 4 steps done{% endblocktrans %}</span></span>
+    {% endif %}
     <form method="post" action="{% url 'gift_manager:getting_started_hide' %}" class="getting-started-hide">
       {% csrf_token %}
       <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Hide" %}</button>
     </form>
   </div>
 
-  {% if getting_started.all_done %}
-  <p class="getting-started-done-note">{% trans "You're all set. You can hide this checklist; it stays available from Help." %}</p>
-  {% endif %}
-
+  {% if not getting_started.core_done %}
   <ul class="getting-started-steps">
     {% for step in getting_started.core_steps %}
       {% include "gift_manager/includes/getting_started_step.html" %}
@@ -30,4 +39,5 @@ whose page has no side-panel version (``opens_in_panel`` is false).
       {% include "gift_manager/includes/getting_started_step.html" %}
     {% endfor %}
   </ul>
+  {% endif %}
 </section>

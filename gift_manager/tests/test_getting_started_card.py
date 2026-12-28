@@ -48,25 +48,51 @@ class TestGettingStartedCard:
         assert "Add a recipient" in html
         assert "0/4" in html
 
-    def test_card_is_inside_the_live_block(self, authenticated_client):
+    def test_card_is_inside_the_live_block(self, authenticated_client, user):
         """The card sits in the HTMX-refreshed block so ticks update after a create."""
+        create_or_update_permission(user, RelationFactory(), permission_level=PermissionLevel.OWNER)
         html = _home_html(authenticated_client)
 
         assert html.index('id="dashboard-live"') < html.index(CARD_ID)
         assert html.index(CARD_ID) < html.index('id="next-action-heading"')
 
-    def test_card_shows_all_set_state_when_everything_done(
+    def test_only_the_optional_steps_are_left_once_the_core_ones_are_done(
         self, authenticated_client, user, user_factory
     ):
-        """With every step done the card stays, says so, and still offers Hide."""
+        """One line offers what is left to try; the finished steps are not listed."""
+        _complete_every_step(user, user_factory)
+        user.profile.friends.clear()
+
+        card = _card_html(authenticated_client)
+
+        assert "Connect with a friend" in card
+        assert "Add something to your wishlist" not in card
+        assert "Add a recipient" not in card
+        assert reverse("gift_manager:getting_started_hide") in card
+
+    def test_card_leaves_when_everything_is_done(self, authenticated_client, user, user_factory):
+        """With every step done there is no card, and Help does not offer to show it."""
+        authenticated_client.post(reverse("gift_manager:getting_started_hide"))
         _complete_every_step(user, user_factory)
 
-        html = _home_html(authenticated_client)
+        help_html = authenticated_client.get(reverse("gift_manager:help_index")).content.decode()
+        assert reverse("gift_manager:getting_started_show") not in help_html
 
-        assert CARD_ID in html
-        assert "You're all set" in html
-        assert reverse("gift_manager:getting_started_hide") in html
-        assert "4/4" in html
+        authenticated_client.post(reverse("gift_manager:getting_started_show"))
+        assert CARD_ID not in _home_html(authenticated_client)
+
+    def test_a_new_account_only_sees_the_card(self, authenticated_client, user):
+        """The section of the gift plans waits for the first one, or for the card to be hidden."""
+        section = 'id="next-action-heading"'
+        assert section not in _home_html(authenticated_client)
+
+        plan = RelationFactory()
+        create_or_update_permission(user, plan, permission_level=PermissionLevel.OWNER)
+        assert section in _home_html(authenticated_client)
+
+        plan.delete()
+        authenticated_client.post(reverse("gift_manager:getting_started_hide"))
+        assert section in _home_html(authenticated_client)
 
     def test_unfinished_steps_link_to_their_action(self, authenticated_client):
         """Unfinished steps link to the page where you do them."""

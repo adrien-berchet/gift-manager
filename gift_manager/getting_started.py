@@ -54,6 +54,10 @@ class GettingStarted:
         return sum(1 for step in self.core_steps if step.done)
 
     @property
+    def core_done(self) -> bool:
+        return all(step.done for step in self.core_steps)
+
+    @property
     def all_done(self) -> bool:
         return all(step.done for step in self.steps)
 

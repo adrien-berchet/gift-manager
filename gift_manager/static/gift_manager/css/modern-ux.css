@@ -391,10 +391,6 @@
 
 /* Responsive Adjustments */
 @media (max-width: 576px) {
-    .quick-actions {
-        opacity: 1; /* Always show on mobile */
-    }
-
     .panel-form-actions {
         flex-direction: column;
     }
@@ -432,7 +428,6 @@
 
 /* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
-    .quick-actions,
     .loading-spinner,
     .skeleton,
     .offcanvas {

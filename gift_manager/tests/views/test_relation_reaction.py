@@ -1,6 +1,7 @@
 """Tests for the gift plan reaction prompt, endpoint and edit form section."""
 
 import json
+import re
 from datetime import timedelta
 
 import pytest
@@ -533,8 +534,24 @@ class TestReactionDashboardGroup:
         assert group is not None
         assert [card["relation"].pk for card in group["items"]] == [relation.pk]
         assert group["label"] == "Awaiting reaction"
-        assert response.context["dashboard_summary"]["reaction"] == 1
         assert _reaction_url(relation) in response.content.decode()
+
+    def test_every_plan_counted_in_the_heading_has_a_card(self):
+        for _ in range(6):
+            self._make()
+
+        group, _ = self._group()
+
+        assert len(group["display_items"]) == len(group["items"]) == 6
+
+    def test_only_the_sections_of_the_page_have_a_shortcut(self):
+        self._make()
+
+        _, response = self._group()
+
+        content = response.content.decode()
+        shortcuts = content[content.index('class="dashboard-shortcuts') :].split("</nav>")[0]
+        assert re.findall(r'href="(.*?)"', shortcuts) == ["#dashboard-reaction-heading"]
 
     def test_card_has_inline_stars_and_no_rate_button(self):
         relation = self._make()
@@ -590,7 +607,7 @@ class TestReactionDashboardGroup:
 
         _, response = self._group()
 
-        assert response.context["dashboard_summary"]["attention"] == 0
+        assert response.context["dashboard_attention_groups"] == []
 
 
 @pytest.mark.django_db
