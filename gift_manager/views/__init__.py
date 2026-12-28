@@ -96,12 +96,17 @@ from .profile import CancelInvitationView
 from .profile import ConfirmRemoveFriendView
 from .profile import HideGettingStartedView
 from .profile import InvitationExpiredView
+from .profile import ProfileAccountView
 from .profile import ProfileDetailView
+from .profile import ProfileFriendsView
+from .profile import ProfilePreferencesView
+from .profile import ProfileRemindersView
+from .profile import ProfileTastesView
 from .profile import RemoveFriendView
 from .profile import SendInvitationView
 from .profile import ShowGettingStartedView
+from .profile import UpdateAppPreferencesView
 from .profile import UpdateProfilePreferencesView
-from .profile import UpdateViewPreferencesView
 
 # Received gift views
 from .received_gift import ReceivedGiftCreateView
@@ -264,7 +269,12 @@ __all__ = [
     "PersonListView",
     "PersonRelationCreateView",
     "PersonUpdateView",
+    "ProfileAccountView",
     "ProfileDetailView",
+    "ProfileFriendsView",
+    "ProfilePreferencesView",
+    "ProfileRemindersView",
+    "ProfileTastesView",
     "ReceivedGiftCreateView",
     "ReceivedGiftDeleteView",
     "ReceivedGiftDetailView",
@@ -290,9 +300,9 @@ __all__ = [
     "ShareObjectsView",
     "SharedUsersMixin",
     "ShowGettingStartedView",
+    "UpdateAppPreferencesView",
     "UpdateProfilePreferencesView",
     "UpdateReminderPreferencesView",
-    "UpdateViewPreferencesView",
     "WishArchiveView",
     "WishClaimToggleView",
     "WishCreateView",

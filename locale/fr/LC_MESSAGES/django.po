@@ -1097,7 +1097,6 @@ msgstr ""
 #: gift_manager/templates/gift_manager/home.html:240
 #: gift_manager/templates/gift_manager/includes/friend_link_form_partial.html:43
 #: gift_manager/templates/gift_manager/person_list.html:17
-#: gift_manager/templates/gift_manager/profile_detail.html:489
 #: gift_manager/templates/gift_manager/recipient_list.html:88
 #: gift_manager/views/person.py:182
 #: gift_manager/templates/gift_manager/person_group_detail.html:226
@@ -1226,13 +1225,14 @@ msgstr ""
 "de remerciement"
 
 #: gift_manager/help_figures.py:81
-msgid "The Browser bookmarklet section of your profile."
-msgstr "La section Marque-page du navigateur de votre profil."
+msgid "Save from a website, in the preferences of your profile."
+msgstr "« Enregistrer depuis un site », dans les préférences de votre profil."
 
 #: gift_manager/help_figures.py:82
-msgid "The profile page with the Browser bookmarklet section highlighted"
+msgid "The profile preferences with the button to save from a website highlighted"
 msgstr ""
-"La page du profil, avec la section Marque-page du navigateur mise en évidence"
+"Les préférences du profil, avec le bouton pour enregistrer depuis un site mis "
+"en évidence"
 
 #: gift_manager/help_figures.py:86
 msgid "The Reminders section of your profile."
@@ -1437,8 +1437,6 @@ msgid "Enter a year that is not in the future."
 msgstr "Saisissez une année qui n'est pas dans le futur."
 
 #: gift_manager/models.py:366
-#: gift_manager/templates/gift_manager/profile_detail.html:329
-#: gift_manager/templates/gift_manager/profile_detail.html:349
 msgid "List"
 msgstr "Liste"
 
@@ -2002,7 +2000,6 @@ msgstr "Cadeau reçu"
 #: gift_manager/models.py:2288
 #: gift_manager/templates/gift_manager/base.html:131
 #: gift_manager/templates/gift_manager/base.html:453
-#: gift_manager/templates/gift_manager/profile_detail.html:229
 #: gift_manager/templates/gift_manager/received_gift_detail.html:11
 #: gift_manager/templates/gift_manager/received_gift_list.html:5
 #: gift_manager/templates/gift_manager/received_gift_list.html:14
@@ -2476,7 +2473,6 @@ msgstr "Réactiver le compte"
 #: gift_manager/templates/gift_manager/includes/person_link_form_partial.html:74
 #: gift_manager/templates/gift_manager/includes/relation_reaction_partial.html:45
 #: gift_manager/templates/gift_manager/person_group_remove_person_confirm.html:23
-#: gift_manager/templates/gift_manager/profile_detail.html:546
 #: gift_manager/templates/gift_manager/received_gift_confirm_delete.html:29
 #: gift_manager/templates/gift_manager/secret_santa/attach_confirm.html:22
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html:235
@@ -2760,7 +2756,6 @@ msgstr "Créer"
 #: gift_manager/templates/gift_manager/includes/person_group_management_grid.html:82
 #: gift_manager/templates/gift_manager/includes/person_link_form_partial.html:5
 #: gift_manager/templates/gift_manager/includes/unsaved_changes_translations.html:13
-#: gift_manager/templates/gift_manager/profile_detail.html:535
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html:229
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html:250
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html:276
@@ -3098,9 +3093,6 @@ msgstr ""
 #: gift_manager/templates/gift_manager/confirm_remove_friend.html:4
 #: gift_manager/templates/gift_manager/confirm_remove_friend.html:9
 #: gift_manager/templates/gift_manager/confirm_remove_friend.html:18
-#: gift_manager/templates/gift_manager/profile_detail.html:498
-#: gift_manager/templates/gift_manager/profile_detail.html:534
-#: gift_manager/templates/gift_manager/profile_detail.html:548
 msgid "Remove friend"
 msgstr "Supprimer cet ami"
 
@@ -3408,7 +3400,6 @@ msgstr "Effacer"
 #: gift_manager/templates/gift_manager/friend_link_person.html:5
 #: gift_manager/templates/gift_manager/friend_link_person.html:10
 #: gift_manager/templates/gift_manager/includes/friend_link_form_partial.html:4
-#: gift_manager/templates/gift_manager/profile_detail.html:485
 msgid "Link to a person"
 msgstr "Associer à une personne"
 
@@ -3970,10 +3961,6 @@ msgstr ""
 "quelqu'un, ajoutez-le à votre liste de souhaits ou gardez-le comme idée de "
 "cadeau."
 
-#: gift_manager/templates/gift_manager/help/topics/quick-capture.html:15
-msgid "Open your profile and find the Browser bookmarklet section."
-msgstr "Ouvrez votre profil et trouvez la section Marque-page du navigateur."
-
 #: gift_manager/templates/gift_manager/help/topics/quick-capture.html:16
 msgid "Drag the button to your bookmarks bar."
 msgstr "Faites glisser le bouton dans votre barre de favoris."
@@ -3981,11 +3968,6 @@ msgstr "Faites glisser le bouton dans votre barre de favoris."
 #: gift_manager/templates/gift_manager/help/topics/quick-capture.html:17
 msgid "On a product page, click the bookmark."
 msgstr "Sur une page produit, cliquez sur le marque-page."
-
-#: gift_manager/templates/gift_manager/help/topics/quick-capture.html:20
-#: gift_manager/templates/gift_manager/help/topics/reminders.html:19
-msgid "Open my profile"
-msgstr "Ouvrir mon profil"
 
 #: gift_manager/templates/gift_manager/help/topics/received-gifts.html:4
 msgid ""
@@ -4012,7 +3994,6 @@ msgid "Only you can see this list."
 msgstr "Vous seul voyez cette liste."
 
 #: gift_manager/templates/gift_manager/help/topics/received-gifts.html:21
-#: gift_manager/templates/gift_manager/profile_detail.html:249
 #: gift_manager/templates/gift_manager/received_gift_list.html:19
 msgid "Record a received gift"
 msgstr "Enregistrer un cadeau reçu"
@@ -4132,7 +4113,6 @@ msgstr ""
 "souhaits."
 
 #: gift_manager/templates/gift_manager/help/topics/wishlist.html:21
-#: gift_manager/templates/gift_manager/profile_detail.html:209
 #: gift_manager/templates/gift_manager/wishlist_list.html:19
 msgid "Add a wish"
 msgstr "Ajouter un souhait"
@@ -5968,7 +5948,6 @@ msgid "Are you sure you want to disable the group gift for this plan?"
 msgstr "Êtes-vous sûr de vouloir désactiver le cadeau commun pour ce projet ?"
 
 #: gift_manager/templates/gift_manager/includes/relation_group_gift_partial.html:39
-#: gift_manager/templates/gift_manager/profile_detail.html:433
 #: gift_manager/templates/gift_manager/wishlist_list.html:57
 msgid "Disable"
 msgstr "Désactiver"
@@ -6150,7 +6129,6 @@ msgid ""
 msgstr "Voulez-vous vraiment retirer <strong>%(name)s</strong> de vos amis ?"
 
 #: gift_manager/templates/gift_manager/includes/remove_friend_confirmation.html:6
-#: gift_manager/templates/gift_manager/profile_detail.html:542
 msgid ""
 "You will both lose access to the objects shared through this friendship. "
 "Existing owners keep their access."
@@ -6678,58 +6656,12 @@ msgstr "Vue Explorer"
 msgid "Remove from group"
 msgstr "Retirer du groupe"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:6
-#: gift_manager/templates/gift_manager/profile_detail.html:168
-msgid "My Profile"
-msgstr "Mon profil"
-
-#: gift_manager/templates/gift_manager/profile_detail.html:170
-msgid "User name:"
-msgstr "Nom d'utilisateur :"
-
-#: gift_manager/templates/gift_manager/profile_detail.html:174
-msgid "Email address:"
-msgstr "Adresse email :"
-
-#: gift_manager/templates/gift_manager/profile_detail.html:176
-msgid "Update"
-msgstr "Modifier"
-
-#: gift_manager/templates/gift_manager/profile_detail.html:180
-msgid "Your own person record:"
-msgstr "Votre propre fiche personne :"
-
-#: gift_manager/templates/gift_manager/profile_detail.html:195
 #: gift_manager/templates/gift_manager/received_gift_list.html:22
 #: gift_manager/templates/gift_manager/wishlist_list.html:5
 #: gift_manager/templates/gift_manager/wishlist_list.html:14
 msgid "My Wishlist"
 msgstr "Ma liste de souhaits"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:197
-msgid "View wishlist"
-msgstr "Voir ma liste"
-
-#: gift_manager/templates/gift_manager/profile_detail.html:201
-msgid ""
-"Manage wishes that your confirmed friends can see when looking for gift "
-"ideas for you."
-msgstr ""
-"Gérez les souhaits que vos amis confirmés peuvent consulter lorsqu'ils "
-"cherchent des idées de cadeaux pour vous."
-
-#: gift_manager/templates/gift_manager/profile_detail.html:206
-#, python-format
-msgid "%(counter)s active wish"
-msgid_plural "%(counter)s active wishes"
-msgstr[0] "%(counter)s souhait actif"
-msgstr[1] "%(counter)s souhaits actifs"
-
-#: gift_manager/templates/gift_manager/profile_detail.html:216
-msgid "Browser bookmarklet"
-msgstr "Marque-page du navigateur"
-
-#: gift_manager/templates/gift_manager/profile_detail.html:218
 msgid ""
 "Drag this button to your bookmarks bar, then click it on a product page to "
 "save it as a wish or a gift."
@@ -6737,38 +6669,9 @@ msgstr ""
 "Faites glisser ce bouton dans votre barre de favoris, puis cliquez dessus "
 "sur la page d'un produit pour l'enregistrer comme souhait ou comme cadeau."
 
-#: gift_manager/templates/gift_manager/profile_detail.html:222
 msgid "Add to Gift Manager"
 msgstr "Ajouter à Gift Manager"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:231
-msgid "View received gifts"
-msgstr "Voir les cadeaux reçus"
-
-#: gift_manager/templates/gift_manager/profile_detail.html:235
-msgid "Your private memory timeline of gifts received from family and friends."
-msgstr ""
-"Votre journal intime des cadeaux reçus de votre famille et de vos amis."
-
-#: gift_manager/templates/gift_manager/profile_detail.html:240
-#, python-format
-msgid "%(counter)s recorded gift"
-msgid_plural "%(counter)s recorded gifts"
-msgstr[0] "%(counter)s cadeau enregistré"
-msgstr[1] "%(counter)s cadeaux enregistrés"
-
-#: gift_manager/templates/gift_manager/profile_detail.html:245
-#, python-format
-msgid "%(counter)s thank-you pending"
-msgid_plural "%(counter)s thank-yous pending"
-msgstr[0] "%(counter)s remerciement en attente"
-msgstr[1] "%(counter)s remerciements en attente"
-
-#: gift_manager/templates/gift_manager/profile_detail.html:256
-msgid "Gift Preferences"
-msgstr "Préférences de cadeaux"
-
-#: gift_manager/templates/gift_manager/profile_detail.html:258
 msgid ""
 "Help your friends choose the right gifts by sharing your sizes, tastes, and "
 "things you dislike or cannot consume."
@@ -6776,103 +6679,62 @@ msgstr ""
 "Aidez vos amis à choisir les bons cadeaux en partageant vos tailles, goûts "
 "et choses que vous n'aimez pas ou ne pouvez pas consommer."
 
-#: gift_manager/templates/gift_manager/profile_detail.html:307
-#: gift_manager/templates/gift_manager/profile_detail.html:365
-#: gift_manager/templates/gift_manager/profile_detail.html:411
 msgid "Save Preferences"
 msgstr "Enregistrer les préférences"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:315
-msgid "Display Preferences"
-msgstr "Préférences d'affichage"
-
-#: gift_manager/templates/gift_manager/profile_detail.html:316
-msgid "Choose how you want to view lists by default on different screen sizes."
-msgstr ""
-"Choisissez comment vous souhaitez afficher les listes par défaut sur des "
-"écrans de différentes tailles."
-
-#: gift_manager/templates/gift_manager/profile_detail.html:323
 msgid "Desktop / Large Screens"
 msgstr "Ordinateur / Grands écrans"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:336
-#: gift_manager/templates/gift_manager/profile_detail.html:356
 msgid "Cards"
 msgstr "Cartes"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:343
 msgid "Mobile / Small Screens"
 msgstr "Mobile / Petits écrans"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:373
 msgid "Reminders"
 msgstr "Rappels"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:418
-#: gift_manager/templates/gift_manager/profile_detail.html:421
 msgid "Calendar feed"
 msgstr "Flux de calendrier"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:427
 #: gift_manager/templates/gift_manager/wishlist_list.html:51
 msgid "Generate a new link"
 msgstr "Générer un nouveau lien"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:441
 msgid "Enable calendar feed"
 msgstr "Activer le flux de calendrier"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:450
 msgid "My Friends"
 msgstr "Mes amis"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:452
 msgid "Invite friend"
 msgstr "Inviter un ami"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:469
 #, python-format
 msgid "Linked to <a href=\"%(person_url)s\">%(name)s</a>"
 msgstr "Associé à <a href=\"%(person_url)s\">%(name)s</a>"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:471
 msgid "Unlink"
 msgstr "Dissocier"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:478
 #, python-format
 msgid "%(counter)s person has this email"
 msgid_plural "%(counter)s persons have this email"
 msgstr[0] "%(counter)s personne a cette adresse e-mail"
 msgstr[1] "%(counter)s personnes ont cette adresse e-mail"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:486
-#: gift_manager/templates/gift_manager/profile_detail.html:490
 msgid "for"
 msgstr "pour"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:506
 msgid "You don't have any friend yet."
 msgstr "Vous n'avez aucun ami pour l'instant."
 
-#: gift_manager/templates/gift_manager/profile_detail.html:512
-msgid "Account management"
-msgstr "Gestion du compte"
-
-#: gift_manager/templates/gift_manager/profile_detail.html:513
-msgid "Manage your account:"
-msgstr "Gérez votre compte :"
-
-#: gift_manager/templates/gift_manager/profile_detail.html:516
 msgid "Deactivate my account"
 msgstr "Désactiver mon compte"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:519
 msgid "Delete my account"
 msgstr "Supprimer mon compte"
 
-#: gift_manager/templates/gift_manager/profile_detail.html:539
 #, python-format
 msgid "Are you sure you want to remove %(name)s from your friends?"
 msgstr "Voulez-vous vraiment retirer %(name)s de vos amis ?"
@@ -8113,10 +7975,6 @@ msgid "This invitation can only be accepted by the invited email address."
 msgstr ""
 "Cette invitation ne peut être acceptée que par l'adresse email invitée."
 
-#: gift_manager/views/profile.py:240
-msgid "Display preferences saved successfully."
-msgstr "Préférences d'affichage enregistrées avec succès"
-
 #: gift_manager/views/profile.py:276
 msgid "Profile preferences saved successfully."
 msgstr "Préférences de profil enregistrées avec succès."
@@ -8873,6 +8731,106 @@ msgstr "Groupe créé : {name}"
 #, python-brace-format
 msgid "Gift plan created: {gift} for {recipient}"
 msgstr "Projet créé : {gift} pour {recipient}"
+
+msgid "My tastes"
+msgstr "Mes goûts"
+
+msgid "Visible to your friends"
+msgstr "Visibles par vos amis"
+
+msgid "Emails off"
+msgstr "Emails désactivés"
+
+msgid "Preferences"
+msgstr "Préférences"
+
+msgid "Currency, lists, AI"
+msgstr "Devise, listes, IA"
+
+msgid "Account"
+msgstr "Compte"
+
+msgid "Profile sections"
+msgstr "Rubriques du profil"
+
+msgid "Preferences saved successfully."
+msgstr "Préférences enregistrées."
+
+msgid "Choose valid preferences."
+msgstr "Choisissez des préférences valides."
+
+msgid "Emails and calendar in"
+msgstr "Emails et calendrier en"
+
+#, python-format
+msgid "An email to %(email)s with the gifts, events and birthdays coming up. Nothing is sent when there is nothing to report."
+msgstr "Un email à %(email)s avec les cadeaux, événements et anniversaires qui approchent. Rien n'est envoyé s'il n'y a rien à signaler."
+
+msgid "A private link to add to your calendar app. Your gift plans, events and birthdays show up there."
+msgstr "Un lien privé à ajouter à votre application de calendrier. Vos projets de cadeaux, événements et anniversaires s'y affichent."
+
+msgid "List display"
+msgstr "Affichage des listes"
+
+msgid "List or cards, depending on the screen size."
+msgstr "Liste ou cartes, selon la taille de l'écran."
+
+msgid "AI suggestions"
+msgstr "Suggestions par IA"
+
+msgid "Save from a website"
+msgstr "Enregistrer depuis un site"
+
+msgid "Identity"
+msgstr "Identité"
+
+msgid "User name"
+msgstr "Nom d'utilisateur"
+
+msgid "Edit the email address"
+msgstr "Modifier l'adresse email"
+
+msgid "Your own person record"
+msgstr "Ma fiche personne"
+
+msgid "Password"
+msgstr "Mot de passe"
+
+msgid "Change password"
+msgstr "Changer le mot de passe"
+
+msgid "Leave Gift Manager"
+msgstr "Quitter Gift Manager"
+
+msgid "Take a break"
+msgstr "Faire une pause"
+
+msgid "Your account is put on hold. You can reactivate it later."
+msgstr "Votre compte est mis en veille. Vous pourrez le réactiver."
+
+msgid "Leave for good"
+msgstr "Partir pour de bon"
+
+msgid "Your account is deleted permanently."
+msgstr "Votre compte est supprimé définitivement."
+
+msgid "Open my reminders"
+msgstr "Ouvrir mes rappels"
+
+msgid "Open my preferences"
+msgstr "Ouvrir mes préférences"
+
+msgid "In your profile, open Preferences and find Save from a website."
+msgstr "Dans votre profil, ouvrez Préférences et trouvez « Enregistrer depuis un site »."
+
+#, python-format
+msgid "%(count)d friend"
+msgid_plural "%(count)d friends"
+msgstr[0] "%(count)d ami"
+msgstr[1] "%(count)d amis"
+
+msgid "Frequency"
+msgstr "Fréquence"
 
 #~ msgid "Add the first"
 #~ msgstr "Ajoutez le premier"

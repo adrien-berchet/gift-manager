@@ -40,7 +40,7 @@
   their own link, so the page must show nothing their wishlist page hides: read wishes through
   `wishlist.guest_wishes`, which never loads the claim or fulfillment columns, and render every
   wish the same way. `wishlist_guest.html` is standalone (no `base.html`, no app scripts).
-- Bookmarklet: `gift_manager/capture.py` builds the `javascript:` link shown on the profile and
+- Bookmarklet: `gift_manager/capture.py` builds the `javascript:` link shown in the profile preferences and
   cleans what it sends to the capture page (`views.capture.CaptureView`). The server never
   fetches the product page. Captured values are untrusted and only prefill unbound forms
   (`QueryStringPrefillMixin`); each form validates them when submitted.
@@ -99,7 +99,7 @@
   Keep toasts for errors, warnings, Undo, deletions and removals (the row disappears), and results
   with no visible change. Intentionally kept success toasts: deletions and bulk deletions, removing
   a person from a group, removing a friend, cancelling an invitation, Undo and its result,
-  settings saved without a page change (reminder and display preferences), calendar feed link
+  settings saved without a page change (profile sections), calendar feed link
   regeneration, and a completed sharing wizard.
   Removed because visible: create and update confirmations, inline edits, bulk status updates
   (unless items were skipped), invitations sent, gift plans repeated for an event, a friendship

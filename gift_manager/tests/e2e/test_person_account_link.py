@@ -53,8 +53,8 @@ class TestPersonAccountLink:
         # 1. Log in as testuser
         login_as(page, live_server.url, "testuser")
 
-        # 2. Navigate to /profile/
-        open_page(page, f"{live_server.url}/profile/")
+        # 2. Navigate to /profile/friends/
+        open_page(page, f"{live_server.url}/profile/friends/")
 
         # 3. On Bob's friends row, click "New person"
         bob_row = page.locator(".friends-list .list-group-item").filter(has_text="bob")
@@ -67,7 +67,7 @@ class TestPersonAccountLink:
         expect(page.locator('input[name="email_address"]')).to_have_value("bob@example.com")
 
         page.get_by_role("button", name="Save").click()
-        page.wait_for_url(lambda url: "/profile/" in url, timeout=30_000)
+        page.wait_for_url(lambda url: "/profile/friends/" in url, timeout=30_000)
 
         # 5. Sees "Linked to bob" on the new record
         bob_record = Person.objects.get(account=bob)
@@ -129,7 +129,7 @@ class TestPersonAccountLink:
     def test_friends_row_buttons_fit_on_phone(self, page: Page, live_server, seed_data_e2e):
         page.set_viewport_size({"width": 390, "height": 844})
         login_as(page, live_server.url, "testuser")
-        open_page(page, f"{live_server.url}/profile/")
+        open_page(page, f"{live_server.url}/profile/friends/")
 
         bob_row = page.locator(".friends-list .list-group-item").filter(has_text="bob")
         expect(

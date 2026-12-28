@@ -45,7 +45,7 @@ class TestBookmarkletCapture:
         page = context.new_page()
         try:
             login_as(page, live_server.url, "alice")
-            page.goto(f"{live_server.url}{reverse('gift_manager:profile_detail')}")
+            page.goto(f"{live_server.url}{reverse('gift_manager:profile_preferences')}")
             href = page.locator("a.bookmarklet-link").get_attribute("href")
             assert href.startswith("javascript:")
 

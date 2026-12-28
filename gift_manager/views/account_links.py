@@ -243,7 +243,7 @@ class FriendLinkPersonView(LoginRequiredMixin, View):
                         request,
                         _("Linked to %(username)s.") % {"username": friend_profile.user.username},
                     )
-                    target_url = reverse("gift_manager:profile_detail")
+                    target_url = reverse("gift_manager:profile_friends")
                 except LinkRefused as exc:
                     msg = exc.message if hasattr(exc, "message") else str(exc)
                     messages.error(request, msg)

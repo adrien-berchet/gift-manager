@@ -58,49 +58,8 @@ class TestProfileDetailView:
 
         # Assert
         assert response.status_code == 200
-        assert "gift_manager/profile_detail.html" in [t.name for t in response.templates]
+        assert "gift_manager/profile/tastes.html" in [t.name for t in response.templates]
         assert response.context["profile"] == user.profile
-
-
-@pytest.mark.django_db
-class TestUpdateReminderPreferencesView:
-    """Tests for UpdateReminderPreferencesView."""
-
-    def test_update_ai_share_person_notes_toggle(self, user):
-        client = Client()
-        client.force_login(user)
-        url = reverse("gift_manager:update_reminder_preferences")
-
-        assert user.profile.ai_share_person_notes is False
-
-        # Post with toggle on
-        response = client.post(
-            url,
-            {
-                "preferred_language": "en",
-                "digest_frequency": "off",
-                "digest_lookahead_days": 30,
-                "currency": "EUR",
-                "ai_share_person_notes": "on",
-            },
-        )
-        assert response.status_code == 302
-        profile = Profile.objects.get(user=user)
-        assert profile.ai_share_person_notes is True
-
-        # Post with toggle off (checkbox not sent in POST body)
-        response = client.post(
-            url,
-            {
-                "preferred_language": "en",
-                "digest_frequency": "off",
-                "digest_lookahead_days": 30,
-                "currency": "EUR",
-            },
-        )
-        assert response.status_code == 302
-        profile.refresh_from_db()
-        assert profile.ai_share_person_notes is False
 
 
 @pytest.mark.django_db
@@ -352,7 +311,7 @@ class TestAcceptInvitationView:
 
         # Verify that the redirection works
         assert response.status_code == 302
-        assert reverse("gift_manager:profile_detail") in response.url
+        assert reverse("gift_manager:profile_friends") in response.url
 
         # Verify that the invitation has been marked as accepted
         self.invitation.refresh_from_db()
@@ -379,7 +338,7 @@ class TestAcceptInvitationView:
         response = self.client.get(url)
 
         assert response.status_code == 302
-        assert reverse("gift_manager:profile_detail") in response.url
+        assert reverse("gift_manager:profile_friends") in response.url
         self.invitation.refresh_from_db()
         assert self.invitation.accepted is False
         assert self.invitation.accepted_at is None
@@ -432,7 +391,7 @@ class TestAcceptInvitationView:
         response = self.client.get(url)
 
         assert response.status_code == 302
-        assert reverse("gift_manager:profile_detail") in response.url
+        assert reverse("gift_manager:profile_friends") in response.url
         self.invitation.refresh_from_db()
         assert self.invitation.accepted is True
         recipient_profile = Profile.objects.get(user=self.recipient)
@@ -643,7 +602,7 @@ class TestAcceptInvitationViewExpiration:
 
         # Verify that the invitation is accepted (no expiration without setting)
         assert response.status_code == 302
-        assert reverse("gift_manager:profile_detail") in response.url
+        assert reverse("gift_manager:profile_friends") in response.url
 
         # Verify that the invitation has been accepted
         self.invitation.refresh_from_db()
@@ -671,8 +630,8 @@ class TestInvitationExpiredView:
 
 
 @pytest.mark.django_db
-class TestUpdateViewPreferencesView:
-    """Tests for UpdateViewPreferencesView."""
+class TestUpdateAppPreferencesView:
+    """Tests for UpdateAppPreferencesView."""
 
     @pytest.fixture(autouse=True)
     def setup_user(self, user):
@@ -685,15 +644,15 @@ class TestUpdateViewPreferencesView:
     def test_update_desktop_to_card(self):
         """Test updating desktop view preference to card."""
         # Arrange
-        url = reverse("gift_manager:update_view_preferences")
-        data = {"default_view_desktop": "card", "default_view_mobile": "card"}
+        url = reverse("gift_manager:update_app_preferences")
+        data = {"currency": "EUR", "default_view_desktop": "card", "default_view_mobile": "card"}
 
         # Act
         response = self.client.post(url, data)
 
         # Assert
         assert response.status_code == 302
-        assert reverse("gift_manager:profile_detail") in response.url
+        assert reverse("gift_manager:profile_preferences") in response.url
 
         # Verify the preference was saved
         self.user.profile.refresh_from_db()
@@ -704,8 +663,8 @@ class TestUpdateViewPreferencesView:
     def test_update_mobile_to_list(self):
         """Test updating mobile view preference to list."""
         # Arrange
-        url = reverse("gift_manager:update_view_preferences")
-        data = {"default_view_desktop": "list", "default_view_mobile": "list"}
+        url = reverse("gift_manager:update_app_preferences")
+        data = {"currency": "EUR", "default_view_desktop": "list", "default_view_mobile": "list"}
 
         # Act
         response = self.client.post(url, data)
@@ -719,16 +678,20 @@ class TestUpdateViewPreferencesView:
         assert self.user.profile.default_view_mobile == "list"
 
     @override_settings(USE_I18N=False)
-    def test_invalid_value_ignored(self):
-        """Test that invalid view preference values are ignored."""
+    def test_invalid_values_are_refused(self):
+        """Test that invalid view preference values are refused."""
         # Arrange
         # First set valid values
         self.user.profile.default_view_desktop = "list"
         self.user.profile.default_view_mobile = "card"
         self.user.profile.save()
 
-        url = reverse("gift_manager:update_view_preferences")
-        data = {"default_view_desktop": "invalid", "default_view_mobile": "also_invalid"}
+        url = reverse("gift_manager:update_app_preferences")
+        data = {
+            "currency": "EUR",
+            "default_view_desktop": "invalid",
+            "default_view_mobile": "also_invalid",
+        }
 
         # Act
         response = self.client.post(url, data)
@@ -736,18 +699,31 @@ class TestUpdateViewPreferencesView:
         # Assert
         assert response.status_code == 302
 
-        # Verify the invalid values were ignored (preferences remain unchanged)
+        # Verify the invalid values were refused (preferences remain unchanged)
         self.user.profile.refresh_from_db()
         assert self.user.profile.default_view_desktop == "list"
         assert self.user.profile.default_view_mobile == "card"
+
+    def test_ai_consent_follows_the_switch(self):
+        """An unticked switch is not sent, and withdraws the consent."""
+        url = reverse("gift_manager:update_app_preferences")
+        data = {"currency": "EUR", "default_view_desktop": "list", "default_view_mobile": "card"}
+
+        self.client.post(url, {**data, "ai_share_person_notes": "on"})
+        self.user.profile.refresh_from_db()
+        assert self.user.profile.ai_share_person_notes is True
+
+        self.client.post(url, data)
+        self.user.profile.refresh_from_db()
+        assert self.user.profile.ai_share_person_notes is False
 
     @override_settings(USE_I18N=False)
     def test_unauthenticated_user_redirected(self):
         """Test that unauthenticated users are redirected to login."""
         # Arrange
         client = Client()  # New client without authentication
-        url = reverse("gift_manager:update_view_preferences")
-        data = {"default_view_desktop": "card", "default_view_mobile": "list"}
+        url = reverse("gift_manager:update_app_preferences")
+        data = {"currency": "EUR", "default_view_desktop": "card", "default_view_mobile": "list"}
 
         # Act
         response = client.post(url, data)
@@ -863,7 +839,7 @@ class TestRemoveFriendView:
 
         # Verify that redirection works
         assert response.status_code == 302
-        assert reverse("gift_manager:profile_detail") in response.url
+        assert reverse("gift_manager:profile_friends") in response.url
 
         flashed = [str(m) for m in get_messages(response.wsgi_request)]
         assert any("was removed from your friends" in m for m in flashed)
@@ -1112,7 +1088,7 @@ class TestConfirmRemoveFriendView:
         assert self.client.get(url).status_code == 404
 
     def test_profile_lists_friend_with_confirmation_link(self):
-        response = self.client.get(reverse("gift_manager:profile_detail"))
+        response = self.client.get(reverse("gift_manager:profile_friends"))
 
         content = response.content.decode()
         assert "buddy@example.com" in content
@@ -1133,7 +1109,7 @@ class TestConfirmRemoveFriendView:
         self.friend.username = "<script>x</script>"
         self.friend.save()
 
-        content = self.client.get(reverse("gift_manager:profile_detail")).content.decode()
+        content = self.client.get(reverse("gift_manager:profile_friends")).content.decode()
 
         assert "<script>x</script>" not in content
         assert "&lt;script&gt;x&lt;/script&gt;" in content

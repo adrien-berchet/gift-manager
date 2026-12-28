@@ -6,7 +6,7 @@
 {% block content %}
 <div class="container mt-4" style="max-width: 720px;">
     <nav aria-label="breadcrumb">
-        <a href="{% url 'gift_manager:profile_detail' %}" class="text-decoration-none">
+        <a href="{% url 'gift_manager:profile_friends' %}" class="text-decoration-none">
             <i class="fas fa-arrow-left me-1" aria-hidden="true"></i>{% trans "Back to profile" %}
         </a>
     </nav>
@@ -20,7 +20,7 @@
             {% include "gift_manager/includes/forms/errors.html" %}
             {% include "gift_manager/includes/forms/field.html" with field=form.recipient_email %}
             <div class="d-flex gap-2 justify-content-end">
-                <a href="{% url 'gift_manager:profile_detail' %}" class="btn btn-secondary">
+                <a href="{% url 'gift_manager:profile_friends' %}" class="btn btn-secondary">
                     <i class="fas fa-times me-1" aria-hidden="true"></i>{% trans "Cancel" %}
                 </a>
                 <button type="submit" class="btn btn-primary" data-loading-text="{% trans 'Sending...' %}">

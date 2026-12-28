@@ -1,0 +1,70 @@
+{% extends "gift_manager/profile/base.html" %}
+{% load i18n %}
+
+{% block section_title %}{% trans "Reminders" %}{% endblock %}
+
+{% block section %}
+<div class="profile-section">
+    <h2><i class="fas fa-envelope"></i> {% trans "Reminder emails" %}</h2>
+    <p class="text-muted">
+        {% blocktrans with email=profile.email %}An email to {{ email }} with the gifts, events and birthdays coming up. Nothing is sent when there is nothing to report.{% endblocktrans %}
+    </p>
+
+    <form method="post" action="{% url 'gift_manager:update_reminder_preferences' %}" id="reminder-preferences-form"
+          hx-post="{% url 'gift_manager:update_reminder_preferences' %}" hx-swap="none" data-keep-button-label>
+        {% csrf_token %}
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label" for="{{ reminder_form.digest_frequency.id_for_label }}">{{ reminder_form.digest_frequency.label }}</label>
+                {{ reminder_form.digest_frequency }}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="{{ reminder_form.digest_lookahead_days.id_for_label }}">{{ reminder_form.digest_lookahead_days.label }}</label>
+                {{ reminder_form.digest_lookahead_days }}
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="{{ reminder_form.preferred_language.id_for_label }}">{{ reminder_form.preferred_language.label }}</label>
+                {{ reminder_form.preferred_language }}
+            </div>
+        </div>
+        <div class="mt-4">
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save me-2"></i>{% trans "Save Preferences" %}
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="profile-section">
+    <h2><i class="fas fa-calendar-alt"></i> {% trans "Calendar feed" %}</h2>
+    <p class="text-muted">
+        {% trans "A private link to add to your calendar app. Your gift plans, events and birthdays show up there." %}
+    </p>
+    {% if calendar_feed_url %}
+        <div class="input-group mb-3">
+            <input type="text" class="form-control" id="calendar-feed-url" value="{{ calendar_feed_url }}" readonly aria-label="{% trans 'Calendar feed' %}">
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <form method="post" action="{% url 'gift_manager:calendar_feed_regenerate' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-sync-alt me-1"></i>{% trans "Generate a new link" %}
+                </button>
+            </form>
+            <form method="post" action="{% url 'gift_manager:calendar_feed_disable' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm">
+                    <i class="fas fa-ban me-1"></i>{% trans "Disable" %}
+                </button>
+            </form>
+        </div>
+    {% else %}
+        <form method="post" action="{% url 'gift_manager:calendar_feed_regenerate' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="fas fa-calendar-plus me-1"></i>{% trans "Enable calendar feed" %}
+            </button>
+        </form>
+    {% endif %}
+</div>
+{% endblock %}

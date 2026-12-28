@@ -265,7 +265,7 @@ class PersonCreateView(QueryStringPrefillMixin, BaseCreateView):
 
     def get_success_url(self) -> str:
         if self.link_friend:
-            return reverse("gift_manager:profile_detail")
+            return reverse("gift_manager:profile_friends")
         return super().get_success_url()
 
     def form_valid(self, form):

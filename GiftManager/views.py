@@ -117,13 +117,13 @@ class InvitationBoundSignupView(SignupView):
 
 
 def account_page_cancel_url(request) -> str:
-    """Return the previous page on this site, or the profile, for an account page's Cancel."""
+    """Return where Cancel leads on an account page: the previous page or the account section."""
     referer = request.META.get("HTTP_REFERER", "")
     if referer and url_has_allowed_host_and_scheme(
         referer, allowed_hosts={request.get_host()}, require_https=request.is_secure()
     ):
         return referer
-    return reverse("gift_manager:profile_detail")
+    return reverse("gift_manager:profile_account")
 
 
 class UserAccountDeactivateView(LoginRequiredMixin, View):

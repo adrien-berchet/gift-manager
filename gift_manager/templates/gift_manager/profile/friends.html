@@ -1,0 +1,137 @@
+{% extends "gift_manager/profile/base.html" %}
+{% load custom_filters i18n %}
+
+{% block section_title %}{% trans "My Friends" %}{% endblock %}
+
+{% block section_css %}
+<style>
+    /* Light mode row highlight; dark mode is handled globally in theme.css */
+    :root:not([data-theme="dark"]) .friends-list .list-group-item:hover {
+        background-color: #f1f5f9;
+    }
+
+    /* Keep the remove button readable on the dark card background */
+    [data-theme="dark"] .friends-list .btn-outline-danger {
+        color: #f87171;
+        border-color: #f87171;
+    }
+
+    [data-theme="dark"] .friends-list .btn-outline-danger:hover,
+    [data-theme="dark"] .friends-list .btn-outline-danger:focus-visible {
+        color: #fff;
+        background-color: var(--color-danger);
+        border-color: var(--color-danger);
+    }
+</style>
+{% endblock %}
+
+{% block section %}
+<div class="profile-section">
+    <h2 class="flex-wrap">
+        <i class="fas fa-users"></i> {% trans "My Friends" %}
+        <a href="{% url 'gift_manager:send_invitation' %}" class="btn btn-primary btn-sm ms-auto text-nowrap">
+            <i class="fas fa-user-plus me-1"></i>{% trans "Invite friend" %}
+        </a>
+    </h2>
+    {% if friend_link_rows %}
+        <ul class="list-group list-group-flush mt-3 friends-list">
+            {% for row in friend_link_rows %}
+                <li class="list-group-item px-2 py-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                        <div class="me-auto">
+                            <div class="fw-semibold"><i class="fas fa-user me-2 text-muted" aria-hidden="true"></i>{{ row.profile.user.username }}</div>
+                            <div class="text-muted small">{{ row.profile.user.email|decode_email }}</div>
+
+                            {% if row.linked %}
+                                {% for p in row.linked %}
+                                    <div class="small mt-1">
+                                        <i class="fas fa-link me-1 text-muted" aria-hidden="true"></i>
+                                        {% url 'gift_manager:person_detail' p.person_id as person_url %}
+                                        {% blocktrans with name=p person_url=person_url %}Linked to <a href="{{ person_url }}">{{ name }}</a>{% endblocktrans %}
+                                        <a class="btn btn-link btn-sm p-0 ms-2" href="{% url 'gift_manager:person_link_account' p.person_id %}" data-action="edit">
+                                            {% trans "Unlink" %}
+                                            <span class="visually-hidden"> {{ p }}</span>
+                                        </a>
+                                    </div>
+                                {% endfor %}
+                            {% elif row.matching_count > 0 %}
+                                <a class="small text-muted d-block mt-1 text-decoration-none" href="{% url 'gift_manager:friend_link_person' row.profile.pk %}" data-action="edit">
+                                    <i class="fas fa-envelope me-1" aria-hidden="true"></i>{% blocktrans count counter=row.matching_count %}{{ counter }} person has this email{% plural %}{{ counter }} persons have this email{% endblocktrans %}
+                                </a>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            {% if not row.linked %}
+                                <a href="{% url 'gift_manager:friend_link_person' row.profile.pk %}" class="btn btn-outline-primary btn-sm" data-action="edit">
+                                    <i class="fas fa-link me-1" aria-hidden="true"></i>{% trans "Link to a person" %}
+                                    <span class="visually-hidden"> {% trans "for" %} {{ row.profile.user.username }}</span>
+                                </a>
+                                <a href="{% url 'gift_manager:person_create' %}?link_to={{ row.profile.pk }}" class="btn btn-outline-secondary btn-sm">
+                                    <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "New person" %}
+                                    <span class="visually-hidden"> {% trans "for" %} {{ row.profile.user.username }}</span>
+                                </a>
+                            {% endif %}
+                            <a href="{% url 'gift_manager:confirm_remove_friend' row.profile.pk %}"
+                               class="btn btn-outline-danger btn-sm"
+                               data-remove-friend
+                               data-friend-name="{{ row.profile.user.username }}"
+                               data-remove-url="{% url 'gift_manager:remove_friend' row.profile.pk %}">
+                                <i class="fas fa-user-minus me-1" aria-hidden="true"></i>{% trans "Remove friend" %}
+                            </a>
+                        </div>
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="text-muted">{% trans "You don't have any friend yet." %}</p>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block body_end %}
+{{ block.super }}
+<div class="modal fade" id="removeFriendModal" tabindex="-1" aria-labelledby="removeFriendModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" id="removeFriendForm" action="">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title" id="removeFriendModalLabel">{% trans "Remove friend" %}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">
+                        {% blocktrans with name='<strong id="removeFriendName"></strong>'|safe %}Are you sure you want to remove {{ name }} from your friends?{% endblocktrans %}
+                    </p>
+                    <p class="text-muted small mb-0">
+                        {% trans "You will both lose access to the objects shared through this friendship. Existing owners keep their access." %}
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-user-minus me-1" aria-hidden="true"></i>{% trans "Remove friend" %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Confirm friend removal in a modal; without JavaScript the link opens a confirmation page.
+    document.querySelectorAll('[data-remove-friend]').forEach(function(link) {
+        link.addEventListener('click', function(event) {
+            const modalElement = document.getElementById('removeFriendModal');
+            if (!modalElement || typeof bootstrap === 'undefined') { return; }
+            event.preventDefault();
+            document.getElementById('removeFriendForm').action = link.dataset.removeUrl;
+            document.getElementById('removeFriendName').textContent = link.dataset.friendName;
+            bootstrap.Modal.getOrCreateInstance(modalElement).show();
+        });
+    });
+</script>
+{% endblock %}

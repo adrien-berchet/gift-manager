@@ -1,0 +1,138 @@
+{% extends "gift_manager/base.html" %}
+{% load i18n %}
+
+{% block title %}Gift Manager - {% block section_title %}{% endblock %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-section {
+        background: var(--surface-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: var(--space-5);
+        margin-bottom: var(--space-5);
+    }
+
+    .profile-section h2 {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        margin-bottom: var(--space-4);
+        padding-bottom: var(--space-3);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    /* Not the icons of the buttons in the heading: they keep the colour of their label */
+    .profile-section h2 > i {
+        color: var(--color-primary);
+    }
+
+    .profile-menu {
+        list-style: none;
+        margin: 0;
+        padding: var(--space-2);
+        background: var(--surface-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+    }
+
+    .profile-menu li + li {
+        border-top: 1px solid var(--border-color);
+    }
+
+    .profile-menu a {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        min-height: 60px;
+        padding: var(--space-3);
+        border-radius: var(--radius-md);
+        text-decoration: none;
+    }
+
+    .profile-menu a:hover {
+        background: var(--color-primary-light);
+    }
+
+    .profile-menu-icon {
+        width: 1.25rem;
+        text-align: center;
+        color: var(--color-primary);
+    }
+
+    .profile-menu-text {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .profile-menu-label {
+        display: block;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .profile-menu-state {
+        display: block;
+        font-size: var(--text-sm);
+        color: var(--text-secondary);
+    }
+
+    .profile-back {
+        font-size: var(--text-base);
+        text-decoration: none;
+    }
+
+    @media (min-width: 992px) {
+        .profile-layout {
+            display: grid;
+            grid-template-columns: 270px minmax(0, 1fr);
+            align-items: start;
+            gap: var(--space-5);
+        }
+
+        .profile-menu li + li {
+            border-top: 0;
+        }
+
+        .profile-menu a[aria-current] {
+            background: var(--color-primary-light);
+        }
+    }
+</style>
+{% block section_css %}{% endblock %}
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    {# A phone shows either the menu or one section, a computer shows both #}
+    <h1 class="mb-4">
+        <span{% if not is_index %} class="d-none d-lg-inline"{% endif %}>{% trans "My profile" %}</span>
+        {% if not is_index %}
+            <a href="{% url 'gift_manager:profile_detail' %}" class="profile-back d-lg-none">
+                <i class="fas fa-chevron-left me-2" aria-hidden="true"></i>{% trans "My profile" %}
+            </a>
+        {% endif %}
+    </h1>
+    <div class="profile-layout">
+        <nav aria-label="{% trans 'Profile sections' %}"{% if not is_index %} class="d-none d-lg-block"{% endif %}>
+            <ul class="profile-menu">
+                {% for item in sections %}
+                    <li>
+                        <a href="{{ item.url }}"{% if item.current %} aria-current="{% if is_index %}true{% else %}page{% endif %}"{% endif %}>
+                            <i class="{{ item.icon }} profile-menu-icon" aria-hidden="true"></i>
+                            <span class="profile-menu-text">
+                                <span class="profile-menu-label">{{ item.label }}</span>
+                                <span class="profile-menu-state text-truncate">{{ item.state }}</span>
+                            </span>
+                            <i class="fas fa-chevron-right text-muted d-lg-none" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </nav>
+        <div{% if is_index %} class="d-none d-lg-block"{% endif %}>
+            {% block section %}{% endblock %}
+        </div>
+    </div>
+</div>
+{% endblock %}

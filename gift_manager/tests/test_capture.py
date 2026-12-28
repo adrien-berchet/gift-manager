@@ -180,7 +180,7 @@ class TestCaptureView:
         assert not Gift.objects.exists()
 
     def test_profile_offers_the_bookmarklet(self, authenticated_client, url):
-        response = authenticated_client.get(reverse("gift_manager:profile_detail"))
+        response = authenticated_client.get(reverse("gift_manager:profile_preferences"))
 
         href = response.context["bookmarklet_url"]
         assert f'"http://testserver{url}"' in unquote(href)

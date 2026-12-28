@@ -158,14 +158,14 @@ FIGURES = (
     ),
     FigureSpec(
         name="bookmarklet",
-        url=lambda _: reverse("gift_manager:profile_detail"),
+        url=lambda _: reverse("gift_manager:profile_preferences"),
         target=lambda _: ".profile-section:has(.bookmarklet-link)",
         kind="highlight",
     ),
     FigureSpec(
         name="reminders-settings",
-        url=lambda _: reverse("gift_manager:profile_detail"),
-        target=lambda _: ".profile-section:has(#reminder-preferences-form)",
+        url=lambda _: reverse("gift_manager:profile_reminders"),
+        target=lambda _: ".profile-layout > div",
         kind="highlight",
     ),
 )

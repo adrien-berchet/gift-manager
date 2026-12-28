@@ -32,9 +32,7 @@ class TestHelpLinks:
             ("received_gift_list", "received-gifts", None),
             ("secret_santa_list", "secret-santa", None),
             ("share_objects", "friends-and-sharing", None),
-            ("profile_detail", "wishlist", None),
-            ("profile_detail", "quick-capture", None),
-            ("profile_detail", "received-gifts", None),
+            ("profile_preferences", "quick-capture", None),
         ],
     )
     def test_page_links_to_its_help_topic(self, authenticated_client, url_name, topic, anchor):

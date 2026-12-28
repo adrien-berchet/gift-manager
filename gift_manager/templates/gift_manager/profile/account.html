@@ -1,0 +1,77 @@
+{% extends "gift_manager/profile/base.html" %}
+{% load i18n %}
+
+{% block section_title %}{% trans "Account" %}{% endblock %}
+
+{% block section_css %}
+<style>
+    .account-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+        padding: var(--space-3) 0;
+        color: var(--text-secondary);
+        overflow-wrap: anywhere;
+    }
+
+    .account-row + .account-row {
+        border-top: 1px solid var(--border-color);
+    }
+
+    .account-row h3 {
+        color: var(--text-primary);
+    }
+</style>
+{% endblock %}
+
+{% block section %}
+<div class="profile-section">
+    <h2><i class="fas fa-user"></i> {% trans "Identity" %}</h2>
+    <div class="account-row">
+        <div>
+            <h3 class="h6">{% trans "User name" %}</h3>
+            {{ profile.user.username }}
+        </div>
+    </div>
+    <div class="account-row">
+        <div>
+            <h3 class="h6">{% trans "Email address" %}</h3>
+            {{ profile.email }}
+        </div>
+        <a href="{% url 'account_email' %}" class="btn btn-outline-primary btn-sm" aria-label="{% trans 'Edit the email address' %}">{% trans "Edit" %}</a>
+    </div>
+    {% for own_person in own_records %}
+        <div class="account-row">
+            <div>
+                <h3 class="h6">{% trans "Your own person record" %}</h3>
+                {{ own_person }}
+            </div>
+            <a href="{{ own_person.get_absolute_url }}" class="btn btn-outline-primary btn-sm">{% trans "View" %}<span class="visually-hidden"> {{ own_person }}</span></a>
+        </div>
+    {% endfor %}
+    <div class="account-row">
+        <h3 class="h6 mb-0">{% trans "Password" %}</h3>
+        <a href="{% url 'account_change_password' %}" class="btn btn-outline-primary btn-sm">{% trans "Change password" %}</a>
+    </div>
+</div>
+
+<div class="profile-section">
+    <h2><i class="fas fa-door-open"></i> {% trans "Leave Gift Manager" %}</h2>
+    <div class="account-row">
+        <div>
+            <h3 class="h6">{% trans "Take a break" %}</h3>
+            {% trans "Your account is put on hold. You can reactivate it later." %}
+        </div>
+        <a href="{% url 'deactivate_account' %}" class="btn btn-outline-secondary btn-sm">{% trans "Deactivate my account" %}</a>
+    </div>
+    <div class="account-row">
+        <div>
+            <h3 class="h6">{% trans "Leave for good" %}</h3>
+            {% trans "Your account is deleted permanently." %}
+        </div>
+        <a href="{% url 'delete_account' %}" class="btn btn-outline-danger btn-sm">{% trans "Delete my account" %}</a>
+    </div>
+</div>
+{% endblock %}

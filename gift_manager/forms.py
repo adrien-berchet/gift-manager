@@ -1309,27 +1309,40 @@ class ReminderPreferencesForm(forms.ModelForm):
             "preferred_language",
             "digest_frequency",
             "digest_lookahead_days",
-            "currency",
-            "ai_share_person_notes",
         ]
+        labels = {
+            "digest_frequency": gettext_lazy("Frequency"),
+            # The app itself follows the language menu, so the label says what this one changes
+            "preferred_language": gettext_lazy("Emails and calendar in"),
+        }
         widgets = {
             "preferred_language": forms.Select(attrs={"class": "form-select"}),
             "digest_frequency": forms.Select(attrs={"class": "form-select"}),
             "digest_lookahead_days": forms.Select(attrs={"class": "form-select"}),
-            "currency": forms.Select(attrs={"class": "form-select"}),
-            "ai_share_person_notes": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Forms posted without a currency keep the stored one
-        self.fields["currency"].required = False
         # An empty language means "the site language"; say so instead of the default dashes
         language_field = self.fields["preferred_language"]
         language_field.choices = [("", gettext_lazy("Default")), *language_field.choices[1:]]
 
-    def clean_currency(self) -> str:
-        return self.cleaned_data.get("currency") or self.instance.currency
+
+class AppPreferencesForm(forms.ModelForm):
+    """How the app shows prices and lists, and what it may send to the AI provider."""
+
+    class Meta:
+        model = Profile
+        fields = [
+            "currency",
+            "default_view_desktop",
+            "default_view_mobile",
+            "ai_share_person_notes",
+        ]
+        widgets = {
+            "currency": forms.Select(attrs={"class": "form-select"}),
+            "ai_share_person_notes": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+        }
 
 
 class InvitationForm(forms.Form):

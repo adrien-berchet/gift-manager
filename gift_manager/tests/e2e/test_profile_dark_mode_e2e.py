@@ -63,7 +63,7 @@ def _open_profile(page: Page, live_server, theme: str) -> None:
     page.click('button[type="submit"]')
     page.wait_for_url(lambda url: "/accounts/login/" not in url, timeout=30_000)
     page.goto(
-        f"{live_server.url}{reverse('gift_manager:profile_detail')}", wait_until="domcontentloaded"
+        f"{live_server.url}{reverse('gift_manager:profile_friends')}", wait_until="domcontentloaded"
     )
     # Buttons animate their colours; measure the settled state, not a mid-transition frame.
     page.add_style_tag(content="*, *::before, *::after { transition: none !important; }")
@@ -83,14 +83,15 @@ def test_friends_list_is_readable(page: Page, live_server, seed_data_e2e, theme)
     assert unreadable == [], unreadable
 
 
-@pytest.mark.parametrize("name", ["View wishlist", "View received gifts", "Invite friend"])
 def test_icons_of_heading_buttons_have_the_colour_of_their_label(
-    page: Page, live_server, seed_data_e2e, theme, name
+    page: Page, live_server, seed_data_e2e, theme
 ):
     """The purple of the heading icons would hide them on a purple button."""
     _open_profile(page, live_server, theme)
-    heading = page.locator(".profile-section h2", has=page.get_by_role("link", name=name))
-    button = heading.get_by_role("link", name=name)
+    heading = page.locator(
+        ".profile-section h2", has=page.get_by_role("link", name="Invite friend")
+    )
+    button = heading.get_by_role("link", name="Invite friend")
     heading_icon = heading.locator("> i")
     colour = "el => getComputedStyle(el).color"
 

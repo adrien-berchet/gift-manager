@@ -236,11 +236,6 @@ def active_wishes(user: User) -> QuerySet[Wish]:
     return get_wisher_wishes(user).exclude(pk__in=received_wish_ids)
 
 
-def count_active_wishes(user: User) -> int:
-    """Count the wishes shown as active on the user's wishlist (see ``active_wishes``)."""
-    return active_wishes(user).count()
-
-
 # What a visitor of the share link may read; claim and fulfillment columns are never loaded
 GUEST_WISH_FIELDS = ("title", "url", "price_hint", "notes", "priority")
 

@@ -44,7 +44,7 @@ class UpdateReminderPreferencesView(LoginRequiredMixin, View):
             gettext("Reminder preferences saved successfully.")
             if ok
             else gettext("Choose valid reminder preferences."),
-            redirect_to="gift_manager:profile_detail",
+            redirect_to="gift_manager:profile_reminders",
             ok=ok,
         )
 
@@ -55,7 +55,7 @@ class RegenerateCalendarFeedView(LoginRequiredMixin, View):
     def post(self, request, *args, **kwargs):
         request.user.profile.regenerate_calendar_token()
         messages.success(request, gettext("Your calendar feed link has been updated."))
-        return redirect("gift_manager:profile_detail")
+        return redirect("gift_manager:profile_reminders")
 
 
 class DisableCalendarFeedView(LoginRequiredMixin, View):
@@ -63,7 +63,7 @@ class DisableCalendarFeedView(LoginRequiredMixin, View):
 
     def post(self, request, *args, **kwargs):
         request.user.profile.clear_calendar_token()
-        return redirect("gift_manager:profile_detail")
+        return redirect("gift_manager:profile_reminders")
 
 
 @method_decorator(csrf_exempt, name="dispatch")

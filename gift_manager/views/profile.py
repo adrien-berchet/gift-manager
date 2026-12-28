@@ -14,15 +14,16 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext
+from django.utils.translation import ngettext
 from django.views.generic import DetailView
 from django.views.generic import TemplateView
 from django.views.generic import View
 
 from gift_manager import account_links
-from gift_manager import wishlist
 from gift_manager.account_links import remove_links_after_unfriending
 from gift_manager.capture import build_bookmarklet
 from gift_manager.email_encoding import encode_email
+from gift_manager.forms import AppPreferencesForm
 from gift_manager.forms import InvitationForm
 from gift_manager.forms import ProfilePreferencesForm
 from gift_manager.forms import ReminderPreferencesForm
@@ -42,37 +43,131 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Profile
-from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
 from gift_manager.services import PermissionService
 from gift_manager.wishlist import release_claims_after_unfriending
 
 
-class ProfileDetailView(LoginRequiredMixin, DetailView):
+class ProfileSectionView(LoginRequiredMixin, DetailView):
+    """One section of the profile, next to the menu of all the sections."""
+
     model = Profile
-    template_name = "gift_manager/profile_detail.html"
     context_object_name = "profile"
+    url_name = ""
 
     def get_object(self, *args):
-        return Profile.objects.prefetch_related("friends__user").get(user=self.request.user)
+        return self.request.user.profile
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["sections"] = self._sections(context["profile"])
+        return context
+
+    def _sections(self, profile) -> list[dict]:
+        """Return the menu entries, each with the current state of its section."""
+        friends_count = profile.friends.count()
+        entries = [
+            (
+                "profile_tastes",
+                "fas fa-heart",
+                gettext("My tastes"),
+                gettext("Visible to your friends"),
+            ),
+            (
+                "profile_friends",
+                "fas fa-users",
+                gettext("My Friends"),
+                ngettext("%(count)d friend", "%(count)d friends", friends_count)
+                % {"count": friends_count},
+            ),
+            (
+                "profile_reminders",
+                "fas fa-bell",
+                gettext("Reminders"),
+                gettext("Emails off")
+                if profile.digest_frequency == Profile.DIGEST_OFF
+                else profile.get_digest_frequency_display(),
+            ),
+            (
+                "profile_preferences",
+                "fas fa-sliders-h",
+                gettext("Preferences"),
+                gettext("Currency, lists, AI"),
+            ),
+            ("profile_account", "fas fa-cog", gettext("Account"), profile.email),
+        ]
+        return [
+            {
+                "url": reverse(f"gift_manager:{url_name}"),
+                "icon": icon,
+                "label": label,
+                "state": state,
+                "current": url_name == self.url_name,
+            }
+            for url_name, icon, label, state in entries
+        ]
+
+
+class ProfileTastesView(ProfileSectionView):
+    url_name = "profile_tastes"
+    template_name = "gift_manager/profile/tastes.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["preferences_form"] = ProfilePreferencesForm(instance=context["profile"])
+        return context
+
+
+class ProfileDetailView(ProfileTastesView):
+    """Entry page: the menu alone on a phone, the menu and the first section on a computer."""
+
+    extra_context = {"is_index": True}
+
+
+class ProfileFriendsView(ProfileSectionView):
+    url_name = "profile_friends"
+    template_name = "gift_manager/profile/friends.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["friend_link_rows"] = account_links.friend_link_rows(self.request.user)
+        return context
+
+
+class ProfileRemindersView(ProfileSectionView):
+    url_name = "profile_reminders"
+    template_name = "gift_manager/profile/reminders.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         profile = context["profile"]
         context["reminder_form"] = ReminderPreferencesForm(instance=profile)
-        context["preferences_form"] = ProfilePreferencesForm(instance=profile)
-        context["active_wishes_count"] = wishlist.count_active_wishes(self.request.user)
-        received_gifts = ReceivedGift.objects.for_user(self.request.user)
-        context["received_gifts_count"] = received_gifts.count()
-        context["pending_thank_you_count"] = received_gifts.filter(thank_you_sent=False).count()
         if profile.calendar_token:
             context["calendar_feed_url"] = self.request.build_absolute_uri(
                 reverse("gift_manager:calendar_feed", kwargs={"token": profile.calendar_token})
             )
+        return context
+
+
+class ProfilePreferencesView(ProfileSectionView):
+    url_name = "profile_preferences"
+    template_name = "gift_manager/profile/preferences.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["app_form"] = AppPreferencesForm(instance=context["profile"])
         context["bookmarklet_url"] = build_bookmarklet(
             self.request.build_absolute_uri(reverse("gift_manager:capture"))
         )
-        context["friend_link_rows"] = account_links.friend_link_rows(self.request.user)
+        return context
+
+
+class ProfileAccountView(ProfileSectionView):
+    url_name = "profile_account"
+    template_name = "gift_manager/profile/account.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
         context["own_records"] = account_links.own_records(self.request.user)
         return context
 
@@ -205,8 +300,8 @@ class AcceptInvitationView(View):
                     request,
                     gettext("This invitation can only be accepted by the invited email address."),
                 )
-                return redirect("gift_manager:profile_detail")
-            return redirect("gift_manager:profile_detail")
+                return redirect("gift_manager:profile_friends")
+            return redirect("gift_manager:profile_friends")
         # Otherwise, redirect to the registration with the token
         # (to be handled in the registration process)
         store_pending_invitation_token(request, token)
@@ -219,26 +314,21 @@ class InvitationExpiredView(TemplateView):
     template_name = "gift_manager/invitation_expired.html"
 
 
-class UpdateViewPreferencesView(LoginRequiredMixin, View):
-    """View to update user view preferences."""
+class UpdateAppPreferencesView(LoginRequiredMixin, View):
+    """Save how the app behaves for the current user: currency, list display, AI consent."""
 
     def post(self, request, *args, **kwargs):
-        profile = request.user.profile
-        default_view_desktop = request.POST.get("default_view_desktop", "list")
-        default_view_mobile = request.POST.get("default_view_mobile", "card")
-
-        # Validate values
-        valid_views = [Profile.VIEW_LIST, Profile.VIEW_CARD]
-        if default_view_desktop in valid_views:
-            profile.default_view_desktop = default_view_desktop
-        if default_view_mobile in valid_views:
-            profile.default_view_mobile = default_view_mobile
-
-        profile.save()
+        form = AppPreferencesForm(request.POST, instance=request.user.profile)
+        ok = form.is_valid()
+        if ok:
+            form.save()
         return settings_form_response(
             request,
-            gettext("Display preferences saved successfully."),
-            redirect_to="gift_manager:profile_detail",
+            gettext("Preferences saved successfully.")
+            if ok
+            else gettext("Choose valid preferences."),
+            redirect_to="gift_manager:profile_preferences",
+            ok=ok,
         )
 
 
@@ -281,7 +371,7 @@ class UpdateProfilePreferencesView(LoginRequiredMixin, View):
         return settings_form_response(
             request,
             message,
-            redirect_to="gift_manager:profile_detail",
+            redirect_to="gift_manager:profile_tastes",
             ok=ok,
         )
 
@@ -313,7 +403,7 @@ class RemoveFriendView(LoginRequiredMixin, View):
 
             is_confirmed_friend = user_profile.friends.filter(pk=friend_profile.pk).exists()
             if not is_confirmed_friend:
-                return redirect("gift_manager:profile_detail")
+                return redirect("gift_manager:profile_friends")
 
             # Remove the friend relationship (symmetric)
             user_profile.friends.remove(friend_profile)
@@ -330,7 +420,7 @@ class RemoveFriendView(LoginRequiredMixin, View):
             request,
             gettext("{username} was removed from your friends.").format(username=friend.username),
         )
-        return redirect("gift_manager:profile_detail")
+        return redirect("gift_manager:profile_friends")
 
     def _cleanup_former_friend_permissions(self, user, friend) -> None:
         """Remove cross-access between former friends without revoking owners."""
@@ -359,5 +449,5 @@ class RemoveFriendView(LoginRequiredMixin, View):
             PermissionService.change_access(actor, obj, user, PermissionLevel.NONE)
 
     def get(self, *args, **kwargs):
-        # Redirect to the profile detail page
-        return redirect("gift_manager:profile_detail")
+        # Removing a friend needs a POST: go back to the list
+        return redirect("gift_manager:profile_friends")
