@@ -114,13 +114,35 @@ def test_a_new_gift_is_found_on_the_page_of_its_tag(page: Page, live_server, see
     expect(page.locator("tr.just-created")).to_contain_text("Aaa")
 
 
-def test_another_form_opened_at_once_is_not_covered(page: Page, live_server, seed_data_e2e):
-    create(page, live_server, "/", "gifts", {"name": "Cast iron teapot"})
-    page.locator("a[data-action='create'][href$='/gifts/create/']").first.dispatch_event("click")
+def test_no_message_appears_over_another_form(page: Page, live_server, seed_data_e2e):
+    # The list is refreshed slowly, so that the other form opens before the page has settled.
+    # Delayed in the page: a Playwright route that sleeps would hold up the test itself.
+    page.add_init_script("""
+        const originalFetch = window.fetch;
+        window.fetch = async (url, ...options) => {
+            if (String(url).includes("_t=")) await new Promise((done) => setTimeout(done, 1500));
+            return originalFetch(url, ...options);
+        };
+    """)
+    create(page, live_server, "/events/", "events", {"name": "Housewarming"})
+    page.wait_for_timeout(200)  # app-shell.js clears the backdrop left by the closed panel
+    page.locator("main a[data-action='create']").first.dispatch_event("click")
     expect(page.locator("#editPanel [name='name']")).to_be_visible()
 
     page.wait_for_timeout(6000)  # past the longest wait for the page to settle
-    expect(page.locator(".toast")).to_have_count(0)
+    # Not expect(), which would wait until a wrong message has closed by itself
+    assert page.locator(".toast").count() == 0
+
+
+def test_the_message_closes_when_another_form_opens(page: Page, live_server, seed_data_e2e):
+    create(page, live_server, "/", "gifts", {"name": "Cast iron teapot"})
+    toast = page.locator(".toast", has_text="Cast iron teapot")
+    expect(toast).to_be_visible()
+
+    page.locator("main a[data-action='create']").first.dispatch_event("click")
+
+    # Sooner than it closes by itself
+    expect(toast).to_be_hidden(timeout=2000)
 
 
 @pytest.mark.mobile

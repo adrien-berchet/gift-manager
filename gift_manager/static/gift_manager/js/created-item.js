@@ -46,20 +46,22 @@
     document.addEventListener('item:created', function (event) {
         const { url, message } = event.detail;
         whenPageSettled(function () {
-            // The user went on with another form, which the details would cover
-            if (document.querySelector('#editPanel.show')) return;
+            // The details must not cover another form that the user opened since the creation
+            const formPanel = document.getElementById('editPanel');
+            if (formPanel.classList.contains('show')) return;
             const item = findOnScreen(url);
             if (item) {
                 item.classList.add('just-created');
                 setTimeout(() => item.classList.remove('just-created'), HIGHLIGHT_MS);
                 return;
             }
-            window.showNotification(message, 'success', {
+            const toast = window.showNotification(message, 'success', {
                 action: {
                     label: window.GiftManager.i18n.view,
                     onClick: () => window.GiftManager.openDetailView(url)
                 }
             });
+            formPanel.addEventListener('show.bs.offcanvas', () => toast.hide(), { once: true });
         });
     });
 })();

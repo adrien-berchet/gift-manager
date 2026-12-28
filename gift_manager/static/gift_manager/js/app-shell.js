@@ -253,6 +253,7 @@
 
         // Global notification function
         // options.action ({label, onClick}) adds a button, e.g. Undo, and makes the toast polite
+        // Returns the Bootstrap toast, so that the caller can close it early
         window.showNotification = function(message, type = 'info', options = {}) {
             const action = options.action;
             // Create toast notification
@@ -298,6 +299,7 @@
             toastElement.addEventListener('hidden.bs.toast', function() {
                 toastElement.remove();
             });
+            return toast;
         };
 
         if (window.GMUtils && typeof window.GMUtils.flushNotifications === 'function') {
