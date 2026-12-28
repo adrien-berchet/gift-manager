@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
 from django.utils.decorators import method_decorator
+from django.utils.html import format_html
 from django.utils.translation import gettext
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET
@@ -37,8 +38,13 @@ class UpdateReminderPreferencesView(LoginRequiredMixin, View):
     def post(self, request, *args, **kwargs):
         form = ReminderPreferencesForm(request.POST, instance=request.user.profile)
         ok = form.is_valid()
+        menu_state = ""
         if ok:
-            form.save()
+            profile = form.save()
+            menu_state = format_html(
+                '<span id="profile_reminders-state" hx-swap-oob="innerHTML">{}</span>',
+                profile.digest_state,
+            )
         return settings_form_response(
             request,
             gettext("Reminder preferences saved successfully.")
@@ -46,6 +52,7 @@ class UpdateReminderPreferencesView(LoginRequiredMixin, View):
             else gettext("Choose valid reminder preferences."),
             redirect_to="gift_manager:profile_reminders",
             ok=ok,
+            content=menu_state,
         )
 
 

@@ -43,3 +43,18 @@ def test_a_phone_shows_the_menu_then_one_section(page: Page, live_server, seed_d
     page.locator("main").get_by_role("link", name="My profile").click()
 
     expect(menu).to_be_visible()
+
+
+@pytest.mark.mobile
+def test_the_list_display_choices_stay_in_their_card_on_a_narrow_phone(
+    page: Page, live_server, seed_data_e2e
+):
+    page.set_viewport_size({"width": 320, "height": 640})
+    login_as(page, live_server.url, "alice")
+    open_page(page, live_server.url + reverse("gift_manager:profile_preferences"))
+
+    overflow = page.locator(".view-preference-grid").evaluate(
+        "el => el.scrollWidth - el.clientWidth"
+    )
+
+    assert overflow <= 0

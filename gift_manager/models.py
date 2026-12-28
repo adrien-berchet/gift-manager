@@ -562,6 +562,13 @@ class Profile(models.Model):
             return self.preferred_language
         return settings.LANGUAGE_CODE
 
+    @property
+    def digest_state(self) -> str:
+        """Return when the reminder emails are sent, as shown in the profile menu."""
+        if self.digest_frequency == self.DIGEST_OFF:
+            return gettext("Emails off")
+        return self.get_digest_frequency_display()
+
     def regenerate_calendar_token(self) -> str:
         """Create a new calendar feed secret; the previous feed URL stops working."""
         self.calendar_token = secrets.token_urlsafe(32)

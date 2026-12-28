@@ -1,4 +1,7 @@
-{% load allauth %}
+{% load allauth i18n %}
+<a href="{% url 'gift_manager:profile_account' %}" class="text-decoration-none">
+    <i class="fas fa-arrow-left me-1" aria-hidden="true"></i>{% trans "Back to profile" %}
+</a>
 <h1 class="mt-4">
     {% slot %}
     {% endslot %}

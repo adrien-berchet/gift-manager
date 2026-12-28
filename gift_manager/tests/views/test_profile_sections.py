@@ -65,3 +65,18 @@ def test_the_wishlist_is_in_the_more_menu(authenticated_client):
     navigation = content[content.index('id="navigation"') : content.index('id="searchModal"')]
 
     assert f'href="{reverse("gift_manager:wishlist_list")}"' in navigation
+
+
+def test_the_menu_page_is_not_named_after_a_section(authenticated_client):
+    """A phone shows no section there."""
+    content = authenticated_client.get(_url("detail")).content.decode()
+
+    assert "<title>Gift Manager - My profile</title>" in content
+    assert 'aria-current="page"' not in content
+
+
+@pytest.mark.parametrize("url_name", ["account_change_password", "account_email"])
+def test_the_account_pages_lead_back_to_the_account_section(authenticated_client, url_name):
+    content = authenticated_client.get(reverse(url_name)).content.decode()
+
+    assert f'href="{_url("account")}"' in content

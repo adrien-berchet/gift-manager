@@ -84,9 +84,7 @@ class ProfileSectionView(LoginRequiredMixin, DetailView):
                 "profile_reminders",
                 "fas fa-bell",
                 gettext("Reminders"),
-                gettext("Emails off")
-                if profile.digest_frequency == Profile.DIGEST_OFF
-                else profile.get_digest_frequency_display(),
+                profile.digest_state,
             ),
             (
                 "profile_preferences",
@@ -98,6 +96,7 @@ class ProfileSectionView(LoginRequiredMixin, DetailView):
         ]
         return [
             {
+                "url_name": url_name,
                 "url": reverse(f"gift_manager:{url_name}"),
                 "icon": icon,
                 "label": label,

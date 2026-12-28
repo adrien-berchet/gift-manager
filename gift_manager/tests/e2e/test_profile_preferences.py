@@ -151,6 +151,7 @@ class TestProfilePreferences:
         submit.click()
 
         expect(page.locator(".toast").filter(has_text="Reminder preferences saved")).to_be_visible()
+        expect(page.locator(".profile-menu a.active")).to_contain_text("Weekly")
         self._assert_not_reloaded(page, before)
         profile = Profile.objects.get(user=seed_data_e2e.alice)
         assert profile.digest_frequency == Profile.DIGEST_WEEKLY

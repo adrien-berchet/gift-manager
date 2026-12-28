@@ -55,7 +55,11 @@ def test_reminder_preferences_post_through_htmx_is_answered_with_a_toast(client,
         **HX,
     )
 
-    assert response.status_code == 204
+    assert response.status_code == 200
+    # Nothing replaces the form; the menu entry next to it shows the new state
+    assert response.content.decode() == (
+        '<span id="profile_reminders-state" hx-swap-oob="innerHTML">Weekly (Mondays)</span>'
+    )
     assert _notification(response)["type"] == "success"
     assert "Reminder preferences saved" in _notification(response)["message"]
     user.profile.refresh_from_db()
