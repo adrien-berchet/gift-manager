@@ -5,8 +5,9 @@
   Optional: labelled_by=<id of the enclosing section heading> when that heading already names
   the group: the group then shows no heading of its own and is not a second named region.
 {% endcomment %}
-<section class="dashboard-action-group dashboard-action-group--{{ group.key }}{% if group.is_paginated %} dashboard-action-group--compact{% endif %}"
-         {% if group.is_paginated %}data-dashboard-action-paginated data-dashboard-rows-per-page="1"{% endif %}
+<section class="dashboard-action-group dashboard-action-group--{{ group.key }}"
+         data-dashboard-action-paginated
+         data-dashboard-rows-per-page="1"
          {% if not labelled_by %}aria-labelledby="dashboard-action-group-{{ group.key }}"{% endif %}>
     {% if not labelled_by %}
     <div class="dashboard-action-heading">
@@ -25,8 +26,8 @@
         </div>
     </div>
     {% endif %}
-    <div class="dashboard-action-list gift-plan-card-grid{% if group.is_paginated %} gift-plan-card-grid--paginated{% endif %}"
-         {% if group.is_paginated %}data-dashboard-action-list{% endif %}>
+    <div class="dashboard-action-list gift-plan-card-grid gift-plan-card-grid--paginated"
+         data-dashboard-action-list>
         {% for card in group.display_items %}
         {% if card.cards %}
         {% include "gift_manager/includes/gift_plan_occasion_card.html" with occasion=card %}
@@ -35,7 +36,5 @@
         {% endif %}
         {% endfor %}
     </div>
-    {% if group.is_paginated %}
     {% include "gift_manager/includes/dashboard_pagination.html" %}
-    {% endif %}
 </section>

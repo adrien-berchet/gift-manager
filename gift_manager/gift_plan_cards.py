@@ -161,9 +161,6 @@ def build_gift_plan_card(
 DASHBOARD_QUICK_ACTION_DUE_SOON_DAYS = 7
 DASHBOARD_STALE_AFTER_DAYS = 30
 DASHBOARD_REACTION_WINDOW_DAYS = 30
-DASHBOARD_PAGINATED_ACTION_GROUPS = frozenset(
-    ("overdue", "to_confirm", "upcoming", "incomplete", "reaction")
-)
 DASHBOARD_MAX_RENDERED_ACTIONS_PER_GROUP = 24
 
 
@@ -347,16 +344,13 @@ def build_gift_plan_action_groups(
     group_order = ("overdue", "to_confirm", "upcoming", "incomplete", "stale", "reaction")
     action_groups = [groups[key] for key in group_order if groups[key]["items"]]
     for group in action_groups:
-        is_paginated = group["key"] in DASHBOARD_PAGINATED_ACTION_GROUPS
-        group["is_paginated"] = is_paginated
         group["workspace_focus"] = {
             "overdue": "overdue",
             "to_confirm": "to_confirm",
             "upcoming": "due_soon",
             "incomplete": "needs_details",
         }.get(group["key"], "")
-        display_limit = DASHBOARD_MAX_RENDERED_ACTIONS_PER_GROUP if is_paginated else 4
-        group["display_items"] = group["items"][:display_limit]
+        group["display_items"] = group["items"][:DASHBOARD_MAX_RENDERED_ACTIONS_PER_GROUP]
         if group["key"] == "to_confirm":
             group["display_items"] = _gather_by_occasion(group["display_items"])
     return action_groups

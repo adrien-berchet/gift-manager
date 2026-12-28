@@ -153,6 +153,7 @@
     }
 
     .dashboard-action-group {
+        align-self: start;
         min-width: 0;
         padding-top: var(--space-4);
         border-top: 1px solid var(--border-color);
@@ -316,10 +317,6 @@
         font-size: 0.75rem;
     }
 
-    .dashboard-action-group--compact {
-        align-self: start;
-    }
-
     .dashboard-action-link {
         display: inline-flex;
         align-items: center;
@@ -336,7 +333,7 @@
     }
 
     @media (min-width: 768px) {
-        .dashboard-action-group--compact {
+        .dashboard-action-group {
             grid-column: span 2;
         }
     }

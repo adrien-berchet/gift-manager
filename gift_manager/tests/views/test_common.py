@@ -205,13 +205,10 @@ class TestHomeDashboard:
 
         content = response.content.decode()
         groups_by_key = {group["key"]: group for group in groups}
-        assert groups_by_key["overdue"]["is_paginated"] is True
         assert groups_by_key["overdue"]["workspace_focus"] == "overdue"
         assert groups_by_key["overdue"]["display_items"] == groups_by_key["overdue"]["items"]
-        assert groups_by_key["upcoming"]["is_paginated"] is True
         assert groups_by_key["upcoming"]["workspace_focus"] == "due_soon"
         assert groups_by_key["upcoming"]["display_items"] == groups_by_key["upcoming"]["items"]
-        assert groups_by_key["incomplete"]["is_paginated"] is True
         assert groups_by_key["incomplete"]["workspace_focus"] == "needs_details"
         assert groups_by_key["incomplete"]["display_items"] == groups_by_key["incomplete"]["items"]
         assert "Overdue scarf" in content
@@ -233,7 +230,6 @@ class TestHomeDashboard:
         assert (
             "dashboard-action-list gift-plan-card-grid gift-plan-card-grid--paginated"
         ) in content
-        assert "dashboard-action-group--compact" in content
         assert 'data-dashboard-rows-per-page="1"' in content
         assert "?focus=due_soon" in content
         assert "?focus=needs_details" in content
@@ -274,6 +270,15 @@ class TestHomeDashboard:
                 gift_date=None,
                 shared_with=[self.user],
             )
+            stale_plan = RelationFactory(
+                gift=GiftFactory(name=f"Stale paginated item {index}"),
+                status=planned,
+                gift_date=today + timedelta(days=70),
+                shared_with=[self.user],
+            )
+            stale_plan.__class__.objects.filter(pk=stale_plan.pk).update(
+                creation_date=timezone.now() - timedelta(days=45)
+            )
 
         response = self.client.get(reverse("gift_manager:home"))
 
@@ -284,11 +289,15 @@ class TestHomeDashboard:
         assert len(groups_by_key["overdue"]["display_items"]) == 5
         assert len(groups_by_key["upcoming"]["display_items"]) == 5
         assert len(groups_by_key["incomplete"]["display_items"]) == 5
+        assert len(groups_by_key["stale"]["display_items"]) == 5
 
         content = response.content.decode()
         assert "Overdue paginated item 4" in content
         assert "Due soon paginated item 4" in content
         assert "Needs details paginated item 4" in content
+        assert "Stale paginated item 4" in content
+        # Each group has the buttons that lead to the cards of its other pages
+        assert content.count("data-dashboard-pagination hidden") == len(groups_by_key) == 4
 
     def test_dashboard_caps_rendered_paginated_cards_per_group(self):
         today = timezone.localdate()
