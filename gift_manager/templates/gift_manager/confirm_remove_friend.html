@@ -11,7 +11,7 @@
         <form method="post" action="{% url 'gift_manager:remove_friend' friend.pk %}">
             {% csrf_token %}
             <div class="d-flex gap-2 justify-content-end">
-                <a href="{% url 'gift_manager:profile_detail' %}" class="btn btn-secondary">
+                <a href="{% url 'gift_manager:profile_friends' %}" class="btn btn-secondary">
                     <i class="fas fa-times me-1" aria-hidden="true"></i>{% trans "Cancel" %}
                 </a>
                 <button type="submit" class="btn btn-danger">

@@ -111,7 +111,7 @@ def test_friend_row_unlinked_shows_actions_and_hint(client):
     )
 
     client.force_login(viewer)
-    response = client.get(reverse("gift_manager:profile_detail"))
+    response = client.get(reverse("gift_manager:profile_friends"))
     assert response.status_code == 200
     content = response.content.decode("utf-8")
 
@@ -131,7 +131,7 @@ def test_friend_row_unlinked_shows_actions_and_hint(client):
         family_name="Banana",
         email_address=encode_email("ana@example.com"),
     )
-    response = client.get(reverse("gift_manager:profile_detail"))
+    response = client.get(reverse("gift_manager:profile_friends"))
     content = response.content.decode("utf-8")
     assert "2 persons have this email" in content
 
@@ -147,7 +147,7 @@ def test_friend_row_linked_shows_records_and_unlink(client):
     p2 = PersonFactory(owner=viewer, first_name="Ana", family_name="Two", account=friend)
 
     client.force_login(viewer)
-    response = client.get(reverse("gift_manager:profile_detail"))
+    response = client.get(reverse("gift_manager:profile_friends"))
     assert response.status_code == 200
     content = response.content.decode("utf-8")
 
@@ -220,7 +220,7 @@ def test_link_to_a_person_post_links(client):
     response = client.post(url, {"person": str(person.person_id)})
 
     assert response.status_code == 302
-    assert response.url == reverse("gift_manager:profile_detail")
+    assert response.url == reverse("gift_manager:profile_friends")
 
     person.refresh_from_db()
     assert person.account == friend
@@ -323,7 +323,7 @@ def test_create_person_prefills_from_friend_and_links_on_save(client):
     }
     response = client.post(reverse("gift_manager:person_create"), post_data)
     assert response.status_code == 302
-    assert response.url == reverse("gift_manager:profile_detail")
+    assert response.url == reverse("gift_manager:profile_friends")
 
     created_person = Person.objects.get(first_name="Ana", family_name="Smith")
     assert created_person.account == friend
@@ -444,7 +444,7 @@ def test_create_person_htmx_get_preserves_link_to(client):
 
 
 def test_profile_lists_own_records(client):
-    """Profile detail page lists 'Your own person record: <name>' for each self-linked owned record."""
+    """The account section lists 'Your own person record' and its name for each self-linked owned record."""
     viewer = UserFactory(username="viewer")
     p1 = PersonFactory(owner=viewer, first_name="Me", family_name="Myself", account=viewer)
 
@@ -452,12 +452,11 @@ def test_profile_lists_own_records(client):
     assert own_records(viewer) == [p1]
 
     client.force_login(viewer)
-    response = client.get(reverse("gift_manager:profile_detail"))
+    response = client.get(reverse("gift_manager:profile_account"))
     assert response.status_code == 200
     content = response.content.decode("utf-8")
-    assert "Your own person record:" in content
-    assert reverse("gift_manager:person_edit", kwargs={"pk": p1.person_id}) in content
-    assert 'data-action="edit"' in content
+    assert "Your own person record" in content
+    assert reverse("gift_manager:person_detail", kwargs={"pk": p1.person_id}) in content
     assert "Me Myself" in content
 
 
@@ -482,6 +481,6 @@ def test_friend_link_htmx_get_returns_partial_and_post_returns_hx_redirect(clien
     # POST with HTMX
     res = client.post(url, {"person": str(person.person_id)}, HTTP_HX_REQUEST="true")
     assert res.status_code == 204
-    assert res.headers.get("HX-Redirect") == reverse("gift_manager:profile_detail")
+    assert res.headers.get("HX-Redirect") == reverse("gift_manager:profile_friends")
     person.refresh_from_db()
     assert person.account == friend

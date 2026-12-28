@@ -143,10 +143,10 @@ class TestWishlistE2E:
 
         try:
             # ------------------------------------------------------------------
-            # 1. Alice logs in, saves gift preferences on /profile/
+            # 1. Alice logs in, saves gift preferences on /profile/tastes/
             # ------------------------------------------------------------------
             login_as(alice_page, live_server.url, "alice")
-            open_page(alice_page, f"{live_server.url}{reverse('gift_manager:profile_detail')}")
+            open_page(alice_page, f"{live_server.url}{reverse('gift_manager:profile_tastes')}")
 
             pref_form = alice_page.locator("#profile-preferences-form")
             expect(pref_form).to_be_visible()

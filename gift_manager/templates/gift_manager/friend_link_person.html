@@ -8,7 +8,7 @@
 <div class="page-header mb-4">
     <div class="d-flex align-items-center justify-content-between">
         <h1>{% trans "Link to a person" %} - {{ friend.user.username }}</h1>
-        <a href="{% url 'gift_manager:profile_detail' %}" class="btn btn-outline-secondary">
+        <a href="{% url 'gift_manager:profile_friends' %}" class="btn btn-outline-secondary">
             <i class="fas fa-arrow-left me-1" aria-hidden="true"></i>{% trans "Back to Profile" %}
         </a>
     </div>

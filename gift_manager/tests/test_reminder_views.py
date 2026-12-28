@@ -30,7 +30,7 @@ class TestDefaults:
 @pytest.mark.django_db
 class TestProfilePage:
     def test_page_shows_the_reminder_form_and_no_feed_link_by_default(self, authenticated_client):
-        response = authenticated_client.get(reverse("gift_manager:profile_detail"))
+        response = authenticated_client.get(reverse("gift_manager:profile_reminders"))
 
         assert response.status_code == 200
         assert "reminder_form" in response.context
@@ -39,7 +39,7 @@ class TestProfilePage:
     def test_page_shows_the_feed_url_once_enabled(self, authenticated_client, user):
         token = user.profile.regenerate_calendar_token()
 
-        response = authenticated_client.get(reverse("gift_manager:profile_detail"))
+        response = authenticated_client.get(reverse("gift_manager:profile_reminders"))
 
         feed_path = reverse("gift_manager:calendar_feed", kwargs={"token": token})
         assert response.context["calendar_feed_url"].endswith(feed_path)

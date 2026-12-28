@@ -217,11 +217,10 @@ class TestRelationDetail:
 class TestCurrencyPreference:
     def test_currency_saved_via_preferences_form(self, client, user):
         response = client.post(
-            reverse("gift_manager:update_reminder_preferences"),
+            reverse("gift_manager:update_app_preferences"),
             {
-                "preferred_language": "",
-                "digest_frequency": "off",
-                "digest_lookahead_days": "14",
+                "default_view_desktop": "list",
+                "default_view_mobile": "card",
                 "currency": "USD",
             },
         )
@@ -229,18 +228,8 @@ class TestCurrencyPreference:
         user.profile.refresh_from_db()
         assert user.profile.currency == "USD"
 
-    def test_currency_is_optional_in_the_form(self, client, user):
-        user.profile.currency = "GBP"
-        user.profile.save()
-        client.post(
-            reverse("gift_manager:update_reminder_preferences"),
-            {"preferred_language": "", "digest_frequency": "off", "digest_lookahead_days": "14"},
-        )
-        user.profile.refresh_from_db()
-        assert user.profile.currency == "GBP"
-
     def test_profile_page_shows_currency_select(self, client):
-        content = client.get(reverse("gift_manager:profile_detail")).content.decode()
+        content = client.get(reverse("gift_manager:profile_preferences")).content.decode()
         assert 'name="currency"' in content
 
 

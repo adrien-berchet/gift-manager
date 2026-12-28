@@ -1,0 +1,194 @@
+{% extends "gift_manager/profile/base.html" %}
+{% load i18n %}
+
+{% block section_title %}{% trans "Preferences" %}{% endblock %}
+
+{% block section_css %}
+<style>
+    .view-preference-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+        gap: var(--space-4);
+        margin-top: var(--space-3);
+    }
+
+    .view-preference-card {
+        background: var(--surface-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: var(--space-4);
+    }
+
+    .view-preference-card h4 {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin-bottom: var(--space-3);
+        font-size: var(--text-base);
+    }
+
+    .view-preference-card h4 i {
+        color: var(--text-muted);
+    }
+
+    .view-options {
+        display: flex;
+        gap: var(--space-2);
+    }
+
+    .view-option {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: var(--space-4);
+        min-height: 80px;
+        border: 2px solid var(--border-color);
+        border-radius: var(--radius-md);
+        cursor: pointer;
+        transition: all var(--transition-fast);
+    }
+
+    .view-option:hover {
+        border-color: var(--color-primary-light);
+        background: var(--color-primary-light);
+    }
+
+    .view-option:has(input[type="radio"]:focus-visible) {
+        outline: 3px solid var(--color-primary);
+        outline-offset: 2px;
+    }
+
+    .view-option input[type="radio"]:checked + .view-option-content {
+        color: var(--color-primary);
+    }
+
+    .view-option:has(input[type="radio"]:checked) {
+        border-color: var(--color-primary);
+        background: var(--color-primary-light);
+    }
+
+    .view-option-content {
+        text-align: center;
+    }
+
+    .view-option-content i {
+        font-size: var(--text-xl);
+        margin-bottom: var(--space-2);
+        display: block;
+    }
+
+    .view-option-content span {
+        font-size: var(--text-sm);
+        font-weight: 500;
+    }
+</style>
+{% endblock %}
+
+{% block section %}
+<div class="profile-section">
+    <h2><i class="fas fa-sliders-h"></i> {% trans "Preferences" %}</h2>
+
+    <form method="post" action="{% url 'gift_manager:update_app_preferences' %}" id="app-preferences-form"
+          hx-post="{% url 'gift_manager:update_app_preferences' %}" hx-swap="none" data-keep-button-label>
+        {% csrf_token %}
+        <h3 class="h6"><label for="{{ app_form.currency.id_for_label }}">{{ app_form.currency.label }}</label></h3>
+        <div class="row">
+            <div class="col-md-4">{{ app_form.currency }}</div>
+        </div>
+
+        <hr class="my-4">
+
+        <h3 class="h6">{% trans "List display" %}</h3>
+        <p class="text-muted mb-0">{% trans "List or cards, depending on the screen size." %}</p>
+        <div class="view-preference-grid">
+            <div class="view-preference-card">
+                <h4><i class="fas fa-desktop"></i> {% trans "Desktop / Large Screens" %}</h4>
+                <div class="view-options">
+                    <label class="view-option">
+                        <input type="radio" class="visually-hidden" name="default_view_desktop" value="list" {% if profile.default_view_desktop == 'list' %}checked{% endif %}>
+                        <div class="view-option-content">
+                            <i class="fas fa-list"></i>
+                            <span>{% trans "List" %}</span>
+                        </div>
+                    </label>
+                    <label class="view-option">
+                        <input type="radio" class="visually-hidden" name="default_view_desktop" value="card" {% if profile.default_view_desktop == 'card' %}checked{% endif %}>
+                        <div class="view-option-content">
+                            <i class="fas fa-th-large"></i>
+                            <span>{% trans "Cards" %}</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="view-preference-card">
+                <h4><i class="fas fa-mobile-alt"></i> {% trans "Mobile / Small Screens" %}</h4>
+                <div class="view-options">
+                    <label class="view-option">
+                        <input type="radio" class="visually-hidden" name="default_view_mobile" value="list" {% if profile.default_view_mobile == 'list' %}checked{% endif %}>
+                        <div class="view-option-content">
+                            <i class="fas fa-list"></i>
+                            <span>{% trans "List" %}</span>
+                        </div>
+                    </label>
+                    <label class="view-option">
+                        <input type="radio" class="visually-hidden" name="default_view_mobile" value="card" {% if profile.default_view_mobile == 'card' %}checked{% endif %}>
+                        <div class="view-option-content">
+                            <i class="fas fa-th-large"></i>
+                            <span>{% trans "Cards" %}</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <hr class="my-4">
+
+        <h3 class="h6">{% trans "AI suggestions" %}</h3>
+        <div class="form-check form-switch">
+            {{ app_form.ai_share_person_notes }}
+            <label class="form-check-label" for="{{ app_form.ai_share_person_notes.id_for_label }}">
+                {{ app_form.ai_share_person_notes.label }}
+            </label>
+            <div class="form-text">{{ app_form.ai_share_person_notes.help_text }}</div>
+        </div>
+
+        <div class="mt-4">
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save me-2"></i>{% trans "Save Preferences" %}
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="profile-section">
+    <h2><i class="fas fa-bookmark"></i> {% trans "Save from a website" %}</h2>
+    <p class="text-muted mb-3">
+        {% trans "Drag this button to your bookmarks bar, then click it on a product page to save it as a wish or a gift." %}
+        {% include "gift_manager/includes/help_learn_more.html" with topic="quick-capture" %}
+    </p>
+    <a href="{{ bookmarklet_url }}" class="btn btn-outline-primary btn-sm bookmarklet-link" draggable="true">
+        <i class="fas fa-gift me-1" aria-hidden="true"></i>{% trans "Add to Gift Manager" %}
+    </a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Each list remembers the view last picked on it: forget these choices when the default changes
+    const appPreferencesForm = document.getElementById('app-preferences-form');
+    let defaultViewChanged = false;
+    appPreferencesForm.querySelectorAll('.view-option input').forEach(function(option) {
+        option.addEventListener('change', function() { defaultViewChanged = true; });
+    });
+    appPreferencesForm.addEventListener('submit', function() {
+        if (!defaultViewChanged) { return; }
+        defaultViewChanged = false;
+        Object.keys(localStorage)
+            .filter(key => key.startsWith('view-preference-'))
+            .forEach(key => localStorage.removeItem(key));
+    });
+</script>
+{% endblock %}

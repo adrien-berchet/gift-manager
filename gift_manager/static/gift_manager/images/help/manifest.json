@@ -1,6 +1,6 @@
 {
   "en/dark/bookmarklet": {
-    "height": 416,
+    "height": 315,
     "width": 1265
   },
   "en/dark/event-recipients": {
@@ -32,7 +32,7 @@
     "width": 317
   },
   "en/dark/reminders-settings": {
-    "height": 826,
+    "height": 839,
     "width": 1265
   },
   "en/dark/secret-santa-participant": {
@@ -44,7 +44,7 @@
     "width": 1265
   },
   "en/light/bookmarklet": {
-    "height": 416,
+    "height": 315,
     "width": 1265
   },
   "en/light/event-recipients": {
@@ -76,7 +76,7 @@
     "width": 317
   },
   "en/light/reminders-settings": {
-    "height": 826,
+    "height": 839,
     "width": 1265
   },
   "en/light/secret-santa-participant": {
@@ -88,7 +88,7 @@
     "width": 1265
   },
   "fr/dark/bookmarklet": {
-    "height": 441,
+    "height": 341,
     "width": 1265
   },
   "fr/dark/event-recipients": {
@@ -120,7 +120,7 @@
     "width": 317
   },
   "fr/dark/reminders-settings": {
-    "height": 848,
+    "height": 865,
     "width": 1265
   },
   "fr/dark/secret-santa-participant": {
@@ -132,7 +132,7 @@
     "width": 1265
   },
   "fr/light/bookmarklet": {
-    "height": 441,
+    "height": 341,
     "width": 1265
   },
   "fr/light/event-recipients": {
@@ -164,7 +164,7 @@
     "width": 317
   },
   "fr/light/reminders-settings": {
-    "height": 848,
+    "height": 865,
     "width": 1265
   },
   "fr/light/secret-santa-participant": {

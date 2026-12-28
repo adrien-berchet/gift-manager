@@ -27,7 +27,7 @@ _SECTION_URL_NAMES = (
         },
     ),
     ("gifts", {"gifts", "gift_detail", "gift_edit", "gift_create"}),
-    ("more", {"share_objects"}),
+    ("more", {"share_objects", "wishlist_list", "wish_create", "wish_edit", "wish_delete"}),
 )
 
 # URL name fragments per section, checked after the exact names.

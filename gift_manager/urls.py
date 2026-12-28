@@ -32,6 +32,13 @@ urlpatterns = [
         name="getting_started_show",
     ),
     path("profile/", views.ProfileDetailView.as_view(), name="profile_detail"),
+    path("profile/tastes/", views.ProfileTastesView.as_view(), name="profile_tastes"),
+    path("profile/friends/", views.ProfileFriendsView.as_view(), name="profile_friends"),
+    path("profile/reminders/", views.ProfileRemindersView.as_view(), name="profile_reminders"),
+    path(
+        "profile/preferences/", views.ProfilePreferencesView.as_view(), name="profile_preferences"
+    ),
+    path("profile/account/", views.ProfileAccountView.as_view(), name="profile_account"),
     path("send-invitation/", views.SendInvitationView.as_view(), name="send_invitation"),
     path(
         "accept-invitation/<uuid:token>/",
@@ -64,9 +71,9 @@ urlpatterns = [
         name="friend_link_person",
     ),
     path(
-        "profile/update-view-preferences/",
-        views.UpdateViewPreferencesView.as_view(),
-        name="update_view_preferences",
+        "profile/update-app-preferences/",
+        views.UpdateAppPreferencesView.as_view(),
+        name="update_app_preferences",
     ),
     path(
         "profile/update-preferences/",

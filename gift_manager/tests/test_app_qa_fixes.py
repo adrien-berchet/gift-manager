@@ -22,9 +22,7 @@ from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
-from gift_manager.tests.factories import ReceivedGiftFactory
 from gift_manager.tests.factories import UserFactory
-from gift_manager.tests.factories import WishFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -256,41 +254,14 @@ class TestRecipientMemberCounts:
         assert row["member_count"] == 2
 
 
-class TestProfileActiveWishCount:
-    def test_received_wishes_are_not_counted_as_active(self, client):
-        user = UserFactory()
-        WishFactory(wisher=user, title="Still wanted")
-        received = WishFactory(wisher=user, title="Already received")
-        repeatable = WishFactory(wisher=user, title="Coffee beans")
-        WishFactory(wisher=user, title="Archived", is_archived=True)
-        ReceivedGiftFactory(recipient_user=user, wish=received, fulfills_wish=True)
-        ReceivedGiftFactory(recipient_user=user, wish=repeatable, fulfills_wish=False)
-        client.force_login(user)
-
-        response = client.get(reverse("gift_manager:profile_detail"))
-
-        assert response.context["active_wishes_count"] == 2
-
-    def test_a_friends_given_plan_does_not_change_the_count(self, client):
-        user = UserFactory()
-        wish = WishFactory(wisher=user)
-        wish.is_fulfilled = True  # set by a friend's given plan, invisible to the wisher
-        wish.save(update_fields=["is_fulfilled"])
-        client.force_login(user)
-
-        response = client.get(reverse("gift_manager:profile_detail"))
-
-        assert response.context["active_wishes_count"] == 1
-
-
 class TestAccountPagesCancelLink:
     @pytest.mark.parametrize("url_name", ["delete_account", "deactivate_account"])
-    def test_cancel_goes_back_to_the_profile_without_referer(self, client, url_name):
+    def test_cancel_goes_back_to_the_account_section_without_referer(self, client, url_name):
         client.force_login(UserFactory())
 
         response = client.get(reverse(url_name))
 
-        assert response.context["cancel_url"] == reverse("gift_manager:profile_detail")
+        assert response.context["cancel_url"] == reverse("gift_manager:profile_account")
 
     @pytest.mark.parametrize("url_name", ["delete_account", "deactivate_account"])
     def test_cancel_returns_to_a_same_site_referer(self, client, url_name):
@@ -306,7 +277,7 @@ class TestAccountPagesCancelLink:
 
         response = client.get(reverse("delete_account"), HTTP_REFERER="https://evil.example/")
 
-        assert response.context["cancel_url"] == reverse("gift_manager:profile_detail")
+        assert response.context["cancel_url"] == reverse("gift_manager:profile_account")
 
 
 def test_deleting_the_account_removes_only_the_private_tags_of_that_user(client):

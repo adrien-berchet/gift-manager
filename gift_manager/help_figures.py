@@ -78,8 +78,8 @@ HELP_FIGURES: tuple[HelpFigure, ...] = (
     ),
     HelpFigure(
         name="bookmarklet",
-        caption=_("The Browser bookmarklet section of your profile."),
-        alt=_("The profile page with the Browser bookmarklet section highlighted"),
+        caption=_("Save from a website, in the preferences of your profile."),
+        alt=_("The profile preferences with the button to save from a website highlighted"),
     ),
     HelpFigure(
         name="reminders-settings",

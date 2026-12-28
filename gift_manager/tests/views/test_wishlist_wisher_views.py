@@ -112,16 +112,12 @@ def test_update_profile_preferences_view_post_htmx(client, user):
 
 
 def test_profile_detail_view_supplies_preferences_form(client, user):
-    """ProfileDetailView context includes preferences_form and active_wishes_count."""
-    WishFactory(wisher=user, title="Active Wish 1", is_archived=False)
-    WishFactory(wisher=user, title="Archived Wish", is_archived=True)
-
+    """ProfileDetailView context includes preferences_form."""
     client.force_login(user)
     response = client.get(reverse("gift_manager:profile_detail"))
     assert response.status_code == 200
     assert "preferences_form" in response.context
     assert isinstance(response.context["preferences_form"], ProfilePreferencesForm)
-    assert response.context["active_wishes_count"] == 1
 
 
 # --- 2. Wish Form Validation ------------------------------------------------------------------

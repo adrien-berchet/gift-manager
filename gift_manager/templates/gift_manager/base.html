@@ -165,6 +165,11 @@
                                 </a>
                             </li>
                             <li>
+                                <a class="dropdown-item {% if current_section == 'more' and 'wish' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'gift_manager:wishlist_list' %}">
+                                    <i class="fas fa-gift me-2" aria-hidden="true"></i>{% trans "My Wishlist" %}
+                                </a>
+                            </li>
+                            <li>
                                 <a class="dropdown-item {% if 'received_gift' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'gift_manager:received_gift_list' %}">
                                     <i class="fas fa-box-open me-2" aria-hidden="true"></i>{% trans "Received Gifts" %}
                                 </a>
@@ -199,12 +204,12 @@
                     <!-- Account menu; below lg the hamburger menu shows the entries that follow it instead. -->
                     <li class="nav-item dropdown d-none d-lg-flex">
                         <noscript>
-                            <label class="nav-link dropdown-toggle {% if request.resolver_match.url_name == 'profile_detail' or 'help_' in request.resolver_match.url_name %}active{% endif %}">
+                            <label class="nav-link dropdown-toggle {% if 'profile_' in request.resolver_match.url_name or 'help_' in request.resolver_match.url_name %}active{% endif %}">
                                 <input type="checkbox" class="visually-hidden" autocomplete="off">
                                 <i class="fas fa-user-circle me-1" aria-hidden="true"></i>{% trans "Profile" %}
                             </label>
                         </noscript>
-                        <a class="nav-link dropdown-toggle {% if request.resolver_match.url_name == 'profile_detail' or 'help_' in request.resolver_match.url_name %}active{% endif %}"
+                        <a class="nav-link dropdown-toggle {% if 'profile_' in request.resolver_match.url_name or 'help_' in request.resolver_match.url_name %}active{% endif %}"
                            href="{% url 'gift_manager:profile_detail' %}"
                            id="navbarAccountDropdown"
                            role="button"
@@ -215,7 +220,7 @@
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarAccountDropdown">
                             <li>
-                                <a class="dropdown-item {% if request.resolver_match.url_name == 'profile_detail' %}active{% endif %}" href="{% url 'gift_manager:profile_detail' %}">
+                                <a class="dropdown-item {% if 'profile_' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'gift_manager:profile_detail' %}">
                                     <i class="fas fa-user fa-width-fixed me-2" aria-hidden="true"></i>{% trans "My profile" %}
                                 </a>
                             </li>
@@ -267,7 +272,7 @@
                     </li>
                     {% if user.is_authenticated %}
                     <li class="nav-item d-lg-none">
-                        <a href="{% url 'gift_manager:profile_detail' %}" class="nav-link {% if request.resolver_match.url_name == 'profile_detail' %}active{% endif %}" title="{% trans 'My profile' %}">
+                        <a href="{% url 'gift_manager:profile_detail' %}" class="nav-link {% if 'profile_' in request.resolver_match.url_name %}active{% endif %}" title="{% trans 'My profile' %}">
                             <i class="fas fa-user-circle me-1"></i>{% trans 'Profile' %}
                         </a>
                     </li>

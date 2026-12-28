@@ -506,6 +506,11 @@ def test_detail_and_profile_pages_have_no_horizontal_overflow_on_phones(
         f"/{language}/relations/{relation.relation_id}/",
         f"/{language}/events/{event.event_id}/",
         f"/{language}/profile/",
+        f"/{language}/profile/tastes/",
+        f"/{language}/profile/friends/",
+        f"/{language}/profile/reminders/",
+        f"/{language}/profile/preferences/",
+        f"/{language}/profile/account/",
         f"/{language}/relations/create/",
     ]
 

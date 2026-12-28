@@ -14,13 +14,15 @@ from gift_manager.tests.e2e.test_plan_coordination import open_page
 @pytest.mark.frontend
 @pytest.mark.e2e
 class TestProfilePreferences:
-    def _open_profile(self, page: Page, live_server):
+    def _open_section(self, page: Page, live_server, section):
+        # Small enough for every section to scroll
+        page.set_viewport_size({"width": 1280, "height": 400})
         login_as(page, live_server.url, "alice")
-        open_page(page, live_server.url + reverse("gift_manager:profile_detail"))
+        open_page(page, live_server.url + reverse(f"gift_manager:profile_{section}"))
         # A marker that only survives while the document is not reloaded
         page.evaluate("window.__sameDocument = true")
-        page.evaluate("window.scrollTo({top: 300, behavior: 'instant'})")
-        page.wait_for_function("window.scrollY === 300")
+        page.evaluate("window.scrollTo({top: 100, behavior: 'instant'})")
+        page.wait_for_function("window.scrollY === 100")
         return self._snapshot(page)
 
     def _snapshot(self, page: Page):
@@ -39,11 +41,14 @@ class TestProfilePreferences:
         after = self._snapshot(page)
         assert after == before, f"the page moved: {before} -> {after}"
 
-    @pytest.mark.parametrize("form_id", ["view-preferences-form", "reminder-preferences-form"])
+    @pytest.mark.parametrize(
+        ("section", "form_id"),
+        [("preferences", "app-preferences-form"), ("reminders", "reminder-preferences-form")],
+    )
     def test_save_button_gives_feedback_without_changing_size(
-        self, page: Page, live_server, seed_data_e2e, form_id
+        self, page: Page, live_server, seed_data_e2e, section, form_id
     ):
-        self._open_profile(page, live_server)
+        self._open_section(page, live_server, section)
         button = page.locator(f"#{form_id} button[type='submit']")
         original_label = " ".join(button.inner_text().split())
         # Record the button box, its state and the page layout on every frame around the click
@@ -92,7 +97,7 @@ class TestProfilePreferences:
     def test_save_button_does_not_claim_success_when_the_save_is_refused(
         self, page: Page, live_server, seed_data_e2e
     ):
-        self._open_profile(page, live_server)
+        self._open_section(page, live_server, "reminders")
         page.route(
             "**/profile/update-reminder-preferences/",
             lambda route: route.fulfill(
@@ -122,21 +127,21 @@ class TestProfilePreferences:
         assert " ".join(button.inner_text().split()) == original_label
         assert button.is_enabled()
 
-    def test_display_preferences_save_without_reload(self, page: Page, live_server, seed_data_e2e):
-        self._open_profile(page, live_server)
+    def test_app_preferences_save_without_reload(self, page: Page, live_server, seed_data_e2e):
+        self._open_section(page, live_server, "preferences")
 
-        page.locator("#view-preferences-form .view-option", has_text="Cards").first.click()
-        submit = page.locator("#view-preferences-form button[type='submit']")
+        page.locator("#app-preferences-form .view-option", has_text="Cards").first.click()
+        submit = page.locator("#app-preferences-form button[type='submit']")
         before = self._prepare_submit(page, submit)
         submit.click()
 
-        expect(page.locator(".toast").filter(has_text="Display preferences saved")).to_be_visible()
+        expect(page.locator(".toast").filter(has_text="Preferences saved")).to_be_visible()
         self._assert_not_reloaded(page, before)
         profile = Profile.objects.get(user=seed_data_e2e.alice)
         assert profile.default_view_desktop == Profile.VIEW_CARD
 
     def test_reminder_preferences_save_without_reload(self, page: Page, live_server, seed_data_e2e):
-        self._open_profile(page, live_server)
+        self._open_section(page, live_server, "reminders")
 
         page.locator("#reminder-preferences-form select[name='digest_frequency']").select_option(
             "weekly"
@@ -146,6 +151,34 @@ class TestProfilePreferences:
         submit.click()
 
         expect(page.locator(".toast").filter(has_text="Reminder preferences saved")).to_be_visible()
+        expect(page.locator(".profile-menu a.active")).to_contain_text("Weekly")
         self._assert_not_reloaded(page, before)
         profile = Profile.objects.get(user=seed_data_e2e.alice)
         assert profile.digest_frequency == Profile.DIGEST_WEEKLY
+
+    @pytest.mark.parametrize(("change_default", "kept"), [(False, True), (True, False)])
+    def test_the_views_picked_on_lists_are_forgotten_only_with_a_new_default(
+        self, page: Page, live_server, seed_data_e2e, change_default, kept
+    ):
+        self._open_section(page, live_server, "preferences")
+        page.evaluate("localStorage.setItem('view-preference-gift-grid', 'card')")
+
+        page.locator("#app-preferences-form select[name='currency']").select_option("USD")
+        if change_default:
+            page.locator("#app-preferences-form .view-option", has_text="Cards").first.click()
+        page.locator("#app-preferences-form button[type='submit']").click()
+
+        expect(page.locator(".toast").filter(has_text="Preferences saved")).to_be_visible()
+        stored = page.evaluate("localStorage.getItem('view-preference-gift-grid')")
+        assert (stored == "card") is kept
+
+    def test_list_display_can_be_chosen_with_the_keyboard(
+        self, page: Page, live_server, seed_data_e2e
+    ):
+        self._open_section(page, live_server, "preferences")
+
+        page.locator("#app-preferences-form select[name='currency']").focus()
+        page.keyboard.press("Tab")
+        page.keyboard.press("ArrowRight")
+
+        expect(page.locator("input[name='default_view_desktop'][value='card']")).to_be_checked()
