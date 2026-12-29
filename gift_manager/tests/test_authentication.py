@@ -328,11 +328,16 @@ class TestSignupPages:
         assertContains(response, "entirely numeric")
         assert not User.objects.exists()
 
-    def test_invited_person_sees_who_invited_them(self, client):
-        sender = User.objects.create_user(username="alice", password=self.PASSWORD)
-        invitation = Invitation.objects.create(
-            sender=sender, recipient_email=encode_email("camille@example.com"), token=uuid.uuid4()
+    def _invite(self) -> Invitation:
+        """Create an invitation from alice to the address used by the sign-up."""
+        return Invitation.objects.create(
+            sender=User.objects.create_user(username="alice", password=self.PASSWORD),
+            recipient_email=encode_email("camille@example.com"),
+            token=uuid.uuid4(),
         )
+
+    def test_invited_person_sees_who_invited_them(self, client):
+        invitation = self._invite()
 
         response = client.get(
             reverse("account_signup"), {"invitation_token": str(invitation.token)}
@@ -360,6 +365,26 @@ class TestSignupPages:
         assert response.url == reverse("account_login")
         assert "_auth_user_id" not in other_browser.session
         assert EmailAddress.objects.get().verified
+
+    @pytest.mark.parametrize("from_invitation", [True, False])
+    def test_link_accepts_the_invitation_of_the_sign_up_in_another_browser(
+        self, client, from_invitation
+    ):
+        invitation = self._invite()
+        if from_invitation:
+            client.get(reverse("gift_manager:accept_invitation", args=[invitation.token]))
+        link = self._sign_up(client)
+        other_browser = Client()
+
+        form = other_browser.get(link)
+        action = re.search(r'<form method="post"(?: action="([^"]*)")?>', form.content.decode())[1]
+        # A form without an action is sent to the address of its page
+        other_browser.post(action or link)
+
+        invitation.refresh_from_db()
+        assert invitation.accepted is from_invitation
+        friends = invitation.sender.profile.friends.values_list("user__username", flat=True)
+        assert list(friends) == (["camille"] if from_invitation else [])
 
     def test_used_link_offers_a_new_one(self, client):
         link = self._sign_up(client)

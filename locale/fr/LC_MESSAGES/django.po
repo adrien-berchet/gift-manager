@@ -2539,11 +2539,10 @@ msgstr "Créer un compte"
 #: gift_manager/templates/account/signup.html
 #, python-format
 msgid ""
-"%(name)s invited you. To become friends, use this email address and open the "
-"confirmation link in this browser."
+"%(name)s invited you. Use this email address to become friends automatically."
 msgstr ""
-"%(name)s vous invite. Pour devenir amis, utilisez cette adresse email et "
-"ouvrez le lien de confirmation dans ce navigateur."
+"%(name)s vous invite. Utilisez cette adresse email pour devenir amis "
+"automatiquement."
 
 #: gift_manager/templates/account/signup.html
 msgid "Already have an account?"

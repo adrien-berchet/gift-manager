@@ -12,7 +12,8 @@
             Confirm that <strong>{{ email }}</strong> is your address for the account <strong>{{ user_display }}</strong>.
         {% endblocktrans %}
     </p>
-    <form method="post" action="{% url 'account_confirm_email' confirmation.key %}">
+    {# Without an action, the form keeps the invitation token of the link #}
+    <form method="post">
         {% csrf_token %}
         {{ redirect_field }}
         <div class="d-grid">
