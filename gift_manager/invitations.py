@@ -175,12 +175,12 @@ def get_pending_invitation(token) -> Invitation | None:
 
 
 def store_pending_invitation_token(request, token) -> None:
-    """Persist an invitation token across signup and email confirmation."""
+    """Persist an invitation token across signup, login and email confirmation."""
     request.session[INVITATION_TOKEN_SESSION_KEY] = str(token)
 
 
 def get_request_pending_invitation(request) -> Invitation | None:
-    """Resolve a pending invitation from query/form data or the signup session."""
+    """Resolve a pending invitation from query/form data or the session."""
     query_params = getattr(request, "GET", {})
     form_data = getattr(request, "POST", {})
     token = (

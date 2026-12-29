@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import timedelta
 from unittest.mock import Mock
@@ -8,11 +9,13 @@ from allauth.account.models import EmailAddress
 from allauth.account.signals import email_confirmed
 from django.contrib.auth.models import User
 from django.contrib.messages import get_messages
+from django.core import mail
 from django.core.cache import cache
 from django.test import Client
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
+from pytest_django.asserts import assertContains
 
 from gift_manager.email_encoding import decode_email
 from gift_manager.email_encoding import encode_email
@@ -417,6 +420,66 @@ class TestAcceptInvitationView:
         self.invitation.refresh_from_db()
         assert self.invitation.accepted is False
         assert self.invitation.accepted_at is None
+
+    def _open_invitation_then_log_in(self, account_email):
+        """Open the invitation logged out, then log in to an account with this address."""
+        EmailAddress.objects.create(
+            user=self.recipient, email=account_email, primary=True, verified=True
+        )
+        self.recipient.email = encode_email(account_email)
+        self.recipient.save(update_fields=["email"])
+        self.client.get(reverse("gift_manager:accept_invitation", args=[self.token]))
+        return self.client.post(
+            reverse("account_login"),
+            {"login": "recipient_user", "password": "testpass123"},
+            follow=True,
+        )
+
+    def test_login_accepts_the_invitation_opened_before(self):
+        response = self._open_invitation_then_log_in("recipient@example.com")
+
+        assert response.redirect_chain[-1][0] == reverse("gift_manager:profile_friends")
+        assertContains(response, "sender_user")
+        self.invitation.refresh_from_db()
+        assert self.invitation.accepted is True
+        assert self.recipient.profile.friends.get() == self.sender.profile
+
+    def test_login_with_another_address_explains_why_the_invitation_is_not_accepted(self):
+        response = self._open_invitation_then_log_in("different@example.com")
+
+        assertContains(
+            response, "This invitation can only be accepted by the invited email address."
+        )
+        self.invitation.refresh_from_db()
+        assert self.invitation.accepted is False
+        assert not self.recipient.profile.friends.exists()
+
+    @pytest.mark.parametrize("url_name", ["account_login", "account_signup"])
+    def test_entrance_pages_open_the_home_page_once_logged_in(self, url_name):
+        """The error of a pending invitation is shown by the login only."""
+        self._open_invitation_then_log_in("different@example.com")
+
+        response = self.client.get(reverse(url_name), follow=True)
+
+        assert response.redirect_chain[-1][0] == reverse("gift_manager:home")
+
+    @pytest.mark.parametrize(
+        ("confirmed_email", "accepted"),
+        [("recipient@example.com", True), ("unrelated@example.com", False)],
+    )
+    def test_confirming_an_address_after_the_login_opens_the_home_page(
+        self, confirmed_email, accepted
+    ):
+        self._open_invitation_then_log_in("different@example.com")
+        self.client.post(reverse("account_email"), {"action_add": "", "email": confirmed_email})
+        link = re.search(r"/accounts/confirm-email/\S+", mail.outbox[-1].body)[0]
+
+        response = self.client.post(link, follow=True)
+
+        assert EmailAddress.objects.get(email=confirmed_email).verified is True
+        assert response.redirect_chain[-1][0] == reverse("gift_manager:home")
+        self.invitation.refresh_from_db()
+        assert self.invitation.accepted is accepted
 
 
 @pytest.mark.django_db
