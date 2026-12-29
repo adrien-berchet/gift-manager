@@ -134,17 +134,15 @@
      * Bootstrap ignores hide() during the opening animation, which a quick click or a fast answer
      * on a slow device can hit: the modal then stays over the page. Every way to close a modal
      * ends in hide() (data-bs-dismiss, Escape, scripts), so patching it here covers them all:
-     * the close waits until the modal has opened. Each opening starts afresh, so a close left
-     * pending by an opening that never completed cannot close a later one.
+     * the opening is completed at once, then the modal closes. Closing it only once its animation
+     * ends would let it take the keyboard focus from the form that the user has reached meanwhile.
      */
     function closeModalsAskedToCloseWhileOpening(Modal) {
         const { hide, toggle } = Modal.prototype;
         const opening = new WeakSet();
-        const closeWhenOpened = new WeakSet();
 
         document.addEventListener('show.bs.modal', function(e) {
             const modal = e.target;
-            closeWhenOpened.delete(modal);
             opening.add(modal);
             // Listeners added later may cancel the opening: Bootstrap reads that once they all ran
             queueMicrotask(function() {
@@ -153,7 +151,6 @@
         });
         document.addEventListener('shown.bs.modal', function(e) {
             opening.delete(e.target);
-            if (closeWhenOpened.delete(e.target)) Modal.getInstance(e.target)?.hide();
         });
 
         Modal.prototype.hide = function() {
@@ -162,7 +159,12 @@
             // button: it does not ask to close
             const event = window.event;
             const onBackdrop = event?.type === 'click' && event.target === this._element;
-            if (!onBackdrop) closeWhenOpened.add(this._element);
+            if (onBackdrop) return;
+            // Bootstrap fades the backdrop in, then the dialog, and waits for the end of each
+            [this._backdrop._element, this._dialog].forEach(function(element) {
+                element?.dispatchEvent(new Event('transitionend'));
+            });
+            hide.call(this);
         };
         // Nor does a second press of the button that opens it
         Modal.prototype.toggle = function(relatedTarget) {
