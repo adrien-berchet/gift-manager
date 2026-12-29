@@ -57,7 +57,10 @@
     {% endif %}
 
     <div class="gift-plan-card-actions">
+        {# Without a thank-you to send there is nothing to do here: the details can still set one #}
+        {% if not gift.thank_you_sent %}
         {% include "gift_manager/includes/received_gift_thank_you_toggle.html" %}
+        {% endif %}
         <a href="{{ detail_url }}"
            class="btn btn-sm btn-outline-secondary gift-plan-card-utility-action"
            data-action="detail"

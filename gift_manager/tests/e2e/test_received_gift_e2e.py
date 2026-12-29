@@ -108,10 +108,9 @@ def test_received_gift_record_and_view_journey(page: Page, live_server, seed_dat
     with page.expect_response(lambda r: "toggle-thank-you" in r.url and r.status in (200, 204)):
         thank_you_btn.click()
 
-    # Verify status changed to thanked
-    thanked_btn = item.locator('button[title*="thank-you as pending"]')
-    expect(thanked_btn).to_be_visible()
-    expect(thanked_btn).to_contain_text("Thanked")
+    # Once sent, the card has nothing more to say about it
+    expect(item.locator("form button")).to_have_count(0)
+    expect(item).to_be_visible()
 
     # Verify database state
     gift = ReceivedGift.objects.get(recipient_user=alice)
@@ -292,10 +291,8 @@ def test_received_gift_card_toggle_does_not_dim_results(page: Page, live_server,
 
     with page.expect_response(lambda r: r.url.split("?")[0] == list_url):
         held_routes[0].continue_()
-    expect(
-        page.locator(".received-gift-item").get_by_role("button", name="Thanked")
-    ).to_be_visible()
-    # The new button state is the feedback: no toast in the corner
+    expect(toggle).to_have_count(0)
+    # The button that leaves the card is the feedback: no toast in the corner
     page.wait_for_timeout(500)
     expect(page.locator(".toast", has_text="Thank-you marked")).to_have_count(0)
     expect(page.locator("#received-gifts-results")).to_have_css("opacity", "1")

@@ -503,7 +503,7 @@ class ReceivedGiftToggleThankYouView(LoginRequiredMixin, View):
         gift.thank_you_sent = not gift.thank_you_sent
         gift.save(update_fields=["thank_you_sent"])
 
-        # No toast or flash message: the toggled button already shows the new state
+        # No toast or flash message: the button changes in the details and leaves the card
         if request.headers.get("HX-Request") == "true":
             response = HttpResponse("")
             response["HX-Reswap"] = "none"

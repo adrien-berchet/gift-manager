@@ -286,8 +286,12 @@ def test_thank_you_status_changes_from_the_received_gift_panel(
     details.get_by_role("button", name="Thank-you pending").click()
 
     expect(details.get_by_role("button", name="Thanked")).to_be_visible()
-    expect(card.locator("form button")).to_contain_text("Thanked")
+    expect(card.locator("form button")).to_have_count(0)
     assert ReceivedGift.objects.get(pk=gift.pk).thank_you_sent
+
+    # The panel can undo it, which brings the button of the card back
+    details.get_by_role("button", name="Thanked").click()
+    expect(card.locator("form button")).to_contain_text("Thank-you pending")
 
 
 def test_new_gift_from_a_tag_page_is_listed_on_it(page: Page, live_server, seed_data_e2e):
