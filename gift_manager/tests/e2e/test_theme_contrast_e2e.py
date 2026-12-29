@@ -335,6 +335,22 @@ def test_outlined_buttons_are_outlined_and_readable(page: Page, live_server, see
 
 @pytest.mark.frontend
 @pytest.mark.e2e
+def test_field_errors_are_readable(page: Page, live_server, db):
+    open_page(page, f"{live_server.url}{reverse('account_signup')}")
+    page.get_by_role("button", name="Create my account").click()
+    error = ".invalid-feedback"
+    for theme in ("light", "dark"):
+        page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
+        page.wait_for_selector(error, state="visible")
+        _wait_for_transitions(page, error)
+        cells = page.evaluate(COLORS_JS, error)
+        assert cells, theme
+        unreadable = [cell for cell in cells if _contrast(cell[1], cell[2]) < MIN_CONTRAST]
+        assert not unreadable, (theme, unreadable)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
 def test_bottom_navigation_create_icon_is_visible(page: Page, live_server, seed_data_e2e):
     page.set_viewport_size({"width": 390, "height": 812})
     login_as(page, live_server.url, "alice")
