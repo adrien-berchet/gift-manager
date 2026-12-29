@@ -614,13 +614,14 @@
     color: var(--color-danger-text);
 }
 
-[data-theme="dark"] .grid-action-menu-item--danger,
+/* As specific as the dark link colors of cards and tables, which would make the text blue */
+[data-theme="dark"] .grid-action-menu a.grid-action-menu-item--danger,
 [data-theme="dark"] .grid-action-menu-item--danger i {
     color: #fca5a5;
 }
 
-[data-theme="dark"] .grid-action-menu-item--danger:hover,
-[data-theme="dark"] .grid-action-menu-item--danger:focus {
+[data-theme="dark"] .grid-action-menu a.grid-action-menu-item--danger:hover,
+[data-theme="dark"] .grid-action-menu a.grid-action-menu-item--danger:focus {
     background-color: rgba(239, 68, 68, 0.18);
     color: #fecaca;
 }

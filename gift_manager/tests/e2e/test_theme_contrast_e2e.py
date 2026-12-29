@@ -1,5 +1,7 @@
 """Text contrast of the screens fixed after the 2026-11-13 UX review (A1, A2, A7, A8)."""
 
+import re
+
 import pytest
 from django.urls import reverse
 from django.utils import timezone
@@ -173,7 +175,7 @@ def test_grid_filter_panel_buttons_are_readable(page: Page, live_server, seed_da
 
 @pytest.mark.frontend
 @pytest.mark.e2e
-def test_hovered_delete_entry_of_a_row_menu_is_readable(page: Page, live_server, seed_data_e2e):
+def test_delete_entry_of_a_row_menu_is_red_and_readable(page: Page, live_server, seed_data_e2e):
     login_as(page, live_server.url, "alice")
     # Delete is only enabled for a gift that is not shared
     row = page.locator(".gridjs-tbody .gridjs-tr", has_text=seed_data_e2e.gifts["scarf"].name)
@@ -183,10 +185,14 @@ def test_hovered_delete_entry_of_a_row_menu_is_readable(page: Page, live_server,
         page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
         _wait_for_grid(page)
         row.locator(".grid-action-menu-toggle").click()
-        page.locator(entry).hover()
-        _wait_for_transitions(page, entry)
-        [(_, fg, bg)] = page.evaluate(COLORS_JS, entry)
-        assert _contrast(fg, bg) >= MIN_CONTRAST, (theme, fg, bg)
+        for hover in (False, True):
+            if hover:
+                page.locator(entry).hover()
+            _wait_for_transitions(page, entry)
+            [(_, fg, bg)] = page.evaluate(COLORS_JS, entry)
+            red, _, blue = map(int, re.findall(r"\d+", fg))
+            assert red > blue, (theme, hover, fg)
+            assert _contrast(fg, bg) >= MIN_CONTRAST, (theme, hover, fg, bg)
 
 
 @pytest.mark.frontend
