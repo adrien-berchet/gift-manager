@@ -63,6 +63,20 @@ python manage.py makemigrations --check --dry-run
 - PostgreSQL is recommended for all integration, Grid.js, JSONB, permission, and e2e work.
 - SQLite fallback is only for quick local checks that do not depend on PostgreSQL behavior.
 
+## Translations
+
+After changing a user-facing string, update the French catalogue, translate the new empty entries
+in `locale/fr/LC_MESSAGES/django.po`, then compile it:
+
+```bash
+python manage.py makemessages -l fr
+python manage.py compilemessages -l fr
+```
+
+The project's `makemessages` records file names without line numbers and never guesses a
+translation, so the diff only holds the strings that changed. `test_locale_coverage.py` fails on a
+string without a French translation.
+
 ## Help Screenshots
 
 The Help pages show screenshots registered in `gift_manager/help_figures.py`. They are
