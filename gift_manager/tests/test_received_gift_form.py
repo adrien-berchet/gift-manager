@@ -59,8 +59,8 @@ class TestGiverChoices:
         form = ReceivedGiftForm(user=user)
 
         sections = [
-            (label, [option.choice_label for option in options])
-            for label, options in form.giver_sections
+            (label, [name for _value, name in options])
+            for label, options in form.fields["givers"].choices
         ]
         assert sections == [
             ("People", [str(marie), str(paul)]),
@@ -80,7 +80,9 @@ class TestGiverChoices:
 
         form = ReceivedGiftForm(user=user)
 
-        assert [o.choice_label for _l, opts in form.giver_sections for o in opts] == [str(marie)]
+        assert form.fields["givers"].choices == [
+            ("People", [(f"person:{marie.person_id}", str(marie))])
+        ]
 
     def test_contacts_mode_is_the_default_when_contacts_exist(self, user, marie):
         form = ReceivedGiftForm(user=user)

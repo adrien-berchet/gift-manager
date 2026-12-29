@@ -6,6 +6,9 @@
  * source of the options and what the rest of the page listens to ("change"), and it still works
  * without JavaScript. The text field has no name, so what is typed is never submitted.
  *
+ * With "multiple", the field stays a search: each choice joins a row of buttons under it, which
+ * remove it, and leaves the list.
+ *
  * With data-create-in, the text typed can also name a new object: its fields are in the fieldset of
  * that id, disabled while an existing object is chosen so that they are not submitted.
  *
@@ -87,7 +90,10 @@
         return sections.map((section) => ({
             heading: section.heading,
             // The blank option is not a choice: the field's placeholder and clear button cover it
-            options: section.options.filter((option) => option.value !== "" && !option.disabled),
+            options: section.options.filter(
+                (option) =>
+                    option.value !== "" && !option.disabled && !(select.multiple && option.selected)
+            ),
         }));
     }
 
@@ -109,6 +115,7 @@
 
             this.build();
             if (this.newObject) this.buildNewObject();
+            if (select.multiple) this.buildChoices();
             this.listen();
             this.showChoice();
         }
@@ -193,6 +200,12 @@
             this.input.setAttribute("aria-describedby", `${this.newTag.id} ${description}`.trim());
         }
 
+        buildChoices() {
+            this.choices = createElement("div", "type-filter-choices", { role: "group" });
+            if (this.label) this.choices.setAttribute("aria-labelledby", this.label.id);
+            this.wrapper.after(this.choices);
+        }
+
         listen() {
             const { input, select } = this;
             input.addEventListener("click", () => this.handleClick());
@@ -224,7 +237,9 @@
             return openField === this;
         }
 
+        /** The choice shown in the field: a multiple selector shows its choices under it. */
         get selectedOption() {
+            if (this.select.multiple) return null;
             const option = this.select.selectedOptions[0];
             return option && option.value !== "" ? option : null;
         }
@@ -244,6 +259,7 @@
         /** Closed, the field shows the choice; open, it holds the search over a greyed choice. */
         showChoice() {
             const option = this.selectedOption;
+            if (this.choices) this.showChoices();
             if (option && this.isNew) this.clearNewObject();
             if (this.newObject) this.showNewObject();
             const label = this.isNew ? this.newName : option ? optionLabel(option) : "";
@@ -252,6 +268,30 @@
             this.input.required = this.required && !this.isOpen;
             this.clearButton.hidden =
                 this.isOpen || !this.blankOption || this.required || !(option || this.isNew);
+        }
+
+        showChoices() {
+            this.choices.replaceChildren(
+                ...Array.from(this.select.selectedOptions, (option) => {
+                    const name = optionLabel(option);
+                    const button = createElement("button", "type-filter-choice", {
+                        type: "button",
+                        "aria-label": translate("removeChoice", "Remove {name}").replace(
+                            "{name}",
+                            () => name
+                        ),
+                    });
+                    button.append(
+                        name,
+                        createElement("i", "fas fa-times", { "aria-hidden": "true" })
+                    );
+                    button.addEventListener("click", () => {
+                        this.setSelected(option, false);
+                        this.input.focus({ preventScroll: true });
+                    });
+                    return button;
+                })
+            );
         }
 
         showNewObject() {
@@ -325,6 +365,16 @@
         setValue(value) {
             if (this.select.value === value) return;
             this.select.value = value;
+            this.notifyChoice();
+        }
+
+        /** Add or remove one choice of a multiple selector. */
+        setSelected(option, selected) {
+            option.selected = selected;
+            this.notifyChoice();
+        }
+
+        notifyChoice() {
             this.input.removeAttribute("aria-invalid");
             ["input", "change"].forEach((type) => {
                 this.select.dispatchEvent(new Event(type, { bubbles: true }));
@@ -438,8 +488,6 @@
             });
             if (this.label) this.list.setAttribute("aria-labelledby", this.label.id);
             this.empty = createElement("div", "type-filter-empty");
-            this.empty.textContent =
-                this.select.dataset.noMatch || translate("noMatch", "No match");
             this.popup.append(this.empty, this.list);
             this.input.setAttribute("aria-controls", this.list.id);
 
@@ -497,6 +545,10 @@
             this.list.hidden = this.items.length === 0;
             this.empty.hidden = !isEmpty;
             if (isEmpty) {
+                this.empty.textContent =
+                    this.choices && !newName
+                        ? translate("allChosen", "Everything is already chosen")
+                        : this.select.dataset.noMatch || translate("noMatch", "No match");
                 window.accessibilityManager?.announceToScreenReader(this.empty.textContent);
             }
 
@@ -608,6 +660,10 @@
             this.closeAndKeepFocus();
             if (item.newName) {
                 this.createNew(item.newName);
+            } else if (this.select.multiple) {
+                this.setSelected(item.option, true);
+                // The field stays empty, so nothing else tells a screen reader what was added
+                window.accessibilityManager?.announceToScreenReader(optionLabel(item.option));
             } else {
                 this.setValue(item.option.value);
             }
@@ -725,7 +781,7 @@
     }
 
     function enhance(select) {
-        if (fields.has(select) || select.multiple) return;
+        if (fields.has(select)) return;
         fields.set(select, new TypeFilterField(select));
     }
 

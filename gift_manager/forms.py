@@ -72,13 +72,28 @@ class BaseFormMixin:
                 field.widget.attrs.update({"class": "form-date-input", "type": "date"})
 
 
-def type_filter_select() -> forms.Select:
-    """Return the widget of a single choice among the user's own objects (recipient, gift, event).
+# Texts of the type-to-filter selectors, shared by the forms that offer the same objects
+NAME_SELECTOR_TEXTS = {
+    "data-placeholder": gettext_lazy("Choose or type a name"),
+    "data-no-match": gettext_lazy("No one with this name"),
+}
+EVENT_SELECTOR_TEXTS = {
+    "data-placeholder": gettext_lazy("Choose or type an event"),
+    "data-no-match": gettext_lazy("No event with this name"),
+}
+WISH_SELECTOR_TEXTS = {
+    "data-placeholder": gettext_lazy("Choose or type a wish"),
+    "data-no-match": gettext_lazy("No wish with this name"),
+}
+
+
+def type_filter_select(widget_class=forms.Select, **attrs) -> forms.Select:
+    """Return the widget of a choice among the user's own objects (people, gifts, events...).
 
     The browser lets the user type part of a name to narrow the list (type-filter-select.js). Fixed
     lists (status, priority...) keep a plain select.
     """
-    return forms.Select(attrs={"class": "form-select", "data-type-filter": ""})
+    return widget_class(attrs={"class": "form-select", "data-type-filter": "", **attrs})
 
 
 def link_price_widgets() -> dict:
@@ -1625,7 +1640,7 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
     givers = forms.MultipleChoiceField(
         label=gettext_lazy("Givers"),
         required=False,
-        widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
+        widget=type_filter_select(forms.SelectMultiple, **NAME_SELECTOR_TEXTS),
     )
     occasion_mode = forms.ChoiceField(
         label=gettext_lazy("Occasion"),
@@ -1663,8 +1678,8 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
                 attrs={"type": "date", "data-future-date-warning": FUTURE_DATE_WARNING},
                 format="%Y-%m-%d",
             ),
-            "event": forms.Select(attrs={"class": "form-select"}),
-            "wish": forms.Select(attrs={"class": "form-select"}),
+            "event": type_filter_select(**EVENT_SELECTOR_TEXTS),
+            "wish": type_filter_select(**WISH_SELECTOR_TEXTS),
             "occasion_text": forms.TextInput(
                 attrs={"placeholder": gettext_lazy("e.g. Birthday, Christmas, Housewarming")}
             ),
@@ -1747,7 +1762,6 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
         self.giver_objects = {f"person:{p.person_id}": p for p in persons} | {
             f"group:{g.group_id}": g for g in groups
         }
-        self._giver_person_count = len(persons)
         self.fields["givers"].choices = person_group_choices(persons, groups)
         self.giver_contacts_available = bool(self.giver_objects)
         self._init_snapshot_givers()
@@ -1782,14 +1796,6 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
         )
         mode = OCCASION_MODE_OTHER if free_text_only or saved_as_text else OCCASION_MODE_EVENT
         self.initial.setdefault("occasion_mode", mode)
-
-    @property
-    def giver_sections(self) -> list:
-        """The giver checkboxes split into their "People" and "Groups" sections."""
-        options = list(self["givers"])
-        count = self._giver_person_count
-        sections = [(gettext("People"), options[:count]), (gettext("Groups"), options[count:])]
-        return [(label, section) for label, section in sections if section]
 
     def clean(self):
         cleaned_data = super().clean()
@@ -1890,7 +1896,7 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
         super()._save_m2m()
         selected = [self.giver_objects[value] for value in self.cleaned_data.get("givers", [])]
         selected_persons = [obj for obj in selected if isinstance(obj, Person)]
-        # Unticking a contact means that person did not give it; a free-text giver only
+        # Removing a contact means that person did not give it; a free-text giver only
         # replaces the display, so the plan givers are kept (regift warnings, AI context)
         removed_accounts = (
             {
@@ -1904,7 +1910,7 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
         self.instance.giver_persons.set(selected_persons)
         self.instance.giver_groups.set([obj for obj in selected if isinstance(obj, PersonGroup)])
         if removed_accounts:
-            # A revealed gift's plan owner whose contact was unticked is no longer a giver
+            # A revealed gift's plan owner whose contact was removed is no longer a giver
             self.instance.giver_accounts.remove(*removed_accounts)
 
 

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 00:12+0100\n"
+"POT-Creation-Date: 2026-12-29 13:30+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -225,6 +225,30 @@ msgstr "Destinataire attendu"
 #: gift_manager/templates/gift_manager/includes/event_detail_partial.html
 msgid "Expected recipients"
 msgstr "Destinataires attendus"
+
+#: gift_manager/forms.py
+msgid "Choose or type a name"
+msgstr "Choisir ou saisir un nom"
+
+#: gift_manager/forms.py
+msgid "No one with this name"
+msgstr "Personne de ce nom"
+
+#: gift_manager/forms.py
+msgid "Choose or type an event"
+msgstr "Choisir ou saisir un événement"
+
+#: gift_manager/forms.py
+msgid "No event with this name"
+msgstr "Aucun événement de ce nom"
+
+#: gift_manager/forms.py
+msgid "Choose or type a wish"
+msgstr "Choisir ou saisir un souhait"
+
+#: gift_manager/forms.py
+msgid "No wish with this name"
+msgstr "Aucun souhait de ce nom"
 
 #: gift_manager/forms.py
 msgid "Select a recipient"
@@ -988,28 +1012,12 @@ msgid "Who is it for?"
 msgstr "Pour qui ?"
 
 #: gift_manager/gift_plan_creation.py
-msgid "Choose or type a name"
-msgstr "Choisir ou saisir un nom"
-
-#: gift_manager/gift_plan_creation.py
-msgid "No one with this name"
-msgstr "Aucun destinataire de ce nom"
-
-#: gift_manager/gift_plan_creation.py
 msgid "Choose or type a gift"
 msgstr "Choisir ou saisir un cadeau"
 
 #: gift_manager/gift_plan_creation.py
 msgid "No gift with this name"
 msgstr "Aucun cadeau de ce nom"
-
-#: gift_manager/gift_plan_creation.py
-msgid "Choose or type an event"
-msgstr "Choisir ou saisir un événement"
-
-#: gift_manager/gift_plan_creation.py
-msgid "No event with this name"
-msgstr "Aucun événement de ce nom"
 
 #: gift_manager/gift_plan_creation.py
 msgid "Choose one in the list or create a new one, not both."
@@ -2970,6 +2978,10 @@ msgid "No match"
 msgstr "Aucun résultat"
 
 #: gift_manager/templates/gift_manager/base.html
+msgid "Everything is already chosen"
+msgstr "Tout est déjà choisi"
+
+#: gift_manager/templates/gift_manager/base.html
 #, python-brace-format
 msgid "Create “{name}”"
 msgstr "Créer « {name} »"
@@ -2981,6 +2993,11 @@ msgstr "Nouveau"
 #: gift_manager/templates/gift_manager/base.html
 msgid "Clear selection"
 msgstr "Effacer la sélection"
+
+#: gift_manager/templates/gift_manager/base.html
+#, python-brace-format
+msgid "Remove {name}"
+msgstr "Retirer {name}"
 
 #: gift_manager/templates/gift_manager/base.html
 msgid "This field is required"

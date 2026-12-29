@@ -8,6 +8,8 @@ from django.db import transaction
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy
 
+from gift_manager.forms import EVENT_SELECTOR_TEXTS
+from gift_manager.forms import NAME_SELECTOR_TEXTS
 from gift_manager.forms import EventForm
 from gift_manager.forms import GiftForm
 from gift_manager.forms import PersonForm
@@ -161,21 +163,19 @@ class GiftPlanCreateForm(RelationForm):
         self.fields["recipient"].label = gettext_lazy("Who is it for?")
         self.fields["recipient"].help_text = ""
         texts = {
-            "recipient": (gettext("Choose or type a name"), gettext("No one with this name")),
-            "gift": (gettext("Choose or type a gift"), gettext("No gift with this name")),
-            "event": (gettext("Choose or type an event"), gettext("No event with this name")),
+            "recipient": NAME_SELECTOR_TEXTS,
+            "gift": {
+                "data-placeholder": gettext("Choose or type a gift"),
+                "data-no-match": gettext("No gift with this name"),
+            },
+            "event": EVENT_SELECTOR_TEXTS,
         }
         for new_object in self.new_objects:
             field = self.fields[new_object.chooser]
             # Nothing is chosen in the list when the object is new
             field.required = False
-            placeholder, no_match = texts[new_object.chooser]
             field.widget.attrs.update(
-                {
-                    "data-create-in": new_object.prefix,
-                    "data-placeholder": placeholder,
-                    "data-no-match": no_match,
-                }
+                {"data-create-in": new_object.prefix, **texts[new_object.chooser]}
             )
 
     def _chosen_event(self) -> Event | None:

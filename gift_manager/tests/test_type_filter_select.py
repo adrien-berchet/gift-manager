@@ -67,12 +67,12 @@ def test_matching_rules(label, query, expected):
 
 
 @pytest.mark.django_db
-def test_gift_plan_selectors_are_marked_for_filtering(seed_data):
+def test_selectors_are_marked_for_filtering(seed_data):
     user = seed_data.alice
     marked = {
         RelationForm(user=user): {"recipient", "gift", "event"},
         GiftPlanCreateForm(user=user): {"recipient", "gift", "event"},
-        ReceivedGiftForm(user=user): set(),
+        ReceivedGiftForm(user=user): {"givers", "event", "wish"},
     }
     for form, expected in marked.items():
         names = {

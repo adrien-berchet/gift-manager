@@ -419,9 +419,8 @@ def test_received_gift_form_wish_choices_show_title_only_and_widgets_are_styled(
     assert wish_labels == ["Headphones"]
     assert form.fields["wish"].label_from_instance(wish) == "Headphones"
     assert "form-input-text" in form.fields["url"].widget.attrs["class"]
-    for name in ("event", "wish"):
+    for name in ("givers", "event", "wish"):
         assert "form-select" in form.fields[name].widget.attrs["class"], name
-    assert "form-check-input" in form.fields["givers"].widget.attrs["class"]
 
 
 @pytest.mark.django_db
@@ -446,7 +445,7 @@ def test_received_gift_form_renders_mode_choices_and_sectioned_givers(client):
     assert 'class="guided-panel guided-panel--contacts"' in content
     assert 'class="guided-panel guided-panel--other"' in content
     # One giver selector with a "People" and a "Groups" section
-    picker = content[content.index('class="giver-picker"') :]
+    picker = content[content.index('<select name="givers"') :]
     assert picker.index("People") < picker.index("Grandma Rose") < picker.index("Groups")
     assert picker.index("Groups") < picker.index("Rose family")
     assert f'value="person:{person.person_id}"' in content
