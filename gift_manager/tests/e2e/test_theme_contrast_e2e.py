@@ -154,6 +154,14 @@ def test_grid_filter_panel_buttons_are_readable(page: Page, live_server, seed_da
             assert not unreadable, (theme, selector, unreadable)
 
 
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_selected_list_display_is_readable(page: Page, live_server, seed_data_e2e):
+    login_as(page, live_server.url, "alice")
+    url = f"{live_server.url}{reverse('gift_manager:profile_preferences')}"
+    _assert_readable(page, url, [".view-option input:checked + .view-option-content"])
+
+
 # Own colours of an element and its first opaque background, after a hover if asked
 OWN_COLORS_JS = """(el) => {
     let node = el, bg = 'rgba(0, 0, 0, 0)';
