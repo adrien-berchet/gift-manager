@@ -1362,9 +1362,6 @@ class TestRelationListStatusSelector:
             lambda r: "relation_status_update" in r.url, timeout=5000
         ) as response:
             selector.select_option(label="Abandoned")
-        # Let follow-up requests finish so none is still running on the live server
-        # while the transactional test database is flushed (deadlock on teardown).
-        page.wait_for_load_state("networkidle")
 
         assert response.value.ok
         assert Relation.objects.filter(status=abandoned).count() == before + 1
