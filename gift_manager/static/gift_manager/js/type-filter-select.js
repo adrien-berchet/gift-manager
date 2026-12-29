@@ -117,7 +117,7 @@
             if (this.newObject) this.buildNewObject();
             if (select.multiple) this.buildChoices();
             this.listen();
-            this.showChoice();
+            this.showSelection();
         }
 
         // ---- Setup -------------------------------------------------------------------------
@@ -226,9 +226,9 @@
             });
 
             // The page may change the value, or focus the field (a link of the error summary)
-            select.addEventListener("change", () => this.showChoice());
+            select.addEventListener("change", () => this.showSelection());
             select.addEventListener("focus", () => input.focus());
-            select.form?.addEventListener("reset", () => window.setTimeout(() => this.showChoice()));
+            select.form?.addEventListener("reset", () => window.setTimeout(() => this.showSelection()));
         }
 
         // ---- State -------------------------------------------------------------------------
@@ -256,10 +256,18 @@
             return collapseSpaces(this.nameFields.map((field) => field.value).join(" "));
         }
 
+        /**
+         * Show what is selected now. Opening and closing the list only call showChoice(): pressing a
+         * choice's button closes the list, and a button replaced at that time would lose the click.
+         */
+        showSelection() {
+            if (this.choices) this.showChoices();
+            this.showChoice();
+        }
+
         /** Closed, the field shows the choice; open, it holds the search over a greyed choice. */
         showChoice() {
             const option = this.selectedOption;
-            if (this.choices) this.showChoices();
             if (option && this.isNew) this.clearNewObject();
             if (this.newObject) this.showNewObject();
             const label = this.isNew ? this.newName : option ? optionLabel(option) : "";
@@ -372,6 +380,13 @@
         setSelected(option, selected) {
             option.selected = selected;
             this.notifyChoice();
+            // The field stays empty, so nothing else tells a screen reader what changed
+            const message = selected
+                ? translate("choiceAdded", "{name} added")
+                : translate("choiceRemoved", "{name} removed");
+            window.accessibilityManager?.announceToScreenReader(
+                message.replace("{name}", () => optionLabel(option))
+            );
         }
 
         notifyChoice() {
@@ -545,10 +560,9 @@
             this.list.hidden = this.items.length === 0;
             this.empty.hidden = !isEmpty;
             if (isEmpty) {
-                this.empty.textContent =
-                    this.choices && !newName
-                        ? translate("allChosen", "Everything is already chosen")
-                        : this.select.dataset.noMatch || translate("noMatch", "No match");
+                this.empty.textContent = this.isChosen(query)
+                    ? translate("alreadyChosen", "Already chosen")
+                    : this.select.dataset.noMatch || translate("noMatch", "No match");
                 window.accessibilityManager?.announceToScreenReader(this.empty.textContent);
             }
 
@@ -556,6 +570,16 @@
             const current = this.items.find((item) => item.option === selected);
             this.position({ keepSide: true });
             this.setActive(query.trim() ? this.items[0] : current);
+        }
+
+        /** Whether the search finds a choice of a multiple selector, which its list leaves out. */
+        isChosen(query) {
+            return (
+                this.select.multiple &&
+                Array.from(this.select.selectedOptions).some((option) =>
+                    window.TextMatch.findRanges(optionLabel(option), query)
+                )
+            );
         }
 
         isListed(name) {
@@ -662,8 +686,6 @@
                 this.createNew(item.newName);
             } else if (this.select.multiple) {
                 this.setSelected(item.option, true);
-                // The field stays empty, so nothing else tells a screen reader what was added
-                window.accessibilityManager?.announceToScreenReader(optionLabel(item.option));
             } else {
                 this.setValue(item.option.value);
             }
@@ -816,7 +838,7 @@
     // The browser restores the choices of a form when the user comes back to the page
     window.addEventListener("pageshow", () => {
         document.querySelectorAll("select[data-type-filter]").forEach((select) => {
-            fields.get(select)?.showChoice();
+            fields.get(select)?.showSelection();
         });
     });
 

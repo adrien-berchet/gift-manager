@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 13:30+0100\n"
+"POT-Creation-Date: 2026-12-29 13:58+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -2978,8 +2978,8 @@ msgid "No match"
 msgstr "Aucun résultat"
 
 #: gift_manager/templates/gift_manager/base.html
-msgid "Everything is already chosen"
-msgstr "Tout est déjà choisi"
+msgid "Already chosen"
+msgstr "Déjà choisi"
 
 #: gift_manager/templates/gift_manager/base.html
 #, python-brace-format
@@ -2993,6 +2993,16 @@ msgstr "Nouveau"
 #: gift_manager/templates/gift_manager/base.html
 msgid "Clear selection"
 msgstr "Effacer la sélection"
+
+#: gift_manager/templates/gift_manager/base.html
+#, python-brace-format
+msgid "{name} added"
+msgstr "{name} : ajouté"
+
+#: gift_manager/templates/gift_manager/base.html
+#, python-brace-format
+msgid "{name} removed"
+msgstr "{name} : retiré"
 
 #: gift_manager/templates/gift_manager/base.html
 #, python-brace-format

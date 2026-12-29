@@ -398,19 +398,32 @@ def test_received_gift_givers_are_added_and_removed(page: Page, live_server, see
     expect(givers).to_have_value("")
     page.keyboard.type("mom")
     expect(options).to_have_count(0)
-    expect(page.locator(".type-filter-empty")).to_have_text("No one with this name")
+    empty = page.locator(".type-filter-empty")
+    expect(empty).to_have_text("Already chosen")
+    givers.fill("nobody")
+    expect(empty).to_have_text("No one with this name")
     givers.fill("family")
     page.get_by_role("option", name="Family", exact=True).click()
     expect(chosen).to_have_text(["Mom Seed", "Family"])
 
-    form.get_by_role("button", name="Remove Mom Seed").click()
+    # A choice is removed by one click, also while the list is open
+    # (at the bottom of the window, the list opens above the field and leaves the choices uncovered)
+    page.set_viewport_size({"width": 1280, "height": 700})
+    form.locator(".type-filter-choices").evaluate(
+        "choices => choices.scrollIntoView({ block: 'end', behavior: 'instant' })"
+    )
+    givers.fill("s")
+    expect(options.first).to_be_visible()
+    # A plain mouse click: Locator.click() would retry on a button replaced meanwhile
+    button = form.get_by_role("button", name="Remove Mom Seed").bounding_box()
+    page.mouse.click(button["x"] + button["width"] / 2, button["y"] + button["height"] / 2)
     expect(chosen).to_have_text(["Family"])
     expect(givers).to_be_focused()
     givers.fill("mom")
     expect(options).to_have_text(["Mom Seed"])
     page.keyboard.press("Escape")
 
-    # With everyone chosen, an empty search is not a failed one
+    # With everyone chosen, the list has nothing left to offer
     form.locator("select[name='givers']").evaluate(
         """select => {
             Array.from(select.options).forEach(option => { option.selected = true; });
@@ -418,7 +431,7 @@ def test_received_gift_givers_are_added_and_removed(page: Page, live_server, see
         }"""
     )
     givers.click()
-    expect(page.locator(".type-filter-empty")).to_have_text("Everything is already chosen")
+    expect(empty).to_have_text("Already chosen")
     page.keyboard.press("Escape")
     while chosen.count() > 1:
         chosen.filter(has_not_text=re.compile(r"^Family$")).first.click()
