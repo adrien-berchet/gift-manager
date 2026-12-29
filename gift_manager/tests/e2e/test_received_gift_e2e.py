@@ -383,6 +383,7 @@ def test_received_gift_panel_switches_giver_and_occasion_modes(
     [
         ("received_gift_create", ["Thank-you to send"]),
         ("event_create", ["No date yet", "One-time", "Repeating"]),
+        ("secret_santa_create", ["Nobody draws the person who drew them"]),
     ],
 )
 def test_choices_are_level_with_their_text_on_a_phone(
@@ -394,7 +395,15 @@ def test_choices_are_level_with_their_text_on_a_phone(
 
     for label in labels:
         choice = page.get_by_label(label).bounding_box()
-        text = page.locator("label", has_text=label).bounding_box()
+        # A long label wraps: the choice goes with its first line
+        text = page.locator("label", has_text=label).evaluate(
+            """label => {
+                const range = document.createRange();
+                range.selectNode(label.lastChild);
+                const {x, y, height} = range.getClientRects()[0];
+                return {x, y, height};
+            }"""
+        )
         assert choice["width"] == choice["height"], label
         assert choice["x"] + choice["width"] <= text["x"], label
         assert choice["y"] + choice["height"] / 2 == pytest.approx(
