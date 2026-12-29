@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 
 from allauth.account.adapter import DefaultAccountAdapter
+from django.urls import reverse
 
 from gift_manager.email_encoding import decode_email
 from gift_manager.email_encoding import encode_email
@@ -61,6 +62,13 @@ class EncryptedEmailAccountAdapter(DefaultAccountAdapter):  # pylint: disable=ab
         if invitation is None:
             return url
         return f"{url}?invitation_token={invitation.token}"
+
+    def get_login_redirect_url(self, request):
+        """Return to the invitation opened before the login, now that its account is known."""
+        invitation = get_request_pending_invitation(request)
+        if invitation is None:
+            return super().get_login_redirect_url(request)
+        return reverse("gift_manager:accept_invitation", args=[invitation.token])
 
     def send_mail(self, template_prefix, email, context):
         """Send mail using decrypted email address."""

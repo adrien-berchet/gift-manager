@@ -13,6 +13,7 @@ from django.test import Client
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
+from pytest_django.asserts import assertContains
 
 from gift_manager.email_encoding import decode_email
 from gift_manager.email_encoding import encode_email
@@ -417,6 +418,39 @@ class TestAcceptInvitationView:
         self.invitation.refresh_from_db()
         assert self.invitation.accepted is False
         assert self.invitation.accepted_at is None
+
+    def _open_invitation_then_log_in(self, account_email):
+        """Open the invitation logged out, then log in to an account with this address."""
+        EmailAddress.objects.create(
+            user=self.recipient, email=account_email, primary=True, verified=True
+        )
+        self.recipient.email = encode_email(account_email)
+        self.recipient.save(update_fields=["email"])
+        self.client.get(reverse("gift_manager:accept_invitation", args=[self.token]))
+        return self.client.post(
+            reverse("account_login"),
+            {"login": "recipient_user", "password": "testpass123"},
+            follow=True,
+        )
+
+    def test_login_accepts_the_invitation_opened_before(self):
+        response = self._open_invitation_then_log_in("recipient@example.com")
+
+        assert response.redirect_chain[-1][0] == reverse("gift_manager:profile_friends")
+        assertContains(response, "sender_user")
+        self.invitation.refresh_from_db()
+        assert self.invitation.accepted is True
+        assert self.recipient.profile.friends.get() == self.sender.profile
+
+    def test_login_with_another_address_explains_why_the_invitation_is_not_accepted(self):
+        response = self._open_invitation_then_log_in("different@example.com")
+
+        assertContains(
+            response, "This invitation can only be accepted by the invited email address."
+        )
+        self.invitation.refresh_from_db()
+        assert self.invitation.accepted is False
+        assert not self.recipient.profile.friends.exists()
 
 
 @pytest.mark.django_db
