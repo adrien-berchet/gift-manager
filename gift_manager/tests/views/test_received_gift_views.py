@@ -112,6 +112,20 @@ def test_received_gift_detail_view(client):
 
 
 @pytest.mark.django_db
+def test_thank_you_is_ticked_for_a_new_gift_and_kept_for_a_saved_one(client):
+    user = UserFactory()
+    client.force_login(user)
+    gift = ReceivedGiftFactory(recipient_user=user, thank_you_sent=False)
+    edit_url = reverse("gift_manager:received_gift_edit", args=[gift.received_gift_id])
+
+    new_form = client.get(reverse("gift_manager:received_gift_create")).context["form"]
+    saved_form = client.get(edit_url).context["form"]
+
+    assert new_form["thank_you_sent"].value() is True
+    assert saved_form["thank_you_sent"].value() is False
+
+
+@pytest.mark.django_db
 def test_received_gift_create_view_post_valid(client):
     user = UserFactory()
     client.force_login(user)

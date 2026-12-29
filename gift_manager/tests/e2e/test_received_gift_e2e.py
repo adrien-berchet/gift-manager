@@ -80,6 +80,11 @@ def test_received_gift_record_and_view_journey(page: Page, live_server, seed_dat
     panel.locator("label.rating-input-star[for$='reaction_rating_5']").click()
     panel.locator('textarea[name="reaction_note"]').fill("Incredible sound quality!")
 
+    # The thank-you counts as sent unless the user says otherwise
+    thank_you = panel.get_by_label("Thank-you sent")
+    expect(thank_you).to_be_checked()
+    thank_you.uncheck()
+
     # Submit form and wait for panel to close
     with page.expect_response(
         lambda r: "/profile/received-gifts/add/" in r.url and r.status in (200, 204)
@@ -372,6 +377,24 @@ def test_received_gift_panel_switches_giver_and_occasion_modes(
     card = page.locator(".received-gift-item", has_text="Photo Album")
     expect(card).to_contain_text("Mom Seed")
     expect(card).to_contain_text("Family")
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_thank_you_checkbox_is_level_with_its_text_on_a_phone(
+    page: Page, live_server, seed_data_e2e
+):
+    page.set_viewport_size({"width": 390, "height": 800})
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse('gift_manager:received_gift_create')}")
+
+    checkbox = page.get_by_label("Thank-you sent").bounding_box()
+    text = page.locator("label", has_text="Thank-you sent").bounding_box()
+
+    assert checkbox["x"] + checkbox["width"] <= text["x"]
+    assert checkbox["y"] + checkbox["height"] / 2 == pytest.approx(
+        text["y"] + text["height"] / 2, abs=2
+    )
 
 
 @pytest.mark.frontend

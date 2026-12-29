@@ -1687,6 +1687,7 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
                 attrs={"placeholder": gettext_lazy("e.g. Aunt Marie and Uncle Paul")}
             ),
             "fulfills_wish": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            "thank_you_sent": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
         labels = {
             "giver_label": gettext_lazy("Giver name"),

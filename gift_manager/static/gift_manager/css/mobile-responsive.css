@@ -230,6 +230,11 @@
         margin-top: 0.125em;
     }
 
+    /* Level with the text, which is centred in the 44px of the label */
+    .form-check-input:has(+ .form-check-label) {
+        margin-top: 12px;
+    }
+
     .form-check-label {
         padding-left: var(--space-2, 8px);
         min-height: 44px;
