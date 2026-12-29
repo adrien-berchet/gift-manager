@@ -425,15 +425,6 @@
     color: #f8fafc;
 }
 
-[data-theme="dark"] .giver-picker {
-    background-color: #334155;
-    border-color: #475569;
-}
-
-[data-theme="dark"] .giver-picker-title {
-    color: #cbd5e1;
-}
-
 /* Floating labels mask their overlap with the input border using
    --bs-body-bg, which is the page background, not the input background.
    Match it to .form-control's dark background so the shrunk label stays

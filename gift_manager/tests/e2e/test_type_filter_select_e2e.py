@@ -448,6 +448,19 @@ def test_native_selectors_work_without_javascript(
     assert Relation.objects.get(gift=address_book["book"]).person == address_book["helene"]
 
 
+def test_adding_and_removing_a_choice_is_announced(desk, live_server, address_book):
+    page = desk
+    go(page, live_server, "received_gift_create")
+    page.evaluate(RECORD_ANNOUNCEMENTS_JS)
+
+    field(page, "Givers").fill("helene")
+    page.keyboard.press("Enter")
+    page.wait_for_function("window.announcements.includes('Hélène Dupont added')")
+
+    page.get_by_role("button", name="Remove Hélène Dupont").click()
+    page.wait_for_function("window.announcements.includes('Hélène Dupont removed')")
+
+
 # ---- Phones ----------------------------------------------------------------------------------
 
 

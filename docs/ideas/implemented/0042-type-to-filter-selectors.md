@@ -2,8 +2,9 @@
 
 ## Status
 
-Implemented for the first slice, the gift plan forms. The later slices listed under Possible
-Scope are not started: they reuse `type_filter_select()` (`gift_manager/forms.py`).
+Implemented for the gift plan forms and the received gift form (givers, event and wish). The
+later slices listed under Possible Scope are not started: they reuse `type_filter_select()`
+(`gift_manager/forms.py`).
 
 ## Summary
 
@@ -66,8 +67,7 @@ First slice, the gift plan forms:
 
 Later slices, reusing the same component:
 
-- The event and wish selectors of the received gift form, and the giver filter of
-  the received gifts page.
+- The giver filter of the received gifts page.
 - Group selectors in the expected recipients, contact import and Secret Santa
   forms.
 - The recipient filter of the gift plan workspace, so that only one
@@ -77,8 +77,7 @@ Later slices, reusing the same component:
 
 - Fixed lists such as status, priority, language, currency or permission level,
   which keep the plain native selector.
-- Redesigning multiple-choice fields: multi-selects, most of which already have a
-  search box, and checkbox lists such as the givers of a received gift.
+- Redesigning the multi-selects that already have a search box.
 - Creating a new person, gift or event from the text typed in the selector. The
   guided flow already offers creation in each step.
 - Server-side search endpoints, unless measurements show that rendering all the
@@ -200,3 +199,5 @@ Decisions made while implementing the first slice (2026-12-23):
   collation, and `C.UTF-8` puts "anna" and "Élodie" after "Zoé".
 - The help text and errors of a field now have the ids that Django's `aria-describedby` refers to.
 - The on-screen keyboard was checked by hand on a smartphone, since emulation does not show it.
+- The givers of a received gift are a multiple choice: the same selector shows each choice as a
+  button under the field, which removes it, and no longer offers it in the list.

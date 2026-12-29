@@ -66,26 +66,7 @@
       <div class="guided-panels">
       {% if form.giver_contacts_available %}
       <div class="guided-panel guided-panel--contacts">
-        <div class="form-group form-field mb-3{% if form.givers.errors %} has-errors{% endif %}">
-          <div class="giver-picker" role="group" aria-label="{{ form.givers.label }}" data-unsaved-quiet>
-            {% for label, options in form.giver_sections %}
-            <div class="giver-picker-section" role="group" aria-label="{{ label }}">
-              <div class="giver-picker-title" aria-hidden="true">{{ label }}</div>
-              {% for option in options %}
-              <div class="form-check">
-                {{ option.tag }}
-                <label class="form-check-label" for="{{ option.id_for_label }}">{{ option.choice_label }}</label>
-              </div>
-              {% endfor %}
-            </div>
-            {% endfor %}
-          </div>
-          {% if form.givers.errors %}
-          <div class="invalid-feedback d-block">
-            {% for error in form.givers.errors %}<div>{{ error }}</div>{% endfor %}
-          </div>
-          {% endif %}
-        </div>
+        {% include "gift_manager/includes/forms/field.html" with field=form.givers %}
       </div>
       {% else %}
       <input type="hidden" name="{{ form.giver_mode.html_name }}" value="other">

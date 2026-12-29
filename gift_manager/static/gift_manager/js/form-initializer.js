@@ -357,7 +357,7 @@
 
     /**
      * Type-to-filter initializer
-     * Turns single-choice selects marked data-type-filter into a filterable text field
+     * Turns selects marked data-type-filter into a filterable text field
      * (type-filter-select.js)
      */
     FormInitializer.register("typeFilter", function (form) {

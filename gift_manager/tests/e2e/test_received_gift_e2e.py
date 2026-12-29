@@ -6,6 +6,7 @@ from datetime import timedelta
 
 import pytest
 from django.urls import reverse
+from playwright.sync_api import Locator
 from playwright.sync_api import Page
 from playwright.sync_api import expect
 
@@ -27,6 +28,14 @@ def login_as(page: Page, base_url: str, username: str) -> None:
     page.fill('input[name="password"]', password)
     page.click('button[type="submit"]')
     page.wait_for_url(lambda url: "/accounts/login/" not in url, timeout=30_000)
+
+
+def choose_giver(panel: Locator, name: str) -> None:
+    """Type a name in the giver selector and pick its only match."""
+    # A list opened while the panel slides in closes when the panel takes the focus
+    expect(panel).to_have_css("transform", "none")
+    panel.get_by_role("combobox", name="Givers").fill(name)
+    panel.locator(".type-filter-list").get_by_role("option", name=name, exact=True).click()
 
 
 def open_page(page: Page, url: str):
@@ -300,12 +309,11 @@ def test_received_gift_panel_switches_giver_and_occasion_modes(
     panel = page.locator("#editPanel")
     expect(panel.locator("form")).to_be_visible()
 
-    # Givers: people and groups are two sections of one selector, shown by default
-    picker = panel.locator(".giver-picker")
+    # Givers: people and groups are in one selector, shown by default
+    picker = panel.get_by_role("combobox", name="Givers")
     giver_name = panel.locator('input[name="giver_label"]')
     expect(picker).to_be_visible()
     expect(giver_name).to_be_hidden()
-    expect(picker.locator(".giver-picker-title")).to_have_text(["People", "Groups"])
 
     # "Someone else" replaces the selector with the free-text name, and back
     panel.locator("label", has_text="Someone else").click()
@@ -343,8 +351,8 @@ def test_received_gift_panel_switches_giver_and_occasion_modes(
     expect(title).to_be_visible()
 
     panel.locator('input[name="title"]').fill("Photo Album")
-    picker.get_by_label("Mom Seed").check()
-    picker.get_by_label("Family", exact=True).check()
+    choose_giver(panel, "Mom Seed")
+    choose_giver(panel, "Family")
     event_value = event_select.locator("option").nth(1).get_attribute("value")
     event_select.select_option(event_value)
     with page.expect_response(
@@ -368,15 +376,97 @@ def test_received_gift_panel_switches_giver_and_occasion_modes(
 
 @pytest.mark.frontend
 @pytest.mark.e2e
+def test_received_gift_givers_are_added_and_removed(page: Page, live_server, seed_data_e2e):
+    """The giver selector takes several choices, by keyboard too, and each can be removed."""
+    alice = seed_data_e2e.alice
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse('gift_manager:received_gift_create')}")
+    form = page.locator("#main-form")
+    givers = form.get_by_role("combobox", name="Givers")
+    chosen = form.get_by_role("group", name="Givers").get_by_role("button")
+    options = page.locator(".type-filter-list [role='option']")
+
+    givers.click()
+    expect(page.locator(".type-filter-heading")).to_have_text(["People", "Groups"])
+    page.keyboard.type("mom")
+    expect(options).to_have_text(["Mom Seed"])
+    page.keyboard.press("Enter")
+    expect(chosen).to_have_text(["Mom Seed"])
+
+    # The next giver can be typed at once, and those already chosen are not offered again
+    expect(givers).to_be_focused()
+    expect(givers).to_have_value("")
+    page.keyboard.type("mom")
+    expect(options).to_have_count(0)
+    empty = page.locator(".type-filter-empty")
+    expect(empty).to_have_text("Already chosen")
+    givers.fill("nobody")
+    expect(empty).to_have_text("No one with this name")
+    givers.fill("family")
+    page.get_by_role("option", name="Family", exact=True).click()
+    expect(chosen).to_have_text(["Mom Seed", "Family"])
+
+    # A choice is removed by one click, also while the list is open
+    # (at the bottom of the window, the list opens above the field and leaves the choices uncovered)
+    page.set_viewport_size({"width": 1280, "height": 700})
+    form.locator(".type-filter-choices").evaluate(
+        "choices => choices.scrollIntoView({ block: 'end', behavior: 'instant' })"
+    )
+    givers.fill("s")
+    expect(options.first).to_be_visible()
+    # A plain mouse click: Locator.click() would retry on a button replaced meanwhile
+    button = form.get_by_role("button", name="Remove Mom Seed").bounding_box()
+    page.mouse.click(button["x"] + button["width"] / 2, button["y"] + button["height"] / 2)
+    expect(chosen).to_have_text(["Family"])
+    expect(givers).to_be_focused()
+    givers.fill("mom")
+    expect(options).to_have_text(["Mom Seed"])
+    page.keyboard.press("Escape")
+
+    # With everyone chosen, the list has nothing left to offer
+    form.locator("select[name='givers']").evaluate(
+        """select => {
+            Array.from(select.options).forEach(option => { option.selected = true; });
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+        }"""
+    )
+    givers.click()
+    expect(empty).to_have_text("Already chosen")
+    page.keyboard.press("Escape")
+    while chosen.count() > 1:
+        chosen.filter(has_not_text=re.compile(r"^Family$")).first.click()
+    expect(chosen).to_have_text(["Family"])
+
+    # The choices come back with the errors of the form (no title), then in the saved gift
+    form.get_by_role("button", name="Save").click()
+    expect(form.locator(".form-error-summary")).to_be_visible()
+    expect(chosen).to_have_text(["Family"])
+    form.locator("input[name='title']").fill("Photo Album")
+    form.get_by_role("button", name="Save").click()
+    page.wait_for_url(lambda url: "/add/" not in url)
+
+    gift = ReceivedGift.objects.get(recipient_user=alice)
+    assert list(gift.giver_persons.all()) == []
+    assert [group.name for group in gift.giver_groups.all()] == ["Family"]
+
+    open_page(
+        page,
+        live_server.url + reverse("gift_manager:received_gift_edit", args=[gift.received_gift_id]),
+    )
+    expect(chosen).to_have_text(["Family"])
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
 def test_received_gift_giver_section_stays_put(page: Page, live_server, seed_data_e2e):
-    """Ticking a giver is not highlighted, and switching to free text does not move anything."""
+    """Switching between the known givers and a free-text name does not move anything."""
     login_as(page, live_server.url, "alice")
     open_page(page, f"{live_server.url}{reverse('gift_manager:received_gift_list')}")
     page.locator('[data-action="create"]:visible').first.click()
     panel = page.locator("#editPanel")
-    picker = panel.locator(".giver-picker")
+    picker = panel.get_by_role("combobox", name="Givers")
     expect(picker).to_be_visible()
-    section = panel.locator(".card", has=page.locator(".giver-picker"))
+    section = panel.locator(".card", has=page.locator("select[name='givers']"))
     options = section.locator(".guided-choice-options")
     giver_name = panel.locator('input[name="giver_label"]')
     # Measure once the panel has finished sliding in
@@ -386,21 +476,15 @@ def test_received_gift_giver_section_stays_put(page: Page, live_server, seed_dat
     options_box = rounded_box(options)
     picker_box = rounded_box(picker)
 
-    # The tick is the feedback: no unsaved-change border, but the change is still tracked
-    picker.get_by_label("Mom Seed").check()
-    page.wait_for_timeout(400)
-    expect(section.locator(".field-group-unsaved, .field-unsaved")).to_have_count(0)
-    expect(panel.locator(".panel-form-actions.has-unsaved-changes")).to_have_count(1)
-    assert rounded_box(section) == section_box
-
     # Switching to free text swaps the content in place: same section box, nothing shifted
     panel.locator("label", has_text="Someone else").click()
     expect(giver_name).to_be_visible()
     page.wait_for_timeout(400)
-    expect(section).not_to_have_class(re.compile(r"field-group-unsaved"))
     assert rounded_box(section) == section_box
     assert rounded_box(options) == options_box
-    assert rounded_box(giver_name)["x"] == picker_box["x"]
+    assert {axis: rounded_box(giver_name)[axis] for axis in "xy"} == {
+        axis: picker_box[axis] for axis in "xy"
+    }
 
     panel.locator("label", has_text="People or groups").click()
     expect(picker).to_be_visible()
@@ -445,7 +529,7 @@ def test_received_gift_records_a_fulfilled_wish(
         # The tick is the feedback: no unsaved-change border shifting the checkbox
         page.wait_for_timeout(400)
         expect(section.locator(".form-check.field-group-unsaved")).to_have_count(0)
-    panel.locator(".giver-picker").get_by_label("Mom Seed").check()
+    choose_giver(panel, "Mom Seed")
     with page.expect_response(
         lambda r: "/profile/received-gifts/add/" in r.url and r.status in (200, 204)
     ):
@@ -477,7 +561,7 @@ def test_wishlist_shows_and_undoes_received_wishes(page: Page, live_server, seed
     card.get_by_role("link", name="Mark as received").click()
     panel = page.locator("#editPanel")
     expect(panel.locator('select[name="wish"]')).to_be_visible()
-    panel.locator(".giver-picker").get_by_label("Mom Seed").check()
+    choose_giver(panel, "Mom Seed")
     with page.expect_response(
         lambda r: "/profile/received-gifts/add/" in r.url and r.status in (200, 204)
     ):
@@ -700,7 +784,7 @@ def test_received_gift_hidden_invalid_url_does_not_block_wish_mode(
     panel.locator('input[name="url"]').fill("not-a-valid-url")
     panel.locator('label[for="id_gift_mode_1"]').click()
     panel.locator('select[name="wish"]').select_option(str(wish.pk))
-    panel.locator(".giver-picker").get_by_label("Mom Seed").check()
+    choose_giver(panel, "Mom Seed")
 
     with page.expect_response(
         lambda r: "/profile/received-gifts/add/" in r.url and r.status in (200, 204)
