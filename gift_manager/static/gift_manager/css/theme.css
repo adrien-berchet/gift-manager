@@ -244,23 +244,23 @@
     --bs-tertiary-color: #cbd5e1;
 }
 
-/* Dark mode link colors - high contrast (exclude buttons) */
-[data-theme="dark"] a:not(.btn) {
+/* Dark mode link colors - high contrast (exclude buttons and menu entries) */
+[data-theme="dark"] a:not(.btn, .dropdown-item) {
     color: #93c5fd;
 }
 
-[data-theme="dark"] a:not(.btn):hover {
+[data-theme="dark"] a:not(.btn, .dropdown-item):hover {
     color: #bfdbfe;
 }
 
-/* Dark mode links in cards and tables (exclude buttons) */
-[data-theme="dark"] .card a:not(.btn),
-[data-theme="dark"] .gridjs-td a:not(.btn) {
+/* Dark mode links in cards and tables (exclude buttons and menu entries) */
+[data-theme="dark"] .card a:not(.btn, .dropdown-item),
+[data-theme="dark"] .gridjs-td a:not(.btn, .dropdown-item) {
     color: #93c5fd;
 }
 
-[data-theme="dark"] .card a:not(.btn):hover,
-[data-theme="dark"] .gridjs-td a:not(.btn):hover {
+[data-theme="dark"] .card a:not(.btn, .dropdown-item):hover,
+[data-theme="dark"] .gridjs-td a:not(.btn, .dropdown-item):hover {
     color: #bfdbfe;
 }
 
@@ -650,8 +650,7 @@
     border-color: #475569;
 }
 
-[data-theme="dark"] .dropdown-item,
-[data-theme="dark"] .navbar a.dropdown-item { /* same color as the buttons, not link blue */
+[data-theme="dark"] .dropdown-item {
     color: #f8fafc;
 }
 

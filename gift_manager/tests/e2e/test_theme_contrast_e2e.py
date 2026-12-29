@@ -197,6 +197,32 @@ def test_delete_entry_of_a_row_menu_is_red_and_readable(page: Page, live_server,
 
 @pytest.mark.frontend
 @pytest.mark.e2e
+@pytest.mark.parametrize(
+    ("page_name", "toggle"),
+    [("gifts", ".grid-action-menu-toggle"), ("home", ".dropdown-toggle-split")],
+)
+def test_menu_entries_are_not_link_blue_in_the_dark_theme(
+    page: Page, live_server, seed_data_e2e, page_name, toggle
+):
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse(f'gift_manager:{page_name}')}")
+    page.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
+    if page_name == "gifts":
+        _wait_for_grid(page)
+    page.locator(toggle).first.click()
+    entry = ".dropdown-menu.show li:first-child > a"
+    for hover in (False, True):
+        if hover:
+            page.locator(entry).hover()
+        _wait_for_transitions(page, entry)
+        [(_, fg, _)] = page.evaluate(COLORS_JS, entry)
+        channels = [int(value) for value in re.findall(r"\d+", fg)]
+        # Nearly grey, like the text of the menus
+        assert max(channels) - min(channels) < 10, (hover, fg)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
 def test_selected_list_display_is_readable(page: Page, live_server, seed_data_e2e):
     login_as(page, live_server.url, "alice")
     url = f"{live_server.url}{reverse('gift_manager:profile_preferences')}"
