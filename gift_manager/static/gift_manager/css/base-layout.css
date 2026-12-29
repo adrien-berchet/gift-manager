@@ -244,7 +244,7 @@ body {
 .search-trigger:hover {
     background: var(--color-primary-light);
     border-color: var(--color-primary);
-    color: var(--color-primary);
+    color: var(--color-primary-dark);
 }
 
 [data-theme="dark"] .search-trigger {

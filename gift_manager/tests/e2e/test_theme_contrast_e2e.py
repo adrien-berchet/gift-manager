@@ -17,16 +17,27 @@ from gift_manager.tests.e2e.test_received_gift_e2e import open_page
 MIN_CONTRAST = 4.5
 MIN_ICON_CONTRAST = 3
 
-# Colour and first opaque background behind every visible element matching the selector
-COLORS_JS = """(selector) => [...document.querySelectorAll(selector)]
-    .filter(el => el.getClientRects().length && el.textContent.trim())
-    .map(el => {
-        let node = el, bg = 'rgba(0, 0, 0, 0)';
-        while (node && bg === 'rgba(0, 0, 0, 0)') {
-            bg = getComputedStyle(node).backgroundColor; node = node.parentElement;
-        }
-        return [el.textContent.trim().slice(0, 30), getComputedStyle(el).color, bg];
-    })"""
+# Colour and background of every visible element matching the selector. The backgrounds of its
+# ancestors are painted on a pixel, from the page to the element, as some are translucent.
+COLORS_JS = """(selector) => {
+    const pixel = document.createElement('canvas').getContext('2d');
+    return [...document.querySelectorAll(selector)]
+        .filter(el => el.getClientRects().length && el.textContent.trim())
+        .map(el => {
+            const layers = [];
+            for (let node = el; node; node = node.parentElement) {
+                layers.unshift(getComputedStyle(node).backgroundColor);
+            }
+            for (const layer of layers) {
+                pixel.fillStyle = layer;
+                pixel.fillRect(0, 0, 1, 1);
+            }
+            const [r, g, b] = pixel.getImageData(0, 0, 1, 1).data;
+            return [
+                el.textContent.trim().slice(0, 30), getComputedStyle(el).color, `rgb(${r}, ${g}, ${b})`,
+            ];
+        });
+}"""
 
 
 # Wait until the colour transitions of the visible elements matching the selector and of their
@@ -56,12 +67,14 @@ def _wait_for_transitions(page: Page, selector: str) -> None:
     page.evaluate(TRANSITIONS_DONE_JS, selector)
 
 
-def _assert_readable(page: Page, url: str, selectors: list[str]) -> None:
+def _assert_readable(page: Page, url: str, selectors: list[str], *, hover: bool = False) -> None:
     for theme in ("light", "dark"):
         open_page(page, url)
         page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
         for selector in selectors:
             page.wait_for_selector(selector, state="visible")
+            if hover:
+                page.locator(selector).first.hover()
             _wait_for_transitions(page, selector)
             cells = page.evaluate(COLORS_JS, selector)
             assert cells, (theme, selector)
@@ -160,6 +173,38 @@ def test_selected_list_display_is_readable(page: Page, live_server, seed_data_e2
     login_as(page, live_server.url, "alice")
     url = f"{live_server.url}{reverse('gift_manager:profile_preferences')}"
     _assert_readable(page, url, [".view-option input:checked + .view-option-content"])
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_explorer_counts_are_readable(page: Page, live_server, seed_data_e2e):
+    login_as(page, live_server.url, "alice")
+    url = f"{live_server.url}{reverse('gift_manager:person_group_explorer')}"
+    _assert_readable(page, url, [".explorer-count-pill"])
+    # Only the parents of a group have the secondary colour
+    child = seed_data_e2e.groups["close_family"]
+    url = live_server.url + reverse(
+        "gift_manager:person_group_explorer_with_group", args=[child.group_id]
+    )
+    _assert_readable(page, url, [".explorer-count-pill--secondary"])
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+@pytest.mark.parametrize(
+    ("page_name", "selector"),
+    [
+        ("gifts", ".navbar-nav .nav-link:not(.active)"),
+        ("gifts", ".search-trigger"),
+        ("person_group_detail", "#groupTab .nav-link:not(.active)"),
+        ("received_gift_create", ".btn-check:not(:checked) + .btn-outline-primary"),
+    ],
+)
+def test_hovered_controls_are_readable(page: Page, live_server, seed_data_e2e, page_name, selector):
+    args = [seed_data_e2e.groups["family"].group_id] if page_name == "person_group_detail" else None
+    login_as(page, live_server.url, "alice")
+    url = f"{live_server.url}{reverse(f'gift_manager:{page_name}', args=args)}"
+    _assert_readable(page, url, [selector], hover=True)
 
 
 # Own colours of an element and its first opaque background, after a hover if asked
