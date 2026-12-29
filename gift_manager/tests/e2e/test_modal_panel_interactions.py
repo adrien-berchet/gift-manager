@@ -503,7 +503,7 @@ LAYOUT_ANCHORS_SCRIPT = """() => {
 
 
 class TestClosingAModalThatStillOpens(BaseE2ETest):
-    """Bootstrap ignores hide() while a modal opens: the close must wait, not get lost."""
+    """Bootstrap ignores hide() while a modal opens: the close must not get lost."""
 
     # The modal slides in until finish_opening(), however slow the machine is
     ENDLESS_OPENING = ".modal .modal-dialog { transition-duration: 60s !important; }"
@@ -546,6 +546,25 @@ class TestClosingAModalThatStillOpens(BaseE2ETest):
         modal.locator(".modal-footer [data-bs-dismiss='modal']").first.dispatch_event("click")
         self.finish_opening(modal)
         expect(modal).to_be_hidden()
+
+    def test_search_does_not_take_the_keyboard_from_the_form_it_opened(
+        self, page: Page, live_server, test_user
+    ):
+        self.login_as_user(page, live_server, test_user)
+        self.navigate_to_entity_list(page, live_server, "persons")
+        page.add_style_tag(content=self.ENDLESS_OPENING)
+        page.keyboard.press("Control+k")
+        search = page.locator("#searchModal")
+        expect(search).to_have_class(re.compile(r"\bshow\b"))
+        search.locator("a[href$='/gifts/create/']").dispatch_event("click")
+        name = page.locator("#editPanel #id_name")
+        name.focus()
+
+        self.finish_opening(search)
+        page.keyboard.type("Blue scarf")
+
+        expect(name).to_have_value("Blue scarf")
+        expect(search).to_be_hidden()
 
     def test_second_click_of_a_double_click_keeps_it_open(
         self, page: Page, live_server, test_user, sample_persons
