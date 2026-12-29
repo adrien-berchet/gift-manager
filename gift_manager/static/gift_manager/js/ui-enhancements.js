@@ -185,7 +185,8 @@
         if (!isValid) {
             input.classList.add('is-invalid');
             showValidationMessage(input, errorMessage, 'invalid');
-        } else if (value && config.validation.showSuccessState) {
+        } else if (value && config.validation.showSuccessState && input.autocomplete !== 'new-password') {
+            // Only the server knows all the rules of a new password
             input.classList.add('is-valid');
         }
 
@@ -205,8 +206,8 @@
         messageEl.textContent = message;
         messageEl.style.display = 'block';
 
-        // Insert after input
-        input.after(messageEl);
+        // Insert after the input, and after the button or suffix next to it
+        (input.closest('.input-group') || input).after(messageEl);
     }
 
     function removeValidationMessage(input) {

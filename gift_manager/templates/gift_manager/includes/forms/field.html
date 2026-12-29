@@ -62,9 +62,9 @@
         {{ field }}
         {# Works with password-toggle.js only #}
         <button type="button" class="btn btn-outline-secondary" data-password-toggle
-                data-label-hide="{% trans 'Hide' %}" hidden>
-          <i class="fas fa-eye me-1" aria-hidden="true"></i><span>{% trans "Show" %}</span>
-          <span class="visually-hidden">{% trans "the passwords" %}</span>
+                data-label-hide="{% trans 'Hide the passwords' %}" hidden>
+          <i class="fas fa-eye" aria-hidden="true"></i>
+          <span class="visually-hidden">{% trans "Show the passwords" %}</span>
         </button>
       </div>
       {% else %}

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 19:02+0100\n"
+"POT-Creation-Date: 2026-12-29 20:53+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -2488,7 +2488,9 @@ msgstr "Confirmer votre adresse email"
 msgid ""
 "Confirm that <strong>%(email)s</strong> is your address for the account "
 "<strong>%(user_display)s</strong>."
-msgstr "Confirmez que <strong>%(email)s</strong> est bien votre adresse pour le compte <strong>%(user_display)s</strong>."
+msgstr ""
+"Confirmez que <strong>%(email)s</strong> est bien votre adresse pour le "
+"compte <strong>%(user_display)s</strong>."
 
 #: gift_manager/templates/account/email_confirm.html
 #: gift_manager/templates/gift_manager/base.html
@@ -2507,7 +2509,9 @@ msgstr "<strong>%(email)s</strong> est déjà confirmée par un autre compte."
 msgid ""
 "This link has expired or was already used. If your address is not confirmed "
 "yet, <a href=\"%(email_url)s\">ask for a new link</a>."
-msgstr "Ce lien a expiré ou a déjà été utilisé. Si votre adresse n'est pas encore confirmée, <a href=\"%(email_url)s\">demandez un nouveau lien</a>."
+msgstr ""
+"Ce lien a expiré ou a déjà été utilisé. Si votre adresse n'est pas encore "
+"confirmée, <a href=\"%(email_url)s\">demandez un nouveau lien</a>."
 
 #: gift_manager/templates/account/login.html
 #: gift_manager/templates/gift_manager/base.html
@@ -2539,10 +2543,11 @@ msgstr "Créer un compte"
 #: gift_manager/templates/account/signup.html
 #, python-format
 msgid ""
-"%(name)s invited you. Use this email address to become friends automatically."
+"%(name)s invited you. Sign up with the email address that received the "
+"invitation to become friends automatically."
 msgstr ""
-"%(name)s vous invite. Utilisez cette adresse email pour devenir amis "
-"automatiquement."
+"%(name)s vous invite. Inscrivez-vous avec l'adresse email qui a reçu "
+"l'invitation pour devenir amis automatiquement."
 
 #: gift_manager/templates/account/signup.html
 msgid "Already have an account?"
@@ -2564,14 +2569,18 @@ msgstr "Vérifiez vos emails"
 msgid ""
 "We sent you a link to confirm your address. Open it in this browser to be "
 "logged in right away."
-msgstr "Nous vous avons envoyé un lien pour confirmer votre adresse. Ouvrez-le dans ce navigateur pour être connecté directement."
+msgstr ""
+"Nous vous avons envoyé un lien pour confirmer votre adresse. Ouvrez-le dans "
+"ce navigateur pour être connecté directement."
 
 #: gift_manager/templates/account/verification_sent.html
 #, python-format
 msgid ""
 "Nothing received after a few minutes? Check your spam folder, or <a "
 "href=\"%(login_url)s\">log in</a> to receive a new link."
-msgstr "Rien reçu après quelques minutes ? Regardez dans les indésirables, ou <a href=\"%(login_url)s\">connectez-vous</a> pour recevoir un nouveau lien."
+msgstr ""
+"Rien reçu après quelques minutes ? Regardez dans les indésirables, ou <a "
+"href=\"%(login_url)s\">connectez-vous</a> pour recevoir un nouveau lien."
 
 #: gift_manager/templates/allauth/elements/h1.html
 #: gift_manager/templates/gift_manager/send_invitation.html
@@ -4844,17 +4853,12 @@ msgid "Clear all"
 msgstr "Tout effacer"
 
 #: gift_manager/templates/gift_manager/includes/forms/field.html
-#: gift_manager/templates/gift_manager/includes/getting_started_card.html
-msgid "Hide"
-msgstr "Masquer"
+msgid "Hide the passwords"
+msgstr "Masquer les mots de passe"
 
 #: gift_manager/templates/gift_manager/includes/forms/field.html
-msgid "Show"
-msgstr "Afficher"
-
-#: gift_manager/templates/gift_manager/includes/forms/field.html
-msgid "the passwords"
-msgstr "les mots de passe"
+msgid "Show the passwords"
+msgstr "Afficher les mots de passe"
 
 #: gift_manager/templates/gift_manager/includes/forms/gift_fields.html
 #: gift_manager/templates/gift_manager/includes/forms/new_object.html
@@ -5026,6 +5030,10 @@ msgstr "C'est fait. Vous pouvez aussi :"
 #, python-format
 msgid "%(done)s of 4 steps done"
 msgstr "%(done)s étapes sur 4 terminées"
+
+#: gift_manager/templates/gift_manager/includes/getting_started_card.html
+msgid "Hide"
+msgstr "Masquer"
 
 #: gift_manager/templates/gift_manager/includes/getting_started_card.html
 msgid "Explore more"
