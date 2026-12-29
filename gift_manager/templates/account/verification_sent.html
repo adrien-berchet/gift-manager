@@ -1,0 +1,16 @@
+{% extends "account/base_entrance_card.html" %}
+{% load i18n %}
+{% block head_title %}
+    {% trans "Check your emails" %}
+{% endblock head_title %}
+{% block card %}
+    <h1 class="h3 fw-bold mb-3">{% trans "Check your emails" %}</h1>
+    <p>{% trans "We sent you a link to confirm your address. Open it in this browser to be logged in right away." %}</p>
+    <p class="form-text mb-0">
+        {% url 'account_login' as login_url %}
+        {% blocktrans trimmed %}
+            Nothing received after a few minutes? Check your spam folder, or
+            <a href="{{ login_url }}">log in</a> to receive a new link.
+        {% endblocktrans %}
+    </p>
+{% endblock card %}

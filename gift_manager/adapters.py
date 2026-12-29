@@ -6,6 +6,7 @@ from allauth.account.adapter import DefaultAccountAdapter
 
 from gift_manager.email_encoding import decode_email
 from gift_manager.email_encoding import encode_email
+from gift_manager.invitations import get_request_pending_invitation
 
 
 def ensure_user_email_encoded(user) -> None:
@@ -52,6 +53,14 @@ class EncryptedEmailAccountAdapter(DefaultAccountAdapter):  # pylint: disable=ab
         if commit:
             user.save()
         return user
+
+    def get_email_confirmation_url(self, request, emailconfirmation):
+        """Carry the pending invitation, for a link opened outside the browser of the sign-up."""
+        url = super().get_email_confirmation_url(request, emailconfirmation)
+        invitation = get_request_pending_invitation(request)
+        if invitation is None:
+            return url
+        return f"{url}?invitation_token={invitation.token}"
 
     def send_mail(self, template_prefix, email, context):
         """Send mail using decrypted email address."""

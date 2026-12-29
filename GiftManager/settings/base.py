@@ -141,10 +141,12 @@ AUTHENTICATION_BACKENDS = [
 
 # Allauth configuration
 ACCOUNT_ADAPTER = "gift_manager.adapters.EncryptedEmailAccountAdapter"
-ACCOUNT_SIGNUP_FIELDS = ["email*", "email2*", "username*", "password1*", "password2*"]
+ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*"]
 ACCOUNT_CHANGE_EMAIL = True
 ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = 1
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+# Only in the browser of the sign-up: elsewhere the link confirms the address, without a login
+ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
 ACCOUNT_PASSWORD_RESET_TOKEN_GENERATOR = "gift_manager.tokens.AccountPasswordResetTokenGenerator"  # noqa: S105
 ACCOUNT_SESSION_REMEMBER = None  # None = ask user via "Remember Me" checkbox
 ACCOUNT_RATE_LIMITS = {

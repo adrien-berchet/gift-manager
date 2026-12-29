@@ -1,0 +1,34 @@
+{% extends "account/base_entrance_card.html" %}
+{% load i18n static %}
+{% block head_title %}
+    {% trans "Create an account" %}
+{% endblock head_title %}
+{% block card %}
+    <h1 class="h3 fw-bold mb-3">{% trans "Create an account" %}</h1>
+    {% if invitation %}
+    <div class="alert alert-info">
+        <i class="fas fa-user-group me-1" aria-hidden="true"></i>
+        {% blocktrans trimmed with name=invitation.sender.username %}
+            {{ name }} invited you. Sign up with the email address that received the invitation to become friends automatically.
+        {% endblocktrans %}
+    </div>
+    {% endif %}
+    <p>{% trans "Already have an account?" %} <a href="{{ login_url }}">{% trans "Log in" %}</a></p>
+    <form method="post" action="{% url 'account_signup' %}" novalidate>
+        {% csrf_token %}
+        {% include "gift_manager/includes/forms/errors.html" %}
+        {% include "gift_manager/includes/forms/field.html" with field=form.email %}
+        {% include "gift_manager/includes/forms/field.html" with field=form.username %}
+        {% include "gift_manager/includes/forms/field.html" with field=form.password1 password_toggle=True %}
+        {{ redirect_field }}
+        <div class="d-grid">
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-user-plus me-1" aria-hidden="true"></i>{% trans "Create my account" %}
+            </button>
+        </div>
+    </form>
+{% endblock card %}
+{% block extra_js %}
+    {{ block.super }}
+    <script src="{% static 'gift_manager/js/password-toggle.js' %}"></script>
+{% endblock %}
