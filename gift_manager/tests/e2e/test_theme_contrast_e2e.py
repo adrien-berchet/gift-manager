@@ -351,24 +351,25 @@ def test_errors_and_required_marks_of_fields_are_readable(page: Page, live_serve
 
 
 class TestBulkDeleteDialog(BaseE2ETest):
-    def test_results_are_readable(self, page: Page, live_server, seed_data_e2e):
+    @pytest.mark.parametrize("text", [".bulk-delete-progress small", ".result-item"])
+    def test_progress_and_results_are_readable(self, page: Page, live_server, seed_data_e2e, text):
         login_as(page, live_server.url, "alice")
         open_page(page, f"{live_server.url}{reverse('gift_manager:gifts')}")
         _wait_for_grid(page)
         self.select_bulk_items(page, [0])
         self.get_bulk_toolbar(page).locator("[data-action='bulk-delete']").click()
-        result = f"#{self.wait_for_bulk_delete_modal(page)} .result-item"
+        selector = f"#{self.wait_for_bulk_delete_modal(page)} {text}"
         # Shown without deleting anything, as the dialog closes itself shortly after the results
         page.evaluate(
-            """(selector) => document.querySelectorAll(`.bulk-delete-results, ${selector}`)
-                .forEach(el => { el.style.display = 'block'; })""",
-            result,
+            """() => document
+                .querySelectorAll('.bulk-delete-progress, .bulk-delete-results, .result-item')
+                .forEach(el => { el.style.display = 'block'; })"""
         )
         for theme in ("light", "dark"):
             page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
-            page.wait_for_selector(result, state="visible")
-            _wait_for_transitions(page, result)
-            cells = page.evaluate(COLORS_JS, result)
+            page.wait_for_selector(selector, state="visible")
+            _wait_for_transitions(page, selector)
+            cells = page.evaluate(COLORS_JS, selector)
             assert cells, theme
             unreadable = [cell for cell in cells if _contrast(cell[1], cell[2]) < MIN_CONTRAST]
             assert not unreadable, (theme, unreadable)
