@@ -1,5 +1,7 @@
 """Text contrast of the screens fixed after the 2026-11-13 UX review (A1, A2, A7, A8)."""
 
+import re
+
 import pytest
 from django.urls import reverse
 from django.utils import timezone
@@ -17,16 +19,27 @@ from gift_manager.tests.e2e.test_received_gift_e2e import open_page
 MIN_CONTRAST = 4.5
 MIN_ICON_CONTRAST = 3
 
-# Colour and first opaque background behind every visible element matching the selector
-COLORS_JS = """(selector) => [...document.querySelectorAll(selector)]
-    .filter(el => el.getClientRects().length && el.textContent.trim())
-    .map(el => {
-        let node = el, bg = 'rgba(0, 0, 0, 0)';
-        while (node && bg === 'rgba(0, 0, 0, 0)') {
-            bg = getComputedStyle(node).backgroundColor; node = node.parentElement;
-        }
-        return [el.textContent.trim().slice(0, 30), getComputedStyle(el).color, bg];
-    })"""
+# Colour and background of every visible element matching the selector. The backgrounds of its
+# ancestors are painted on a pixel, from the page to the element, as some are translucent.
+COLORS_JS = """(selector) => {
+    const pixel = document.createElement('canvas').getContext('2d');
+    return [...document.querySelectorAll(selector)]
+        .filter(el => el.getClientRects().length && el.textContent.trim())
+        .map(el => {
+            const layers = [];
+            for (let node = el; node; node = node.parentElement) {
+                layers.unshift(getComputedStyle(node).backgroundColor);
+            }
+            for (const layer of layers) {
+                pixel.fillStyle = layer;
+                pixel.fillRect(0, 0, 1, 1);
+            }
+            const [r, g, b] = pixel.getImageData(0, 0, 1, 1).data;
+            return [
+                el.textContent.trim().slice(0, 30), getComputedStyle(el).color, `rgb(${r}, ${g}, ${b})`,
+            ];
+        });
+}"""
 
 
 # Wait until the colour transitions of the visible elements matching the selector and of their
@@ -56,12 +69,20 @@ def _wait_for_transitions(page: Page, selector: str) -> None:
     page.evaluate(TRANSITIONS_DONE_JS, selector)
 
 
-def _assert_readable(page: Page, url: str, selectors: list[str]) -> None:
+def _wait_for_grid(page: Page) -> None:
+    """Wait for the final rows: the grid renders them again for its page size and initial sort."""
+    expect(page.locator(".gridjs-tbody .gridjs-tr").first).to_be_attached()
+    expect(page.locator('[aria-busy="true"]:has(.gridjs-tbody)')).to_have_count(0)
+
+
+def _assert_readable(page: Page, url: str, selectors: list[str], *, hover: bool = False) -> None:
     for theme in ("light", "dark"):
         open_page(page, url)
         page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
         for selector in selectors:
             page.wait_for_selector(selector, state="visible")
+            if hover:
+                page.locator(selector).first.hover()
             _wait_for_transitions(page, selector)
             cells = page.evaluate(COLORS_JS, selector)
             assert cells, (theme, selector)
@@ -142,9 +163,7 @@ def test_grid_filter_panel_buttons_are_readable(page: Page, live_server, seed_da
         open_page(page, url)
         page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
         page.locator(".advanced-list-tools-summary").first.click()
-        # The grid renders its rows again for its page size and initial sort meanwhile
-        expect(page.locator(".gridjs-tbody .gridjs-tr").first).to_be_attached()
-        expect(page.locator('[aria-busy="true"]:has(.gridjs-tbody)')).to_have_count(0)
+        _wait_for_grid(page)
         for selector in ("[id^=toggle-selection-]", ".gridjs-td .badge"):
             page.wait_for_selector(selector, state="visible")
             _wait_for_transitions(page, selector)
@@ -152,6 +171,114 @@ def test_grid_filter_panel_buttons_are_readable(page: Page, live_server, seed_da
             assert cells, (theme, selector)
             unreadable = [cell for cell in cells if _contrast(cell[1], cell[2]) < MIN_CONTRAST]
             assert not unreadable, (theme, selector, unreadable)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_delete_entry_of_a_row_menu_is_red_and_readable(page: Page, live_server, seed_data_e2e):
+    login_as(page, live_server.url, "alice")
+    # Delete is only enabled for a gift that is not shared
+    row = page.locator(".gridjs-tbody .gridjs-tr", has_text=seed_data_e2e.gifts["scarf"].name)
+    entry = '.grid-action-menu-list.show [data-action="delete"]'
+    for theme in ("light", "dark"):
+        open_page(page, f"{live_server.url}{reverse('gift_manager:gifts')}")
+        page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
+        _wait_for_grid(page)
+        row.locator(".grid-action-menu-toggle").click()
+        for hover in (False, True):
+            if hover:
+                page.locator(entry).hover()
+            _wait_for_transitions(page, entry)
+            [(_, fg, bg)] = page.evaluate(COLORS_JS, entry)
+            red, _, blue = map(int, re.findall(r"\d+", fg))
+            assert red > blue, (theme, hover, fg)
+            assert _contrast(fg, bg) >= MIN_CONTRAST, (theme, hover, fg, bg)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+@pytest.mark.parametrize(
+    ("page_name", "toggle"),
+    [("gifts", ".grid-action-menu-toggle"), ("home", ".dropdown-toggle-split")],
+)
+def test_menu_entries_are_not_link_blue_in_the_dark_theme(
+    page: Page, live_server, seed_data_e2e, page_name, toggle
+):
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse(f'gift_manager:{page_name}')}")
+    page.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
+    if page_name == "gifts":
+        _wait_for_grid(page)
+    page.locator(toggle).first.click()
+    entry = ".dropdown-menu.show li:first-child > a"
+    for hover in (False, True):
+        if hover:
+            page.locator(entry).hover()
+        _wait_for_transitions(page, entry)
+        [(_, fg, _)] = page.evaluate(COLORS_JS, entry)
+        channels = [int(value) for value in re.findall(r"\d+", fg)]
+        # Nearly grey, like the text of the menus
+        assert max(channels) - min(channels) < 10, (hover, fg)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_selected_list_display_is_readable(page: Page, live_server, seed_data_e2e):
+    login_as(page, live_server.url, "alice")
+    url = f"{live_server.url}{reverse('gift_manager:profile_preferences')}"
+    _assert_readable(page, url, [".view-option input:checked + .view-option-content"])
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_explorer_counts_are_readable(page: Page, live_server, seed_data_e2e):
+    login_as(page, live_server.url, "alice")
+    url = f"{live_server.url}{reverse('gift_manager:person_group_explorer')}"
+    _assert_readable(page, url, [".explorer-count-pill"])
+    # Only the parents of a group have the secondary colour
+    child = seed_data_e2e.groups["close_family"]
+    url = live_server.url + reverse(
+        "gift_manager:person_group_explorer_with_group", args=[child.group_id]
+    )
+    _assert_readable(page, url, [".explorer-count-pill--secondary"])
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_explorer_gift_tags_are_readable(page: Page, live_server, seed_data_e2e):
+    tag = seed_data_e2e.tags["electronics"]
+    login_as(page, live_server.url, "alice")
+    url = live_server.url + reverse("gift_manager:gift_tag_explorer_with_tag", args=[tag.tag_id])
+    _assert_readable(page, url, [".explorer-chip"])
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+@pytest.mark.parametrize(
+    ("page_name", "selector"),
+    [
+        ("gifts", ".navbar-nav .nav-link:not(.active)"),
+        ("gifts", ".search-trigger"),
+        ("person_group_detail", "#groupTab .nav-link:not(.active)"),
+        ("received_gift_create", ".btn-check:not(:checked) + .btn-outline-primary"),
+    ],
+)
+def test_hovered_controls_are_readable(page: Page, live_server, seed_data_e2e, page_name, selector):
+    args = [seed_data_e2e.groups["family"].group_id] if page_name == "person_group_detail" else None
+    login_as(page, live_server.url, "alice")
+    url = f"{live_server.url}{reverse(f'gift_manager:{page_name}', args=args)}"
+    _assert_readable(page, url, [selector], hover=True)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_hovered_dashboard_buttons_are_readable(page: Page, live_server, seed_data_e2e):
+    secret_santa_service.create_exchange(
+        seed_data_e2e.alice, name="Office", exchange_date=timezone.localdate()
+    )
+    login_as(page, live_server.url, "alice")
+    url = f"{live_server.url}{reverse('gift_manager:home')}"
+    _assert_readable(page, url, [".secret-santa-card .quick-action-btn"], hover=True)
 
 
 # Own colours of an element and its first opaque background, after a hover if asked

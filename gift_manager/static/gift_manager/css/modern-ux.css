@@ -611,7 +611,7 @@
 .grid-action-menu-item--danger:hover,
 .grid-action-menu-item--danger:focus {
     background-color: var(--color-danger-light);
-    color: var(--color-danger-hover);
+    color: var(--color-danger-text);
 }
 
 [data-theme="dark"] .grid-action-menu-item--danger,
