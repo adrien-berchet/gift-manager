@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import timedelta
 from unittest.mock import Mock
@@ -8,6 +9,7 @@ from allauth.account.models import EmailAddress
 from allauth.account.signals import email_confirmed
 from django.contrib.auth.models import User
 from django.contrib.messages import get_messages
+from django.core import mail
 from django.core.cache import cache
 from django.test import Client
 from django.test import override_settings
@@ -451,6 +453,24 @@ class TestAcceptInvitationView:
         self.invitation.refresh_from_db()
         assert self.invitation.accepted is False
         assert not self.recipient.profile.friends.exists()
+
+    @pytest.mark.parametrize(
+        ("confirmed_email", "accepted"),
+        [("recipient@example.com", True), ("unrelated@example.com", False)],
+    )
+    def test_confirming_an_address_after_the_login_opens_the_home_page(
+        self, confirmed_email, accepted
+    ):
+        self._open_invitation_then_log_in("different@example.com")
+        self.client.post(reverse("account_email"), {"action_add": "", "email": confirmed_email})
+        link = re.search(r"/accounts/confirm-email/\S+", mail.outbox[-1].body)[0]
+
+        response = self.client.post(link, follow=True)
+
+        assert EmailAddress.objects.get(email=confirmed_email).verified is True
+        assert response.redirect_chain[-1][0] == reverse("gift_manager:home")
+        self.invitation.refresh_from_db()
+        assert self.invitation.accepted is accepted
 
 
 @pytest.mark.django_db
