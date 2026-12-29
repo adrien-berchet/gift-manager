@@ -4853,12 +4853,12 @@ msgid "Clear all"
 msgstr "Tout effacer"
 
 #: gift_manager/templates/gift_manager/includes/forms/field.html
-msgid "Hide the passwords"
-msgstr "Masquer les mots de passe"
+msgid "Hide the password"
+msgstr "Masquer le mot de passe"
 
 #: gift_manager/templates/gift_manager/includes/forms/field.html
-msgid "Show the passwords"
-msgstr "Afficher les mots de passe"
+msgid "Show the password"
+msgstr "Afficher le mot de passe"
 
 #: gift_manager/templates/gift_manager/includes/forms/gift_fields.html
 #: gift_manager/templates/gift_manager/includes/forms/new_object.html

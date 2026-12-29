@@ -451,7 +451,6 @@ class TestInvitationBoundSignupView:
                 "username": "wrong_recipient",
                 "email": "wrong@example.com",
                 "password1": "StrongPassword123!",
-                "password2": "StrongPassword123!",
             },
         )
 
@@ -474,7 +473,6 @@ class TestInvitationBoundSignupView:
                 "username": "recipient_signup",
                 "email": "recipient@example.com",
                 "password1": "StrongPassword123!",
-                "password2": "StrongPassword123!",
             },
         )
 

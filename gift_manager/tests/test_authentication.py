@@ -139,7 +139,6 @@ class TestEmailVerification:
                 "username": "newuser",
                 "email": "newuser@example.com",
                 "password1": "StrongPassword123!",
-                "password2": "StrongPassword123!",
             },
             follow=True,
         )
@@ -164,7 +163,6 @@ class TestEmailVerification:
             {
                 "username": "nousermail",
                 "password1": "StrongPassword123!",
-                "password2": "StrongPassword123!",
             },
             follow=True,
         )
@@ -296,20 +294,18 @@ class TestSignupPages:
                 "email": "camille@example.com",
                 "username": "camille",
                 "password1": self.PASSWORD,
-                "password2": self.PASSWORD,
             },
         )
         assert response.url == reverse("account_email_verification_sent")
         return re.search(r"https?://[^/]+(/accounts/confirm-email/\S+)", mail.outbox[-1].body)[1]
 
-    def test_form_asks_for_the_email_once_and_the_password_twice(self, client):
+    def test_form_asks_for_the_email_and_the_password_once(self, client):
         response = client.get(reverse("account_signup"))
 
         assert list(response.context["form"].fields) == [
             "email",
             "username",
             "password1",
-            "password2",
         ]
         assertContains(response, "at least 10 characters")
         assertNotContains(response, "entirely numeric")
@@ -321,7 +317,6 @@ class TestSignupPages:
                 "email": "camille@example.com",
                 "username": "camille",
                 "password1": "83920174655",
-                "password2": "83920174655",
             },
         )
 
