@@ -226,15 +226,22 @@
     }
 
     .form-check-input {
+        width: 20px;
         height: 20px;
         margin-top: 0.125em;
     }
 
+    /* Level with the first line of the label */
+    .form-check-input:has(+ .form-check-label) {
+        margin-top: 12px;
+    }
+
     .form-check-label {
+        padding-top: 10px;
         padding-left: var(--space-2, 8px);
         min-height: 44px;
         display: flex;
-        align-items: center;
+        align-items: baseline;
     }
 
     /* Size standalone controls without changing inline links or skip links. */

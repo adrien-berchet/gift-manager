@@ -89,14 +89,16 @@
             </div>
             {% endif %}
 
+            {% if not gift.thank_you_sent %}
             <div class="col-md-6">
                 <div class="detail-field">
                     <label class="detail-label">{% trans "Thank-you status" %}</label>
                     <div class="detail-value">
-                        {% include "gift_manager/includes/received_gift_thank_you_toggle.html" %}
+                        {% include "gift_manager/includes/received_gift_thank_you_button.html" %}
                     </div>
                 </div>
             </div>
+            {% endif %}
 
             <div class="col-md-6">
                 <div class="detail-field">

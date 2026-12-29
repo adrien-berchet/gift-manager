@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 13:58+0100\n"
+"POT-Creation-Date: 2026-12-29 14:53+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -671,6 +671,10 @@ msgstr "Donateurs"
 #: gift_manager/forms.py
 msgid "Other occasion"
 msgstr "Autre occasion"
+
+#: gift_manager/forms.py
+msgid "Thank-you to send"
+msgstr "Remerciement à envoyer"
 
 #: gift_manager/forms.py
 msgid "e.g. Wireless Headphones"
@@ -5824,10 +5828,6 @@ msgid "Awaiting thank-you"
 msgstr "Remerciement en attente"
 
 #: gift_manager/templates/gift_manager/includes/received_gift_list_partial.html
-msgid "Sent"
-msgstr "Envoyé"
-
-#: gift_manager/templates/gift_manager/includes/received_gift_list_partial.html
 msgid "Reset filters"
 msgstr "Réinitialiser les filtres"
 
@@ -5855,19 +5855,11 @@ msgstr ""
 msgid "Record your first received gift"
 msgstr "Enregistrer votre premier cadeau reçu"
 
-#: gift_manager/templates/gift_manager/includes/received_gift_thank_you_toggle.html
-msgid "Click to mark thank-you as pending"
-msgstr "Cliquer pour marquer le remerciement comme en attente"
-
-#: gift_manager/templates/gift_manager/includes/received_gift_thank_you_toggle.html
-msgid "Thanked"
-msgstr "Remercié"
-
-#: gift_manager/templates/gift_manager/includes/received_gift_thank_you_toggle.html
+#: gift_manager/templates/gift_manager/includes/received_gift_thank_you_button.html
 msgid "Click to mark thank-you as sent"
 msgstr "Cliquer pour marquer le remerciement comme envoyé"
 
-#: gift_manager/templates/gift_manager/includes/received_gift_thank_you_toggle.html
+#: gift_manager/templates/gift_manager/includes/received_gift_thank_you_button.html
 msgid "Thank-you pending"
 msgstr "Remerciement en attente"
 

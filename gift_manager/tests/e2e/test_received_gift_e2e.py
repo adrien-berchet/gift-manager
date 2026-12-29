@@ -80,6 +80,11 @@ def test_received_gift_record_and_view_journey(page: Page, live_server, seed_dat
     panel.locator("label.rating-input-star[for$='reaction_rating_5']").click()
     panel.locator('textarea[name="reaction_note"]').fill("Incredible sound quality!")
 
+    # There is no thank-you to send unless the user asks for it
+    thank_you = panel.get_by_label("Thank-you to send")
+    expect(thank_you).not_to_be_checked()
+    thank_you.check()
+
     # Submit form and wait for panel to close
     with page.expect_response(
         lambda r: "/profile/received-gifts/add/" in r.url and r.status in (200, 204)
@@ -96,17 +101,16 @@ def test_received_gift_record_and_view_journey(page: Page, live_server, seed_dat
     expect(item).to_contain_text("30th Birthday")
     expect(item).to_contain_text("Over-ear wireless headphones")
 
-    # 5. Toggle thank-you status
+    # 5. Mark the thank-you as sent
     thank_you_btn = item.locator('button[title*="thank-you as sent"]')
     expect(thank_you_btn).to_be_visible()
 
-    with page.expect_response(lambda r: "toggle-thank-you" in r.url and r.status in (200, 204)):
+    with page.expect_response(lambda r: "/thanked/" in r.url and r.status in (200, 204)):
         thank_you_btn.click()
 
-    # Verify status changed to thanked
-    thanked_btn = item.locator('button[title*="thank-you as pending"]')
-    expect(thanked_btn).to_be_visible()
-    expect(thanked_btn).to_contain_text("Thanked")
+    # Once sent, the card has nothing more to say about it
+    expect(item.locator("form button")).to_have_count(0)
+    expect(item).to_be_visible()
 
     # Verify database state
     gift = ReceivedGift.objects.get(recipient_user=alice)
@@ -198,18 +202,18 @@ def test_received_gift_filters_do_not_shift_status_buttons(page: Page, live_serv
         title="Old Scarf",
         giver_label="Aunt Marie",
         received_on=date(2024, 5, 1),
+        thank_you_sent=True,
     )
     ReceivedGift.objects.create(
         recipient_user=alice,
         title="New Lamp",
         giver_label="Uncle Paul",
         received_on=date(2025, 5, 1),
-        thank_you_sent=True,
     )
     login_as(page, live_server.url, "alice")
     open_page(page, f"{live_server.url}{reverse('gift_manager:received_gift_list')}")
     boxes_before = filter_button_boxes(page)
-    assert len(boxes_before) == 3
+    assert len(boxes_before) == 2
 
     # 1. Year select: submits the form without a submitter
     held_routes = hold_list_requests(page, "year=2024")
@@ -224,11 +228,11 @@ def test_received_gift_filters_do_not_shift_status_buttons(page: Page, live_serv
 
     # 2. Status button: the clicked button must not grow either
     boxes_before = filter_button_boxes(page)
-    held_routes = hold_list_requests(page, "thank_you=sent")
-    page.locator(FILTER_BUTTONS).nth(2).click()
+    held_routes = hold_list_requests(page, "thank_you=pending")
+    page.locator(FILTER_BUTTONS).nth(1).click()
     wait_for_held(page, held_routes)
     assert_filter_bar_stable_while_loading(page, boxes_before)
-    with page.expect_response(lambda r: "thank_you=sent" in r.url):
+    with page.expect_response(lambda r: "thank_you=pending" in r.url):
         held_routes[0].continue_()
     expect(page.get_by_text("No received gifts found")).to_be_visible()
 
@@ -266,7 +270,7 @@ def test_received_gift_card_toggle_does_not_dim_results(page: Page, live_server,
     def hold_toggle(route):
         held_toggles.append(route)
 
-    page.route("**/toggle-thank-you/", hold_toggle)
+    page.route("**/thanked/", hold_toggle)
     page.route(lambda url: url.split("?")[0] == list_url, hold_request)
     toggle.click()
     wait_for_held(page, held_toggles)
@@ -287,10 +291,8 @@ def test_received_gift_card_toggle_does_not_dim_results(page: Page, live_server,
 
     with page.expect_response(lambda r: r.url.split("?")[0] == list_url):
         held_routes[0].continue_()
-    expect(
-        page.locator(".received-gift-item").get_by_role("button", name="Thanked")
-    ).to_be_visible()
-    # The new button state is the feedback: no toast in the corner
+    expect(toggle).to_have_count(0)
+    # The button that leaves the card is the feedback: no toast in the corner
     page.wait_for_timeout(500)
     expect(page.locator(".toast", has_text="Thank-you marked")).to_have_count(0)
     expect(page.locator("#received-gifts-results")).to_have_css("opacity", "1")
@@ -372,6 +374,41 @@ def test_received_gift_panel_switches_giver_and_occasion_modes(
     card = page.locator(".received-gift-item", has_text="Photo Album")
     expect(card).to_contain_text("Mom Seed")
     expect(card).to_contain_text("Family")
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+@pytest.mark.parametrize(
+    ("url_name", "labels"),
+    [
+        ("received_gift_create", ["Thank-you to send"]),
+        ("event_create", ["No date yet", "One-time", "Repeating"]),
+        ("secret_santa_create", ["Nobody draws the person who drew them"]),
+    ],
+)
+def test_choices_are_level_with_their_text_on_a_phone(
+    page: Page, live_server, seed_data_e2e, url_name, labels
+):
+    page.set_viewport_size({"width": 390, "height": 800})
+    login_as(page, live_server.url, "alice")
+    open_page(page, live_server.url + reverse(f"gift_manager:{url_name}"))
+
+    for label in labels:
+        choice = page.get_by_label(label).bounding_box()
+        # A long label wraps: the choice goes with its first line
+        text = page.locator("label", has_text=label).evaluate(
+            """label => {
+                const range = document.createRange();
+                range.selectNode(label.lastChild);
+                const {x, y, height} = range.getClientRects()[0];
+                return {x, y, height};
+            }"""
+        )
+        assert choice["width"] == choice["height"], label
+        assert choice["x"] + choice["width"] <= text["x"], label
+        assert choice["y"] + choice["height"] / 2 == pytest.approx(
+            text["y"] + text["height"] / 2, abs=2
+        ), label
 
 
 @pytest.mark.frontend
@@ -712,7 +749,7 @@ def test_received_gift_filters_preserve_thank_you_and_fit_320px(
         giver_label="Aunt Marie",
         received_on=date(2025, 11, 10),
         occasion_text="Birthday",
-        thank_you_sent=True,
+        thank_you_sent=False,
     )
     ReceivedGift.objects.create(
         recipient_user=alice,
@@ -720,7 +757,7 @@ def test_received_gift_filters_preserve_thank_you_and_fit_320px(
         giver_label="Aunt Marie",
         received_on=date(2024, 12, 25),
         occasion_text="Christmas",
-        thank_you_sent=True,
+        thank_you_sent=False,
     )
     ReceivedGift.objects.create(
         recipient_user=alice,
@@ -728,26 +765,26 @@ def test_received_gift_filters_preserve_thank_you_and_fit_320px(
         giver_label="Aunt Marie",
         received_on=date(2025, 5, 1),
         occasion_text="Birthday",
-        thank_you_sent=False,
+        thank_you_sent=True,
     )
 
     login_as(page, live_server.url, "alice")
     open_page(page, f"{live_server.url}{reverse('gift_manager:received_gift_list')}")
 
-    # Select "Sent" radio thank-you filter
-    with page.expect_response(lambda r: "thank_you=sent" in r.url and r.status == 200):
-        page.locator(FILTER_BUTTONS).nth(2).click()
-    expect(page.locator("#filter-thank-you-sent")).to_be_checked()
+    # Select "Awaiting thank-you" radio thank-you filter
+    with page.expect_response(lambda r: "thank_you=pending" in r.url and r.status == 200):
+        page.locator(FILTER_BUTTONS).nth(1).click()
+    expect(page.locator("#filter-thank-you-pending")).to_be_checked()
     expect(page.locator(".received-gift-item", has_text="Jazz Vinyl")).to_be_visible()
     expect(page.locator(".received-gift-item", has_text="Tea Set")).to_be_visible()
     expect(page.locator(".received-gift-item", has_text="Bookmark")).to_have_count(0)
 
-    # Select year 2025: thank_you=sent must remain active
+    # Select year 2025: thank_you=pending must remain active
     with page.expect_response(
-        lambda r: "year=2025" in r.url and "thank_you=sent" in r.url and r.status == 200
+        lambda r: "year=2025" in r.url and "thank_you=pending" in r.url and r.status == 200
     ):
         page.locator(f'{FILTER_FORM} select[name="year"]').select_option("2025")
-    expect(page.locator("#filter-thank-you-sent")).to_be_checked()
+    expect(page.locator("#filter-thank-you-pending")).to_be_checked()
     expect(page.locator(".received-gift-item", has_text="Jazz Vinyl")).to_be_visible()
     expect(page.locator(".received-gift-item", has_text="Tea Set")).to_have_count(0)
     expect(page.locator(".received-gift-item", has_text="Bookmark")).to_have_count(0)

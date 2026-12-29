@@ -10,6 +10,7 @@ from gift_manager.models import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.statuses import RelationStatus
 from gift_manager.tests.e2e.test_new_gift_plan_e2e import name_new
+from gift_manager.tests.e2e.test_phone_layout import wait_for_list_idle
 from gift_manager.tests.e2e.test_received_gift_e2e import login_as
 from gift_manager.tests.e2e.test_received_gift_e2e import open_page
 from gift_manager.tests.factories import GiftFactory
@@ -58,6 +59,8 @@ def test_advanced_list_filters_by_gift_and_by_status_name(page: Page, live_serve
     rows = page.locator("#relation-grid tbody .gridjs-tr")
     status_filter = page.locator("select.column-filter[data-filter-type=option]")
 
+    # The open panel pushes the grid down: a page sized after that has fewer rows than the list
+    wait_for_list_idle(page)
     page.locator(".advanced-list-tools-summary").first.click()
     with override("fr"):
         labels = [str(status.label) for status in RelationStatus]

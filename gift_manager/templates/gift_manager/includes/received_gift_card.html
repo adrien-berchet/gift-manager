@@ -57,7 +57,9 @@
     {% endif %}
 
     <div class="gift-plan-card-actions">
-        {% include "gift_manager/includes/received_gift_thank_you_toggle.html" %}
+        {% if not gift.thank_you_sent %}
+        {% include "gift_manager/includes/received_gift_thank_you_button.html" %}
+        {% endif %}
         <a href="{{ detail_url }}"
            class="btn btn-sm btn-outline-secondary gift-plan-card-utility-action"
            data-action="detail"

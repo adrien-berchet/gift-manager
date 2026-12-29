@@ -86,10 +86,10 @@ def test_received_gift_list_filter_by_thank_you_status(client):
     assert "Pending Gift" in resp_pending.content.decode()
     assert "Thanked Gift" not in resp_pending.content.decode()
 
-    # Filter sent
-    resp_sent = client.get(url, {"thank_you": "sent"})
-    assert "Pending Gift" not in resp_sent.content.decode()
-    assert "Thanked Gift" in resp_sent.content.decode()
+    # Only the pending gift shows a reminder
+    content = client.get(url).content.decode()
+    assert "Thanked Gift" in content
+    assert content.count("Thank-you pending") == 1
 
 
 @pytest.mark.django_db
@@ -109,6 +109,41 @@ def test_received_gift_detail_view(client):
     client.force_login(other_user)
     resp_other = client.get(url)
     assert resp_other.status_code == 404
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("sent", [True, False])
+def test_thank_you_to_send_is_ticked_only_for_a_pending_one(client, sent):
+    user = UserFactory()
+    client.force_login(user)
+    gift = ReceivedGiftFactory(recipient_user=user, thank_you_sent=sent)
+    edit_url = reverse("gift_manager:received_gift_edit", args=[gift.received_gift_id])
+
+    new_form = client.get(reverse("gift_manager:received_gift_create")).context["form"]
+    saved_form = client.get(edit_url).context["form"]
+
+    assert not new_form["thank_you_to_send"].value()
+    assert saved_form["thank_you_to_send"].value() is not sent
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("ticked", "sent"), [({}, True), ({"thank_you_to_send": "on"}, False)])
+def test_thank_you_is_pending_only_when_ticked(client, ticked, sent):
+    user = UserFactory()
+    client.force_login(user)
+    data = {"title": "Scarf", "received_on": "2026-06-20", "giver_label": "Aunt Marie", **ticked}
+
+    client.post(reverse("gift_manager:received_gift_create"), data)
+    gift = ReceivedGift.objects.get(recipient_user=user)
+    assert gift.thank_you_sent is sent
+
+    # Editing the gift changes it too
+    gift.thank_you_sent = not sent
+    gift.save()
+    edit_url = reverse("gift_manager:received_gift_edit", args=[gift.received_gift_id])
+    client.post(edit_url, data)
+    gift.refresh_from_db()
+    assert gift.thank_you_sent is sent
 
 
 @pytest.mark.django_db
@@ -132,7 +167,6 @@ def test_received_gift_create_view_post_valid(client):
         "occasion_text": "Winter Visit",
         "reaction_rating": "5",
         "reaction_note": "So cozy!",
-        "thank_you_sent": "on",
     }
     response = client.post(url, data)
     assert response.status_code == 302
@@ -208,35 +242,25 @@ def test_received_gift_delete_view(client):
 
 
 @pytest.mark.django_db
-def test_received_gift_toggle_thank_you(client):
+def test_received_gift_thanked_twice_stays_thanked(client):
     user = UserFactory()
     client.force_login(user)
-
     gift = ReceivedGiftFactory(recipient_user=user, thank_you_sent=False)
-    url = reverse(
-        "gift_manager:received_gift_toggle_thank_you", kwargs={"pk": gift.received_gift_id}
-    )
+    url = reverse("gift_manager:received_gift_thanked", kwargs={"pk": gift.received_gift_id})
 
-    # Toggle to True
-    client.post(url)
-    gift.refresh_from_db()
-    assert gift.thank_you_sent is True
-
-    # Toggle back to False
-    client.post(url)
-    gift.refresh_from_db()
-    assert gift.thank_you_sent is False
+    for _ in range(2):
+        client.post(url)
+        gift.refresh_from_db()
+        assert gift.thank_you_sent is True
 
 
 @pytest.mark.django_db
-def test_received_gift_toggle_thank_you_htmx_refreshes_list_without_notification(client):
-    """The toggled button already shows the result: no toast and no flash message."""
+def test_received_gift_thanked_htmx_refreshes_list_without_notification(client):
+    """The button that disappears already shows the result: no toast and no flash message."""
     user = UserFactory()
     client.force_login(user)
     gift = ReceivedGiftFactory(recipient_user=user, thank_you_sent=False)
-    url = reverse(
-        "gift_manager:received_gift_toggle_thank_you", kwargs={"pk": gift.received_gift_id}
-    )
+    url = reverse("gift_manager:received_gift_thanked", kwargs={"pk": gift.received_gift_id})
 
     resp = client.post(url, headers={"HX-Request": "true"})
 
@@ -248,13 +272,11 @@ def test_received_gift_toggle_thank_you_htmx_refreshes_list_without_notification
 
 
 @pytest.mark.django_db
-def test_received_gift_toggle_thank_you_without_htmx_redirects_without_message(client):
+def test_received_gift_thanked_without_htmx_redirects_without_message(client):
     user = UserFactory()
     client.force_login(user)
     gift = ReceivedGiftFactory(recipient_user=user, thank_you_sent=False)
-    url = reverse(
-        "gift_manager:received_gift_toggle_thank_you", kwargs={"pk": gift.received_gift_id}
-    )
+    url = reverse("gift_manager:received_gift_thanked", kwargs={"pk": gift.received_gift_id})
 
     resp = client.post(url, follow=True)
 
@@ -561,18 +583,18 @@ def test_received_gift_list_preserves_query_string_and_radio_thank_you(client):
         title="Holiday Mug",
         received_on=date(2025, 12, 25),
         occasion_text="Xmas",
-        thank_you_sent=True,
+        thank_you_sent=False,
     )
     url = reverse("gift_manager:received_gift_list")
 
-    resp = client.get(f"{url}?year=2025&thank_you=sent&occasion=Xmas")
+    resp = client.get(f"{url}?year=2025&thank_you=pending&occasion=Xmas")
     assert resp.status_code == 200
     html = resp.content.decode()
 
     # hx-get on #received-gifts-container preserves active filters for list:update reloads
     assert 'hx-get="' in html
     assert "year=2025" in html
-    assert "thank_you=sent" in html
+    assert "thank_you=pending" in html
     assert "occasion=Xmas" in html
     assert 'type="radio"' in html
     assert 'name="thank_you"' in html
