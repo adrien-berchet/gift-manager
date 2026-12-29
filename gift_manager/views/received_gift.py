@@ -203,9 +203,6 @@ class ReceivedGiftListView(LoginRequiredMixin, View):
         if filter_thank_you in {"pending", "0", "false"}:
             filter_thank_you = "pending"
             queryset = queryset.filter(thank_you_sent=False)
-        elif filter_thank_you in {"sent", "1", "true"}:
-            filter_thank_you = "sent"
-            queryset = queryset.filter(thank_you_sent=True)
         else:
             filter_thank_you = ""
 
@@ -492,18 +489,18 @@ class ReceivedGiftToggleFulfillsWishView(LoginRequiredMixin, View):
         return redirect("gift_manager:wish_edit", wish_id=wish.wish_id)
 
 
-class ReceivedGiftToggleThankYouView(LoginRequiredMixin, View):
-    """Toggle thank-you sent flag on a received gift."""
+class ReceivedGiftThankedView(LoginRequiredMixin, View):
+    """Mark the thank-you of a received gift as sent; the edit form can ask for one again."""
 
     def post(self, request, pk, *args, **kwargs):
         gift = get_object_or_404(
             ReceivedGift.objects.for_user(request.user),
             received_gift_id=pk,
         )
-        gift.thank_you_sent = not gift.thank_you_sent
+        gift.thank_you_sent = True
         gift.save(update_fields=["thank_you_sent"])
 
-        # No toast or flash message: the button changes in the details and leaves the card
+        # No toast or flash message: the button disappears
         if request.headers.get("HX-Request") == "true":
             response = HttpResponse("")
             response["HX-Reswap"] = "none"

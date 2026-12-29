@@ -285,12 +285,16 @@ def test_thank_you_status_changes_from_the_received_gift_panel(
     details = page.locator("#detailPanel")
     details.get_by_role("button", name="Thank-you pending").click()
 
-    expect(details.get_by_role("button", name="Thanked")).to_be_visible()
+    expect(details.get_by_text("Thank-you status")).to_have_count(0)
+    expect(details).to_contain_text("Warm socks")
     expect(card.locator("form button")).to_have_count(0)
     assert ReceivedGift.objects.get(pk=gift.pk).thank_you_sent
 
-    # The panel can undo it, which brings the button of the card back
-    details.get_by_role("button", name="Thanked").click()
+    # After a wrong click, the form brings the reminder back
+    details.get_by_role("button", name="Edit").click()
+    form = page.locator("#editPanel")
+    form.get_by_label("Thank-you to send").check()
+    form.locator('button[type="submit"].btn-primary').click()
     expect(card.locator("form button")).to_contain_text("Thank-you pending")
 
 

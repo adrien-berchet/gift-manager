@@ -114,8 +114,8 @@ from .received_gift import ReceivedGiftDeleteView
 from .received_gift import ReceivedGiftDetailView
 from .received_gift import ReceivedGiftListView
 from .received_gift import ReceivedGiftShareReactionView
+from .received_gift import ReceivedGiftThankedView
 from .received_gift import ReceivedGiftToggleFulfillsWishView
-from .received_gift import ReceivedGiftToggleThankYouView
 from .received_gift import ReceivedGiftUpdateView
 from .received_gift import RelationRevealView
 
@@ -280,8 +280,8 @@ __all__ = [
     "ReceivedGiftDetailView",
     "ReceivedGiftListView",
     "ReceivedGiftShareReactionView",
+    "ReceivedGiftThankedView",
     "ReceivedGiftToggleFulfillsWishView",
-    "ReceivedGiftToggleThankYouView",
     "ReceivedGiftUpdateView",
     "RecipientListView",
     "RegenerateCalendarFeedView",

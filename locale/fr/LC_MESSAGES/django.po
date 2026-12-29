@@ -5828,10 +5828,6 @@ msgid "Awaiting thank-you"
 msgstr "Remerciement en attente"
 
 #: gift_manager/templates/gift_manager/includes/received_gift_list_partial.html
-msgid "Sent"
-msgstr "Envoyé"
-
-#: gift_manager/templates/gift_manager/includes/received_gift_list_partial.html
 msgid "Reset filters"
 msgstr "Réinitialiser les filtres"
 
@@ -5859,19 +5855,11 @@ msgstr ""
 msgid "Record your first received gift"
 msgstr "Enregistrer votre premier cadeau reçu"
 
-#: gift_manager/templates/gift_manager/includes/received_gift_thank_you_toggle.html
-msgid "Click to mark thank-you as pending"
-msgstr "Cliquer pour marquer le remerciement comme en attente"
-
-#: gift_manager/templates/gift_manager/includes/received_gift_thank_you_toggle.html
-msgid "Thanked"
-msgstr "Remercié"
-
-#: gift_manager/templates/gift_manager/includes/received_gift_thank_you_toggle.html
+#: gift_manager/templates/gift_manager/includes/received_gift_thank_you_button.html
 msgid "Click to mark thank-you as sent"
 msgstr "Cliquer pour marquer le remerciement comme envoyé"
 
-#: gift_manager/templates/gift_manager/includes/received_gift_thank_you_toggle.html
+#: gift_manager/templates/gift_manager/includes/received_gift_thank_you_button.html
 msgid "Thank-you pending"
 msgstr "Remerciement en attente"
 

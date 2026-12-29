@@ -136,11 +136,11 @@ class TestPlanQuickActions:
 
 
 @SURFACES
-def test_received_gift_details_toggle_the_thank_you_status(authenticated_client, user, headers):
+def test_received_gift_details_show_the_thank_you_only_while_pending(
+    authenticated_client, user, headers
+):
     gift = ReceivedGiftFactory(recipient_user=user, thank_you_sent=False)
-    toggle_url = reverse(
-        "gift_manager:received_gift_toggle_thank_you", args=[gift.received_gift_id]
-    )
+    thanked_url = reverse("gift_manager:received_gift_thanked", args=[gift.received_gift_id])
 
     def content():
         return _content(
@@ -148,14 +148,14 @@ def test_received_gift_details_toggle_the_thank_you_status(authenticated_client,
         )
 
     before = content()
-    assert before.count(f'action="{toggle_url}"') == 1
+    assert before.count(f'action="{thanked_url}"') == 1
     assert "Thank-you pending" in before
 
-    authenticated_client.post(toggle_url, headers=HTMX)
+    authenticated_client.post(thanked_url, headers=HTMX)
 
     after = content()
-    assert "Thanked" in after
-    assert "Thank-you pending" not in after
+    assert thanked_url not in after
+    assert "Thank-you status" not in after
 
 
 class TestGroupPageButtons:

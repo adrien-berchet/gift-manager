@@ -82,18 +82,6 @@
               <span class="badge bg-danger rounded-pill ms-1">{{ pending_thank_you_count }}</span>
               {% endif %}
             </label>
-
-            <input type="radio"
-                   class="btn-check"
-                   name="thank_you"
-                   id="filter-thank-you-sent"
-                   value="sent"
-                   autocomplete="off"
-                   {% if filter_thank_you == 'sent' %}checked{% endif %}
-                   onchange="this.form.requestSubmit()">
-            <label class="btn {% if filter_thank_you == 'sent' %}btn-primary{% else %}btn-outline-secondary{% endif %}" for="filter-thank-you-sent">
-              <i class="fas fa-check me-1" aria-hidden="true"></i>{% trans "Sent" %}
-            </label>
           </div>
         </div>
 

@@ -325,9 +325,9 @@ urlpatterns = [
         name="received_gift_toggle_fulfills_wish",
     ),
     path(
-        "profile/received-gifts/<uuid:pk>/toggle-thank-you/",
-        views.ReceivedGiftToggleThankYouView.as_view(),
-        name="received_gift_toggle_thank_you",
+        "profile/received-gifts/<uuid:pk>/thanked/",
+        views.ReceivedGiftThankedView.as_view(),
+        name="received_gift_thanked",
     ),
     path(
         "profile/received-gifts/<uuid:pk>/share-reaction/",
