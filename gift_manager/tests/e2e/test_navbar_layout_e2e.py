@@ -101,6 +101,33 @@ def open_account_menu(page):
     return menu
 
 
+@pytest.mark.parametrize(
+    ("toggle", "count"),
+    [("#navbarMoreDropdown", 7), ("main .dropdown-toggle-split", 4)],
+    ids=["more", "new-item"],
+)
+def test_menu_texts_start_at_the_same_position(navbar_page, live_server, toggle, count):
+    """Icons have different widths, which must not shift the texts that follow them."""
+    page = navbar_page
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.goto(f"{live_server.url}/en/")
+    page.evaluate("document.fonts.ready")
+    page.locator(toggle).click()
+    menu = page.locator(f"{toggle} + .dropdown-menu")
+    expect(menu).to_be_visible()
+
+    starts = menu.locator(".dropdown-item").evaluate_all(
+        """items => items.map(item => {
+            const text = document.createRange();
+            text.selectNodeContents(item.querySelector('i').nextSibling);
+            return text.getBoundingClientRect().left - item.getBoundingClientRect().left;
+        })"""
+    )
+
+    assert len(starts) == count
+    assert max(starts) - min(starts) < 0.5, starts
+
+
 @pytest.mark.parametrize("width", [992, WIDE_WIDTH])
 def test_navbar_controls_keep_their_names_when_compact(navbar_page, live_server, width):
     """Entries reduced to an icon must still be announced by screen readers."""

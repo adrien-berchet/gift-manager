@@ -151,38 +151,38 @@
                         <ul class="dropdown-menu" aria-labelledby="navbarMoreDropdown">
                             <li>
                                 <a class="dropdown-item {% if 'event' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'gift_manager:events' %}">
-                                    <i class="fas fa-calendar-alt me-2" aria-hidden="true"></i>{% trans "Events" %}
+                                    <i class="fas fa-calendar-alt fa-width-fixed me-2" aria-hidden="true"></i>{% trans "Events" %}
                                 </a>
                             </li>
                             <li>
                                 <a class="dropdown-item {% if 'gift_tag' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'gift_manager:gift_tag_explorer' %}">
-                                    <i class="fas fa-tags me-2" aria-hidden="true"></i>{% trans "Tags" %}
+                                    <i class="fas fa-tags fa-width-fixed me-2" aria-hidden="true"></i>{% trans "Tags" %}
                                 </a>
                             </li>
                             <li>
                                 <a class="dropdown-item {% if 'relation_status' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'gift_manager:relation_statuses' %}">
-                                    <i class="fas fa-tasks me-2" aria-hidden="true"></i>{% trans "Statuses" %}
+                                    <i class="fas fa-tasks fa-width-fixed me-2" aria-hidden="true"></i>{% trans "Statuses" %}
                                 </a>
                             </li>
                             <li>
                                 <a class="dropdown-item {% if current_section == 'more' and 'wish' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'gift_manager:wishlist_list' %}">
-                                    <i class="fas fa-gift me-2" aria-hidden="true"></i>{% trans "My Wishlist" %}
+                                    <i class="fas fa-gift fa-width-fixed me-2" aria-hidden="true"></i>{% trans "My Wishlist" %}
                                 </a>
                             </li>
                             <li>
                                 <a class="dropdown-item {% if 'received_gift' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'gift_manager:received_gift_list' %}">
-                                    <i class="fas fa-box-open me-2" aria-hidden="true"></i>{% trans "Received Gifts" %}
+                                    <i class="fas fa-box-open fa-width-fixed me-2" aria-hidden="true"></i>{% trans "Received Gifts" %}
                                 </a>
                             </li>
                             <li>
                                 <a class="dropdown-item {% if 'secret_santa' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'gift_manager:secret_santa_list' %}">
-                                    <i class="fas fa-hat-wizard me-2" aria-hidden="true"></i>{% trans "Secret Santa" %}
+                                    <i class="fas fa-hat-wizard fa-width-fixed me-2" aria-hidden="true"></i>{% trans "Secret Santa" %}
                                 </a>
                             </li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
                                 <a class="dropdown-item {% if request.resolver_match.url_name == 'share_objects' %}active{% endif %}" href="{% url 'gift_manager:share_objects' %}">
-                                    <i class="fas fa-share-nodes me-2" aria-hidden="true"></i>{% trans "Share" %}
+                                    <i class="fas fa-share-nodes fa-width-fixed me-2" aria-hidden="true"></i>{% trans "Share" %}
                                 </a>
                             </li>
                         </ul>
