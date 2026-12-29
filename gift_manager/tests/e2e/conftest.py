@@ -5,8 +5,12 @@ including browser configuration, test data setup, and utility functions for
 interacting with the modern UX interface components.
 """
 
+import threading
+
 import pytest
 from allauth.account.models import EmailAddress
+from django.core.signals import request_finished
+from django.core.signals import request_started
 
 from gift_manager.models import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
@@ -14,6 +18,44 @@ from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import UserFactory
+
+# =============================================================================
+# Live Server
+# =============================================================================
+
+
+@pytest.fixture(autouse=True)
+def finish_live_server_requests():
+    """Finish the requests of a test before its database is reset, or both can deadlock.
+
+    Closing a page does not stop the requests that the server still handles. pytest-django sets
+    its database fixture up before this one and ``page`` comes after: this one ends once the page
+    is closed, and before the reset.
+    """
+    # The threads of the live server cannot be joined instead: the browser keeps idle ones alive
+    running = set()
+    changed = threading.Condition()
+
+    def on_start(**kwargs):
+        with changed:
+            running.add(threading.get_ident())
+
+    def on_finish(**kwargs):
+        with changed:
+            running.discard(threading.get_ident())
+            changed.notify_all()
+
+    def finish():
+        with changed:
+            changed.wait_for(lambda: not running, timeout=10)
+
+    request_started.connect(on_start)
+    request_finished.connect(on_finish)
+    yield finish
+    finish()
+    request_started.disconnect(on_start)
+    request_finished.disconnect(on_finish)
+
 
 # =============================================================================
 # Seed Data Fixtures
