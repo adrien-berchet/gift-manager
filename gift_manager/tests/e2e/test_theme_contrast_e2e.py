@@ -12,6 +12,7 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.secret_santa import service as secret_santa_service
 from gift_manager.services import PermissionService
+from gift_manager.tests.e2e.base_test import BaseE2ETest
 from gift_manager.tests.e2e.test_qa_second_pass_e2e import _contrast
 from gift_manager.tests.e2e.test_received_gift_e2e import login_as
 from gift_manager.tests.e2e.test_received_gift_e2e import open_page
@@ -335,18 +336,42 @@ def test_outlined_buttons_are_outlined_and_readable(page: Page, live_server, see
 
 @pytest.mark.frontend
 @pytest.mark.e2e
-def test_field_errors_are_readable(page: Page, live_server, db):
+@pytest.mark.parametrize("selector", [".invalid-feedback", ".form-label .text-danger"])
+def test_errors_and_required_marks_of_fields_are_readable(page: Page, live_server, db, selector):
     open_page(page, f"{live_server.url}{reverse('account_signup')}")
     page.get_by_role("button", name="Create my account").click()
-    error = ".invalid-feedback"
     for theme in ("light", "dark"):
         page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
-        page.wait_for_selector(error, state="visible")
-        _wait_for_transitions(page, error)
-        cells = page.evaluate(COLORS_JS, error)
+        page.wait_for_selector(selector, state="visible")
+        _wait_for_transitions(page, selector)
+        cells = page.evaluate(COLORS_JS, selector)
         assert cells, theme
         unreadable = [cell for cell in cells if _contrast(cell[1], cell[2]) < MIN_CONTRAST]
         assert not unreadable, (theme, unreadable)
+
+
+class TestBulkDeleteDialog(BaseE2ETest):
+    def test_results_are_readable(self, page: Page, live_server, seed_data_e2e):
+        login_as(page, live_server.url, "alice")
+        open_page(page, f"{live_server.url}{reverse('gift_manager:gifts')}")
+        _wait_for_grid(page)
+        self.select_bulk_items(page, [0])
+        self.get_bulk_toolbar(page).locator("[data-action='bulk-delete']").click()
+        result = f"#{self.wait_for_bulk_delete_modal(page)} .result-item"
+        # Shown without deleting anything, as the dialog closes itself shortly after the results
+        page.evaluate(
+            """(selector) => document.querySelectorAll(`.bulk-delete-results, ${selector}`)
+                .forEach(el => { el.style.display = 'block'; })""",
+            result,
+        )
+        for theme in ("light", "dark"):
+            page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
+            page.wait_for_selector(result, state="visible")
+            _wait_for_transitions(page, result)
+            cells = page.evaluate(COLORS_JS, result)
+            assert cells, theme
+            unreadable = [cell for cell in cells if _contrast(cell[1], cell[2]) < MIN_CONTRAST]
+            assert not unreadable, (theme, unreadable)
 
 
 @pytest.mark.frontend
