@@ -454,6 +454,15 @@ class TestAcceptInvitationView:
         assert self.invitation.accepted is False
         assert not self.recipient.profile.friends.exists()
 
+    @pytest.mark.parametrize("url_name", ["account_login", "account_signup"])
+    def test_entrance_pages_open_the_home_page_once_logged_in(self, url_name):
+        """The error of a pending invitation is shown by the login only."""
+        self._open_invitation_then_log_in("different@example.com")
+
+        response = self.client.get(reverse(url_name), follow=True)
+
+        assert response.redirect_chain[-1][0] == reverse("gift_manager:home")
+
     @pytest.mark.parametrize(
         ("confirmed_email", "accepted"),
         [("recipient@example.com", True), ("unrelated@example.com", False)],

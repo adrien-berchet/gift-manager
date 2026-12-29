@@ -226,9 +226,6 @@ CONTENT_SECURITY_POLICY = ""
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LOGIN_REDIRECT_URL = "/"
-# Set because allauth would otherwise use the redirect of the login, which returns to a pending
-# invitation: confirming an unrelated address would then show the error of this invitation
-ACCOUNT_EMAIL_CONFIRMATION_AUTHENTICATED_REDIRECT_URL = LOGIN_REDIRECT_URL
 LOGOUT_REDIRECT_URL = "/"
 
 # Site ID configuration
