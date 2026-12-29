@@ -217,7 +217,7 @@
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-full);
     background: var(--color-secondary-light);
-    color: var(--color-secondary);
+    color: var(--color-secondary-hover); /* --color-secondary is too pale on this background */
     font-size: var(--text-xs);
     font-weight: 600;
     line-height: 1.2;

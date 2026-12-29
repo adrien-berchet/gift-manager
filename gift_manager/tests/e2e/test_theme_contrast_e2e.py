@@ -191,6 +191,15 @@ def test_explorer_counts_are_readable(page: Page, live_server, seed_data_e2e):
 
 @pytest.mark.frontend
 @pytest.mark.e2e
+def test_explorer_gift_tags_are_readable(page: Page, live_server, seed_data_e2e):
+    tag = seed_data_e2e.tags["electronics"]
+    login_as(page, live_server.url, "alice")
+    url = live_server.url + reverse("gift_manager:gift_tag_explorer_with_tag", args=[tag.tag_id])
+    _assert_readable(page, url, [".explorer-chip"])
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
 @pytest.mark.parametrize(
     ("page_name", "selector"),
     [
@@ -205,6 +214,17 @@ def test_hovered_controls_are_readable(page: Page, live_server, seed_data_e2e, p
     login_as(page, live_server.url, "alice")
     url = f"{live_server.url}{reverse(f'gift_manager:{page_name}', args=args)}"
     _assert_readable(page, url, [selector], hover=True)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_hovered_dashboard_buttons_are_readable(page: Page, live_server, seed_data_e2e):
+    secret_santa_service.create_exchange(
+        seed_data_e2e.alice, name="Office", exchange_date=timezone.localdate()
+    )
+    login_as(page, live_server.url, "alice")
+    url = f"{live_server.url}{reverse('gift_manager:home')}"
+    _assert_readable(page, url, [".secret-santa-card .quick-action-btn"], hover=True)
 
 
 # Own colours of an element and its first opaque background, after a hover if asked
