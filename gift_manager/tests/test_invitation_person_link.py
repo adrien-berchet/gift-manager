@@ -213,7 +213,6 @@ def test_accepting_links_the_record_new_user(client):
         {
             "username": "newbie_user",
             "email": "newbie@example.com",
-            "email2": "newbie@example.com",
             "password1": "StrongPassword123!",
             "password2": "StrongPassword123!",
         },

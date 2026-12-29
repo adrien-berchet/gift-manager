@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 14:53+0100\n"
+"POT-Creation-Date: 2026-12-29 19:02+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -25,6 +25,10 @@ msgstr "Anglais"
 #: GiftManager/settings/base.py
 msgid "French"
 msgstr "Français"
+
+#: GiftManager/views.py
+msgid "You log in with it, and your friends see it."
+msgstr "Il sert à vous connecter, et vos amis le voient."
 
 #: GiftManager/views.py
 msgid "This account is disabled. Please contact an administrator."
@@ -2475,6 +2479,36 @@ msgstr ""
 msgid "Delete my user account"
 msgstr "Supprimer mon compte utilisateur"
 
+#: gift_manager/templates/account/email_confirm.html
+msgid "Confirm your email address"
+msgstr "Confirmer votre adresse email"
+
+#: gift_manager/templates/account/email_confirm.html
+#, python-format
+msgid ""
+"Confirm that <strong>%(email)s</strong> is your address for the account "
+"<strong>%(user_display)s</strong>."
+msgstr "Confirmez que <strong>%(email)s</strong> est bien votre adresse pour le compte <strong>%(user_display)s</strong>."
+
+#: gift_manager/templates/account/email_confirm.html
+#: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/includes/modal_base.html
+#: gift_manager/templates/gift_manager/includes/person_link_form_partial.html
+msgid "Confirm"
+msgstr "Confirmer"
+
+#: gift_manager/templates/account/email_confirm.html
+#, python-format
+msgid "<strong>%(email)s</strong> is already confirmed by another account."
+msgstr "<strong>%(email)s</strong> est déjà confirmée par un autre compte."
+
+#: gift_manager/templates/account/email_confirm.html
+#, python-format
+msgid ""
+"This link has expired or was already used. If your address is not confirmed "
+"yet, <a href=\"%(email_url)s\">ask for a new link</a>."
+msgstr "Ce lien a expiré ou a déjà été utilisé. Si votre adresse n'est pas encore confirmée, <a href=\"%(email_url)s\">demandez un nouveau lien</a>."
+
 #: gift_manager/templates/account/login.html
 #: gift_manager/templates/gift_manager/base.html
 #: gift_manager/templates/gift_manager/home.html
@@ -2497,6 +2531,48 @@ msgstr "Se connecter avec une clé d'accès"
 #: gift_manager/templates/account/login.html
 msgid "Send me a sign-in code"
 msgstr "M'envoyer un code de connexion"
+
+#: gift_manager/templates/account/signup.html
+msgid "Create an account"
+msgstr "Créer un compte"
+
+#: gift_manager/templates/account/signup.html
+#, python-format
+msgid ""
+"%(name)s invited you. To become friends, use this email address and open the "
+"confirmation link in this browser."
+msgstr ""
+"%(name)s vous invite. Pour devenir amis, utilisez cette adresse email et "
+"ouvrez le lien de confirmation dans ce navigateur."
+
+#: gift_manager/templates/account/signup.html
+msgid "Already have an account?"
+msgstr "Vous avez déjà un compte ?"
+
+#: gift_manager/templates/account/signup.html
+msgid "Log in"
+msgstr "Se connecter"
+
+#: gift_manager/templates/account/signup.html
+msgid "Create my account"
+msgstr "Créer mon compte"
+
+#: gift_manager/templates/account/verification_sent.html
+msgid "Check your emails"
+msgstr "Vérifiez vos emails"
+
+#: gift_manager/templates/account/verification_sent.html
+msgid ""
+"We sent you a link to confirm your address. Open it in this browser to be "
+"logged in right away."
+msgstr "Nous vous avons envoyé un lien pour confirmer votre adresse. Ouvrez-le dans ce navigateur pour être connecté directement."
+
+#: gift_manager/templates/account/verification_sent.html
+#, python-format
+msgid ""
+"Nothing received after a few minutes? Check your spam folder, or <a "
+"href=\"%(login_url)s\">log in</a> to receive a new link."
+msgstr "Rien reçu après quelques minutes ? Regardez dans les indésirables, ou <a href=\"%(login_url)s\">connectez-vous</a> pour recevoir un nouveau lien."
 
 #: gift_manager/templates/allauth/elements/h1.html
 #: gift_manager/templates/gift_manager/send_invitation.html
@@ -2767,12 +2843,6 @@ msgstr "Aucun résultat trouvé pour"
 #: gift_manager/templates/gift_manager/base.html
 msgid "An error occurred while searching."
 msgstr "Une erreur s'est produite lors de la recherche."
-
-#: gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/includes/modal_base.html
-#: gift_manager/templates/gift_manager/includes/person_link_form_partial.html
-msgid "Confirm"
-msgstr "Confirmer"
 
 #: gift_manager/templates/gift_manager/base.html
 #: gift_manager/templates/gift_manager/profile/account.html
@@ -4774,6 +4844,19 @@ msgstr "obligatoire"
 msgid "Clear all"
 msgstr "Tout effacer"
 
+#: gift_manager/templates/gift_manager/includes/forms/field.html
+#: gift_manager/templates/gift_manager/includes/getting_started_card.html
+msgid "Hide"
+msgstr "Masquer"
+
+#: gift_manager/templates/gift_manager/includes/forms/field.html
+msgid "Show"
+msgstr "Afficher"
+
+#: gift_manager/templates/gift_manager/includes/forms/field.html
+msgid "the passwords"
+msgstr "les mots de passe"
+
 #: gift_manager/templates/gift_manager/includes/forms/gift_fields.html
 #: gift_manager/templates/gift_manager/includes/forms/new_object.html
 #: gift_manager/templates/gift_manager/includes/forms/person_fields.html
@@ -4944,10 +5027,6 @@ msgstr "C'est fait. Vous pouvez aussi :"
 #, python-format
 msgid "%(done)s of 4 steps done"
 msgstr "%(done)s étapes sur 4 terminées"
-
-#: gift_manager/templates/gift_manager/includes/getting_started_card.html
-msgid "Hide"
-msgstr "Masquer"
 
 #: gift_manager/templates/gift_manager/includes/getting_started_card.html
 msgid "Explore more"

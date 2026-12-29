@@ -1,14 +1,21 @@
 """Tests for authentication and email verification."""
 
 import re
+import uuid
 from html import unescape
 from uuid import UUID
 
 import pytest
 from allauth.account.models import EmailAddress
 from django.contrib.auth.models import User
+from django.core import mail
 from django.test import Client
 from django.urls import reverse
+from pytest_django.asserts import assertContains
+from pytest_django.asserts import assertNotContains
+
+from gift_manager.email_encoding import encode_email
+from gift_manager.models import Invitation
 
 
 @pytest.mark.django_db
@@ -131,7 +138,6 @@ class TestEmailVerification:
             {
                 "username": "newuser",
                 "email": "newuser@example.com",
-                "email2": "newuser@example.com",
                 "password1": "StrongPassword123!",
                 "password2": "StrongPassword123!",
             },
@@ -274,3 +280,99 @@ class TestLoginPage:
         session_cookie = response.cookies[settings.SESSION_COOKIE_NAME]
         assert session_cookie["max-age"] == settings.SESSION_COOKIE_AGE
         assert session_cookie["expires"] != ""
+
+
+@pytest.mark.django_db
+class TestSignupPages:
+    """The sign-up form and the pages that confirm the email address."""
+
+    PASSWORD = "StrongPassword123!"
+
+    def _sign_up(self, client) -> str:
+        """Create an account and return the path of the link received by email."""
+        response = client.post(
+            reverse("account_signup"),
+            {
+                "email": "camille@example.com",
+                "username": "camille",
+                "password1": self.PASSWORD,
+                "password2": self.PASSWORD,
+            },
+        )
+        assert response.url == reverse("account_email_verification_sent")
+        return re.search(r"https?://[^/]+(/accounts/confirm-email/\S+)", mail.outbox[-1].body)[1]
+
+    def test_form_asks_for_the_email_once_and_the_password_twice(self, client):
+        response = client.get(reverse("account_signup"))
+
+        assert list(response.context["form"].fields) == [
+            "email",
+            "username",
+            "password1",
+            "password2",
+        ]
+        assertContains(response, "at least 10 characters")
+        assertNotContains(response, "entirely numeric")
+
+    def test_other_password_rules_are_explained_when_broken(self, client):
+        response = client.post(
+            reverse("account_signup"),
+            {
+                "email": "camille@example.com",
+                "username": "camille",
+                "password1": "83920174655",
+                "password2": "83920174655",
+            },
+        )
+
+        assertContains(response, "entirely numeric")
+        assert not User.objects.exists()
+
+    def test_invited_person_sees_who_invited_them(self, client):
+        sender = User.objects.create_user(username="alice", password=self.PASSWORD)
+        invitation = Invitation.objects.create(
+            sender=sender, recipient_email=encode_email("camille@example.com"), token=uuid.uuid4()
+        )
+
+        response = client.get(
+            reverse("account_signup"), {"invitation_token": str(invitation.token)}
+        )
+
+        assertContains(response, "alice invited you.")
+        assertContains(response, 'value="camille@example.com"')
+
+    def test_link_logs_in_the_browser_of_the_sign_up(self, client):
+        link = self._sign_up(client)
+        assertContains(client.get(link), "camille@example.com")
+        assert "_auth_user_id" not in client.session
+
+        response = client.post(link)
+
+        assert response.url == "/"
+        assert "_auth_user_id" in client.session
+
+    def test_link_only_confirms_the_address_in_another_browser(self, client):
+        link = self._sign_up(client)
+        other_browser = Client()
+
+        response = other_browser.post(link)
+
+        assert response.url == reverse("account_login")
+        assert "_auth_user_id" not in other_browser.session
+        assert EmailAddress.objects.get().verified
+
+    def test_used_link_offers_a_new_one(self, client):
+        link = self._sign_up(client)
+        client.post(link)
+
+        assertContains(Client().get(link), "ask for a new link")
+
+    def test_login_before_confirmation_sends_a_new_link(self, client):
+        self._sign_up(client)
+
+        response = Client().post(
+            reverse("account_login"), {"login": "camille", "password": self.PASSWORD}, follow=True
+        )
+
+        assertContains(response, "Check your emails")
+        assert len(mail.outbox) == 2

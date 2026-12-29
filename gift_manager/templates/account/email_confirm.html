@@ -1,0 +1,37 @@
+{% extends "account/base_entrance_card.html" %}
+{% load i18n account %}
+{% block head_title %}
+    {% trans "Confirm your email address" %}
+{% endblock head_title %}
+{% block card %}
+    <h1 class="h3 fw-bold mb-3">{% trans "Confirm your email address" %}</h1>
+    {% if can_confirm %}
+    {% user_display confirmation.email_address.user as user_display %}
+    <p>
+        {% blocktrans trimmed %}
+            Confirm that <strong>{{ email }}</strong> is your address for the account <strong>{{ user_display }}</strong>.
+        {% endblocktrans %}
+    </p>
+    <form method="post" action="{% url 'account_confirm_email' confirmation.key %}">
+        {% csrf_token %}
+        {{ redirect_field }}
+        <div class="d-grid">
+            <button type="submit" class="btn btn-primary">{% trans "Confirm" %}</button>
+        </div>
+    </form>
+    {% elif confirmation %}
+    <p class="mb-0">
+        {% blocktrans trimmed %}
+            <strong>{{ email }}</strong> is already confirmed by another account.
+        {% endblocktrans %}
+    </p>
+    {% else %}
+    <p class="mb-0">
+        {% url 'account_email' as email_url %}
+        {% blocktrans trimmed %}
+            This link has expired or was already used. If your address is not confirmed yet,
+            <a href="{{ email_url }}">ask for a new link</a>.
+        {% endblocktrans %}
+    </p>
+    {% endif %}
+{% endblock card %}

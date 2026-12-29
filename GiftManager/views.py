@@ -1,4 +1,5 @@
 from allauth.account.forms import LoginForm as AllAuthLoginForm
+from allauth.account.forms import SignupForm as AllAuthSignupForm
 from allauth.account.views import EmailView
 from allauth.account.views import LoginView
 from allauth.account.views import SignupView
@@ -7,6 +8,9 @@ from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import MinimumLengthValidator
+from django.contrib.auth.password_validation import get_default_password_validators
+from django.contrib.auth.password_validation import password_validators_help_texts
 from django.db.models import Count
 from django.shortcuts import redirect
 from django.shortcuts import render
@@ -35,6 +39,13 @@ def is_self_deactivated(user) -> bool:
     return profile is not None and profile.self_deactivated_at is not None
 
 
+def add_css_class(field, css_class: str) -> None:
+    """Append a CSS class to the field widget without dropping existing ones."""
+    classes = field.widget.attrs.get("class", "").split()
+    if css_class not in classes:
+        field.widget.attrs["class"] = " ".join([*classes, css_class])
+
+
 class CustomAuthenticationForm(AllAuthLoginForm):
     """Login form with the Bootstrap classes of the sign-in page.
 
@@ -46,17 +57,30 @@ class CustomAuthenticationForm(AllAuthLoginForm):
         for name in ("login", "password"):
             field = self.fields.get(name)
             if field is not None:
-                self._add_css_class(field, "form-control")
+                add_css_class(field, "form-control")
         remember = self.fields.get("remember")
         if remember is not None:
-            self._add_css_class(remember, "form-check-input")
+            add_css_class(remember, "form-check-input")
 
-    @staticmethod
-    def _add_css_class(field, css_class: str) -> None:
-        """Append a CSS class to the field widget without dropping existing ones."""
-        classes = field.widget.attrs.get("class", "").split()
-        if css_class not in classes:
-            field.widget.attrs["class"] = " ".join([*classes, css_class])
+
+class CustomSignupForm(AllAuthSignupForm):
+    """Sign-up form with Bootstrap classes and short help texts."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            add_css_class(field, "form-control")
+        self.fields["username"].help_text = gettext("You log in with it, and your friends see it.")
+        # The length is the only rule to know beforehand: an error explains the others if needed
+        self.fields["password1"].help_text = " ".join(
+            password_validators_help_texts(
+                [
+                    validator
+                    for validator in get_default_password_validators()
+                    if isinstance(validator, MinimumLengthValidator)
+                ]
+            )
+        )
 
 
 class CustomLoginView(LoginView):
@@ -97,6 +121,8 @@ class AccountEmailView(EmailView):
 class InvitationBoundSignupView(SignupView):
     """Signup view that keeps invitations bound to their intended recipient."""
 
+    form_class = CustomSignupForm
+
     def dispatch(self, request, *args, **kwargs):
         self.invitation = get_request_pending_invitation(request)
         return super().dispatch(request, *args, **kwargs)
@@ -105,10 +131,11 @@ class InvitationBoundSignupView(SignupView):
         initial = super().get_initial()
         invitation = getattr(self, "invitation", None)
         if invitation is not None:
-            invited_email = invitation.email
-            initial["email"] = invited_email
-            initial["email2"] = invited_email
+            initial["email"] = invitation.email
         return initial
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(invitation=self.invitation, **kwargs)
 
     def form_valid(self, form):
         invitation = getattr(self, "invitation", None)
