@@ -67,6 +67,12 @@ def _wait_for_transitions(page: Page, selector: str) -> None:
     page.evaluate(TRANSITIONS_DONE_JS, selector)
 
 
+def _wait_for_grid(page: Page) -> None:
+    """Wait for the final rows: the grid renders them again for its page size and initial sort."""
+    expect(page.locator(".gridjs-tbody .gridjs-tr").first).to_be_attached()
+    expect(page.locator('[aria-busy="true"]:has(.gridjs-tbody)')).to_have_count(0)
+
+
 def _assert_readable(page: Page, url: str, selectors: list[str], *, hover: bool = False) -> None:
     for theme in ("light", "dark"):
         open_page(page, url)
@@ -155,9 +161,7 @@ def test_grid_filter_panel_buttons_are_readable(page: Page, live_server, seed_da
         open_page(page, url)
         page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
         page.locator(".advanced-list-tools-summary").first.click()
-        # The grid renders its rows again for its page size and initial sort meanwhile
-        expect(page.locator(".gridjs-tbody .gridjs-tr").first).to_be_attached()
-        expect(page.locator('[aria-busy="true"]:has(.gridjs-tbody)')).to_have_count(0)
+        _wait_for_grid(page)
         for selector in ("[id^=toggle-selection-]", ".gridjs-td .badge"):
             page.wait_for_selector(selector, state="visible")
             _wait_for_transitions(page, selector)
@@ -165,6 +169,24 @@ def test_grid_filter_panel_buttons_are_readable(page: Page, live_server, seed_da
             assert cells, (theme, selector)
             unreadable = [cell for cell in cells if _contrast(cell[1], cell[2]) < MIN_CONTRAST]
             assert not unreadable, (theme, selector, unreadable)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_hovered_delete_entry_of_a_row_menu_is_readable(page: Page, live_server, seed_data_e2e):
+    login_as(page, live_server.url, "alice")
+    # Delete is only enabled for a gift that is not shared
+    row = page.locator(".gridjs-tbody .gridjs-tr", has_text=seed_data_e2e.gifts["scarf"].name)
+    entry = '.grid-action-menu-list.show [data-action="delete"]'
+    for theme in ("light", "dark"):
+        open_page(page, f"{live_server.url}{reverse('gift_manager:gifts')}")
+        page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
+        _wait_for_grid(page)
+        row.locator(".grid-action-menu-toggle").click()
+        page.locator(entry).hover()
+        _wait_for_transitions(page, entry)
+        [(_, fg, bg)] = page.evaluate(COLORS_JS, entry)
+        assert _contrast(fg, bg) >= MIN_CONTRAST, (theme, fg, bg)
 
 
 @pytest.mark.frontend
