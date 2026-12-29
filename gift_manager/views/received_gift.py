@@ -356,8 +356,6 @@ class ReceivedGiftCreateView(_ReceivedGiftHTMXFormMixin, CreateView):
 
     def get_initial(self):
         initial = super().get_initial()
-        # Not the default of the model: a gift revealed by its giver still waits for a thank-you
-        initial["thank_you_sent"] = True
         wish_id = self.request.GET.get("wish")
         if wish_id:
             try:

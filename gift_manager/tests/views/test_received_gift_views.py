@@ -112,17 +112,38 @@ def test_received_gift_detail_view(client):
 
 
 @pytest.mark.django_db
-def test_thank_you_is_ticked_for_a_new_gift_and_kept_for_a_saved_one(client):
+@pytest.mark.parametrize("sent", [True, False])
+def test_thank_you_to_send_is_ticked_only_for_a_pending_one(client, sent):
     user = UserFactory()
     client.force_login(user)
-    gift = ReceivedGiftFactory(recipient_user=user, thank_you_sent=False)
+    gift = ReceivedGiftFactory(recipient_user=user, thank_you_sent=sent)
     edit_url = reverse("gift_manager:received_gift_edit", args=[gift.received_gift_id])
 
     new_form = client.get(reverse("gift_manager:received_gift_create")).context["form"]
     saved_form = client.get(edit_url).context["form"]
 
-    assert new_form["thank_you_sent"].value() is True
-    assert saved_form["thank_you_sent"].value() is False
+    assert not new_form["thank_you_to_send"].value()
+    assert saved_form["thank_you_to_send"].value() is not sent
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("ticked", "sent"), [({}, True), ({"thank_you_to_send": "on"}, False)])
+def test_thank_you_is_pending_only_when_ticked(client, ticked, sent):
+    user = UserFactory()
+    client.force_login(user)
+    data = {"title": "Scarf", "received_on": "2026-06-20", "giver_label": "Aunt Marie", **ticked}
+
+    client.post(reverse("gift_manager:received_gift_create"), data)
+    gift = ReceivedGift.objects.get(recipient_user=user)
+    assert gift.thank_you_sent is sent
+
+    # Editing the gift changes it too
+    gift.thank_you_sent = not sent
+    gift.save()
+    edit_url = reverse("gift_manager:received_gift_edit", args=[gift.received_gift_id])
+    client.post(edit_url, data)
+    gift.refresh_from_db()
+    assert gift.thank_you_sent is sent
 
 
 @pytest.mark.django_db
@@ -146,7 +167,6 @@ def test_received_gift_create_view_post_valid(client):
         "occasion_text": "Winter Visit",
         "reaction_rating": "5",
         "reaction_note": "So cozy!",
-        "thank_you_sent": "on",
     }
     response = client.post(url, data)
     assert response.status_code == 302

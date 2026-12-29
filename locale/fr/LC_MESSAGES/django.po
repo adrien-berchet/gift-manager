@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 13:58+0100\n"
+"POT-Creation-Date: 2026-12-29 14:53+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -671,6 +671,10 @@ msgstr "Donateurs"
 #: gift_manager/forms.py
 msgid "Other occasion"
 msgstr "Autre occasion"
+
+#: gift_manager/forms.py
+msgid "Thank-you to send"
+msgstr "Remerciement à envoyer"
 
 #: gift_manager/forms.py
 msgid "e.g. Wireless Headphones"

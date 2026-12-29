@@ -1218,7 +1218,7 @@ class EventForm(BaseFormMixin, forms.ModelForm):
         widgets = {
             "name": forms.TextInput(attrs={"rows": 1}),
             "comment": forms.Textarea(attrs={"rows": 3}),
-            "schedule_type": forms.RadioSelect,
+            "schedule_type": forms.RadioSelect(attrs={"class": "form-check-input"}),
             "date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         }
         labels = {
@@ -1651,6 +1651,12 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
         required=False,
         widget=forms.RadioSelect,
     )
+    # The opposite of the model's ``thank_you_sent``: unticked, there is nothing left to do
+    thank_you_to_send = forms.BooleanField(
+        label=gettext_lazy("Thank-you to send"),
+        required=False,
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
 
     class Meta:
         model = ReceivedGift
@@ -1664,7 +1670,6 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
             "giver_label",
             "reaction_rating",
             "reaction_note",
-            "thank_you_sent",
             "wish",
             "fulfills_wish",
         ]
@@ -1687,7 +1692,6 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
                 attrs={"placeholder": gettext_lazy("e.g. Aunt Marie and Uncle Paul")}
             ),
             "fulfills_wish": forms.CheckboxInput(attrs={"class": "form-check-input"}),
-            "thank_you_sent": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
         labels = {
             "giver_label": gettext_lazy("Giver name"),
@@ -1721,6 +1725,9 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
         self.title_required = True
         # The wishes are all the user's own: show their title without the owner's username
         self.fields["wish"].label_from_instance = lambda wish: wish.title
+
+        if self.instance.pk:
+            self.initial["thank_you_to_send"] = not self.instance.thank_you_sent
 
         self._init_gift()
         self._init_givers(authenticated=authenticated)
@@ -1803,6 +1810,7 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
         self._clean_gift(cleaned_data)
         self._clean_givers(cleaned_data)
         self._clean_occasion(cleaned_data)
+        self.instance.thank_you_sent = not cleaned_data["thank_you_to_send"]
 
         user = self.user
         if user:

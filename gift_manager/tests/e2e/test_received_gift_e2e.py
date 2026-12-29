@@ -80,10 +80,10 @@ def test_received_gift_record_and_view_journey(page: Page, live_server, seed_dat
     panel.locator("label.rating-input-star[for$='reaction_rating_5']").click()
     panel.locator('textarea[name="reaction_note"]').fill("Incredible sound quality!")
 
-    # The thank-you counts as sent unless the user says otherwise
-    thank_you = panel.get_by_label("Thank-you sent")
-    expect(thank_you).to_be_checked()
-    thank_you.uncheck()
+    # There is no thank-you to send unless the user asks for it
+    thank_you = panel.get_by_label("Thank-you to send")
+    expect(thank_you).not_to_be_checked()
+    thank_you.check()
 
     # Submit form and wait for panel to close
     with page.expect_response(
@@ -381,20 +381,28 @@ def test_received_gift_panel_switches_giver_and_occasion_modes(
 
 @pytest.mark.frontend
 @pytest.mark.e2e
-def test_thank_you_checkbox_is_level_with_its_text_on_a_phone(
-    page: Page, live_server, seed_data_e2e
+@pytest.mark.parametrize(
+    ("url_name", "labels"),
+    [
+        ("received_gift_create", ["Thank-you to send"]),
+        ("event_create", ["No date yet", "One-time", "Repeating"]),
+    ],
+)
+def test_choices_are_level_with_their_text_on_a_phone(
+    page: Page, live_server, seed_data_e2e, url_name, labels
 ):
     page.set_viewport_size({"width": 390, "height": 800})
     login_as(page, live_server.url, "alice")
-    open_page(page, f"{live_server.url}{reverse('gift_manager:received_gift_create')}")
+    open_page(page, live_server.url + reverse(f"gift_manager:{url_name}"))
 
-    checkbox = page.get_by_label("Thank-you sent").bounding_box()
-    text = page.locator("label", has_text="Thank-you sent").bounding_box()
-
-    assert checkbox["x"] + checkbox["width"] <= text["x"]
-    assert checkbox["y"] + checkbox["height"] / 2 == pytest.approx(
-        text["y"] + text["height"] / 2, abs=2
-    )
+    for label in labels:
+        choice = page.get_by_label(label).bounding_box()
+        text = page.locator("label", has_text=label).bounding_box()
+        assert choice["width"] == choice["height"], label
+        assert choice["x"] + choice["width"] <= text["x"], label
+        assert choice["y"] + choice["height"] / 2 == pytest.approx(
+            text["y"] + text["height"] / 2, abs=2
+        ), label
 
 
 @pytest.mark.frontend
