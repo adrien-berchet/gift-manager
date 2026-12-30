@@ -96,7 +96,7 @@ def build_gift_plan_card(
     permission: int,
     event_options: Sequence[Event] | None = None,
     can_reveal: bool = False,
-    hides_price: bool = False,
+    hides_price: bool,
     today: date | None = None,
 ) -> dict:
     """Build a card using the caller's grouping and resolved permission.
@@ -174,7 +174,7 @@ def _build_dashboard_action_item(
     *,
     today: date,
     can_reveal: bool = False,
-    hides_price: bool = False,
+    hides_price: bool,
 ) -> dict:
     """Return presentation data for a dashboard gift-plan action."""
     urgency_key = {

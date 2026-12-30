@@ -378,3 +378,29 @@ def test_edit_form_asks_before_a_shared_surprise_is_shown(client, surprise, reci
     client.post(url, {**data, "confirm_recipient_sharing": "on"})
     surprise.refresh_from_db()
     assert not surprise.is_surprise
+
+
+@pytest.mark.parametrize("sharing_is_posted", [True, False])
+def test_edit_form_asks_before_a_plan_becomes_for_someone_who_sees_it(
+    client, open_plan, owner, recipient, sharing_is_posted
+):
+    other = PersonFactory(owner=owner)
+    for_recipient = open_plan.recipient_key
+    open_plan.person = other
+    open_plan.save()
+    _grant(open_plan, recipient, PermissionLevel.VIEWER, "relation")
+    data = {**_edit_form_data(open_plan), "recipient": for_recipient}
+    del data["is_surprise"]
+    if sharing_is_posted:
+        data[f"permission_{recipient.id}"] = PermissionLevel.VIEWER
+    url = reverse("gift_manager:relation_edit", kwargs={"pk": open_plan.relation_id})
+
+    response = client.post(url, data)
+
+    assert 'name="confirm_recipient_sharing"' in response.content.decode()
+    open_plan.refresh_from_db()
+    assert open_plan.person == other
+
+    client.post(url, {**data, "confirm_recipient_sharing": "on"})
+    open_plan.refresh_from_db()
+    assert open_plan.person != other

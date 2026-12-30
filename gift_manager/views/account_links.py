@@ -124,6 +124,8 @@ class PersonLinkAccountView(LoginRequiredMixin, View):
                 target_id = target_user.id if target_user else None
 
                 if person.account_id and target_id != person.account_id:
+                    # Before the count, which would tell the recipient about their surprises
+                    account_links.check_can_remove_link(person, request.user)
                     count = revealed_surprise_count(person)
                     confirmed = request.POST.get("confirm") == "1" and request.POST.get(
                         "confirm_account", str(person.account_id)

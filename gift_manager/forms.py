@@ -843,14 +843,22 @@ class SurpriseFieldMixin:
 
     def _confirm_sharing_with_recipient(self) -> None:
         """Ask before the sharing part of the form shows a plan to the person it is for."""
-        user_ids = [
-            key.rpartition("_")[2]
+        levels = {
+            key.rpartition("_")[2]: level
             for key, level in self.data.items()
-            if key.startswith(("share_with_", "permission_")) and level not in ("", "not_shared")
+            if key.startswith(("share_with_", "permission_"))
+        }
+        if self.instance.pk:
+            # The form does not list every person who has access to the plan
+            for user_id in self.instance.shared_with.values_list("pk", flat=True):
+                levels.setdefault(str(user_id), "shared")
+        user_ids = [
+            user_id
+            for user_id, level in levels.items()
+            if user_id.isdecimal() and level not in ("", "not_shared")
         ]
         recipients = recipients_shown_by_sharing(
-            self.instance,
-            User.objects.filter(pk__in=[user_id for user_id in user_ids if user_id.isdecimal()]),
+            self.instance, User.objects.filter(pk__in=user_ids)
         )
         if not recipients:
             return

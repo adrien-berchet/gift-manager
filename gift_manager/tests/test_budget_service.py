@@ -193,3 +193,15 @@ class TestViews:
         response = client.get(reverse("gift_manager:event_detail", kwargs={"pk": event.event_id}))
 
         assert "budget-summary" not in response.content.decode()
+
+
+def test_a_plan_whose_price_is_hidden_counts_as_a_plan_without_price(owner, person):
+    recipient = UserFactory()
+    person.account = recipient
+    person.save()
+    relation = _plan(owner, person, price="10")
+    create_or_update_permission(recipient, relation, permission_level=PermissionLevel.VIEWER)
+
+    assert BudgetService.for_person(recipient, person) == BudgetSummary(
+        planned=Decimal(0), spent=Decimal(0), without_price=1
+    )

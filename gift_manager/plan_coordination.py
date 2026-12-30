@@ -214,7 +214,7 @@ def plan_recipient_account_ids(relation: Relation) -> set[int]:
 def recipients_shown_by_sharing(relation: Relation, users: Iterable[User]) -> list[User]:
     """Return the ``users`` who would discover their own gift if the plan was shared with them.
 
-    A surprise stays hidden from them, and someone who already sees the plan learns nothing.
+    A surprise stays hidden from them, and someone who already sees a plan for them learns nothing.
     ``relation`` may hold unsaved changes: what they see now is read from the database.
     """
     if relation.is_surprise:
@@ -224,7 +224,10 @@ def recipients_shown_by_sharing(relation: Relation, users: Iterable[User]) -> li
         user
         for user in users
         if user.pk in recipient_ids
-        and not Relation.objects.accessible_by(user).filter(pk=relation.pk).exists()
+        and not Relation.objects.accessible_by(user)
+        .addressed_to(user)
+        .filter(pk=relation.pk)
+        .exists()
     ]
 
 

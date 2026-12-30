@@ -106,6 +106,21 @@ def _turn_open_plans_into_surprises(person: Person, account: User) -> QuerySet[R
     return new_surprises
 
 
+def check_can_remove_link(person: Person, actor: User) -> None:
+    """Refuse that the linked account itself removes the link, unless it owns the record.
+
+    The link hides surprises, prices and notes from that account.
+    """
+    if (
+        person.account_id == actor.pk
+        and PermissionService.get_effective_permission(person, actor) != PermissionLevel.OWNER
+    ):
+        raise LinkRefused(
+            _("Only an owner of this person can remove the link to your account."),
+            code="self_needs_owner",
+        )
+
+
 def link(person: Person, account: User, actor: User) -> int:
     """Link a person record to an account, and keep the open plans for it secret from them.
 
@@ -125,6 +140,8 @@ def link(person: Person, account: User, actor: User) -> int:
 
         if person.account_id == account.id:
             return 0
+
+        check_can_remove_link(person, actor)
 
         if account == actor:
             if actor_perm != PermissionLevel.OWNER:
@@ -195,6 +212,8 @@ def unlink(person: Person, actor: User) -> None:
 
         if person.account_id is None:
             return
+
+        check_can_remove_link(person, actor)
 
         plans = list(Relation.objects.filter(person=person, wish__isnull=False))
         if plans:

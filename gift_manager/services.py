@@ -8,11 +8,13 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Case
 from django.db.models import Count
 from django.db.models import Max
 from django.db.models import Model
 from django.db.models import Q
 from django.db.models import Sum
+from django.db.models import When
 from django.db.models.functions import Coalesce
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy
@@ -713,7 +715,10 @@ class BudgetSummary:
 
 
 class BudgetService:
-    """Budget totals of the plans a user can access, without those whose price they must not see."""
+    """Budget totals of the plans a user can access.
+
+    A plan whose price they must not see counts as a plan without a price.
+    """
 
     ABANDONED = Q(status=RelationStatus.ABANDONED)
     SPENT = Q(status__in=(RelationStatus.PURCHASED, RelationStatus.GIVEN))
@@ -730,17 +735,19 @@ class BudgetService:
 
     @classmethod
     def _summarize(cls, user, relations) -> BudgetSummary:
-        relations = relations.accessible_by(user).exclude(
-            pk__in=Relation.objects.price_hidden_from(user).values("pk")
-        )
-        price = Coalesce("price", "gift__price")
+        hidden = Relation.objects.price_hidden_from(user).values("pk")
+        price = Case(When(~Q(pk__in=hidden), then=Coalesce("price", "gift__price")))
         open_plans = ~cls.ABANDONED
-        totals = relations.annotate(effective_price_db=price).aggregate(
-            planned=Sum("effective_price_db", filter=open_plans),
-            spent=Sum("effective_price_db", filter=cls.SPENT),
-            without_price=Count(
-                "pk", filter=open_plans & Q(effective_price_db__isnull=True), distinct=True
-            ),
+        totals = (
+            relations.accessible_by(user)
+            .annotate(effective_price_db=price)
+            .aggregate(
+                planned=Sum("effective_price_db", filter=open_plans),
+                spent=Sum("effective_price_db", filter=cls.SPENT),
+                without_price=Count(
+                    "pk", filter=open_plans & Q(effective_price_db__isnull=True), distinct=True
+                ),
+            )
         )
         return BudgetSummary(
             planned=totals["planned"] or Decimal(0),

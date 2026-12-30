@@ -42,7 +42,9 @@ def _share(user, *objects):
 def _render_card(user, relation):
     request = RequestFactory().get("/")
     request.user = user
-    card = build_gift_plan_card(relation, urgency_key="upcoming", permission=PermissionLevel.OWNER)
+    card = build_gift_plan_card(
+        relation, urgency_key="upcoming", permission=PermissionLevel.OWNER, hides_price=False
+    )
     return render_to_string(
         "gift_manager/includes/gift_plan_card.html", {"card": card, "request": request}
     )

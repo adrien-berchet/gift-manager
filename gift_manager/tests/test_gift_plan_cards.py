@@ -108,7 +108,11 @@ def _render(user, relation, *, language="en"):
     request.user = user
     with translation.override(language):
         card = build_gift_plan_card(
-            relation, urgency_key="due_soon", permission=PermissionLevel.OWNER, today=TODAY
+            relation,
+            urgency_key="due_soon",
+            permission=PermissionLevel.OWNER,
+            hides_price=False,
+            today=TODAY,
         )
         return render_to_string(
             "gift_manager/includes/gift_plan_card.html", {"card": card, "request": request}
@@ -262,7 +266,7 @@ def test_an_idea_is_urgent_in_its_last_days_only(user, days, idea, planned, idea
 
     assert gift_plan_urgency_key(plan, today=TODAY) == idea
     card = build_gift_plan_card(
-        plan, urgency_key=idea, permission=PermissionLevel.OWNER, today=TODAY
+        plan, urgency_key=idea, permission=PermissionLevel.OWNER, hides_price=False, today=TODAY
     )
     assert card["due_relative_label"].lower() == idea_label
     assert card["gift_date_display"]
@@ -278,7 +282,11 @@ def test_a_gift_that_was_ready_is_to_confirm_once_its_day_is_past(user):
     assert gift_plan_urgency_key(plan, today=TODAY) == "to_confirm"
     assert gift_plan_urgency_key(plan, today=plan.gift_date) == "due_soon"
     card = build_gift_plan_card(
-        plan, urgency_key="to_confirm", permission=PermissionLevel.OWNER, today=TODAY
+        plan,
+        urgency_key="to_confirm",
+        permission=PermissionLevel.OWNER,
+        hides_price=False,
+        today=TODAY,
     )
     assert card["due_relative_label"] == "Given?"
     assert [action["name"] for action in card["quick_actions"]] == ["given"]

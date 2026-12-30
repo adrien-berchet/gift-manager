@@ -456,7 +456,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
         event_options=None,
         *,
         can_reveal: bool = False,
-        hides_price: bool = False,
+        hides_price: bool,
     ):
         """Return presentation data for a single gift-plan card."""
         urgency_key = gift_plan_urgency_key(
