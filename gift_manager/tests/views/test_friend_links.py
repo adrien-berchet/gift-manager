@@ -356,9 +356,12 @@ def test_creating_a_linked_person_tells_which_plans_became_surprises(client):
         url, {"first_name": "Ana", "groups": [group.pk], "link_to": friend.profile.pk}
     )
 
-    assert [str(m) for m in get_messages(response.wsgi_request)][-1] == (
-        "Associé à ana. 1 projet de cadeau en cours est maintenant une surprise : "
-        "ana ne peut pas le voir."
+    assert (
+        [str(m) for m in get_messages(response.wsgi_request)][-1]
+        == (
+            "Associé à ana. 1 projet de cadeau en cours est maintenant une surprise : "  # codespell:ignore
+            "ana ne peut pas le voir."
+        )
     )
 
 
