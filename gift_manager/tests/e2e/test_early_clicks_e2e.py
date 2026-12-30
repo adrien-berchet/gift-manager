@@ -73,7 +73,7 @@ class TestEarlyClicksE2E(BaseE2ETest):
 
         expect(page.locator(opened)).to_be_visible()
 
-    def test_button_whose_modal_is_in_the_page(self, page: Page, live_server, seed_data_e2e):
+    def test_button_while_the_page_still_arrives(self, page: Page, live_server, seed_data_e2e):
         exchange = service.create_exchange(
             seed_data_e2e.alice, name="Office 2026", exchange_date=timezone.localdate()
         )
@@ -100,4 +100,6 @@ class TestEarlyClicksE2E(BaseE2ETest):
         held[0].fulfill(body="", content_type="text/javascript")
 
         expect(page.locator("#gifts-list")).to_be_visible()
+        # A pane that has not faded in counts as visible
+        expect(page.locator("#gifts-list")).to_have_css("opacity", "1")
         expect(page.locator("#persons-list")).to_be_hidden()
