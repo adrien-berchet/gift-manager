@@ -98,12 +98,13 @@
   re-renders the affected content (row, cell, badge, list) or redirects to a page that shows it.
   Keep toasts for errors, warnings, Undo, deletions and removals (the row disappears), and results
   with no visible change. Intentionally kept success toasts: deletions and bulk deletions, removing
-  a person from a group, removing a friend, cancelling an invitation, Undo and its result,
+  a person from a group, removing a friend, cancelling an invitation, a friendship accepted (the
+  next page may not be the friends page, which does not show which friend is new), Undo and its result,
   settings saved without a page change (profile sections), calendar feed link
   regeneration, and a completed sharing wizard.
   Removed because visible: create and update confirmations, inline edits, bulk status updates
-  (unless items were skipped), invitations sent, gift plans repeated for an event, a friendship
-  accepted and a disabled calendar feed.
+  (unless items were skipped), invitations sent, gift plans repeated for an event and a
+  disabled calendar feed.
 - A new item: the create forms (`BaseCreateView`) answer a panel with an `item:created` event
   holding its URL and a message naming it. Once the lists are refreshed, `js/created-item.js`
   highlights the item if it is on screen, or else shows the message with a "View" button that

@@ -391,10 +391,10 @@ class TestAcceptInvitationView:
         self.client.login(username="recipient_user", password="testpass123")
         url = reverse("gift_manager:accept_invitation", kwargs={"token": self.token})
 
-        response = self.client.get(url)
+        response = self.client.get(url, follow=True)
 
-        assert response.status_code == 302
-        assert reverse("gift_manager:profile_friends") in response.url
+        assert response.redirect_chain[-1][0] == reverse("gift_manager:profile_friends")
+        assertContains(response, "You are now friends with sender_user.")
         self.invitation.refresh_from_db()
         assert self.invitation.accepted is True
         recipient_profile = Profile.objects.get(user=self.recipient)
@@ -450,6 +450,25 @@ class TestAcceptInvitationView:
         response = self._open_invitation_then_log_in("recipient@example.com", next=page)
 
         assert response.redirect_chain == [(page, 302)]
+        assertContains(response, "You are now friends with sender_user.")
+        assert self.recipient.profile.friends.get() == self.sender.profile
+
+    def test_login_after_a_reactivation_accepts_the_invitation(self):
+        self.recipient.profile.self_deactivated_at = timezone.now()
+        self.recipient.profile.save()
+        self.recipient.is_active = False
+        self.recipient.save()
+        response = self._open_invitation_then_log_in("recipient@example.com")
+        assert response.redirect_chain[-1][0] == reverse("reactivate_account")
+
+        login_page = self.client.post(reverse("reactivate_account"), follow=True)
+        response = self.client.post(
+            login_page.redirect_chain[-1][0],
+            {"login": "recipient_user", "password": "testpass123"},
+            follow=True,
+        )
+
+        assert response.redirect_chain[-1][0] == reverse("gift_manager:profile_detail")
         assertContains(response, "You are now friends with sender_user.")
         assert self.recipient.profile.friends.get() == self.sender.profile
 

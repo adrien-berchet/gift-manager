@@ -247,16 +247,9 @@ def accept_invitation_with_message(request, invitation: Invitation, user) -> Non
         )
 
 
-def accept_pending_invitation_for_verified_email(request, email_address) -> bool:
+def accept_pending_invitation_for_verified_email(request, email_address) -> None:
     """Accept the session invitation when allauth verifies the invited email."""
     invitation = get_request_pending_invitation(request)
-    if invitation is None:
-        return False
-
-    if not invitation_matches_email(invitation, email_address.email):
-        return False
-
-    if accept_invitation_for_user(invitation, email_address.user):
+    if invitation is not None and invitation_matches_email(invitation, email_address.email):
+        accept_invitation_with_message(request, invitation, email_address.user)
         request.session.pop(INVITATION_TOKEN_SESSION_KEY, None)
-        return True
-    return False

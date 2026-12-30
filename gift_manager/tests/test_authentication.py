@@ -351,6 +351,15 @@ class TestSignupPages:
         assert response.url == "/"
         assert "_auth_user_id" in client.session
 
+    def test_link_tells_the_invited_person_who_became_a_friend(self, client):
+        client.get(reverse("gift_manager:accept_invitation", args=[self._invite().token]))
+        link = self._sign_up(client)
+
+        response = client.post(link, follow=True)
+
+        assert response.redirect_chain[-1][0] == reverse("gift_manager:home")
+        assertContains(response, "You are now friends with alice.")
+
     def test_link_only_confirms_the_address_in_another_browser(self, client):
         link = self._sign_up(client)
         other_browser = Client()
@@ -374,8 +383,9 @@ class TestSignupPages:
         form = other_browser.get(link)
         action = re.search(r'<form method="post"(?: action="([^"]*)")?>', form.content.decode())[1]
         # A form without an action is sent to the address of its page
-        other_browser.post(action or link)
+        response = other_browser.post(action or link, follow=True)
 
+        assert ("You are now friends with alice." in response.content.decode()) is from_invitation
         invitation.refresh_from_db()
         assert invitation.accepted is from_invitation
         friends = invitation.sender.profile.friends.values_list("user__username", flat=True)
