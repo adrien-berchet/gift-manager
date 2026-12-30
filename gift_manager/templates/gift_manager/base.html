@@ -58,7 +58,7 @@
             #navigation { position: sticky; }
 
             {# These controls need a script #}
-            .navbar-utilities > .nav-item:has(> .search-trigger, > .theme-toggle),
+            .search-trigger, .navbar-utilities > .nav-item:has(> .theme-toggle),
             .account-menu-language-toggle { display: none !important; }
 
             {# Checkboxes replace the buttons that open the menus #}
@@ -79,6 +79,11 @@
                 .navbar-utilities > .nav-item { flex: 1 1 40%; }
                 .navbar-utilities > .nav-item:has(.language-select) { flex-basis: 100%; }
             }
+
+            {# The menu of a detail page is a list below its main button #}
+            .detail-page-actions { flex-wrap: wrap; align-items: flex-start; }
+            .detail-page-actions [data-bs-toggle="dropdown"] { display: none; }
+            .detail-page-actions .dropdown-menu { display: block; position: static; }
         </style>
     </noscript>
 
@@ -105,6 +110,11 @@
                     <span class="navbar-toggler-icon"></span>
                 </label>
             </noscript>
+            {% if user.is_authenticated %}
+            <button type="button" class="search-trigger search-trigger--bar d-lg-none" data-bs-toggle="modal" data-bs-target="#searchModal" aria-label="{% trans 'Search' %}">
+                <i class="fas fa-search" aria-hidden="true"></i>
+            </button>
+            {% endif %}
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                 data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false"
                 aria-label="Toggle navigation">
@@ -191,8 +201,8 @@
                 {% endif %}
                 <ul class="navbar-nav navbar-utilities ms-auto mb-2 mb-lg-0 gap-2">
                     {% if user.is_authenticated %}
-                    <!-- Search Button -->
-                    <li class="nav-item">
+                    <!-- Search Button; below lg it is in the bar, next to the menu button -->
+                    <li class="nav-item d-none d-lg-block">
                         <button class="search-trigger" data-bs-toggle="modal" data-bs-target="#searchModal" title="{% trans 'Search' %} (Ctrl+K)">
                             <i class="fas fa-search" aria-hidden="true"></i>
                             <span class="search-trigger-label">{% trans "Search" %}</span>
@@ -265,7 +275,7 @@
                         </a>
                     </li>
                     {% endif %}
-                    <li class="nav-item{% if user.is_authenticated %} d-lg-none{% if not user.is_superuser %} navbar-utility-wide{% endif %}{% endif %}">
+                    <li class="nav-item{% if user.is_authenticated %} d-lg-none{% if user.is_superuser %} navbar-utility-wide{% endif %}{% endif %}">
                         <a href="{% url 'gift_manager:help_index' %}" class="nav-link {% if 'help_' in request.resolver_match.url_name %}active{% endif %}">
                             <i class="fas fa-circle-question me-1" aria-hidden="true"></i>{% trans "Help" %}
                         </a>

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from django.urls import reverse
+from django.utils.html import escape
 
 from gift_manager.permissions import PermissionLevel
 from gift_manager.permissions import create_or_update_permission
@@ -75,13 +76,11 @@ class TestDetailButtons:
         edit_url = reverse(f"gift_manager:{prefix}_edit", kwargs={"pk": pk})
         edit = _tag_with(content, f'href="{edit_url}"', 'data-action="edit"')
         assert edit is not None
-        assert "btn-primary" in edit
         assert "fa-pen" in edit
 
         delete_url = reverse(f"gift_manager:{prefix}_delete", kwargs={"pk": pk})
         delete = _tag_with(content, f'href="{delete_url}"', 'data-action="delete"')
         assert delete is not None
-        assert "btn-outline-danger" in delete
         assert "fa-trash" in delete
         # app-shell.js leaves the page once its own object is gone
         assert "data-page-delete" in delete
@@ -117,24 +116,20 @@ def test_viewer_gets_a_locked_edit_button(client, user, kind):
     assert f'href="{edit_url}"' not in content
     locked = _tag_with(content, "disabled", "You do not have permission to edit this object")
     assert locked is not None
-    assert "btn-outline-secondary" in locked
     assert "fa-lock" in locked
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("kind", [*DETAIL_PAGES, "received gift"])
 def test_page_refresh_brings_the_buttons_up_to_date(client, user, kind):
-    """The buttons are outside the refreshed content, so they are swapped out of band."""
     _obj, pk, prefix = _create(kind, user)
     client.force_login(user)
     url = reverse(f"gift_manager:{prefix}_detail", kwargs={"pk": pk})
 
     page = client.get(url).content.decode()
     assert page.count('id="detail-page-actions"') == 1
-    assert "hx-swap-oob" not in page
     refreshed = client.get(f"{url}?surface=page", **HTMX).content.decode()
     assert refreshed.count('id="detail-page-actions"') == 1
-    assert "hx-swap-oob" in refreshed
     panel = client.get(url, **HTMX).content.decode()
     assert "detail-page-actions" not in panel
 
@@ -152,19 +147,61 @@ def test_page_refresh_brings_the_buttons_up_to_date(client, user, kind):
         ("received gift", "received_gift_list"),
     ],
 )
-def test_page_starts_with_the_back_link_and_the_buttons(client, user, kind, list_name):
+def test_page_starts_with_the_back_link_the_name_and_the_buttons(client, user, kind, list_name):
+    obj, pk, prefix = _create(kind, user)
+    client.force_login(user)
+    content = client.get(
+        reverse(f"gift_manager:{prefix}_detail", kwargs={"pk": pk})
+    ).content.decode()
+
+    header, details = content.split("detail-page-shell", 1)[1].split('class="detail-fields', 1)
+    back_link = _tag_with(header, f'href="{reverse(f"gift_manager:{list_name}")}"')
+    assert back_link is not None
+    assert "fa-arrow-left" in back_link
+    name = obj.title if kind == "received gift" else escape(str(obj))
+    title = re.search(r"<h1>(.*?)</h1>", header, re.DOTALL)
+    assert name in title.group(1)
+    assert content.count("<h1") == 1
+    assert header.index(back_link) < title.start() < header.index('id="detail-page-actions"')
+    assert 'id="detail-page-actions"' not in details
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("kind", "label"),
+    [
+        ("person", "New gift plan"),
+        ("group", "New gift plan"),
+        ("gift", "New gift plan"),
+        ("tag", "New gift with this tag"),
+        ("event", "Edit event"),
+        ("plan", "Edit gift plan"),
+        ("received gift", "Edit received gift"),
+    ],
+)
+def test_page_has_one_main_button_and_a_menu(client, user, kind, label):
     _obj, pk, prefix = _create(kind, user)
     client.force_login(user)
     content = client.get(
         reverse(f"gift_manager:{prefix}_detail", kwargs={"pk": pk})
     ).content.decode()
 
-    header, details = content.split('class="page-header', 1)[1].split("detail-page-shell", 1)
-    back_link = _tag_with(header, f'href="{reverse(f"gift_manager:{list_name}")}"')
-    assert back_link is not None
-    assert "fa-arrow-left" in back_link
-    assert header.index(back_link) < header.index('id="detail-page-actions"')
-    assert 'id="detail-page-actions"' not in details
+    main = _tag_with(content, 'id="detail-page-main-action"', "btn-primary")
+    assert label in main
+    menu = content.split('id="detail-page-more-actions"', 1)[1].split("</ul>", 1)[0]
+    assert "Delete" in menu
+    assert "btn-primary" not in menu
+
+
+@pytest.mark.django_db
+def test_own_person_page_does_not_offer_a_gift_plan(client, user):
+    person, pk, _prefix = _create("person", user)
+    person.account = user
+    person.save()
+    client.force_login(user)
+    content = client.get(reverse("gift_manager:person_detail", kwargs={"pk": pk})).content.decode()
+
+    assert "Edit person" in _tag_with(content, 'id="detail-page-main-action"')
 
 
 def _template_buttons():

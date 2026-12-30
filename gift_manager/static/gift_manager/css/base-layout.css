@@ -382,9 +382,9 @@ body {
         grid-column: 1 / -1;
     }
 
-    /* Keep the two-column grid free of half-empty rows once Help is in the list:
-       signed in, Help takes a full row; signed out, Sign In shares a row with the
-       language selector. */
+    /* Keep the two-column grid free of half-empty rows: Help takes a full row next to the
+       extra entry of the administrators; signed out, Sign In shares a row with the language
+       selector. */
     .navbar-utilities > .nav-item.navbar-utility-wide {
         grid-column: 1 / -1;
     }
@@ -406,9 +406,44 @@ body {
         font-size: 16px;
     }
 
-    .search-trigger {
-        width: 100%;
+    /* The name gives way to the search and the menu buttons, so that they stay on its line */
+    .navbar-brand {
+        flex: 1 1 0;
+        min-width: 0;
+        margin-right: 0;
+    }
+
+    .navbar-brand-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .search-trigger.search-trigger--bar {
         justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        margin-right: var(--space-2);
+        background: none;
+        border-color: transparent;
+        color: var(--text-primary);
+        font-size: var(--text-lg);
+    }
+
+    /* The menu shows its "More" entries at once: there is room for them */
+    .navbar .dropdown:not(.d-none) .dropdown-toggle {
+        display: none;
+    }
+
+    .navbar .dropdown:not(.d-none) > .dropdown-menu {
+        display: block;
+        padding: 0;
+        border: 0;
+        background: none;
+    }
+
+    .navbar .dropdown-item {
+        display: flex;
+        align-items: center;
         min-height: 44px;
     }
 
@@ -443,12 +478,7 @@ body {
     }
 }
 
-/* Hide desktop search shortcut on mobile */
 @media (max-width: 576px) {
-    .search-trigger kbd {
-        display: none;
-    }
-
     .search-shortcuts {
         display: none;
     }

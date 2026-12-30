@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:14+0100\n"
+"POT-Creation-Date: 2026-12-30 14:44+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -265,7 +265,7 @@ msgstr "Personnes"
 
 #: gift_manager/forms.py
 #: gift_manager/templates/gift_manager/includes/person_detail_partial.html
-#: gift_manager/templates/gift_manager/person_group_detail.html
+#: gift_manager/templates/gift_manager/includes/person_group_detail_partial.html
 #: gift_manager/templates/gift_manager/recipient_list.html
 #: gift_manager/views/person.py
 msgid "Groups"
@@ -523,8 +523,8 @@ msgid "Gift plan"
 msgstr "Projet de cadeau"
 
 #: gift_manager/forms.py gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/gift_tag_detail.html
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html
+#: gift_manager/templates/gift_manager/includes/gift_tag_detail_partial.html
 #: gift_manager/views/gift.py
 msgid "Tags"
 msgstr "Tags"
@@ -795,7 +795,6 @@ msgid "Set date"
 msgstr "Définir une date"
 
 #: gift_manager/gift_plan_actions.py
-#: gift_manager/templates/gift_manager/includes/action_buttons.html
 #: gift_manager/templates/gift_manager/includes/grid-translations.html
 #: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html
 msgid "Plan"
@@ -1576,8 +1575,8 @@ msgid "Estimated price"
 msgstr "Prix estimé"
 
 #: gift_manager/models.py gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/gift_detail.html
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html
+#: gift_manager/templates/gift_manager/includes/gift_detail_partial.html
 #: gift_manager/templates/gift_manager/share_objects.html
 msgid "Gifts"
 msgstr "Cadeaux"
@@ -1614,8 +1613,8 @@ msgid "Yearly"
 msgstr "Annuel"
 
 #: gift_manager/models.py gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/event_detail.html
 #: gift_manager/templates/gift_manager/home.html
+#: gift_manager/templates/gift_manager/includes/event_detail_partial.html
 #: gift_manager/templates/gift_manager/share_objects.html
 msgid "Events"
 msgstr "Événements"
@@ -1963,7 +1962,7 @@ msgid "Received Gift"
 msgstr "Cadeau reçu"
 
 #: gift_manager/models.py gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/received_gift_detail.html
+#: gift_manager/templates/gift_manager/includes/received_gift_detail_partial.html
 #: gift_manager/templates/gift_manager/received_gift_list.html
 #: gift_manager/templates/gift_manager/wishlist_list.html
 msgid "Received Gifts"
@@ -2615,13 +2614,19 @@ msgid "Menu"
 msgstr "Menu"
 
 #: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/includes/grid-translations.html
+#: gift_manager/templates/gift_manager/includes/list_search_control.html
+msgid "Search"
+msgstr "Rechercher"
+
+#: gift_manager/templates/gift_manager/base.html
 #: gift_manager/templates/gift_manager/home.html
 msgid "Dashboard"
 msgstr "Tableau de bord"
 
 #: gift_manager/templates/gift_manager/base.html
 #: gift_manager/templates/gift_manager/includes/gift_detail_partial.html
-#: gift_manager/templates/gift_manager/relation_detail.html
+#: gift_manager/templates/gift_manager/includes/relation_detail_partial.html
 #: gift_manager/templates/gift_manager/share_objects.html
 #: gift_manager/views/relation.py
 msgid "Gift Plans"
@@ -2630,7 +2635,7 @@ msgstr "Projets de cadeaux"
 #: gift_manager/templates/gift_manager/base.html
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html
 #: gift_manager/templates/gift_manager/includes/event_recipient_status.html
-#: gift_manager/templates/gift_manager/person_detail.html
+#: gift_manager/templates/gift_manager/includes/person_detail_partial.html
 #: gift_manager/templates/gift_manager/recipient_list.html
 msgid "Recipients"
 msgstr "Destinataires"
@@ -2658,12 +2663,6 @@ msgstr "Ma liste de souhaits"
 #: gift_manager/views/base.py
 msgid "Share"
 msgstr "Partager"
-
-#: gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/includes/grid-translations.html
-#: gift_manager/templates/gift_manager/includes/list_search_control.html
-msgid "Search"
-msgstr "Rechercher"
 
 #: gift_manager/templates/gift_manager/base.html
 msgid "Profile"
@@ -2825,7 +2824,7 @@ msgstr "Fermer"
 #: gift_manager/templates/gift_manager/person_group_detail.html
 #: gift_manager/templates/gift_manager/recipient_list.html
 #: gift_manager/templates/gift_manager/relation_list.html
-#: gift_manager/views/relation.py
+#: gift_manager/views/base.py gift_manager/views/relation.py
 msgid "New gift plan"
 msgstr "Nouveau projet de cadeau"
 
@@ -2965,7 +2964,6 @@ msgid "Double-click to edit"
 msgstr "Double-cliquez pour modifier"
 
 #: gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/includes/action_buttons.html
 #: gift_manager/templates/gift_manager/includes/detail_partial.html
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html
 #: gift_manager/templates/gift_manager/includes/grid-translations.html
@@ -2982,7 +2980,6 @@ msgstr "Modifier"
 
 #: gift_manager/templates/gift_manager/base.html
 #: gift_manager/templates/gift_manager/confirm_delete.html
-#: gift_manager/templates/gift_manager/includes/action_buttons.html
 #: gift_manager/templates/gift_manager/includes/delete_confirmation_modal.html
 #: gift_manager/templates/gift_manager/includes/detail_partial.html
 #: gift_manager/templates/gift_manager/includes/forms/actions.html
@@ -3620,7 +3617,6 @@ msgid "No comment"
 msgstr "Aucun commentaire"
 
 #: gift_manager/templates/gift_manager/gift_tag_explorer.html
-#: gift_manager/templates/gift_manager/includes/action_buttons.html
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html
 #: gift_manager/templates/gift_manager/includes/grid-translations.html
 #: gift_manager/templates/gift_manager/includes/offcanvas_base.html
@@ -4367,12 +4363,9 @@ msgid "Abandoned ideas"
 msgstr "Idées abandonnées"
 
 #: gift_manager/templates/gift_manager/includes/action_buttons.html
-#: gift_manager/templates/gift_manager/includes/detail_partial.html
-#: gift_manager/views/event.py gift_manager/views/gift.py
-#: gift_manager/views/gift_tag.py gift_manager/views/person.py
-#: gift_manager/views/person_group.py gift_manager/views/relation.py
-msgid "You do not have permission to edit this object"
-msgstr "Vous n'avez pas la permission de modifier cet objet"
+#: gift_manager/templates/gift_manager/includes/grid-translations.html
+msgid "More actions"
+msgstr "Plus d'actions"
 
 #: gift_manager/templates/gift_manager/includes/advanced_list_tools.html
 msgid "Filters, view, and selection"
@@ -4573,6 +4566,13 @@ msgstr "Vous ne verrez plus cet élément (%(entity_type)s)."
 #: gift_manager/templates/gift_manager/person_link_account.html
 msgid "Back"
 msgstr "Retour"
+
+#: gift_manager/templates/gift_manager/includes/detail_partial.html
+#: gift_manager/views/event.py gift_manager/views/gift.py
+#: gift_manager/views/gift_tag.py gift_manager/views/person.py
+#: gift_manager/views/person_group.py gift_manager/views/relation.py
+msgid "You do not have permission to edit this object"
+msgstr "Vous n'avez pas la permission de modifier cet objet"
 
 #: gift_manager/templates/gift_manager/includes/detail_partial.html
 #: gift_manager/views/base.py
@@ -5428,10 +5428,6 @@ msgstr "Sélectionner toutes les lignes"
 #: gift_manager/templates/gift_manager/includes/grid-translations.html
 msgid "Select row"
 msgstr "Sélectionner la ligne"
-
-#: gift_manager/templates/gift_manager/includes/grid-translations.html
-msgid "More actions"
-msgstr "Plus d'actions"
 
 #: gift_manager/templates/gift_manager/includes/grid-translations.html
 msgid "You do not have permission to edit this item"
@@ -6301,8 +6297,8 @@ msgid ""
 "An email on Mondays with the birthdays, events and gifts due within "
 "%(period)s. Nothing to prepare, no email."
 msgstr ""
-"Un email le lundi avec les anniversaires, événements et cadeaux à venir d'ici "
-"%(period)s. S'il n'y a rien à préparer, pas d'email."
+"Un email le lundi avec les anniversaires, événements et cadeaux à venir "
+"d'ici %(period)s. S'il n'y a rien à préparer, pas d'email."
 
 #: gift_manager/templates/gift_manager/includes/reminder_offer.html
 #, python-format

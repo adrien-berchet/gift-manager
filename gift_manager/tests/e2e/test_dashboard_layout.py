@@ -567,7 +567,10 @@ class TestDashboardLayout:
     def test_card_status_and_utility_actions_share_one_row(
         self, page: Page, live_server, seed_data_e2e, page_name, language
     ):
-        """Keep labeled status actions and accessible utility icons on one unclipped row."""
+        """Keep labeled status actions and accessible utility icons on one unclipped row.
+
+        On phones, the icons are in a column so that all the buttons are finger-sized.
+        """
         relation = RelationFactory(
             person=seed_data_e2e.persons["dad"],
             gift=GiftFactory(name="Single row action gift"),
@@ -587,7 +590,35 @@ class TestDashboardLayout:
         page.goto(f"{live_server.url}{url}", wait_until="networkidle")
         card = page.locator(".gift-plan-card", has_text="Single row action gift")
 
-        for width in (1280, 1024, 390, 320):
+        for width in (390, 320):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.wait_for_function(
+                """() => {
+                    const card = [...document.querySelectorAll('.gift-plan-card')].find(
+                        el => el.textContent.includes('Single row action gift')
+                    );
+                    const cardRect = card.getBoundingClientRect();
+                    const rects = group => [...card.querySelectorAll(`${group} .btn`)].map(
+                        button => button.getBoundingClientRect()
+                    );
+                    const labels = rects('.gift-plan-card-main-actions');
+                    const icons = rects('.gift-plan-card-icon-actions');
+                    return labels.length === 2 && icons.length === 3
+                        && labels.every(rect => rect.top === labels[0].top)
+                        && icons.every(rect => rect.left === icons[0].left
+                            && rect.bottom <= labels[0].top)
+                        && [...labels, ...icons].every(rect =>
+                            rect.width >= 44 && rect.height >= 44
+                            && rect.left >= cardRect.left && rect.right <= cardRect.right
+                            && rect.bottom <= cardRect.bottom)
+                        && [...card.querySelectorAll('.btn')].every(
+                            button => button.scrollWidth <= button.clientWidth + 1
+                        );
+                }""",
+                timeout=5000,
+            )
+
+        for width in (1280, 1024):
             page.set_viewport_size({"width": width, "height": 900})
             expect(card).to_be_visible()
             actions = card.locator(".gift-plan-card-actions")
@@ -849,7 +880,7 @@ class TestDashboardLayout:
         assert mobile_second_card_box is None
         assert mobile_title_box is not None
         assert mobile_detail_box is not None
-        assert mobile_detail_box["y"] > mobile_title_box["y"]
+        assert mobile_detail_box["x"] >= mobile_title_box["x"] + mobile_title_box["width"]
 
 
 @pytest.mark.frontend

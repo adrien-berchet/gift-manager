@@ -7,17 +7,6 @@
 {% if request.META.HTTP_HX_REQUEST %}
     {% include "gift_manager/includes/relation_detail_partial.html" %}
 {% else %}
-<div class="page-header detail-page-header">
-    <h1>{% trans "Gift Plan details" %}</h1>
-    <div class="page-header-actions">
-        <a href="{% url 'gift_manager:relations' %}" class="btn btn-outline-secondary">
-            <i class="fas fa-arrow-left me-2" aria-hidden="true"></i>{% trans "Gift Plans" %}
-        </a>
-    </div>
-</div>
-
-{% include "gift_manager/includes/action_buttons.html" with buttons=action_buttons %}
-
 <div class="detail-page-shell"
      hx-get="{% url 'gift_manager:relation_detail' pk=relation.relation_id %}?surface=page"
      hx-trigger="list:update from:body"

@@ -113,6 +113,7 @@ class TestPersonGroupRemoveMember(BaseE2ETest):
         self._open_group(page, live_server, test_user, group)
         page.locator("#nested-members-tab").click()
         expect(page.locator("#nested-members-grid tbody tr")).to_have_count(10)
+        page.locator("#detail-page-more-actions").click()
         edit = page.locator("#detail-page-actions").get_by_role("link", name="Edit group")
         edit.scroll_into_view_if_needed()
         page.evaluate("window.scrollTo({ top: 40, behavior: 'instant' })")
@@ -124,7 +125,7 @@ class TestPersonGroupRemoveMember(BaseE2ETest):
         with page.expect_response("**/?tab=nested"):
             form.locator('button[type="submit"].btn-primary').click()
 
-        expect(page.locator(".detail-page-shell h4")).to_contain_text("After")
+        expect(page.locator(".detail-page-shell h1")).to_contain_text("After")
         expect(page.locator("#editPanel")).to_be_hidden()
         expect(page.locator("#nested-members-grid tbody tr")).to_have_count(10)
         expect(page.locator("#nested-members-tab")).to_have_class(re.compile(r"\bactive\b"))

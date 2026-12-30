@@ -259,7 +259,7 @@ def test_explorer_gift_tags_are_readable(page: Page, live_server, seed_data_e2e)
     ("page_name", "selector"),
     [
         ("gifts", ".navbar-nav .nav-link:not(.active)"),
-        ("gifts", ".search-trigger"),
+        ("gifts", ".navbar-nav .search-trigger"),
         ("person_group_detail", "#groupTab .nav-link:not(.active)"),
         ("received_gift_create", ".btn-check:not(:checked) + .btn-outline-primary"),
     ],

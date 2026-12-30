@@ -1,6 +1,7 @@
 """Tests for ReceivedGift views (CRUD, list filtering, timeline, privacy)."""
 
 import json
+import re
 from datetime import date
 
 import pytest
@@ -350,7 +351,7 @@ def test_received_gift_detail_shows_linked_giver_and_title_without_username(clie
 
 
 @pytest.mark.django_db
-def test_received_gift_detail_page_uses_generic_title_and_action_buttons(client):
+def test_received_gift_detail_page_is_named_after_the_gift_and_has_action_buttons(client):
     user = UserFactory()
     client.force_login(user)
     gift = ReceivedGiftFactory(recipient_user=user, title="Board Game")
@@ -359,7 +360,7 @@ def test_received_gift_detail_page_uses_generic_title_and_action_buttons(client)
     response = client.get(url)
     content = response.content.decode()
 
-    assert "<h1>Received gift details</h1>" in content
+    assert re.search(r"<h1>\s*Board Game\s*</h1>", content)
     assert 'class="breadcrumb' not in content
     edit_url = reverse("gift_manager:received_gift_edit", kwargs={"pk": gift.received_gift_id})
     assert [b["url"] for b in response.context["action_buttons"]] == [
@@ -666,7 +667,6 @@ def test_received_gift_detail_page_htmx_surface_and_linkable_givers(client):
     assert "Shared Novel" in html
     assert "detail-actions" not in html
     assert html.count('data-action="edit"') == 1
-    assert "hx-swap-oob" in html
     assert alice_url in html
     assert "Book Club" in html
     assert group_url not in html

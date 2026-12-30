@@ -123,7 +123,8 @@ class TestGiftDetailsWorkflow:
             details = page.locator("#detailContent")
         expect(details.get_by_text("No gift plans yet.")).to_be_visible()
 
-        details.get_by_role("link", name="New gift plan").click()
+        # The last one is in the section: the page has one in its header too
+        details.get_by_role("link", name="New gift plan").last.click()
         form = page.locator("#editPanel form.relation-form")
         form.locator('[name="recipient"]').select_option(f"person:{sister.person_id}")
         form.get_by_role("button", name="Save").click()

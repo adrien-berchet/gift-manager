@@ -1,6 +1,8 @@
 {% extends "gift_manager/includes/detail_partial.html" %}
 {% load i18n %}
 
+{% block list_url %}{% url 'gift_manager:events' %}{% endblock %}
+{% block list_label %}{% trans "Events" %}{% endblock %}
 {% block edit_url %}{% url 'gift_manager:event_edit' pk=object.event_id %}{% endblock %}
 {% block delete_url %}{% url 'gift_manager:event_delete' pk=object.event_id %}{% endblock %}
 

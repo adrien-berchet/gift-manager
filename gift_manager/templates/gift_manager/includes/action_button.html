@@ -1,0 +1,20 @@
+{% load i18n %}
+{% comment %}
+  One entry of action_buttons.html: the main button, or an entry of its menu.
+  Required context: button (see action_buttons.html), css_class. Optional: element_id.
+{% endcomment %}
+{% if button.enabled is False %}
+<button type="button" {% if element_id %}id="{{ element_id }}" {% endif %}class="{{ css_class }}" disabled title="{{ button.tooltip|default:'' }}">
+    <i class="fas fa-lock fa-width-fixed" aria-hidden="true"></i>
+    {{ button.label }}
+</button>
+{% else %}
+<a href="{{ button.url }}" {% if element_id %}id="{{ element_id }}" {% endif %}class="{{ css_class }}"
+   {% if button.type == 'edit' %}data-action="edit"
+   {% elif button.type == 'delete' or button.type == 'leave' %}data-action="delete" data-page-delete
+   {% elif button.data_action %}data-action="{{ button.data_action }}"{% endif %}
+   {% if button.tooltip %}title="{{ button.tooltip }}"{% endif %}>
+    <i class="{% if button.type == 'edit' %}fas fa-pen{% elif button.type == 'delete' %}fas fa-trash{% elif button.type == 'leave' %}fas fa-user-minus{% else %}{{ button.icon }}{% endif %} fa-width-fixed" aria-hidden="true"></i>
+    {{ button.label }}
+</a>
+{% endif %}

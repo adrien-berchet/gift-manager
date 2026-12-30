@@ -167,7 +167,6 @@ class EventDetailView(BaseDetailView):
                     ),
                     "label": _("Plan again"),
                     "icon": "fas fa-rotate-right",
-                    "btn_class": "btn-outline-secondary",
                 },
             )
         return context

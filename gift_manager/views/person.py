@@ -49,6 +49,7 @@ from gift_manager.views.base import BaseListView
 from gift_manager.views.base import BaseUpdateView
 from gift_manager.views.base import QueryStringPrefillMixin
 from gift_manager.views.base import delete_action_button
+from gift_manager.views.base import new_plan_button
 from gift_manager.views.base import share_action_buttons
 from gift_manager.views.suggestions import suggestions_url_for
 
@@ -391,6 +392,11 @@ class PersonDetailView(BaseDetailView):
                 else None,
             },
         ]
+        # The gift plans of one's own record are hidden
+        if self.object.account_id != self.request.user.id:
+            action_buttons.insert(
+                0, new_plan_button("person_relation_create", self.object.person_id)
+            )
         if is_editor:
             action_buttons.append(
                 {
@@ -401,7 +407,6 @@ class PersonDetailView(BaseDetailView):
                     ),
                     "label": _("Change link") if self.object.account_id else _("Link account"),
                     "icon": "fas fa-link",
-                    "btn_class": "btn-outline-secondary",
                     "data_action": "edit",
                 }
             )
@@ -420,7 +425,6 @@ class PersonDetailView(BaseDetailView):
                         + f"?person={self.object.person_id}",
                         "label": _("Invite to Gift Manager"),
                         "icon": "fas fa-envelope",
-                        "btn_class": "btn-outline-secondary",
                     }
                 )
         action_buttons.append(
@@ -430,7 +434,6 @@ class PersonDetailView(BaseDetailView):
                 + f"?giver={self.object.person_id}",
                 "label": _("Record a gift from this person"),
                 "icon": "fas fa-box-open",
-                "btn_class": "btn-outline-secondary",
                 "data_action": "create",
             }
         )

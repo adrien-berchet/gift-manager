@@ -5,6 +5,10 @@ import re
 import pytest
 from playwright.sync_api import expect
 
+from gift_manager.models import PermissionLevel
+from gift_manager.permissions import create_or_update_permission
+from gift_manager.tests.factories import GiftFactory
+
 pytestmark = [pytest.mark.frontend, pytest.mark.django_db(transaction=True)]
 
 # 992px is where the hamburger menu gives way to the full bar. The other widths sit on both
@@ -427,10 +431,23 @@ def test_phone_menu_opens_without_javascript(no_js_page, live_server):
     expect(menu).to_be_hidden()
 
     page.get_by_role("checkbox", name="Menu").press("Space")  # the keyboard opens it too
-    menu.get_by_role("checkbox", name="More").locator("..").click()
+    expect(menu.get_by_role("checkbox", name="More")).to_have_count(0)  # its entries already show
     menu.locator('a[href$="/events/"]').click()
     expect(page).to_have_url(f"{live_server.url}/en/events/")
     expect(menu).to_be_hidden()
+
+
+def test_detail_page_actions_are_all_links_without_javascript(
+    no_js_page, live_server, seed_data_e2e
+):
+    gift = GiftFactory(name="Chess set")
+    create_or_update_permission(seed_data_e2e.alice, gift, permission_level=PermissionLevel.OWNER)
+    page = no_js_page
+    page.goto(f"{live_server.url}{gift.get_absolute_url()}")
+    actions = page.locator("#detail-page-actions")
+    for name in ("New gift plan", "Edit gift", "Share", "Delete gift"):
+        expect(actions.get_by_role("link", name=name)).to_be_visible()
+    expect(page.locator("#detail-page-more-actions")).to_be_hidden()
 
 
 def test_account_menu_scrolls_in_very_short_windows(navbar_page, live_server):
@@ -460,7 +477,7 @@ def test_navbar_targets_are_large_enough_on_touch_tablets(
     try:
         page.goto(f"{live_server.url}/en/")
         assert page.evaluate("matchMedia('(pointer: coarse)').matches")
-        search = page.locator(".search-trigger").bounding_box()
+        search = page.locator(".search-trigger:visible").bounding_box()
         assert min(search["width"], search["height"]) >= 44
         menu = open_account_menu(page)
         menu.get_by_role("button", name="Language").click()
@@ -504,3 +521,20 @@ def test_new_item_shortcut_focuses_the_visible_create_button(navbar_page, live_s
     focused = page.locator("main a:focus, main button:focus")
     expect(focused).to_have_count(1)
     expect(focused).to_contain_text("New gift")
+
+
+def test_phone_bar_opens_the_search_without_the_menu(navbar_page, live_server):
+    page = navbar_page
+    page.set_viewport_size({"width": 320, "height": 568})
+    page.goto(f"{live_server.url}/en/")
+    search = page.locator("#navigation").get_by_role("button", name="Search")
+    toggle = page.locator(".navbar-toggler:visible")
+    expect(search).to_have_count(1)
+    search_box, toggle_box = search.bounding_box(), toggle.bounding_box()
+    assert min(search_box["width"], search_box["height"]) >= 44
+    # On the same line as the menu button, even on the narrowest phones
+    assert search_box["y"] < toggle_box["y"] + toggle_box["height"]
+    assert toggle_box["y"] < search_box["y"] + search_box["height"]
+
+    search.click()
+    expect(page.get_by_role("dialog").locator("input:focus")).to_be_visible()

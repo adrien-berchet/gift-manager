@@ -76,7 +76,7 @@ class TestGiftDetail:
 
 @pytest.mark.django_db
 class TestGiftDetailNewPlanButton:
-    """The Gift Plans section offers to create a plan for the gift."""
+    """The Gift Plans section, and the header of the page, offer to plan the gift."""
 
     def get_content(self, client, user, gift, *, level, htmx):
         create_or_update_permission(user, gift, permission_level=level)
@@ -97,7 +97,7 @@ class TestGiftDetailNewPlanButton:
     def test_button_is_offered_without_any_plan(self, client, user, gift, level, htmx):
         content = self.get_content(client, user, gift, level=level, htmx=htmx)
 
-        assert content.count(f'href="{self.create_url(gift)}"') == 1
+        assert content.count(f'href="{self.create_url(gift)}"') == (1 if htmx else 2)
         assert "No gift plans yet." in content
 
     @pytest.mark.parametrize("htmx", [False, True])
@@ -110,6 +110,6 @@ class TestGiftDetailNewPlanButton:
 
         content = self.get_content(client, user, gift, level=PermissionLevel.VIEWER, htmx=htmx)
 
-        assert content.count(f'href="{self.create_url(gift)}"') == 1
+        assert content.count(f'href="{self.create_url(gift)}"') == (1 if htmx else 2)
         assert "relation-actions" in content
         assert "No gift plans yet." not in content

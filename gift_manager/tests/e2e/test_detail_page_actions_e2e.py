@@ -47,8 +47,14 @@ def _open(page, live_server, name, pk):
     return url
 
 
+def click_menu_action(page, name):
+    """Click an entry of the "…" menu of a detail page."""
+    page.locator("#detail-page-more-actions").click()
+    page.locator("#detail-page-actions .dropdown-menu").get_by_role("link", name=name).click()
+
+
 def _rename(page, new_name):
-    page.locator("#detail-page-actions").get_by_role("link", name=re.compile("^Edit")).click()
+    click_menu_action(page, re.compile("^Edit"))
     form = page.locator("#editPanel form")
     form.locator('[name="name"]').fill(new_name)
     form.locator('button[type="submit"].btn-primary').click()
@@ -58,9 +64,9 @@ def test_editing_from_a_gift_page_stays_on_the_page(page: Page, live_server, gif
     url = _open(page, live_server, "gift_detail", gift.gift_id)
     _rename(page, "Travel chess set")
 
-    expect(page.locator(".detail-page-shell h4")).to_contain_text("Travel chess set")
+    expect(page.locator(".detail-page-shell h1")).to_contain_text("Travel chess set")
     expect(page.locator("#editPanel")).to_be_hidden()
-    expect(page.locator("#detail-page-actions .btn")).to_have_count(3)
+    expect(page.locator("#detail-page-actions .btn")).to_have_count(2)
     assert page.url == url
 
 
@@ -75,7 +81,7 @@ def test_editing_a_group_or_a_tag_updates_its_page(page: Page, live_server, seed
     page.evaluate("window.notReloaded = true")
     _rename(page, "Renamed")
 
-    expect(page.locator(".detail-page-shell h4")).to_contain_text("Renamed")
+    expect(page.locator(".detail-page-shell h1")).to_contain_text("Renamed")
     expect(page.locator("#editPanel")).to_be_hidden()
     assert page.url == url
     assert page.evaluate("window.notReloaded")
@@ -85,17 +91,16 @@ def test_editing_a_group_or_a_tag_updates_its_page(page: Page, live_server, seed
 
 def test_deleting_from_a_gift_page_confirms_then_opens_the_list(page: Page, live_server, gift):
     url = _open(page, live_server, "gift_detail", gift.gift_id)
-    delete = page.locator("#detail-page-actions").get_by_role("link", name="Delete gift")
     dialog = page.locator("#confirmModal")
 
-    delete.click()
+    click_menu_action(page, "Delete gift")
     expect(dialog).to_contain_text("Chess set")
     dialog.get_by_role("button", name="Cancel").click()
     expect(dialog).to_be_hidden()
     assert page.url == url
     assert Gift.objects.filter(pk=gift.pk).exists()
 
-    delete.click()
+    click_menu_action(page, "Delete gift")
     dialog.locator("#confirmAction").click()
     page.wait_for_url(f"**{reverse('gift_manager:gifts')}")
     expect(page.get_by_text("successfully deleted").first).to_be_visible()
@@ -104,7 +109,7 @@ def test_deleting_from_a_gift_page_confirms_then_opens_the_list(page: Page, live
 
 def test_deleting_from_the_edit_panel_of_a_page_also_leaves_it(page: Page, live_server, gift):
     _open(page, live_server, "gift_detail", gift.gift_id)
-    page.locator("#detail-page-actions").get_by_role("link", name="Edit gift").click()
+    click_menu_action(page, "Edit gift")
     page.locator('#editPanel [data-action="delete"]').click()
     page.locator("#confirmModal #confirmAction").click()
 
@@ -142,7 +147,7 @@ def test_bulk_toolbar_is_in_the_language_of_the_page(page: Page, live_server, gi
     ("kind", "refresh_delay"),
     [("gift", 0), ("gift", 1), ("group", 0), ("group", 1), ("tag", 0), ("tag", 1)],
 )
-def test_saving_from_a_detail_page_gives_the_focus_back_to_edit(
+def test_saving_from_a_detail_page_gives_the_focus_back_to_the_menu(
     page: Page, live_server, seed_data_e2e, kind, refresh_delay
 ):
     """The refresh replaces the buttons, before or after the panel has given the focus back."""
@@ -159,7 +164,11 @@ def test_saving_from_a_detail_page_gives_the_focus_back_to_edit(
         route.continue_()
 
     page.route(re.compile("surface=page"), refresh_later)
-    edit = page.locator("#detail-page-actions").get_by_role("link", name=re.compile("^Edit"))
+    menu = page.locator("#detail-page-more-actions")
+    menu.press("Enter")
+    edit = page.locator("#detail-page-actions .dropdown-menu").get_by_role(
+        "link", name=re.compile("^Edit")
+    )
     edit.focus()
     page.evaluate("document.querySelector('#detail-page-actions').dataset.old = '1'")
     page.keyboard.press("Enter")
@@ -170,9 +179,9 @@ def test_saving_from_a_detail_page_gives_the_focus_back_to_edit(
     # The buttons are the new ones, and the panel has finished closing
     expect(page.locator("#detail-page-actions[data-old]")).to_have_count(0)
     expect(page.locator("#editPanel")).to_be_hidden()
-    expect(edit).to_be_focused()
+    expect(menu).to_be_focused()
     page.wait_for_timeout(300)
-    expect(edit).to_be_focused()
+    expect(menu).to_be_focused()
 
 
 def _checked_objects(page):
@@ -185,7 +194,7 @@ def _checked_objects(page):
 
 def test_share_from_a_gift_page_selects_the_gift(page: Page, live_server, gift):
     _open(page, live_server, "gift_detail", gift.gift_id)
-    page.locator("#detail-page-actions").get_by_role("link", name="Share").click()
+    click_menu_action(page, "Share")
     assert _checked_objects(page) == [str(gift.gift_id)]
 
 
