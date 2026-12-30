@@ -10,6 +10,7 @@ from django.db.models import Q
 from gift_manager.gift_history import group_history_queryset
 from gift_manager.gift_history import person_history_queryset
 from gift_manager.metadata_visibility import VisibleMetadata
+from gift_manager.metadata_visibility import hidden_price_pks
 from gift_manager.models import Gift
 from gift_manager.models import GiftSuggestion
 from gift_manager.models import GiftTag
@@ -113,6 +114,7 @@ def build_recipient_history(user, recipient: Person | PersonGroup) -> RecipientH
         relations = list(group_history_queryset(user, recipient).prefetch_related("gift__tags"))
         interest_tag_ids = frozenset()
 
+    hidden_prices = hidden_price_pks(relations, user)
     raw_items: list[HistoryItem] = []
     for rel in relations:
         if isinstance(recipient, Person):
@@ -136,7 +138,7 @@ def build_recipient_history(user, recipient: Person | PersonGroup) -> RecipientH
         note = (rel.reaction_note or "") if has_visible_reaction else ""
         event_name = rel.event.name if rel.event else ""
         raw_price = rel.price if rel.price is not None else (gift.price if gift else None)
-        price = float(raw_price) if raw_price is not None else None
+        price = float(raw_price) if raw_price is not None and rel.pk not in hidden_prices else None
 
         raw_items.append(
             HistoryItem(

@@ -92,6 +92,7 @@ def _turn_open_plans_into_surprises(person: Person, account: User) -> QuerySet[R
         .filter(Q(person=person) | Q(group_id__in=groups), is_surprise=False)
         .exclude(status__in=TERMINAL_STATUSES)
         .exclude(claimed_by=account)
+        .select_related("group")
         .prefetch_related("shared_with")
     )
     pks = [

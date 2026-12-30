@@ -12,6 +12,7 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.plan_repeat import duplicate_plan_url
 from gift_manager.services import PermissionService
+from gift_manager.suggestions.history import build_recipient_history
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
@@ -110,6 +111,30 @@ def test_the_owner_of_a_plan_for_themselves_sees_its_price(client, plan):
     assert {"plans", "plan", "gift", "event"} <= _pages_with_the_price(
         client, plan, plan.recipient_user
     )
+
+
+def test_the_owner_of_a_gift_planned_for_them_sees_the_price_of_the_gift(client, plan):
+    _share_all(plan, plan.recipient_user, PermissionLevel.EDITOR)
+    _grant(plan.gift, plan.recipient_user, PermissionLevel.OWNER)
+    assert {"plan", "gift"} <= _pages_with_the_price(client, plan, plan.recipient_user)
+
+    Relation.objects.filter(pk=plan.pk).update(price=Decimal("12.34"))
+
+    detail = client.get(_pages(plan)["plan"]).content.decode()
+    assert "12.34" not in detail
+
+
+def test_the_suggestions_do_not_read_the_hidden_price(plan):
+    friend = UserFactory()
+    recipient = plan.person or plan.group
+    for user in (plan.recipient_user, friend):
+        _share_all(plan, user, PermissionLevel.VIEWER)
+
+    def prices(user) -> list[float | None]:
+        return [item.price for item in build_recipient_history(user, recipient).items]
+
+    assert prices(plan.recipient_user) == [None]
+    assert prices(friend) == [float(PRICE)]
 
 
 def test_a_hidden_surprise_is_not_given_away_by_a_missing_price(plan):

@@ -347,11 +347,11 @@ class RelationQuerySet(UserPermissionQuerySet):
     def price_hidden_from(self, user):
         """Return the plans whose price ``user`` must not see.
 
-        These are the plans for a gift to them, and the plans that would show the hidden price
-        of their gift.
+        These are the plans for a gift to them that have their own price, and the plans that
+        would show the hidden price of a gift.
         """
         return self.filter(
-            Q(pk__in=self.model.objects.addressed_to(user).values("pk"))
+            Q(price__isnull=False, pk__in=self.model.objects.addressed_to(user).values("pk"))
             | Q(price__isnull=True, gift__in=Gift.objects.price_hidden_from(user))
         )
 

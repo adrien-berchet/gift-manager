@@ -4,6 +4,7 @@ import pytest
 from allauth.account.models import EmailAddress
 from django.contrib.messages import get_messages
 from django.urls import reverse
+from django.utils import translation
 
 from gift_manager.account_links import friend_link_rows
 from gift_manager.account_links import linkable_persons
@@ -14,7 +15,9 @@ from gift_manager.invitations import emails_owned_by
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.services import PermissionService
+from gift_manager.tests.factories import GroupRelationFactory
 from gift_manager.tests.factories import PersonFactory
+from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -333,6 +336,30 @@ def test_create_person_prefills_from_friend_and_links_on_save(client):
 
     flashed = [str(m) for m in get_messages(response.wsgi_request)]
     assert any("Linked to ana." in m for m in flashed)
+
+
+def test_creating_a_linked_person_tells_which_plans_became_surprises(client):
+    viewer = UserFactory()
+    friend = UserFactory(username="ana")
+    viewer.profile.friends.add(friend.profile)
+    group = PersonGroupFactory()
+    plan = GroupRelationFactory(group=group, event=None)
+    for obj, attr in ((group, None), (plan, "relation")):
+        PermissionService.create_or_update_permission(
+            viewer, obj, permission_level=PermissionLevel.OWNER, object_attr=attr
+        )
+    client.force_login(viewer)
+
+    with translation.override("fr"):
+        url = reverse("gift_manager:person_create")
+    response = client.post(
+        url, {"first_name": "Ana", "groups": [group.pk], "link_to": friend.profile.pk}
+    )
+
+    assert [str(m) for m in get_messages(response.wsgi_request)][-1] == (
+        "Associé à ana. 1 projet de cadeau en cours est maintenant une surprise : "
+        "ana ne peut pas le voir."
+    )
 
 
 def test_create_person_prefill_fallback_to_username():

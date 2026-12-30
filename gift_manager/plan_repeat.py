@@ -19,6 +19,7 @@ from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
+from gift_manager.metadata_visibility import hidden_price_pks
 from gift_manager.metadata_visibility import is_price_hidden
 from gift_manager.models import Event
 from gift_manager.models import Gift
@@ -199,6 +200,7 @@ def repeat_plans(
         for candidate in find_repeat_candidates(user, event, today)
         if candidate.relation.relation_id in chosen
     ]
+    hidden_prices = hidden_price_pks([candidate.relation for candidate in candidates], user)
     created = []
     with transaction.atomic():
         for candidate in candidates:
@@ -212,7 +214,7 @@ def repeat_plans(
                 gift_date=candidate.gift_date,
                 comment=source.comment,
                 url=source.url,
-                price=None if is_price_hidden(source, user) else source.price,
+                price=None if source.pk in hidden_prices else source.price,
                 is_surprise=source.is_surprise,
             )
             PermissionService.create_or_update_permission(

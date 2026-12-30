@@ -28,6 +28,9 @@ from gift_manager.statuses import is_terminal_status
 
 MAX_COMMENT_LENGTH = 2000
 
+# Field that confirms showing a plan to the person it is for
+CONFIRM_RECIPIENTS_PARAM = "confirm_recipient_sharing"
+
 COMMENT_BLANK_ERROR = gettext_lazy("Write a comment before sending it.")
 COMMENT_TOO_LONG_ERROR = gettext_lazy("A comment can have at most %(limit)d characters.")
 

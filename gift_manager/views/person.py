@@ -43,6 +43,7 @@ from gift_manager.services import PermissionService
 from gift_manager.statuses import is_abandoned_status
 from gift_manager.statuses import is_given_status
 from gift_manager.statuses import is_terminal_status
+from gift_manager.views.account_links import linked_message
 from gift_manager.views.base import BaseCreateView
 from gift_manager.views.base import BaseDeleteView
 from gift_manager.views.base import BaseDetailView
@@ -275,11 +276,10 @@ class PersonCreateView(QueryStringPrefillMixin, BaseCreateView):
         friend_profile = self.link_friend
         if friend_profile:
             try:
-                account_links.link(self.object, friend_profile.user, self.request.user)
-                messages.success(
-                    self.request,
-                    _("Linked to %(username)s.") % {"username": friend_profile.user.username},
+                new_surprises = account_links.link(
+                    self.object, friend_profile.user, self.request.user
                 )
+                messages.success(self.request, linked_message(friend_profile.user, new_surprises))
             except LinkRefused as exc:
                 msg = exc.message if hasattr(exc, "message") else str(exc)
                 messages.warning(self.request, msg)

@@ -28,7 +28,7 @@ from gift_manager.models import Profile
 from gift_manager.services import PermissionService
 
 
-def _linked_message(account: User, new_surprises: int) -> str:
+def linked_message(account: User, new_surprises: int) -> str:
     """Return the message shown once a person is linked to ``account``."""
     message = _("Linked to %(username)s.") % {"username": account.username}
     if not new_surprises:
@@ -154,7 +154,7 @@ class PersonLinkAccountView(LoginRequiredMixin, View):
                     messages.success(request, _("Link removed."))
                 else:
                     new_surprises = account_links.link(person, target_user, request.user)
-                    messages.success(request, _linked_message(target_user, new_surprises))
+                    messages.success(request, linked_message(target_user, new_surprises))
 
         except LinkRefused as exc:
             choices = link_choices(person, request.user)
@@ -252,7 +252,7 @@ class FriendLinkPersonView(LoginRequiredMixin, View):
             else:
                 try:
                     new_surprises = account_links.link(person, friend_profile.user, request.user)
-                    messages.success(request, _linked_message(friend_profile.user, new_surprises))
+                    messages.success(request, linked_message(friend_profile.user, new_surprises))
                     target_url = reverse("gift_manager:profile_friends")
                 except LinkRefused as exc:
                     msg = exc.message if hasattr(exc, "message") else str(exc)

@@ -42,6 +42,7 @@ from .name_ordering import by_name
 from .person_profile import append_person_provenance_note
 from .person_profile import promote_tags_to_person_interests
 from .person_profile import promotion_target
+from .plan_coordination import CONFIRM_RECIPIENTS_PARAM
 from .plan_coordination import can_be_surprise
 from .plan_coordination import can_be_surprise_for_owners
 from .plan_coordination import default_surprise_for
@@ -853,13 +854,12 @@ class SurpriseFieldMixin:
         )
         if not recipients:
             return
-        name = "confirm_recipient_sharing"
-        self.fields[name] = forms.BooleanField(
+        self.fields[CONFIRM_RECIPIENTS_PARAM] = forms.BooleanField(
             label=gettext_lazy("Share it with them anyway"),
             widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
         )
-        if name not in self.data:
-            self.add_error(name, recipient_sharing_warning(recipients))
+        if CONFIRM_RECIPIENTS_PARAM not in self.data:
+            self.add_error(CONFIRM_RECIPIENTS_PARAM, recipient_sharing_warning(recipients))
 
 
 class RelationReassignmentMixin:

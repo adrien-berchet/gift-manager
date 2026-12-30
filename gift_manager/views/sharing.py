@@ -32,6 +32,7 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
 from gift_manager.name_ordering import by_name
 from gift_manager.permissions import PERMISSION_LEVELS
+from gift_manager.plan_coordination import CONFIRM_RECIPIENTS_PARAM
 from gift_manager.plan_coordination import recipient_sharing_warning
 from gift_manager.plan_coordination import recipients_shown_by_sharing
 from gift_manager.plan_coordination import surprise_sharing_warning
@@ -43,7 +44,6 @@ from gift_manager.sharing_service import SharingService
 logger = logging.getLogger(__name__)
 
 NON_FRIEND_SHARE_ERROR = "Objects can only be shared with friends."
-CONFIRM_RECIPIENTS_PARAM = "confirm_recipient_sharing"
 UNSHAREABLE_OBJECT_ERROR = "One or more selected objects cannot be shared."
 
 
