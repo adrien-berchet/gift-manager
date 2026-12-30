@@ -15,6 +15,7 @@ from django.shortcuts import redirect
 from django.shortcuts import render
 from django.utils.decorators import method_decorator
 from django.utils.html import format_html
+from django.utils.translation import get_language
 from django.utils.translation import gettext
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET
@@ -40,6 +41,7 @@ class UpdateReminderPreferencesView(LoginRequiredMixin, View):
         ok = form.is_valid()
         menu_state = ""
         if ok:
+            form.instance.reminder_offer_open = False
             profile = form.save()
             menu_state = format_html(
                 '<span id="profile_reminders-state" hx-swap-oob="innerHTML">{}</span>',
@@ -54,6 +56,31 @@ class UpdateReminderPreferencesView(LoginRequiredMixin, View):
             ok=ok,
             content=menu_state,
         )
+
+
+class ReminderOfferView(LoginRequiredMixin, View):
+    """Show the open offer of the reminder emails (GET) and record its answer (POST)."""
+
+    template_name = "gift_manager/includes/reminder_offer.html"
+
+    def get(self, request, *args, **kwargs):
+        return render(request, self.template_name)
+
+    def post(self, request, *args, **kwargs):
+        accepted = request.POST.get("answer") == "yes"
+        profile = request.user.profile
+        profile.reminder_offer_open = False
+        # The offer may have stayed open in another tab while the user set the reminders
+        if accepted and profile.digest_frequency == Profile.DIGEST_OFF:
+            profile.digest_frequency = Profile.DIGEST_WEEKLY
+            # The emails are read in the language of the offer, unless another one was chosen
+            profile.preferred_language = profile.preferred_language or get_language()
+        profile.save(
+            update_fields=["reminder_offer_open", "digest_frequency", "preferred_language"]
+        )
+        if request.headers.get("HX-Request") == "true":
+            return render(request, self.template_name, {"accepted": accepted})
+        return redirect("gift_manager:profile_reminders" if accepted else "gift_manager:home")
 
 
 class RegenerateCalendarFeedView(LoginRequiredMixin, View):
@@ -104,7 +131,8 @@ class DigestUnsubscribeView(View):
         if profile is None:
             return render(request, self.template_name, {"valid": False, "done": False}, status=400)
         profile.digest_frequency = Profile.DIGEST_OFF
-        profile.save(update_fields=["digest_frequency"])
+        profile.reminder_offer_open = False
+        profile.save(update_fields=["digest_frequency", "reminder_offer_open"])
         return render(request, self.template_name, {"valid": True, "done": True})
 
 

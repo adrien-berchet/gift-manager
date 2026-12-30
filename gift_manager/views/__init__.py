@@ -146,6 +146,7 @@ from .relation import update_relation_status
 from .reminders import DigestUnsubscribeView
 from .reminders import DisableCalendarFeedView
 from .reminders import RegenerateCalendarFeedView
+from .reminders import ReminderOfferView
 from .reminders import UpdateReminderPreferencesView
 from .reminders import calendar_feed
 from .secret_santa import SecretSantaStopEmailsView
@@ -294,6 +295,7 @@ __all__ = [
     "RelationStatusDetailView",
     "RelationStatusListView",
     "RelationUpdateView",
+    "ReminderOfferView",
     "RemoveFriendView",
     "SecretSantaStopEmailsView",
     "SendInvitationView",

@@ -1,7 +1,8 @@
 # Reminder Emails And Calendar Feed
 
 Users can opt in to a reminder digest email from their profile page, and enable a
-private calendar (`.ics`) feed. The digest is sent by a management command that
+private calendar (`.ics`) feed. The weekly digest is also offered once, when a user saves
+a birthday, an event date or a gift day for the first time (`Profile.reminder_offer_open`). The digest is sent by a management command that
 must be run by a scheduler; the web process never sends it.
 
 ## Digest Email

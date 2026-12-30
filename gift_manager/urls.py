@@ -86,6 +86,11 @@ urlpatterns = [
         name="update_reminder_preferences",
     ),
     path(
+        "profile/reminder-offer/",
+        views.ReminderOfferView.as_view(),
+        name="reminder_offer",
+    ),
+    path(
         "profile/wishlist/",
         views.WishListView.as_view(),
         name="wishlist_list",

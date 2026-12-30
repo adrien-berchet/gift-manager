@@ -501,6 +501,9 @@ class Profile(models.Model):
     # Day of the last digest email actually sent; lets a re-run of the command skip the users
     # who already got theirs (e.g. after a partial failure)
     last_digest_sent_on = models.DateField(null=True, blank=True, editable=False)
+    # Offer of the reminder emails, made once: null until a first date is saved, true while it
+    # waits for an answer, false once answered or once the user has set the reminders themselves
+    reminder_offer_open = models.BooleanField(null=True, editable=False)
     # When the user hid the getting-started checklist; null while it shows on the dashboard.
     # Only an explicit hide sets it, so the card never comes back on its own.
     getting_started_hidden_at = models.DateTimeField(null=True, blank=True, editable=False)

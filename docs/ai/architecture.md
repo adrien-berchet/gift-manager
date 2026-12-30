@@ -35,6 +35,8 @@
   `.ics` feed. Both read through `accessible_by(user)` and render in `Profile.language`. The digest is
   sent by `gift_manager/digest_sending.py`, run by `manage.py send_gift_digest` from a plain scheduler or
   by the Vercel Cron endpoint `/cron/send-gift-digest/`; see `docs/operations/reminders.md`.
+  A view that saves a birthday, an event date or a gift day calls `reminders.offer_reminders`, which
+  opens the one-time offer of these emails.
 - Wishlist share link: `Profile.wishlist_share_token` is the secret of a read-only page
   (`views.wishlist.wishlist_guest`) open to anyone, like the calendar feed. The owner can open
   their own link, so the page must show nothing their wishlist page hides: read wishes through

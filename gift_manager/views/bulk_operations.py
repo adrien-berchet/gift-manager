@@ -31,6 +31,7 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
+from gift_manager.reminders import offer_reminders
 from gift_manager.services import PermissionService
 from gift_manager.statuses import RelationStatus
 from gift_manager.views.base import HTMXResponseMixin
@@ -344,6 +345,7 @@ class BulkPlanDatesView(LoginRequiredMixin, View):
                 refusal=refusal,
             )
 
+        offer_reminders(request.user, *plans)
         response = HttpResponse("")
         response["HX-Reswap"] = "none"
         response["HX-Trigger"] = HTMXResponseMixin.build_hx_trigger_header(

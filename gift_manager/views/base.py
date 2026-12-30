@@ -31,6 +31,7 @@ from gift_manager.name_ordering import by_name
 from gift_manager.permissions import PERMISSION_LEVELS
 from gift_manager.plan_coordination import hidden_recipient_ids
 from gift_manager.plan_coordination import surprise_sharing_warning
+from gift_manager.reminders import offer_reminders
 from gift_manager.services import PermissionService
 from gift_manager.sharing_service import SharingService
 from gift_manager.templatetags.custom_filters import format_price
@@ -457,6 +458,7 @@ class BaseCreateView(LoginRequiredMixin, CreatePermissionMixin, HTMXResponseMixi
                     permission_level=PermissionLevel.OWNER,
                     object_attr=self.context_object_name,
                 )
+                offer_reminders(self.request.user, self.object)
                 if self.is_htmx:
                     self._announce_created_item(response)
                 return response
@@ -542,6 +544,7 @@ class EditPermissionMixin:
             response = super().form_valid(form)
             with PermissionService.locked_for_permission_change(self.object):
                 warning = self._process_main_form_permission_fields()
+            offer_reminders(self.request.user, self.object)
         report_warning(self.request, response, warning)
         return response
 
