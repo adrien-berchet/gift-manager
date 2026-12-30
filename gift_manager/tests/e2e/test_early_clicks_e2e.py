@@ -1,5 +1,7 @@
 """End-to-end tests of buttons clicked as soon as they appear, while the page still loads."""
 
+import re
+
 import pytest
 from django.urls import reverse
 from django.utils import timezone
@@ -27,6 +29,27 @@ CLICK_WHEN_PARSED = """
 """
 
 
+def open_page_stalled_at(page: Page, url: str, marker: str) -> list[Route]:
+    """Open a page whose HTML has only arrived up to the marker.
+
+    The browser stops reading the page at a script that has no answer yet: the returned list
+    holds its request, and answering it lets the rest of the page in.
+    """
+    html = page.request.get(url).text()
+    before, found, after = html.partition(marker)
+    assert found, f"{marker} is not in the page"
+    held: list[Route] = []
+
+    def hold(route: Route) -> None:
+        held.append(route)
+
+    page.route("**/stalled.js", hold)
+    stalled_html = f'{before}<script src="/stalled.js"></script>{marker}{after}'
+    page.route(url, lambda route: route.fulfill(body=stalled_html, content_type="text/html"))
+    page.goto(url, wait_until="commit")
+    return held
+
+
 class TestEarlyClicksE2E(BaseE2ETest):
     @pytest.mark.parametrize(
         ("viewport", "button", "opened"),
@@ -50,7 +73,7 @@ class TestEarlyClicksE2E(BaseE2ETest):
 
         expect(page.locator(opened)).to_be_visible()
 
-    def test_button_whose_page_is_still_arriving(self, page: Page, live_server, seed_data_e2e):
+    def test_button_whose_modal_is_in_the_page(self, page: Page, live_server, seed_data_e2e):
         exchange = service.create_exchange(
             seed_data_e2e.alice, name="Office 2026", exchange_date=timezone.localdate()
         )
@@ -60,13 +83,21 @@ class TestEarlyClicksE2E(BaseE2ETest):
         self.login_as_user(page, live_server, seed_data_e2e.alice, "alice_password")
         detail = reverse("gift_manager:secret_santa_detail", args=[exchange.exchange_id])
 
-        def send_up_to_the_content(route: Route) -> None:
-            response = route.fetch()
-            route.fulfill(response=response, body=response.text().partition("</main>")[0])
-
-        page.route(f"**{detail}", send_up_to_the_content)
-        page.goto(f"{live_server.url}{detail}")
-
+        open_page_stalled_at(page, f"{live_server.url}{detail}", "</main>")
         page.locator(".secret-santa-close-button").click()
 
         expect(page.locator("#closeModal")).to_be_visible()
+
+    def test_tab_whose_pane_has_not_arrived(self, page: Page, live_server, seed_data_e2e):
+        family = seed_data_e2e.groups["family"]
+        self.login_as_user(page, live_server, seed_data_e2e.alice, "alice_password")
+        detail = reverse("gift_manager:person_group_detail", args=[family.group_id])
+        held = open_page_stalled_at(page, f"{live_server.url}{detail}", "<!-- Tabs content -->")
+
+        page.locator("#gifts-tab").click()
+        expect(page.locator("#gifts-tab")).to_have_class(re.compile(r"\bactive\b"))
+        assert page.locator("#gifts-list").count() == 0
+        held[0].fulfill(body="", content_type="text/javascript")
+
+        expect(page.locator("#gifts-list")).to_be_visible()
+        expect(page.locator("#persons-list")).to_be_hidden()
