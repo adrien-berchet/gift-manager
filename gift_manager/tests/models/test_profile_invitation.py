@@ -146,11 +146,11 @@ class TestInvitation:
         invitation.save()
         assert invitation.is_expired() is True
 
+    @override_settings(INVITATION_EXPIRY_DAYS=7)
     def test_invitation_is_expired_without_setting(self, invitation):
         """Test is_expired method without expiry setting configured."""
-        # Remove the setting if it exists
-        if hasattr(settings, "INVITATION_EXPIRY_DAYS"):
-            del settings.INVITATION_EXPIRY_DAYS
+        # The decorator restores the setting for the other tests
+        del settings.INVITATION_EXPIRY_DAYS
 
         # Test old invitation without setting (should not expire)
         invitation.created_at = timezone.now() - timedelta(days=365)
