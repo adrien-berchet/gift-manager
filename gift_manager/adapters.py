@@ -7,6 +7,7 @@ from django.urls import reverse
 
 from gift_manager.email_encoding import decode_email
 from gift_manager.email_encoding import encode_email
+from gift_manager.invitations import accept_invitation_with_message
 from gift_manager.invitations import get_request_pending_invitation
 
 
@@ -64,9 +65,10 @@ class EncryptedEmailAccountAdapter(DefaultAccountAdapter):  # pylint: disable=ab
         return f"{url}?invitation_token={invitation.token}"
 
     def post_login(self, request, user, *, redirect_url, **kwargs):
-        """Return to the invitation opened before the login, now that its account is known."""
-        if not redirect_url and (invitation := get_request_pending_invitation(request)):
-            redirect_url = reverse("gift_manager:accept_invitation", args=[invitation.token])
+        """Accept the invitation opened before the login, now that its account is known."""
+        if invitation := get_request_pending_invitation(request):
+            accept_invitation_with_message(request, invitation, user)
+            redirect_url = redirect_url or reverse("gift_manager:profile_friends")
         return super().post_login(request, user, redirect_url=redirect_url, **kwargs)
 
     def send_mail(self, template_prefix, email, context):

@@ -6,11 +6,13 @@ from typing import TYPE_CHECKING
 
 from allauth.account.models import EmailAddress
 from django.conf import settings
+from django.contrib import messages
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.forms import EmailField
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from gift_manager.email_encoding import decode_email
 from gift_manager.models import Invitation
@@ -231,16 +233,23 @@ def accept_invitation_for_user(invitation: Invitation, user) -> bool:
     return True
 
 
-def accept_pending_invitation_for_verified_email(request, email_address) -> bool:
+def accept_invitation_with_message(request, invitation: Invitation, user) -> None:
+    """Accept an invitation for a user, and tell them whether it worked."""
+    if accept_invitation_for_user(invitation, user):
+        messages.success(
+            request,
+            gettext("You are now friends with %(name)s.") % {"name": invitation.sender.username},
+        )
+    else:
+        messages.error(
+            request,
+            gettext("This invitation can only be accepted by the invited email address."),
+        )
+
+
+def accept_pending_invitation_for_verified_email(request, email_address) -> None:
     """Accept the session invitation when allauth verifies the invited email."""
     invitation = get_request_pending_invitation(request)
-    if invitation is None:
-        return False
-
-    if not invitation_matches_email(invitation, email_address.email):
-        return False
-
-    if accept_invitation_for_user(invitation, email_address.user):
+    if invitation is not None and invitation_matches_email(invitation, email_address.email):
+        accept_invitation_with_message(request, invitation, email_address.user)
         request.session.pop(INVITATION_TOKEN_SESSION_KEY, None)
-        return True
-    return False

@@ -27,7 +27,7 @@ from gift_manager.forms import AppPreferencesForm
 from gift_manager.forms import InvitationForm
 from gift_manager.forms import ProfilePreferencesForm
 from gift_manager.forms import ReminderPreferencesForm
-from gift_manager.invitations import accept_invitation_for_user
+from gift_manager.invitations import accept_invitation_with_message
 from gift_manager.invitations import get_pending_invitation
 from gift_manager.invitations import invitation_send_limit_exceeded
 from gift_manager.invitations import pending_invitation_for
@@ -294,12 +294,7 @@ class AcceptInvitationView(View):
 
         # If the user is already logged in, establish the friendship relationship
         if request.user.is_authenticated:
-            if not accept_invitation_for_user(invitation, request.user):
-                messages.error(
-                    request,
-                    gettext("This invitation can only be accepted by the invited email address."),
-                )
-                return redirect("gift_manager:profile_friends")
+            accept_invitation_with_message(request, invitation, request.user)
             return redirect("gift_manager:profile_friends")
         # Otherwise, redirect to the registration with the token
         # (to be handled in the registration process)
