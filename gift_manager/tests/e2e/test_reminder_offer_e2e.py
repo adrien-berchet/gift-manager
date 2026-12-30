@@ -5,7 +5,10 @@ import re
 import pytest
 from playwright.sync_api import expect
 
+from gift_manager.models import Gift
+from gift_manager.models import PermissionLevel
 from gift_manager.models import Profile
+from gift_manager.permissions import create_or_update_permission
 from gift_manager.tests.e2e.base_test import BaseE2ETest
 
 
@@ -66,3 +69,24 @@ class TestReminderOffer(BaseE2ETest):
             "weekly"
         )
         expect(offer).to_have_count(0)
+
+    @pytest.mark.parametrize("width", [1280, 390], ids=["desktop", "phone"])
+    def test_end_of_the_page_stays_usable(self, page, live_server, test_user, width):
+        Profile.objects.filter(user=test_user).update(reminder_offer_open=True)
+        for number in range(30):
+            gift = Gift.objects.create(name=f"Gift {number}")
+            create_or_update_permission(test_user, gift, permission_level=PermissionLevel.OWNER)
+        page.set_viewport_size({"width": width, "height": 844})
+        self.login_as_user(page, live_server, test_user)
+        offer = page.get_by_role("group", name="Get reminders by email?")
+
+        page.goto(f"{live_server.url}/en/gifts/")
+        expect(offer).to_be_in_viewport(ratio=1)
+        page.locator(".gridjs-pages button").last.click(trial=True)
+
+        page.goto(f"{live_server.url}/en/persons/create/")
+        expect(offer).to_be_in_viewport(ratio=1)
+        page.locator("#main-content button[type=submit]").last.click(trial=True)
+
+        page.emulate_media(media="print")
+        expect(offer).to_be_hidden()

@@ -438,13 +438,6 @@
     {% include 'gift_manager/includes/modal_base.html' %}
     {% include 'gift_manager/includes/offcanvas_base.html' %}
 
-    {# The Reminders page has the settings themselves #}
-    {% if user.is_authenticated and request.resolver_match.url_name != 'profile_reminders' %}
-    <div id="reminder-offer" role="status">
-        {% include "gift_manager/includes/reminder_offer.html" %}
-    </div>
-    {% endif %}
-
     <main class="container mt-4" id="main-content" tabindex="-1">
         {% with flash=flash_messages %}{% if flash %}
         {# Shown as toasts by app-shell.js, over the page so the layout does not move #}
@@ -457,6 +450,14 @@
         {% endif %}{% endwith %}
         {% block content %}{% endblock %}
     </main>
+
+    {# The Reminders page has the settings themselves #}
+    {% if user.is_authenticated and request.resolver_match.url_name != 'profile_reminders' %}
+    <div id="reminder-offer" role="status">
+        {% include "gift_manager/includes/reminder_offer.html" %}
+    </div>
+    {% endif %}
+
     <!-- Bootstrap JS and dependencies -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'gift_manager/js/bootstrap-scrollbar-gutter.js' %}"></script>

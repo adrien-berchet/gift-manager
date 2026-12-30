@@ -85,18 +85,25 @@
    Reminder Emails Offer
    ========================================================================= */
 
-/* At the bottom, because it stays until answered: the header must remain usable */
+/* It stays until answered, so it must not block the page: it is at the bottom to leave the header
+   usable, and sticky to take its own space once the end of the page is reached */
 #reminder-offer {
-    position: fixed;
-    right: var(--space-4);
-    bottom: var(--space-4);
-    z-index: 1040;
+    position: sticky;
+    bottom: 0;
+    z-index: 1020; /* Under the header and its menus */
+    display: flex;
+    justify-content: flex-end;
+    pointer-events: none; /* The page remains usable beside the message */
+}
+
+#reminder-offer .toast {
+    margin: var(--space-4);
 }
 
 /* Above the bottom bar that phones and tablets have */
 @media (max-width: 991.98px) {
     #reminder-offer {
-        bottom: calc(56px + env(safe-area-inset-bottom) + var(--space-4));
+        bottom: calc(56px + env(safe-area-inset-bottom));
     }
 }
 
@@ -173,10 +180,6 @@ body:has(.offcanvas.show, .modal.show) #reminder-offer {
 
     .toast-body .fw-semibold {
         font-size: var(--text-sm);
-    }
-
-    #reminder-offer {
-        left: var(--space-4);
     }
 
     #reminder-offer form {
@@ -276,7 +279,8 @@ body:has(.offcanvas.show, .modal.show) #reminder-offer {
    ========================================================================= */
 
 @media print {
-    .toast-container {
+    .toast-container,
+    #reminder-offer {
         display: none !important;
     }
 }
