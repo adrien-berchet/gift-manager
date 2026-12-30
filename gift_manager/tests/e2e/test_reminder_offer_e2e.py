@@ -28,6 +28,19 @@ class TestReminderOffer(BaseE2ETest):
         panel.locator("button[type=submit]").click()
         expect(offer).to_be_visible()
 
+        # The user can go elsewhere without answering
+        navigation = page.locator(".navbar-toggler, #navbarAccountDropdown, .bottom-nav-item")
+        for control in navigation.filter(visible=True).all():
+            control.click(trial=True)
+
+        # Another save must not take the focus away from the answer
+        no_button = offer.get_by_role("button", name="No thanks")
+        no_button.focus()
+        page.evaluate("document.dispatchEvent(new CustomEvent('list:update'))")
+        page.wait_for_load_state("networkidle")
+        page.wait_for_timeout(300)
+        expect(no_button).to_be_focused()
+
         # It must not cover a form opened before answering
         page.locator("#getting-started a[href$='/gifts/create/']").first.click()
         expect(panel).to_have_class(re.compile(r"\bshow\b"))
@@ -42,21 +55,14 @@ class TestReminderOffer(BaseE2ETest):
         test_user.profile.refresh_from_db()
         assert test_user.profile.digest_frequency == Profile.DIGEST_WEEKLY
 
+        # Nor must its confirmation
+        page.locator("#getting-started a[href$='/gifts/create/']").first.click()
+        expect(panel).to_have_class(re.compile(r"\bshow\b"))
+        expect(confirmation).to_be_hidden()
+        panel.locator("[data-bs-dismiss=offcanvas]").first.click()
+
         confirmation.get_by_role("link", name="Adjust").click()
         expect(page.locator("#reminder-preferences-form [name=digest_frequency]")).to_have_value(
             "weekly"
         )
-        expect(offer).to_have_count(0)
-
-    def test_offer_leaves_once_the_reminders_are_set_in_the_profile(
-        self, page, live_server, test_user
-    ):
-        Profile.objects.filter(user=test_user).update(reminder_offer_open=True)
-        self.login_as_user(page, live_server, test_user)
-        page.goto(f"{live_server.url}/en/profile/reminders/")
-        offer = page.get_by_role("group", name="Get reminders by email?")
-        expect(offer).to_be_visible()
-
-        page.locator("#reminder-preferences-form button[type=submit]").click()
-
         expect(offer).to_have_count(0)

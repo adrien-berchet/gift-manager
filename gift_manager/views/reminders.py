@@ -44,8 +44,7 @@ class UpdateReminderPreferencesView(LoginRequiredMixin, View):
             form.instance.reminder_offer_open = False
             profile = form.save()
             menu_state = format_html(
-                '<span id="profile_reminders-state" hx-swap-oob="innerHTML">{}</span>'
-                '<div id="reminder-offer" hx-swap-oob="innerHTML"></div>',
+                '<span id="profile_reminders-state" hx-swap-oob="innerHTML">{}</span>',
                 profile.digest_state,
             )
         return settings_form_response(

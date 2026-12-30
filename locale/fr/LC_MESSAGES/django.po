@@ -6298,11 +6298,11 @@ msgstr "Recevoir des rappels par email ?"
 #: gift_manager/templates/gift_manager/includes/reminder_offer.html
 #, python-format
 msgid ""
-"An email on Mondays with the birthdays, events and gifts of the next "
+"An email on Mondays with the birthdays, events and gifts due within "
 "%(period)s. Nothing to prepare, no email."
 msgstr ""
-"Un email le lundi avec les anniversaires, événements et cadeaux des "
-"%(period)s à venir. S'il n'y a rien à préparer, pas d'email."
+"Un email le lundi avec les anniversaires, événements et cadeaux à venir d'ici "
+"%(period)s. S'il n'y a rien à préparer, pas d'email."
 
 #: gift_manager/templates/gift_manager/includes/reminder_offer.html
 #, python-format

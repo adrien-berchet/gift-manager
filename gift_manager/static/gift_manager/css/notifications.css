@@ -7,7 +7,6 @@
 
 .toast-container {
     max-width: 420px;
-    z-index: 1055;
 }
 
 /* =========================================================================
@@ -86,19 +85,29 @@
    Reminder Emails Offer
    ========================================================================= */
 
+/* At the bottom, because it stays until answered: the header must remain usable */
+#reminder-offer {
+    position: fixed;
+    right: var(--space-4);
+    bottom: var(--space-4);
+    z-index: 1040;
+}
+
+/* Above the bottom bar that phones and tablets have */
+@media (max-width: 991.98px) {
+    #reminder-offer {
+        bottom: calc(56px + env(safe-area-inset-bottom) + var(--space-4));
+    }
+}
+
 .reminder-offer-actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
 }
 
-/* Bootstrap only spaces the toasts that are direct children of the container */
-#reminder-offer:has(.toast.show) {
-    margin-bottom: var(--space-4);
-}
-
-/* It waits for an answer: it must not cover a form or a dialog opened in the meantime */
-body:has(.offcanvas.show, .modal.show) .reminder-offer {
+/* It must not cover a form or a dialog opened in the meantime */
+body:has(.offcanvas.show, .modal.show) #reminder-offer {
     display: none;
 }
 
@@ -166,7 +175,11 @@ body:has(.offcanvas.show, .modal.show) .reminder-offer {
         font-size: var(--text-sm);
     }
 
-    .reminder-offer .toast-body {
+    #reminder-offer {
+        left: var(--space-4);
+    }
+
+    #reminder-offer form {
         padding: var(--space-4);
     }
 

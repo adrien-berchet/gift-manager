@@ -199,6 +199,14 @@ class TestOfferIsNotMade:
 
         assert not _is_offered(authenticated_client)
 
+    def test_on_the_page_of_the_reminder_settings(self, authenticated_client, user):
+        """Its form would keep showing, and save again, the settings before the answer."""
+        Profile.objects.filter(user=user).update(reminder_offer_open=True)
+
+        page = authenticated_client.get(reverse("gift_manager:profile_reminders"))
+
+        assert "reminder-offer-title" not in page.content.decode()
+
     def test_after_unsubscribing(self, authenticated_client, user):
         Profile.objects.filter(user=user).update(digest_frequency=Profile.DIGEST_WEEKLY)
         _post(authenticated_client, "digest_unsubscribe", {}, make_unsubscribe_token(user))
