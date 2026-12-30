@@ -2048,14 +2048,7 @@ h4, h5, h6 {
 
 .invalid-feedback {
     display: block;
-    color: var(--color-danger);
-    font-size: var(--text-sm);
-    margin-top: var(--space-1);
-}
-
-.valid-feedback {
-    display: block;
-    color: var(--color-success);
+    color: var(--color-danger-text);
     font-size: var(--text-sm);
     margin-top: var(--space-1);
 }
@@ -3450,6 +3443,11 @@ h4, h5, h6 {
     border: 1px solid var(--border-color-hover);
     background-color: transparent;
     color: var(--text-secondary);
+}
+
+/* Bootstrap gives the text the red of .bg-danger, too close to the cards to be read */
+.text-danger {
+    color: var(--color-danger-text) !important;
 }
 
 /* White headings on a primary card header need a darker indigo than the brand colour */

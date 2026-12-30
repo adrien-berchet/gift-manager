@@ -302,23 +302,6 @@
     }
 }
 
-/* Form validation feedback */
-.invalid-feedback {
-    display: block;
-    width: 100%;
-    margin-top: 0.25rem;
-    font-size: 0.875em;
-    color: #dc3545;
-}
-
-.valid-feedback {
-    display: block;
-    width: 100%;
-    margin-top: 0.25rem;
-    font-size: 0.875em;
-    color: #198754;
-}
-
 /* Multi-select styling improvements */
 select[multiple] {
     min-height: 120px;

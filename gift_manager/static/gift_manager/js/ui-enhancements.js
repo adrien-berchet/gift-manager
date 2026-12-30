@@ -184,7 +184,7 @@
         // Apply validation state
         if (!isValid) {
             input.classList.add('is-invalid');
-            showValidationMessage(input, errorMessage, 'invalid');
+            showValidationMessage(input, errorMessage);
         } else if (value && config.validation.showSuccessState && input.autocomplete !== 'new-password') {
             // Only the server knows all the rules of a new password
             input.classList.add('is-valid');
@@ -193,7 +193,7 @@
         return isValid;
     }
 
-    function showValidationMessage(input, message, type) {
+    function showValidationMessage(input, message) {
         const wrapper = input.closest('.form-group') || input.parentElement;
         if (!wrapper) return;
 
@@ -202,7 +202,7 @@
 
         // Create message element
         const messageEl = document.createElement('div');
-        messageEl.className = type === 'invalid' ? 'invalid-feedback' : 'valid-feedback';
+        messageEl.className = 'invalid-feedback';
         messageEl.textContent = message;
         messageEl.style.display = 'block';
 
@@ -214,7 +214,7 @@
         const wrapper = input.closest('.form-group') || input.parentElement;
         if (!wrapper) return;
 
-        const existingMessage = wrapper.querySelector('.invalid-feedback, .valid-feedback');
+        const existingMessage = wrapper.querySelector('.invalid-feedback');
         if (existingMessage) {
             existingMessage.remove();
         }
