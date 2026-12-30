@@ -75,6 +75,8 @@ from gift_manager.gift_plan_cards import gift_plan_status_class
 from gift_manager.gift_plan_creation import GiftPlanCreateForm
 from gift_manager.gift_plan_dates import OTHER_OCCASION
 from gift_manager.gift_plan_dates import chosen_gift_day
+from gift_manager.metadata_visibility import hidden_price_pks
+from gift_manager.metadata_visibility import is_price_hidden
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.mixins.permissions import delete_state_context
 from gift_manager.models import Event
@@ -339,6 +341,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
         relations = list(relations)
         permissions = PermissionService.get_effective_permissions(relations, self.request.user)
         revealable_pks = revealable_relation_pks(relations, self.request.user)
+        priceless_pks = hidden_price_pks(relations, self.request.user)
         event_options = list(
             Event.objects.accessible_by(self.request.user)
             .only("id", "event_id", "name", "is_birthday")
@@ -411,6 +414,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
                 today,
                 event_options,
                 can_reveal=relation.pk in revealable_pks,
+                hides_price=relation.pk in priceless_pks,
             )
             group_key = card["urgency_key"]
             if card["can_edit"] and awaits_reaction(relation, today=today):
@@ -445,7 +449,14 @@ class RelationListView(PermissionContextMixin, BaseListView):
         ]
 
     def get_workspace_card(
-        self, relation, permission: int, today, event_options=None, *, can_reveal: bool = False
+        self,
+        relation,
+        permission: int,
+        today,
+        event_options=None,
+        *,
+        can_reveal: bool = False,
+        hides_price: bool,
     ):
         """Return presentation data for a single gift-plan card."""
         urgency_key = gift_plan_urgency_key(
@@ -459,6 +470,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
             permission=permission,
             event_options=event_options,
             can_reveal=can_reveal,
+            hides_price=hides_price,
             today=today,
         )
 
@@ -710,7 +722,7 @@ class RelationCreateView(RevealOfferMixin, QueryStringPrefillMixin, BaseCreateVi
         source = parse_duplicate_source(
             self.request.user, self.request.GET.get(DUPLICATE_OF_PARAM, "")
         )
-        return duplicate_initial(source) if source else {}
+        return duplicate_initial(source, self.request.user) if source else {}
 
     def _birthday_initial(self) -> dict:
         """Pre-fill recipient, Birthday event and occasion for a person's next birthday.
@@ -863,6 +875,9 @@ class RelationDetailView(BaseDetailView):
         context["gift_plan_urgency_key"] = gift_plan_urgency_key(self.object)
         context["is_abandoned"] = is_abandoned_status(self.object.status)
         context["gift_plan_is_given"] = is_given_status(self.object.status)
+        context["price"] = (
+            None if is_price_hidden(self.object, self.request.user) else self.object.effective_price
+        )
         context["coordination"] = plan_coordination.coordination_context(
             self.object, self.request.user
         )

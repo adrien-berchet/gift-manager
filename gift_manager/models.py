@@ -240,6 +240,18 @@ class GiftQuerySet(UserPermissionQuerySet):
         """
         return self.exclude(pk__in=Relation.objects.accessible_by(user).values("gift_id"))
 
+    def price_hidden_from(self, user):
+        """Return the gifts whose price ``user`` must not see: someone plans to give them one.
+
+        Only plans the user can see count: a missing price must not give a surprise away. The
+        owner of a gift always sees its price.
+        """
+        owns_gift = GiftPermission.objects.filter(
+            gift=OuterRef("pk"), user=user, permission_type=PermissionLevel.OWNER
+        )
+        received = Relation.objects.accessible_by(user).addressed_to(user)
+        return self.filter(pk__in=received.values("gift_id")).exclude(Exists(owns_gift))
+
 
 class GiftManager(models.Manager.from_queryset(GiftQuerySet)):
     """Manager for Gift model with additional query methods."""
@@ -311,11 +323,11 @@ def recipient_groups_for(user, excluding_person: Person | None = None) -> RawSQL
 class RelationQuerySet(UserPermissionQuerySet):
     """QuerySet for Relation model with additional query methods."""
 
-    def hidden_surprises_for(self, user, excluding_person: Person | None = None):
-        """Return the surprise plans ``user`` must never see, shared with them or not.
+    def addressed_to(self, user, excluding_person: Person | None = None):
+        """Return the plans of other users for a gift to ``user``.
 
-        A surprise plan is hidden from its recipient: the person linked to ``user`` or a member
-        of the targeted group (nested groups included). A user who owns the plan is exempt.
+        The recipient of a plan is the person linked to ``user``, or a group they are a member
+        of (nested groups included). The plans that ``user`` owns are left out.
         """
         owns_plan = RelationPermission.objects.filter(
             relation=OuterRef("pk"), user=user, permission_type=PermissionLevel.OWNER
@@ -323,13 +335,24 @@ class RelationQuerySet(UserPermissionQuerySet):
         person_filter = Q(person__account=user)
         if excluding_person is not None:
             person_filter &= ~Q(person=excluding_person)
-        return (
-            self.filter(is_surprise=True)
-            .filter(
-                person_filter
-                | Q(group_id__in=recipient_groups_for(user, excluding_person=excluding_person))
-            )
-            .exclude(Exists(owns_plan))
+        return self.filter(
+            person_filter
+            | Q(group_id__in=recipient_groups_for(user, excluding_person=excluding_person))
+        ).exclude(Exists(owns_plan))
+
+    def hidden_surprises_for(self, user, excluding_person: Person | None = None):
+        """Return the surprise plans ``user`` must never see, shared with them or not."""
+        return self.addressed_to(user, excluding_person=excluding_person).filter(is_surprise=True)
+
+    def price_hidden_from(self, user):
+        """Return the plans whose price ``user`` must not see.
+
+        These are the plans for a gift to them that have their own price, and the plans that
+        would show the hidden price of a gift.
+        """
+        return self.filter(
+            Q(price__isnull=False, pk__in=self.model.objects.addressed_to(user).values("pk"))
+            | Q(price__isnull=True, gift__in=Gift.objects.price_hidden_from(user))
         )
 
     def accessible_by(self, user):

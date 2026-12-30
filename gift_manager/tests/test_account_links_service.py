@@ -1,5 +1,7 @@
 """Tests for person account linking service."""
 
+from datetime import date
+
 import pytest
 from django.core.exceptions import PermissionDenied
 from django.urls import reverse
@@ -10,8 +12,10 @@ from gift_manager import wishlist
 from gift_manager.account_links import LinkRefused
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
+from gift_manager.models import Relation
 from gift_manager.models import RelationPermission
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GroupRelationFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
@@ -29,8 +33,7 @@ def test_owner_links_record_to_friend():
     bob.profile.friends.add(alice.profile)
     person = PersonFactory(owner=bob)
 
-    linked = account_links.link(person, alice, bob)
-    assert linked.account == alice
+    account_links.link(person, alice, bob)
     person.refresh_from_db()
     assert person.account == alice
 
@@ -49,8 +52,7 @@ def test_editor_links_when_an_owner_is_a_friend():
         carol, person, permission_level=PermissionLevel.EDITOR
     )
 
-    linked = account_links.link(person, alice, carol)
-    assert linked.account == alice
+    account_links.link(person, alice, carol)
     person.refresh_from_db()
     assert person.account == alice
 
@@ -202,8 +204,7 @@ def test_relinking_same_account_is_a_noop():
     PermissionService.create_or_update_permission(carol, p1, permission_level=PermissionLevel.OWNER)
 
     # p1 already has duplicate conflict with p2, but relinking p1 to alice is a no-op
-    res = account_links.link(p1, alice, bob)
-    assert res.account == alice
+    account_links.link(p1, alice, bob)
     p1.refresh_from_db()
     assert p1.account == alice
 
@@ -483,8 +484,8 @@ def test_refresh_from_db_on_stale_instance():
     Person.objects.filter(pk=p_in_memory.pk).update(account=alice)
 
     # Calling link with stale p_in_memory (where .account is None) recognizes it is already alice
-    res = account_links.link(p_in_memory, alice, bob)
-    assert res.account == alice
+    account_links.link(p_in_memory, alice, bob)
+    assert p_in_memory.account == alice
 
     # Calling unlink with stale instance that has account=alice in DB
     p_stale = Person.objects.get(pk=p_in_memory.pk)
@@ -628,3 +629,71 @@ def test_remove_friend_view_unlinks(client):
 
     p.refresh_from_db()
     assert p.account is None
+
+
+def test_linking_turns_the_open_plans_into_surprises():
+    bob = UserFactory()
+    alice = UserFactory()
+    bob.profile.friends.add(alice.profile)
+    person = PersonFactory(owner=bob)
+    plans = {
+        status: RelationFactory(person=person, event=None, status=status, gift_date=date.today())
+        for status in (RelationStatus.IDEA, RelationStatus.PURCHASED, RelationStatus.GIVEN)
+    }
+    owned_by_alice = RelationFactory(person=person, event=None)
+    elsewhere = RelationFactory(event=None)
+    for plan in (*plans.values(), elsewhere):
+        PermissionService.create_or_update_permission(
+            bob, plan, permission_level=PermissionLevel.OWNER, object_attr="relation"
+        )
+    PermissionService.create_or_update_permission(
+        alice, owned_by_alice, permission_level=PermissionLevel.OWNER, object_attr="relation"
+    )
+
+    assert account_links.link(person, alice, bob) == 2
+
+    surprises = set(Relation.objects.filter(is_surprise=True))
+    assert surprises == {plans[RelationStatus.IDEA], plans[RelationStatus.PURCHASED]}
+
+
+def test_linking_does_not_count_the_plans_that_the_actor_cannot_see():
+    bob = UserFactory()
+    alice = UserFactory()
+    bob.profile.friends.add(alice.profile)
+    person = PersonFactory(owner=bob)
+    plan = RelationFactory(person=person, event=None)
+
+    assert account_links.link(person, alice, bob) == 0
+
+    plan.refresh_from_db()
+    assert plan.is_surprise
+
+
+def test_linking_covers_the_plans_for_the_groups_of_the_person():
+    bob = UserFactory()
+    alice = UserFactory()
+    member = UserFactory()
+    bob.profile.friends.add(alice.profile)
+    family = PersonGroupFactory()
+    children = PersonGroupFactory()
+    children.parent_groups.add(family)
+    person = PersonFactory(owner=bob)
+    person.groups.add(children)
+    PersonFactory(account=member).groups.add(family)
+
+    private = GroupRelationFactory(group=family, event=None)
+    seen_by_a_member = GroupRelationFactory(group=children, event=None)
+    seen_by_another_member = GroupRelationFactory(group=family, event=None)
+    another_group = GroupRelationFactory(event=None)
+    for plan in (private, seen_by_a_member, seen_by_another_member, another_group):
+        RelationPermission.objects.create(
+            user=bob, relation=plan, permission_type=PermissionLevel.OWNER
+        )
+    for plan, user in ((seen_by_a_member, alice), (seen_by_another_member, member)):
+        RelationPermission.objects.create(
+            user=user, relation=plan, permission_type=PermissionLevel.VIEWER
+        )
+
+    assert account_links.link(person, alice, bob) == 1
+
+    assert set(Relation.objects.filter(is_surprise=True)) == {private}

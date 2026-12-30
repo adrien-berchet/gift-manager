@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 14:44+0100\n"
+"POT-Creation-Date: 2026-12-30 23:18+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -57,6 +57,10 @@ msgstr "Cet utilisateur n'existe pas."
 #: GiftManager/views.py
 msgid "Your account has been successfully reactivated."
 msgstr "Votre compte a été réactivé avec succès."
+
+#: gift_manager/account_links.py
+msgid "Only an owner of this person can remove the link to your account."
+msgstr "Seul un propriétaire de cette personne peut retirer le lien avec votre compte."
 
 #: gift_manager/account_links.py gift_manager/views/account_links.py
 msgid "You do not have permission to edit this person."
@@ -417,6 +421,10 @@ msgstr ""
 #: gift_manager/forms.py
 msgid "Select groups to add as children of this group"
 msgstr "Sélectionnez les groupes à ajouter comme enfants de ce groupe"
+
+#: gift_manager/forms.py
+msgid "Share it with them anyway"
+msgstr "Partager quand même avec cette personne"
 
 #: gift_manager/forms.py
 msgid "Rating"
@@ -1562,6 +1570,7 @@ msgstr "Groupe de personnes"
 #: gift_manager/models.py gift_manager/secret_santa/forms.py
 #: gift_manager/secret_santa/models.py
 #: gift_manager/templates/gift_manager/friend_link_person.html
+#: gift_manager/templates/gift_manager/includes/forms/link_price_section.html
 #: gift_manager/templates/gift_manager/includes/friend_link_form_partial.html
 #: gift_manager/templates/gift_manager/includes/person_link_suggestion_banner.html
 #: gift_manager/views/gift.py
@@ -1992,6 +2001,15 @@ msgstr "Vous ne pouvez pas supprimer ce commentaire."
 #: gift_manager/plan_coordination.py
 #, python-format
 msgid ""
+"This gift is for %(names)s, who will see it if you share the plan. Mark the "
+"plan as a surprise to keep it hidden."
+msgstr ""
+"Ce cadeau est pour %(names)s, qui le verra si vous partagez le projet. "
+"Marquez le projet comme surprise pour le garder caché."
+
+#: gift_manager/plan_coordination.py
+#, python-format
+msgid ""
 "%(names)s will not be able to see the gift plan “%(gift)s”: it is a surprise "
 "for them."
 msgid_plural ""
@@ -2272,7 +2290,7 @@ msgid "Only a drawn exchange can be closed."
 msgstr "Seul un échange dont le tirage au sort est fait peut être terminé."
 
 #: gift_manager/secret_santa/service.py
-#: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
+#: gift_manager/templates/gift_manager/secret_santa/draw_card.html
 #, python-format
 msgid "The exchange can be closed from %(date)s."
 msgstr "L'échange pourra être terminé à partir du %(date)s."
@@ -2453,6 +2471,7 @@ msgstr "Réactiver le compte"
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
 #: gift_manager/templates/gift_manager/secret_santa/exchange_form.html
 #: gift_manager/templates/gift_manager/send_invitation.html
+#: gift_manager/templates/gift_manager/share_confirm.html
 #: gift_manager/templates/gift_manager/share_objects.html
 msgid "Cancel"
 msgstr "Annuler"
@@ -3380,6 +3399,42 @@ msgstr "Prochains événements sans projet de cadeau"
 msgid "To stop receiving these emails, open this link:"
 msgstr "Pour ne plus recevoir ces emails, ouvrez ce lien :"
 
+#: gift_manager/templates/gift_manager/email/friend_invitation.html
+#: gift_manager/templates/gift_manager/email/friend_invitation.txt
+msgid "Hello,"
+msgstr "Bonjour,"
+
+#: gift_manager/templates/gift_manager/email/friend_invitation.html
+#: gift_manager/templates/gift_manager/email/friend_invitation.txt
+#, python-format
+msgid ""
+"%(sender_name)s invites you to be their friend on Gift Manager, an app to "
+"plan gifts together and share wishlists."
+msgstr ""
+"%(sender_name)s vous invite à rejoindre ses amis sur Gift Manager, une "
+"application pour préparer des cadeaux ensemble et partager ses listes de "
+"souhaits."
+
+#: gift_manager/templates/gift_manager/email/friend_invitation.html
+msgid "Accept the invitation"
+msgstr "Accepter l'invitation"
+
+#: gift_manager/templates/gift_manager/email/friend_invitation.html
+#: gift_manager/templates/gift_manager/email/friend_invitation.txt
+#, python-format
+msgid "The link works until %(date)s."
+msgstr "Le lien est valable jusqu'au %(date)s."
+
+#: gift_manager/templates/gift_manager/email/friend_invitation.html
+#: gift_manager/templates/gift_manager/email/friend_invitation.txt
+#, python-format
+msgid "If you do not know %(sender_name)s, ignore this email."
+msgstr "Si vous ne connaissez pas %(sender_name)s, ignorez cet email."
+
+#: gift_manager/templates/gift_manager/email/friend_invitation.txt
+msgid "To accept the invitation, open this link:"
+msgstr "Pour accepter l'invitation, ouvrez ce lien :"
+
 #: gift_manager/templates/gift_manager/email/secret_santa_assignment.html
 #: gift_manager/templates/gift_manager/email/secret_santa_assignment.txt
 #: gift_manager/templates/gift_manager/email/secret_santa_invitation.html
@@ -3801,6 +3856,13 @@ msgid ""
 msgstr ""
 "Sur un projet de cadeau partagé, un ami peut réserver le cadeau pour que "
 "personne ne l'achète en double."
+
+#: gift_manager/templates/gift_manager/help/topics/friends-and-sharing.html
+msgid ""
+"The gift plans for a friend are surprises by default: they cannot see them. "
+"If you choose to show them one, its price and your notes about them stay "
+"hidden."
+msgstr "Par défaut, les projets de cadeaux pour un ami sont des surprises : il ne peut pas les voir. Si vous choisissez de lui en montrer un, son prix et vos notes sur cette personne restent cachés."
 
 #: gift_manager/templates/gift_manager/help/topics/friends-and-sharing.html
 msgid "Nothing is shared until you choose to share it."
@@ -7212,15 +7274,12 @@ msgstr ""
 msgid "Link my account"
 msgstr "Lier mon compte"
 
-#: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
-msgid "Start a new exchange from this one"
-msgstr "Créer un nouvel échange à partir de celui-ci"
-
+#: gift_manager/templates/gift_manager/secret_santa/draw_card.html
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
 msgid "Draw"
 msgstr "Tirer au sort"
 
-#: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
+#: gift_manager/templates/gift_manager/secret_santa/draw_card.html
 msgid ""
 "Once drawn, every participant with an email address gets their personal "
 "link. Give the others their link yourself."
@@ -7228,16 +7287,16 @@ msgstr ""
 "Après le tirage au sort, chaque participant ayant une adresse email reçoit "
 "son lien personnel. Donnez vous-même leur lien aux autres."
 
-#: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
+#: gift_manager/templates/gift_manager/secret_santa/draw_card.html
 #, python-format
 msgid "Add at least %(count)s participants to draw."
 msgstr "Ajoutez au moins %(count)s participants pour faire le tirage au sort."
 
-#: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
+#: gift_manager/templates/gift_manager/secret_santa/draw_card.html
 msgid "Send the personal links now"
 msgstr "Envoyer les liens personnels maintenant"
 
-#: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
+#: gift_manager/templates/gift_manager/secret_santa/draw_card.html
 msgid ""
 "Optional: before the draw, participants can tell their Santa what they would "
 "like, or say that they cannot take part."
@@ -7246,7 +7305,7 @@ msgstr ""
 "Père Noël ce qui leur ferait plaisir, ou indiquer qu'ils ne peuvent pas "
 "participer."
 
-#: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
+#: gift_manager/templates/gift_manager/secret_santa/draw_card.html
 #, python-format
 msgid ""
 "The draw was done on %(date)s. Every participant can see who they give a "
@@ -7255,26 +7314,67 @@ msgstr ""
 "Le tirage au sort a été fait le %(date)s. Chaque participant voit à qui il "
 "offre un cadeau sur sa page personnelle."
 
+#: gift_manager/templates/gift_manager/secret_santa/draw_card.html
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
 msgid "Show all pairings"
 msgstr "Voir tout le tirage"
 
+#: gift_manager/templates/gift_manager/secret_santa/draw_card.html
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
 msgid "Redraw everything"
 msgstr "Refaire tout le tirage"
 
+#: gift_manager/templates/gift_manager/secret_santa/draw_card.html
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
 msgid "Close the exchange"
 msgstr "Terminer l'échange"
 
-#: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
+#: gift_manager/templates/gift_manager/secret_santa/draw_card.html
 #: gift_manager/templates/gift_manager/secret_santa/participant_page.html
 msgid "This exchange is over."
 msgstr "Cet échange est terminé."
 
-#: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
+#: gift_manager/templates/gift_manager/secret_santa/draw_card.html
 msgid "Every participant can see who gave to whom."
 msgstr "Chaque participant peut voir qui a offert à qui."
+
+#: gift_manager/templates/gift_manager/secret_santa/draw_summary.html
+#: gift_manager/templates/gift_manager/secret_santa/exchange_list.html
+#: gift_manager/templates/gift_manager/secret_santa/participant_page.html
+#, python-format
+msgid "%(counter)s participant"
+msgid_plural "%(counter)s participants"
+msgstr[0] "%(counter)s participant"
+msgstr[1] "%(counter)s participants"
+
+#: gift_manager/templates/gift_manager/secret_santa/draw_summary.html
+#, python-format
+msgid "%(counter)s email to send"
+msgid_plural "%(counter)s emails to send"
+msgstr[0] "%(counter)s email à envoyer"
+msgstr[1] "%(counter)s emails à envoyer"
+
+#: gift_manager/templates/gift_manager/secret_santa/draw_summary.html
+#, python-format
+msgid "%(counter)s personal link to hand out yourself"
+msgid_plural "%(counter)s personal links to hand out yourself"
+msgstr[0] "%(counter)s lien personnel à transmettre vous-même"
+msgstr[1] "%(counter)s liens personnels à transmettre vous-même"
+
+#: gift_manager/templates/gift_manager/secret_santa/draw_summary.html
+#, python-format
+msgid "%(counter)s exclusion set"
+msgid_plural "%(counter)s exclusion sets"
+msgstr[0] "%(counter)s groupe d'exclusion"
+msgstr[1] "%(counter)s groupes d'exclusion"
+
+#: gift_manager/templates/gift_manager/secret_santa/draw_summary.html
+msgid "No exclusion set: anyone can draw anyone."
+msgstr "Aucun groupe d'exclusion : tout le monde peut tirer tout le monde."
+
+#: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
+msgid "Start a new exchange from this one"
+msgstr "Créer un nouvel échange à partir de celui-ci"
 
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
 msgid "Add a latecomer"
@@ -7349,6 +7449,14 @@ msgstr "Montrer à chaque participant qui a offert à qui"
 
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
 msgid ""
+"The emails leave at once, and the exclusion sets cannot be changed after the "
+"draw."
+msgstr ""
+"Les emails partent aussitôt, et les groupes d'exclusion ne peuvent plus être "
+"modifiés après le tirage."
+
+#: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
+msgid ""
 "Everyone will get a new assignment, and every participant with an email "
 "address gets a new email."
 msgstr ""
@@ -7386,14 +7494,6 @@ msgid ""
 msgstr ""
 "À partir de « %(name)s » : ses participants et ses groupes d'exclusion sont "
 "copiés."
-
-#: gift_manager/templates/gift_manager/secret_santa/exchange_list.html
-#: gift_manager/templates/gift_manager/secret_santa/participant_page.html
-#, python-format
-msgid "%(counter)s participant"
-msgid_plural "%(counter)s participants"
-msgstr[0] "%(counter)s participant"
-msgstr[1] "%(counter)s participants"
 
 #: gift_manager/templates/gift_manager/secret_santa/exchange_list.html
 msgid "No Secret Santa yet."
@@ -7621,9 +7721,22 @@ msgstr "Annuler l'invitation envoyée à %(email)s"
 msgid "No pending invitations."
 msgstr "Aucune invitation en attente."
 
+#: gift_manager/templates/gift_manager/share_confirm.html
 #: gift_manager/templates/gift_manager/share_objects.html
 msgid "Share Objects"
 msgstr "Partager des éléments"
+
+#: gift_manager/templates/gift_manager/share_confirm.html
+msgid "Show them their own gift?"
+msgstr "Leur montrer leur propre cadeau ?"
+
+#: gift_manager/templates/gift_manager/share_confirm.html
+msgid "Nothing is shared yet."
+msgstr "Rien n'est encore partagé."
+
+#: gift_manager/templates/gift_manager/share_confirm.html
+msgid "Share anyway"
+msgstr "Partager quand même"
 
 #: gift_manager/templates/gift_manager/share_objects.html
 msgid "Share Objects with Friends"
@@ -7775,6 +7888,23 @@ msgid "Enter a date between %(first)s and %(last)s."
 msgstr "Saisissez une date entre %(first)s et %(last)s."
 
 #: gift_manager/views/account_links.py
+#, python-format
+msgid "Linked to %(username)s."
+msgstr "Associé à %(username)s."
+
+#: gift_manager/views/account_links.py
+#, python-format
+msgid "%(count)d open gift plan is now a surprise: %(username)s cannot see it."
+msgid_plural ""
+"%(count)d open gift plans are now surprises: %(username)s cannot see them."
+msgstr[0] ""
+"%(count)d projet de cadeau en cours est maintenant une surprise : "
+"%(username)s ne peut pas le voir."
+msgstr[1] ""
+"%(count)d projets de cadeaux en cours sont maintenant des surprises : "
+"%(username)s ne peut pas les voir."
+
+#: gift_manager/views/account_links.py
 msgid "Please select who this person is."
 msgstr "Veuillez sélectionner qui est cette personne."
 
@@ -7799,11 +7929,6 @@ msgstr[1] ""
 #: gift_manager/views/account_links.py
 msgid "Link removed."
 msgstr "Lien supprimé."
-
-#: gift_manager/views/account_links.py gift_manager/views/person.py
-#, python-format
-msgid "Linked to %(username)s."
-msgstr "Associé à %(username)s."
 
 #: gift_manager/views/account_links.py
 msgid "This person is already linked."
@@ -8276,12 +8401,9 @@ msgstr ""
 "Vous avez envoyé trop d'invitations récemment. Veuillez réessayer plus tard."
 
 #: gift_manager/views/profile.py
-msgid "To accept the invitation, click on the following link:"
-msgstr "Pour accepter l'invitation, cliquez sur le lien suivant :"
-
-#: gift_manager/views/profile.py
-msgid "Join my friends on Gift Manager"
-msgstr "Rejoins mes amis sur Gift Manager"
+#, python-format
+msgid "%(sender)s invites you to Gift Manager"
+msgstr "%(sender)s vous invite sur Gift Manager"
 
 #: gift_manager/views/profile.py
 msgid "Invitation cancelled."
@@ -8834,6 +8956,13 @@ msgstr "Réservé par un ami"
 #: gift_manager/wishlist.py
 msgid "Only the wisher can delete this wish."
 msgstr "Seul l'auteur du souhait peut le supprimer."
+
+
+#~ msgid "To accept the invitation, click on the following link:"
+#~ msgstr "Pour accepter l'invitation, cliquez sur le lien suivant :"
+
+#~ msgid "Join my friends on Gift Manager"
+#~ msgstr "Rejoins mes amis sur Gift Manager"
 
 #~ msgid "Add the first"
 #~ msgstr "Ajoutez le premier"

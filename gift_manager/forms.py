@@ -26,6 +26,8 @@ from .gift_plan_dates import occasion_choices
 from .gift_plan_dates import occasion_page
 from .gift_plan_dates import with_offered_dates
 from .group_hierarchy_service import GroupHierarchyService
+from .metadata_visibility import are_notes_hidden
+from .metadata_visibility import is_price_hidden
 from .models import Event
 from .models import Gift
 from .models import GiftTag
@@ -40,10 +42,13 @@ from .name_ordering import by_name
 from .person_profile import append_person_provenance_note
 from .person_profile import promote_tags_to_person_interests
 from .person_profile import promotion_target
+from .plan_coordination import CONFIRM_RECIPIENTS_PARAM
 from .plan_coordination import can_be_surprise
 from .plan_coordination import can_be_surprise_for_owners
 from .plan_coordination import default_surprise_for
 from .plan_coordination import is_recipient_of_plan
+from .plan_coordination import recipient_sharing_warning
+from .plan_coordination import recipients_shown_by_sharing
 from .services import PermissionService
 from .sharing_service import RelationExposureDenied
 from .sharing_service import SharingService
@@ -116,6 +121,8 @@ class GiftDefaultsPlaceholderMixin:
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance.pk and self.instance.gift_id:
+            if self.user and is_price_hidden(self.instance, self.user):
+                del self.fields["price"]
             self.set_gift_placeholders(self.instance.gift)
 
     def set_gift_placeholders(self, gift) -> None:
@@ -123,7 +130,11 @@ class GiftDefaultsPlaceholderMixin:
             return
         if gift.url:
             self.fields["url"].widget.attrs["placeholder"] = gift.url
-        if gift.price is not None:
+        if (
+            "price" in self.fields
+            and gift.price is not None
+            and not is_price_hidden(gift, self.user)
+        ):
             self.fields["price"].widget.attrs["placeholder"] = _format_price_placeholder(gift.price)
 
 
@@ -339,6 +350,8 @@ class PersonForm(BaseFormMixin, forms.ModelForm):
             )
             if not self.initial.get("email_address"):
                 self.initial["email_address"] = decode_email(user.email) if user.email else ""
+            if are_notes_hidden(self.instance, user):
+                del self.fields["notes"]
 
     def clean_notes(self):
         notes = self.cleaned_data.get("notes")
@@ -820,10 +833,41 @@ class SurpriseFieldMixin:
     def _post_clean(self) -> None:
         # The instance only carries the submitted recipient once the ModelForm built it
         super()._post_clean()
-        if self.errors or not self.instance.is_surprise:
+        if self.errors:
             return
-        if not can_be_surprise_for_owners(self.instance.recipient, self._surprise_owner_ids()):
+        if self.instance.is_surprise and not can_be_surprise_for_owners(
+            self.instance.recipient, self._surprise_owner_ids()
+        ):
             self.instance.is_surprise = False
+        self._confirm_sharing_with_recipient()
+
+    def _confirm_sharing_with_recipient(self) -> None:
+        """Ask before the sharing part of the form shows a plan to the person it is for."""
+        levels = {
+            key.rpartition("_")[2]: level
+            for key, level in self.data.items()
+            if key.startswith(("share_with_", "permission_"))
+        }
+        if self.instance.pk:
+            # The form does not list every person who has access to the plan
+            for user_id in self.instance.shared_with.values_list("pk", flat=True):
+                levels.setdefault(str(user_id), "shared")
+        user_ids = [
+            user_id
+            for user_id, level in levels.items()
+            if user_id.isdecimal() and level not in ("", "not_shared")
+        ]
+        recipients = recipients_shown_by_sharing(
+            self.instance, User.objects.filter(pk__in=user_ids)
+        )
+        if not recipients:
+            return
+        self.fields[CONFIRM_RECIPIENTS_PARAM] = forms.BooleanField(
+            label=gettext_lazy("Share it with them anyway"),
+            widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+        )
+        if CONFIRM_RECIPIENTS_PARAM not in self.data:
+            self.add_error(CONFIRM_RECIPIENTS_PARAM, recipient_sharing_warning(recipients))
 
 
 class RelationReassignmentMixin:

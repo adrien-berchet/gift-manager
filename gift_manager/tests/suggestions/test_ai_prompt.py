@@ -995,3 +995,23 @@ def test_received_gifts_scrub_giver_group_names_in_ai_payload():
     assert len(gifts) == 1
     assert "Dupont Crew" not in gifts[0]["title"]
     assert "Weekend Voucher" in gifts[0]["title"]
+
+
+@pytest.mark.django_db
+def test_payload_omits_the_notes_written_about_the_viewer(user):
+    person = Person.objects.create(first_name="Camille", notes="Allergic to wool", account=user)
+    user.profile.ai_share_person_notes = True
+    user.profile.save()
+    history = RecipientHistory(
+        recipient=person,
+        items=(),
+        planned_gift_ids=frozenset(),
+        interest_tag_ids=frozenset(),
+        ancestors={},
+    )
+
+    payload = build_ai_payload(
+        history, viewer=user, available_tag_names=[], avoid_names=[], count=2, language="en"
+    )
+
+    assert "notes" not in payload["recipient"]

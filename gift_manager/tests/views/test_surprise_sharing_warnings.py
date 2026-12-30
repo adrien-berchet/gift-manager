@@ -10,6 +10,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from gift_manager.models import PermissionLevel
+from gift_manager.models import Relation
 from gift_manager.services import PermissionService
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
@@ -241,7 +242,11 @@ class TestPlanFormWarnings:
         surprise.save(update_fields=["is_surprise"])
 
         response = self._save(
-            client, surprise, headers, **{f"permission_{recipient.id}": PermissionLevel.VIEWER}
+            client,
+            surprise,
+            headers,
+            confirm_recipient_sharing="on",
+            **{f"permission_{recipient.id}": PermissionLevel.VIEWER},
         )
 
         assert PermissionService.get_permission(surprise, recipient) == PermissionLevel.VIEWER
@@ -258,3 +263,144 @@ class TestPlanFormWarnings:
 
         assert response.status_code == (200 if headers else 302)
         assert recipient.username in self._warning(response, headers)
+
+
+# --- a plan that is no surprise shows the recipient their gift: sharing it is confirmed ------
+
+
+@pytest.fixture
+def open_plan(surprise):
+    surprise.is_surprise = False
+    surprise.save(update_fields=["is_surprise"])
+    return surprise
+
+
+def _share(client, plan, recipient, **extra):
+    data = {
+        "relations": [plan.relation_id],
+        "friends": [recipient.id],
+        "permission_level": PermissionLevel.EDITOR,
+        **extra,
+    }
+    return client.post(reverse("gift_manager:share_objects"), data)
+
+
+def test_share_page_asks_before_showing_the_recipient_their_gift(client, open_plan, recipient):
+    response = _share(client, open_plan, recipient)
+
+    assert response.status_code == 200
+    assert PermissionService.get_permission(open_plan, recipient) == PermissionLevel.NONE
+    content = response.content.decode()
+    assert "Secret Gift" in content
+    assert recipient.username in content
+
+    form = dict(response.context["choices"])
+    confirmed = client.post(
+        reverse("gift_manager:share_objects"), {**form, "confirm_recipient_sharing": "1"}
+    )
+
+    assert confirmed.status_code == 302
+    assert PermissionService.get_permission(open_plan, recipient) == PermissionLevel.EDITOR
+
+
+def test_share_page_does_not_ask_when_the_recipient_already_sees_the_plan(
+    client, open_plan, recipient
+):
+    _grant(open_plan, recipient, PermissionLevel.VIEWER, "relation")
+
+    assert _share(client, open_plan, recipient).status_code == 302
+
+
+def test_edit_form_asks_before_showing_the_recipient_their_gift(client, open_plan, recipient):
+    data = _edit_form_data(open_plan, **{f"permission_{recipient.id}": PermissionLevel.VIEWER})
+    del data["is_surprise"]
+    url = reverse("gift_manager:relation_edit", kwargs={"pk": open_plan.relation_id})
+
+    response = client.post(url, data)
+
+    assert response.status_code == 200
+    assert 'name="confirm_recipient_sharing"' in response.content.decode()
+    assert PermissionService.get_permission(open_plan, recipient) == PermissionLevel.NONE
+    # The chosen level is still selected: confirming is enough
+    (choice,) = response.context["friends_list"]
+    assert choice["permission"] == str(PermissionLevel.VIEWER)
+
+    client.post(url, {**data, "confirm_recipient_sharing": "on"})
+    assert PermissionService.get_permission(open_plan, recipient) == PermissionLevel.VIEWER
+
+
+def test_create_form_asks_even_for_a_new_gift(client, open_plan, recipient):
+    data = _edit_form_data(
+        open_plan,
+        gift="",
+        **{"new_gift-name": "Kite", f"share_with_{recipient.id}": PermissionLevel.VIEWER},
+    )
+    del data["is_surprise"]
+    url = reverse("gift_manager:relation_create")
+
+    response = client.post(url, data)
+
+    assert 'name="confirm_recipient_sharing"' in response.content.decode()
+    assert not Relation.objects.filter(gift__name="Kite").exists()
+
+    client.post(url, {**data, "confirm_recipient_sharing": "on"})
+    plan = Relation.objects.get(gift__name="Kite")
+    assert PermissionService.get_permission(plan, recipient) == PermissionLevel.VIEWER
+
+
+def test_linking_says_how_many_plans_became_surprises(client, owner, open_plan, recipient):
+    open_plan.person.account = None
+    open_plan.person.save(update_fields=["account"])
+
+    response = client.post(
+        reverse("gift_manager:person_link_account", kwargs={"pk": open_plan.person.person_id}),
+        {"account": recipient.pk},
+        follow=True,
+    )
+
+    assert (
+        f"1 open gift plan is now a surprise: {recipient.username} cannot see it."
+        in response.content.decode()
+    )
+
+
+def test_edit_form_asks_before_a_shared_surprise_is_shown(client, surprise, recipient):
+    _grant(surprise, recipient, PermissionLevel.VIEWER, "relation")
+    data = _edit_form_data(surprise, **{f"permission_{recipient.id}": PermissionLevel.VIEWER})
+    del data["is_surprise"]
+    url = reverse("gift_manager:relation_edit", kwargs={"pk": surprise.relation_id})
+
+    client.post(url, data)
+
+    surprise.refresh_from_db()
+    assert surprise.is_surprise
+
+    client.post(url, {**data, "confirm_recipient_sharing": "on"})
+    surprise.refresh_from_db()
+    assert not surprise.is_surprise
+
+
+@pytest.mark.parametrize("sharing_is_posted", [True, False])
+def test_edit_form_asks_before_a_plan_becomes_for_someone_who_sees_it(
+    client, open_plan, owner, recipient, sharing_is_posted
+):
+    other = PersonFactory(owner=owner)
+    for_recipient = open_plan.recipient_key
+    open_plan.person = other
+    open_plan.save()
+    _grant(open_plan, recipient, PermissionLevel.VIEWER, "relation")
+    data = {**_edit_form_data(open_plan), "recipient": for_recipient}
+    del data["is_surprise"]
+    if sharing_is_posted:
+        data[f"permission_{recipient.id}"] = PermissionLevel.VIEWER
+    url = reverse("gift_manager:relation_edit", kwargs={"pk": open_plan.relation_id})
+
+    response = client.post(url, data)
+
+    assert 'name="confirm_recipient_sharing"' in response.content.decode()
+    open_plan.refresh_from_db()
+    assert open_plan.person == other
+
+    client.post(url, {**data, "confirm_recipient_sharing": "on"})
+    open_plan.refresh_from_db()
+    assert open_plan.person != other

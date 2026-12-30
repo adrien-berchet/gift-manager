@@ -292,7 +292,9 @@ def test_gift_details_render_hostile_values_escaped(authenticated_client, user):
 
     request = RequestFactory().get("/")
     request.user = user
-    card = build_gift_plan_card(relation, urgency_key="upcoming", permission=PermissionLevel.OWNER)
+    card = build_gift_plan_card(
+        relation, urgency_key="upcoming", permission=PermissionLevel.OWNER, hides_price=False
+    )
     pages = [
         render_to_string(
             "gift_manager/includes/gift_plan_card.html", {"card": card, "request": request}

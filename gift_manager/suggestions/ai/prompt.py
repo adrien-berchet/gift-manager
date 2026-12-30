@@ -11,6 +11,7 @@ from django.contrib.auth.models import User
 from django.db import models
 
 from gift_manager.email_encoding import decode_email
+from gift_manager.metadata_visibility import are_notes_hidden
 from gift_manager.models import GiftSuggestion
 from gift_manager.models import GiftTag
 from gift_manager.models import Person
@@ -428,7 +429,7 @@ def _build_recipient_info(
             recipient_info["age_bracket"] = age_bracket
         parts: list[str] = []
         can_share_notes = getattr(getattr(viewer, "profile", None), "ai_share_person_notes", False)
-        if can_share_notes and recipient.notes:
+        if can_share_notes and recipient.notes and not are_notes_hidden(recipient, viewer):
             windowed_notes = window_person_notes(recipient.notes, terms, max_length=800)
             if windowed_notes:
                 parts.append(windowed_notes)

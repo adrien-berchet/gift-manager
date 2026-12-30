@@ -490,18 +490,21 @@ def _detail_context(request, exchange: Exchange, **extra) -> dict:
             ),
         )
     )
+    drawing = [participant for participant in participants if not participant.declined]
+    email_count = sum(bool(p.email_address) and not p.emails_stopped for p in drawing)
     context = {
         "exchange": exchange,
         "participants": participants,
+        "drawing_count": len(drawing),
+        "email_count": email_count,
+        "link_count": len(drawing) - email_count,
         "exclusion_sets": exclusion_sets,
         "organizer_takes_part": any(
             participant.linked_account_id == request.user.pk for participant in participants
         ),
-        "can_draw": sum(not p.declined for p in participants) >= MIN_PARTICIPANTS,
+        "can_draw": len(drawing) >= MIN_PARTICIPANTS,
         "can_close": exchange.is_drawn and timezone.localdate() >= exchange.exchange_date,
-        "uninvited_count": sum(
-            1 for p in participants if not p.declined and p.invited_at is None and p.email_address
-        ),
+        "uninvited_count": sum(1 for p in drawing if p.invited_at is None and p.email_address),
         "min_participants": MIN_PARTICIPANTS,
         "max_participants": MAX_PARTICIPANTS,
         "participant_form": ParticipantForm(),

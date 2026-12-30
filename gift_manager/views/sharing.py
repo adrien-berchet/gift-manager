@@ -16,6 +16,7 @@ from django.db.models import Model
 from django.db.models import TextField
 from django.db.models import Value
 from django.db.models.functions import Concat
+from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.shortcuts import render
 from django.urls import reverse
@@ -31,6 +32,9 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
 from gift_manager.name_ordering import by_name
 from gift_manager.permissions import PERMISSION_LEVELS
+from gift_manager.plan_coordination import CONFIRM_RECIPIENTS_PARAM
+from gift_manager.plan_coordination import recipient_sharing_warning
+from gift_manager.plan_coordination import recipients_shown_by_sharing
 from gift_manager.plan_coordination import surprise_sharing_warning
 from gift_manager.services import PermissionService
 from gift_manager.sharing_service import INSUFFICIENT_SHARE_PERMISSION_ERROR
@@ -162,7 +166,7 @@ class ShareObjectsView(LoginRequiredMixin, View):
         ]
         return preselected
 
-    def post(self, request):  # noqa: C901, PLR0911
+    def post(self, request):  # noqa: C901, PLR0911, PLR0912, PLR0915
         """Process sharing of selected objects."""
         self.kept_permission_count = 0
         self.surprise_warnings = []
@@ -206,6 +210,13 @@ class ShareObjectsView(LoginRequiredMixin, View):
                     )
                     messages.error(request, gettext("Invalid permission level selected."))
                     return self.get(request)
+
+                if CONFIRM_RECIPIENTS_PARAM not in request.POST and (
+                    warnings := self._recipient_warnings(
+                        request.user, selection["relation_ids"], friends, permission_level
+                    )
+                ):
+                    return self._ask_confirmation(request, warnings)
 
                 # Options for sharing groups
                 share_group_persons = "share_group_persons" in request.POST
@@ -289,6 +300,36 @@ class ShareObjectsView(LoginRequiredMixin, View):
             logger.exception("Unexpected error in ShareObjectsView for user %s", request.user)
             messages.error(request, gettext("An unexpected error occurred while sharing objects."))
             return self.get(request)
+
+    def _recipient_warnings(
+        self, actor: User, relation_ids: list[str], friends: Sequence[User], permission_level: int
+    ) -> list[tuple[Relation, str]]:
+        """Return, with a warning, each plan that would show one of ``friends`` their own gift."""
+        relations = self._get_shareable_objects(
+            actor, Relation, "relation_id", relation_ids, permission_level, object_label="relations"
+        )
+        return [
+            (relation, recipient_sharing_warning(recipients))
+            for relation in relations
+            if (recipients := recipients_shown_by_sharing(relation, friends))
+        ]
+
+    def _ask_confirmation(self, request, warnings: list[tuple[Relation, str]]) -> HttpResponse:
+        """Show the warnings, with a form that sends the same choices again."""
+        return render(
+            request,
+            "gift_manager/share_confirm.html",
+            {
+                "warnings": warnings,
+                "choices": [
+                    (name, value)
+                    for name, values in request.POST.lists()
+                    if name != "csrfmiddlewaretoken"
+                    for value in values
+                ],
+                "confirm_param": CONFIRM_RECIPIENTS_PARAM,
+            },
+        )
 
     def _add_surprise_warnings(self, request) -> None:
         """Warn about the surprise plans hidden from the friends they were just shared with."""

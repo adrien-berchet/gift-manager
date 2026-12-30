@@ -20,13 +20,16 @@ from gift_manager.invitations import emails_owned_by
 from gift_manager.invitations import normalize_email
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
+from gift_manager.models import PersonGroup
 from gift_manager.models import PersonPermission
 from gift_manager.models import Profile
 from gift_manager.models import Relation
 from gift_manager.models import RelationContribution
 from gift_manager.name_ordering import by_name
 from gift_manager.name_ordering import name_sort_key
+from gift_manager.plan_coordination import plan_recipient_account_ids
 from gift_manager.services import PermissionService
+from gift_manager.statuses import TERMINAL_STATUSES
 
 if TYPE_CHECKING:
     from django.contrib.auth.models import User
@@ -74,8 +77,54 @@ def duplicate_conflicts(
     )
 
 
-def link(person: Person, account: User, actor: User) -> Person:
-    """Link a person record to an account.
+def _turn_open_plans_into_surprises(person: Person, account: User) -> QuerySet[Relation]:
+    """Hide the open plans for ``person``, or for their groups, from the account just linked.
+
+    They were made before the recipient had an account. Two kinds of plans stay visible: those
+    that the account claimed, and those for a group that a member already sees, because a member
+    can be the one who organizes the gift.
+    """
+    groups = PersonGroup.hierarchy_subquery(
+        person.groups.values("pk"), ancestors=True, include_start=True
+    )
+    open_plans = (
+        Relation.objects.addressed_to(account)
+        .filter(Q(person=person) | Q(group_id__in=groups), is_surprise=False)
+        .exclude(status__in=TERMINAL_STATUSES)
+        .exclude(claimed_by=account)
+        .select_related("group")
+        .prefetch_related("shared_with")
+    )
+    pks = [
+        plan.pk
+        for plan in open_plans
+        if plan.group_id is None
+        or plan_recipient_account_ids(plan).isdisjoint(user.pk for user in plan.shared_with.all())
+    ]
+    new_surprises = Relation.objects.filter(pk__in=pks)
+    new_surprises.update(is_surprise=True)
+    return new_surprises
+
+
+def check_can_remove_link(person: Person, actor: User) -> None:
+    """Refuse that the linked account itself removes the link, unless it owns the record.
+
+    The link hides surprises, prices and notes from that account.
+    """
+    if (
+        person.account_id == actor.pk
+        and PermissionService.get_effective_permission(person, actor) != PermissionLevel.OWNER
+    ):
+        raise LinkRefused(
+            _("Only an owner of this person can remove the link to your account."),
+            code="self_needs_owner",
+        )
+
+
+def link(person: Person, account: User, actor: User) -> int:
+    """Link a person record to an account, and keep the open plans for it secret from them.
+
+    Returns how many plans that ``actor`` can see became surprises.
 
     Requires ``actor`` to be an OWNER if linking to their own account, or at least
     EDITOR and friends with ``account`` if linking to someone else. At least one
@@ -90,7 +139,9 @@ def link(person: Person, account: User, actor: User) -> Person:
             raise PermissionDenied(_("You do not have permission to edit this person."))
 
         if person.account_id == account.id:
-            return person
+            return 0
+
+        check_can_remove_link(person, actor)
 
         if account == actor:
             if actor_perm != PermissionLevel.OWNER:
@@ -131,6 +182,8 @@ def link(person: Person, account: User, actor: User) -> Person:
         person.link_suggestion_dismissed_account = None
         person.save(update_fields=["account", "link_suggestion_dismissed_account"])
 
+        new_surprises = _turn_open_plans_into_surprises(person, account)
+
         # Release claims account holds on surprise plans that are now hidden from them
         Relation.objects.hidden_surprises_for(account).filter(claimed_by=account).update(
             claimed_by=None, claimed_at=None
@@ -143,7 +196,8 @@ def link(person: Person, account: User, actor: User) -> Person:
             user=account,
         ).update(user=None)
 
-        return person
+        # A plan that the actor cannot see must not be revealed by the count
+        return new_surprises.accessible_by(actor).count()
 
 
 def unlink(person: Person, actor: User) -> None:
@@ -158,6 +212,8 @@ def unlink(person: Person, actor: User) -> None:
 
         if person.account_id is None:
             return
+
+        check_can_remove_link(person, actor)
 
         plans = list(Relation.objects.filter(person=person, wish__isnull=False))
         if plans:

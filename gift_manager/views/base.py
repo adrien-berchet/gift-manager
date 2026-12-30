@@ -24,6 +24,7 @@ from django.views.generic import DetailView
 from django.views.generic import ListView
 from django.views.generic import UpdateView
 
+from gift_manager.metadata_visibility import is_price_hidden
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Profile
 from gift_manager.models import Relation
@@ -510,31 +511,16 @@ class EditPermissionMixin:
 
         # Process all friends and determine their sharing status
         for friend in friend_users:
-            # Check if the friend is already shared with
-            is_shared = friend.id in permissions
-
-            if is_shared:
-                permission = permissions[friend.id]
-                permission_label = PermissionLevel.get_label(permission)
-
-                friends_list.append(
-                    {
-                        "user": friend,
-                        "permission": permission,
-                        "permission_label": permission_label,
-                        "form_id": f"perm_{friend.id}",  # Unique identifier for the form
-                        "is_shared": True,
-                    }
-                )
-            else:
-                friends_list.append(
-                    {
-                        "user": friend,
-                        "permission": None,
-                        "form_id": f"share_{friend.id}",  # Unique identifier for the form
-                        "is_shared": False,
-                    }
-                )
+            # A form shown again after an error keeps the choices that were sent
+            level = self.request.POST.get(f"permission_{friend.id}", permissions.get(friend.id))
+            is_shared = level not in (None, "", "not_shared")
+            friends_list.append(
+                {
+                    "user": friend,
+                    "permission": str(level) if is_shared else None,
+                    "is_shared": is_shared,
+                }
+            )
 
         self.friends_list = friends_list
         return initial
@@ -837,7 +823,9 @@ class DeleteConfirmationMixin:
             schedule = self.object.date_summary
             details.append(gettext("Schedule: {schedule}").format(schedule=schedule))
 
-        if getattr(self.object, "price", None) is not None:
+        if getattr(self.object, "price", None) is not None and not is_price_hidden(
+            self.object, self.request.user
+        ):
             currency = self.request.user.profile.currency
             details.append(
                 gettext("Price: {price}").format(price=format_price(self.object.price, currency))

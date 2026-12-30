@@ -433,3 +433,32 @@ def test_stale_confirm_account_asks_confirmation_again(client):
 
     content = res.content.decode()
     assert "1 surprise plan shared with ben would become visible to them." in content
+
+
+def test_the_linked_account_needs_to_own_the_record_to_remove_the_link(client):
+    owner = UserFactory()
+    recipient = UserFactory()
+    friend = UserFactory()
+    for user in (owner, recipient):
+        user.profile.friends.add(friend.profile)
+    person = PersonFactory(owner=owner, account=recipient)
+    PermissionService.create_or_update_permission(
+        recipient, person, permission_level=PermissionLevel.EDITOR
+    )
+    RelationFactory(person=person, is_surprise=True, shared_with=[recipient])
+    client.force_login(recipient)
+    url = reverse("gift_manager:person_link_account", kwargs={"pk": person.person_id})
+
+    for account in ("", friend.pk):
+        response = client.post(url, {"account": account})
+        assert response.status_code == 400
+        assert "would become visible" not in response.content.decode()
+    person.refresh_from_db()
+    assert person.account == recipient
+
+    PermissionService.create_or_update_permission(
+        recipient, person, permission_level=PermissionLevel.OWNER
+    )
+    client.post(url, {"account": "", "confirm": "1"})
+    person.refresh_from_db()
+    assert person.account is None

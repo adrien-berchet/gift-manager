@@ -60,6 +60,12 @@
   like every other permission-governed model. Being a recipient (a person linked to a user, or a
   group containing such a person) only removes visibility of surprise gift plans via
   `RelationQuerySet.hidden_surprises_for` and `accessible_by`.
+- What a recipient may see of a plan shared with them: `price_hidden_from` (`RelationQuerySet` and
+  `GiftQuerySet`) and `metadata_visibility.py` decide it for prices and for the notes of a person.
+  Read them before showing a price or notes somewhere new. `account_links.link` turns the open plans
+  of the person and of their groups into surprises (not the plans for a group that a member already
+  sees), and `plan_coordination.recipients_shown_by_sharing` finds the recipients that a share must
+  be confirmed for.
 - Plan coordination: `gift_manager/plan_coordination.py` holds the claim, release, comment and
   surprise-flag rules on top of `PermissionService`; views in `views/plan_coordination.py` look plans
   up through `accessible_by` (404, never 403, for users who cannot see a plan). A surprise plan
