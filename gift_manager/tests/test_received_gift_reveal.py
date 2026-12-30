@@ -425,7 +425,7 @@ class TestShareReactionFeedback:
         assert relation.reaction_rating == 5
         assert relation.reaction_note == "Incredible sound quality!"
 
-    def test_share_reaction_preserves_existing_giver_reaction(self, db, given_status):
+    def test_the_recipient_corrects_the_rating_that_the_giver_guessed(self, db, given_status):
         owner = UserFactory()
         recipient = UserFactory()
         owner.profile.friends.add(recipient.profile)
@@ -437,7 +437,7 @@ class TestShareReactionFeedback:
             person=person,
             status=given_status,
             reaction_rating=4,
-            reaction_note="Giver already noted they seemed pleased",
+            reaction_note="I think they will love it",
         )
         PermissionService.create_or_update_permission(
             owner, relation, permission_level=PermissionLevel.OWNER
@@ -446,20 +446,42 @@ class TestShareReactionFeedback:
         created = reveal_plan(relation, owner, title="Headphones")
         rg = created[0]
         rg.reaction_rating = 5
-        rg.reaction_note = "Recipient loves it even more"
+        rg.reaction_note = "love it"
         rg.save()
 
-        assert can_share_reaction(rg, recipient) is False
-        result = share_reaction_feedback(rg, recipient)
-        assert result is ShareReactionResult.NOTHING_NEW
-
-        rg.refresh_from_db()
-        assert rg.reaction_shared_at is None
+        assert can_share_reaction(rg, recipient) is True
+        assert share_reaction_feedback(rg, recipient) is ShareReactionResult.SHARED
 
         relation.refresh_from_db()
-        # Existing values are preserved
-        assert relation.reaction_rating == 4
-        assert relation.reaction_note == "Giver already noted they seemed pleased"
+        assert relation.reaction_rating == 5
+        assert relation.reaction_note == (
+            f"I think they will love it\n{recipient.username}: love it"
+        )
+        rg.refresh_from_db()
+        assert can_share_reaction(rg, recipient) is False
+        assert share_reaction_feedback(rg, recipient) is ShareReactionResult.NOTHING_NEW
+
+    def test_a_shared_rating_is_not_replaced_by_another_member_of_the_group(self, db, given_status):
+        owner = UserFactory()
+        members = [UserFactory(), UserFactory()]
+        owner.profile.friends.add(*(member.profile for member in members))
+        group = PersonGroupFactory()
+        group.person_set.add(*(PersonFactory(account=member) for member in members))
+        relation = Relation.objects.create(gift=GiftFactory(), group=group, status=given_status)
+        PermissionService.create_or_update_permission(
+            owner, relation, permission_level=PermissionLevel.OWNER
+        )
+        first, second = reveal_plan(relation, owner, title="Board game")
+        for received, rating in ((first, 5), (second, 2)):
+            received.reaction_rating = rating
+            received.save()
+
+        share_reaction_feedback(first, first.recipient_user)
+
+        second = ReceivedGift.objects.get(pk=second.pk)
+        assert can_share_reaction(second, second.recipient_user) is False
+        relation.refresh_from_db()
+        assert relation.reaction_rating == 5
 
     def test_can_share_reaction_reappears_when_note_added_later(self, db, given_status):
         owner = UserFactory()

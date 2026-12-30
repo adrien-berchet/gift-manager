@@ -167,6 +167,19 @@
         {% endif %}
         {% endwith %}
 
+        {% with coordination=card.coordination %}
+        {% if coordination.claimed_by or coordination.comment_count or coordination.shared_by %}
+        <div class="gift-plan-card-meta-row gift-plan-card-row">
+            <span class="gift-plan-card-icon"><i class="fas fa-people-group" aria-hidden="true"></i></span>
+            <span>
+                {% if coordination.claimed_by %}<strong>{% if coordination.is_claimer %}{% trans "You are taking care of it" %}{% else %}{% trans "Claimed by" %} {{ coordination.claimed_by }}{% endif %}</strong>{% if coordination.comment_count or coordination.shared_by %} · {% endif %}{% endif %}
+                {% if coordination.comment_count %}{% blocktrans count counter=coordination.comment_count %}{{ counter }} comment{% plural %}{{ counter }} comments{% endblocktrans %}{% if coordination.shared_by %} · {% endif %}{% endif %}
+                {% if coordination.shared_by %}{% blocktrans with name=coordination.shared_by %}Shared by {{ name }}{% endblocktrans %}{% endif %}
+            </span>
+        </div>
+        {% endif %}
+        {% endwith %}
+
         {% if card.relation.comment %}
         <p class="gift-plan-note gift-plan-card-note"><span class="gift-plan-card-icon"><i class="fas fa-comment field-icon--comment" aria-hidden="true"></i></span>{{ card.relation.comment|truncatechars:160 }}</p>
         {% endif %}

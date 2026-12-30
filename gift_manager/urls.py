@@ -18,6 +18,7 @@ app_name = "gift_manager"
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("news/seen/", views.news_seen, name="news_seen"),
     path("api/search/", views.global_search, name="global_search"),
     path("help/", views.HelpIndexView.as_view(), name="help_index"),
     path("help/<slug:topic>/", views.HelpTopicView.as_view(), name="help_topic"),
@@ -712,6 +713,11 @@ urlpatterns = [
     ),
     path("relation_status_update/", views.update_relation_status, name="relation_status_update"),
     path("share/", views.ShareObjectsView.as_view(), name="share_objects"),
+    path(
+        "share/<slug:entity_type>/<uuid:pk>/",
+        views.ShareObjectView.as_view(),
+        name="share_object",
+    ),
     # Inline editing endpoints
     path(
         "api/persons/<uuid:pk>/inline-update/",

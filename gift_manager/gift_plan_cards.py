@@ -21,6 +21,7 @@ from gift_manager.metadata_visibility import hidden_price_pks
 from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
+from gift_manager.plan_coordination import card_coordination
 from gift_manager.plan_repeat import duplicate_plan_url
 from gift_manager.received_gifts import revealable_relation_pks
 from gift_manager.services import PermissionService
@@ -97,12 +98,14 @@ def build_gift_plan_card(
     event_options: Sequence[Event] | None = None,
     can_reveal: bool = False,
     hides_price: bool,
+    coordination: dict | None = None,
     today: date | None = None,
 ) -> dict:
     """Build a card using the caller's grouping and resolved permission.
 
     Permission lookup stays with the caller so prefetched workspace permissions
-    can be reused without adding a query for every card. ``today`` defaults to the
+    can be reused without adding a query for every card, and so does ``coordination`` (see
+    ``plan_coordination.card_coordination``). ``today`` defaults to the
     local date and drives the relative gift day label.
     """
     if today is None:
@@ -121,13 +124,19 @@ def build_gift_plan_card(
     elif shows_relative_due:
         due_relative_label = gift_plan_due_relative_label(relation.gift_date, today)
     can_edit = permission >= PermissionLevel.EDITOR
-    quick_actions = build_gift_plan_quick_actions(relation, urgency_key, can_edit=can_edit)
+    quick_actions = build_gift_plan_quick_actions(
+        relation,
+        urgency_key,
+        can_edit=can_edit,
+        is_claimer=coordination is not None and coordination["is_claimer"],
+    )
     has_planning_action = any(action["kind"] == "planning" for action in quick_actions)
     has_missing_event = gift_plan_has_missing_event(relation)
     return {
         "relation": relation,
         "price": None if hides_price else relation.effective_price,
         "urgency_key": urgency_key,
+        "coordination": coordination,
         "status_class": gift_plan_status_class(relation.status),
         "is_given": is_given,
         "detail_url": reverse("gift_manager:relation_detail", kwargs={"pk": relation.relation_id}),
@@ -175,6 +184,7 @@ def _build_dashboard_action_item(
     today: date,
     can_reveal: bool = False,
     hides_price: bool,
+    coordination: dict,
 ) -> dict:
     """Return presentation data for a dashboard gift-plan action."""
     urgency_key = {
@@ -189,6 +199,7 @@ def _build_dashboard_action_item(
         permission=permission,
         can_reveal=can_reveal,
         hides_price=hides_price,
+        coordination=coordination,
         today=today,
     )
 
@@ -309,6 +320,7 @@ def build_gift_plan_action_groups(
 
     permissions = PermissionService.get_effective_permissions(relations, user)
     priceless_pks = hidden_price_pks(relations, user)
+    coordination = card_coordination(relations, user)
     awaiting_reaction: list[Relation] = []
     for relation in relations:
         if is_terminal_status(relation.status):
@@ -333,6 +345,7 @@ def build_gift_plan_action_groups(
                     permissions[relation.pk],
                     today=today,
                     hides_price=relation.pk in priceless_pks,
+                    coordination=coordination[relation.pk],
                 )
             )
 
@@ -349,6 +362,7 @@ def build_gift_plan_action_groups(
                     today=today,
                     can_reveal=relation.pk in revealable_pks,
                     hides_price=relation.pk in priceless_pks,
+                    coordination=coordination[relation.pk],
                 )
             )
 

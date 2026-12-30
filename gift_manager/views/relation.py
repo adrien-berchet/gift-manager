@@ -342,6 +342,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
         permissions = PermissionService.get_effective_permissions(relations, self.request.user)
         revealable_pks = revealable_relation_pks(relations, self.request.user)
         priceless_pks = hidden_price_pks(relations, self.request.user)
+        coordination = plan_coordination.card_coordination(relations, self.request.user)
         event_options = list(
             Event.objects.accessible_by(self.request.user)
             .only("id", "event_id", "name", "is_birthday")
@@ -415,6 +416,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
                 event_options,
                 can_reveal=relation.pk in revealable_pks,
                 hides_price=relation.pk in priceless_pks,
+                coordination=coordination[relation.pk],
             )
             group_key = card["urgency_key"]
             if card["can_edit"] and awaits_reaction(relation, today=today):
@@ -457,6 +459,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
         *,
         can_reveal: bool = False,
         hides_price: bool,
+        coordination: dict | None = None,
     ):
         """Return presentation data for a single gift-plan card."""
         urgency_key = gift_plan_urgency_key(
@@ -471,6 +474,7 @@ class RelationListView(PermissionContextMixin, BaseListView):
             event_options=event_options,
             can_reveal=can_reveal,
             hides_price=hides_price,
+            coordination=coordination,
             today=today,
         )
 
@@ -907,7 +911,10 @@ class RelationDetailView(BaseDetailView):
         context["status_actions"] = [
             action
             for action in build_gift_plan_quick_actions(
-                self.object, context["gift_plan_urgency_key"], can_edit=is_editor
+                self.object,
+                context["gift_plan_urgency_key"],
+                can_edit=is_editor,
+                is_claimer=self.object.claimed_by_id == self.request.user.pk,
             )
             if action["kind"] == "status"
         ]
@@ -975,11 +982,17 @@ def _relation_quick_action_response(
 def relation_quick_action(request, pk):
     """Apply a small gift-plan card action and trigger card list refreshes."""
     relation = get_object_or_404(Relation.objects.accessible_by(request.user), relation_id=pk)
-    if PermissionService.get_effective_permission(relation, request.user) < PermissionLevel.EDITOR:
+    can_edit = (
+        PermissionService.get_effective_permission(relation, request.user) >= PermissionLevel.EDITOR
+    )
+    is_claimer = relation.claimed_by_id == request.user.pk
+    if not can_edit and not is_claimer:
         return JsonResponse({"error": gettext("You cannot edit this gift plan.")}, status=403)
 
     action = request.POST.get("action")
-    if action not in available_relation_quick_action_names(relation):
+    if action not in available_relation_quick_action_names(
+        relation, can_edit=can_edit, is_claimer=is_claimer
+    ):
         return JsonResponse(
             {"error": gettext("This quick action is not available for this gift plan.")},
             status=400,
@@ -998,7 +1011,7 @@ def relation_quick_action(request, pk):
         if action in UNDOABLE_QUICK_ACTIONS
         else None
     )
-    if action in REACTION_PROMPT_ACTIONS:
+    if can_edit and action in REACTION_PROMPT_ACTIONS:
         prompt_url = reverse("gift_manager:relation_reaction", kwargs={"pk": relation.relation_id})
         return _relation_quick_action_response(
             message, {"reaction:prompt": {"url": prompt_url}}, undo=undo
@@ -1072,7 +1085,12 @@ def relation_quick_action_undo(request):
     changes = {change["relation"]: change for change in payload["changes"]}
     relations = list(Relation.objects.accessible_by(request.user).filter(relation_id__in=changes))
     permissions = PermissionService.get_effective_permissions(relations, request.user)
-    if len(relations) < len(changes) or min(permissions.values()) < PermissionLevel.EDITOR:
+    # The status is all that a user who only claimed the plan could change
+    if len(relations) < len(changes) or any(
+        permissions[relation.pk] < PermissionLevel.EDITOR
+        and relation.claimed_by_id != request.user.pk
+        for relation in relations
+    ):
         return JsonResponse({"error": gettext("You cannot edit this gift plan.")}, status=403)
 
     with transaction.atomic():

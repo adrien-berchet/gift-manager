@@ -1,0 +1,16 @@
+{% load i18n %}
+
+<!-- Optional sharing of persons of a group -->
+<div class="form-check form-switch mb-2">
+    <input type="checkbox" class="form-check-input" id="share-group-persons" name="share_group_persons"{% if form.share_group_persons.value %} checked{% endif %}>
+    <label class="form-check-label" for="share-group-persons">{% trans "When sharing groups, also share all persons in those groups" %}</label>
+</div>
+
+<!-- Optional sharing of child groups -->
+<div class="form-check form-switch">
+    <input type="checkbox" class="form-check-input" id="share-child-groups" name="share_child_groups"{% if form.share_child_groups.value %} checked{% endif %}>
+    <label class="form-check-label" for="share-child-groups">{% trans "When sharing groups, also share all child groups (nested groups)" %}</label>
+    <small class="form-text text-muted">
+        {{ _("If enabled, sharing a group will also share all its descendant groups in the hierarchy") }}
+    </small>
+</div>

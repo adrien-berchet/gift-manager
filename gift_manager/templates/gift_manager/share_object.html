@@ -1,0 +1,25 @@
+{% extends "gift_manager/base.html" %}
+{% load i18n %}
+
+{% block title %}Gift Manager - {% trans "Share" %}{% endblock %}
+
+{% block content %}
+<div class="container form-page-container">
+  <div class="form-page-header mb-4">
+    <h1>{% blocktrans with name=object_name %}Share “{{ name }}”{% endblocktrans %}</h1>
+  </div>
+
+  <form method="post" id="main-form" class="page-form" data-form-type="share_object" novalidate>
+    {% csrf_token %}
+
+    <div class="form-fields">
+      {% include "gift_manager/includes/forms/errors.html" %}
+      {% include "gift_manager/includes/forms/share_object_fields.html" %}
+    </div>
+
+    {% if form.friends.field.queryset %}
+    {% include "gift_manager/includes/forms/share_object_actions.html" with form_surface="page" cancel_url=object.get_absolute_url %}
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

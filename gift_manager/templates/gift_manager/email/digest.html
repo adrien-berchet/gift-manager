@@ -35,6 +35,12 @@
 {% for item in digest.events %}<li><a href="{{ base_url }}{{ item.url }}">{{ item.event.name }}</a> ({{ item.date|date:"DATE_FORMAT" }})</li>
 {% endfor %}</ul>
 {% endif %}
+{% if digest.news %}
+<h3>{% trans "News" %}</h3>
+<ul>
+{% for item in digest.news %}<li><a href="{{ base_url }}{{ item.url }}">{{ item.text }}</a></li>
+{% endfor %}</ul>
+{% endif %}
 <p style="color: #6c757d; font-size: 0.875em;"><a href="{{ unsubscribe_url }}">{% trans "Stop receiving these emails" %}</a></p>
 </body>
 </html>

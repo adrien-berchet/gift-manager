@@ -128,6 +128,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     hideDetailModal();
                     break;
                 case 'create':
+                case 'share':
                     // app-shell.js opens the form, which replaces the detail modal until it closes
                     reopenDetailAfterForm();
                     hideDetailModal();

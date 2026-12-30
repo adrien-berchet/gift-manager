@@ -18,6 +18,9 @@
 {% trans "Upcoming events without a gift plan" %}
 {% for item in digest.events %}- {{ item.event.name }} ({{ item.date|date:"DATE_FORMAT" }}): {{ base_url }}{{ item.url }}
 {% endfor %}{% endif %}
-{% trans "To stop receiving these emails, open this link:" %}
+{% if digest.news %}{% trans "News" %}
+{% for item in digest.news %}- {{ item.text }} {{ base_url }}{{ item.url }}
+{% endfor %}
+{% endif %}{% trans "To stop receiving these emails, open this link:" %}
 {{ unsubscribe_url }}
 {% endautoescape %}

@@ -1,8 +1,6 @@
 """Actions offered on the detail pages and panels, depending on what the user may do."""
 
 import re
-from urllib.parse import parse_qs
-from urllib.parse import urlsplit
 
 import pytest
 from django.urls import reverse
@@ -18,19 +16,20 @@ from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import ReceivedGiftFactory
 from gift_manager.tests.factories import RelationFactory
+from gift_manager.views.sharing import object_share_url
 
 pytestmark = pytest.mark.django_db
 
 HTMX = {"HX-Request": "true"}
 SURFACES = pytest.mark.parametrize("headers", [{}, HTMX], ids=["page", "panel"])
 
-# Factory, public ID field, URL prefix and key of the Share page's preselection
+# Factory, public ID field and URL prefix
 SHAREABLE = {
-    "person": (PersonFactory, "person_id", "person", "persons"),
-    "group": (PersonGroupFactory, "group_id", "person_group", "person_groups"),
-    "gift": (GiftFactory, "gift_id", "gift", "gifts"),
-    "event": (EventFactory, "event_id", "event", "events"),
-    "plan": (RelationFactory, "relation_id", "relation", "relations"),
+    "person": (PersonFactory, "person_id", "person"),
+    "group": (PersonGroupFactory, "group_id", "person_group"),
+    "gift": (GiftFactory, "gift_id", "gift"),
+    "event": (EventFactory, "event_id", "event"),
+    "plan": (RelationFactory, "relation_id", "relation"),
 }
 
 
@@ -46,35 +45,31 @@ def _content(client, name, pk, headers=None) -> str:
 
 
 def _share_links(content: str) -> list[str]:
-    """Return the links to the Share page with a selection."""
+    """Return the links to the form that shares one object."""
     share_page = re.escape(reverse("gift_manager:share_objects"))
-    links = re.findall(rf'href="({share_page}\?[^"]+)"', content)
-    return [link.replace("&amp;", "&") for link in links]
+    return re.findall(rf'href="({share_page}[^"]+)"', content)
 
 
 @SURFACES
 class TestShareButton:
     @pytest.mark.parametrize("kind", SHAREABLE)
-    def test_owner_opens_the_share_page_with_the_object_selected(
+    def test_owner_opens_the_form_that_shares_the_object(
         self, authenticated_client, user, kind, headers
     ):
-        factory, id_field, prefix, selection = SHAREABLE[kind]
+        factory, id_field, prefix = SHAREABLE[kind]
         obj = _grant(user, factory())
-        _grant(user, factory())
         pk = getattr(obj, id_field)
 
         [link] = _share_links(
             _content(authenticated_client, f"{prefix}_detail", pk, headers=headers)
         )
 
-        preselected = authenticated_client.get(link).context["preselected"]
-        assert preselected.pop(selection) == [str(pk)]
-        assert not any(preselected.values())
+        assert authenticated_client.get(link).context["object"] == obj
 
     @pytest.mark.parametrize("kind", SHAREABLE)
     @pytest.mark.parametrize("level", [PermissionLevel.EDITOR, PermissionLevel.VIEWER])
     def test_others_do_not_see_it(self, authenticated_client, user, kind, level, headers):
-        factory, id_field, prefix, _selection = SHAREABLE[kind]
+        factory, id_field, prefix = SHAREABLE[kind]
         obj = _grant(user, factory(), level)
 
         content = _content(
@@ -101,12 +96,7 @@ def test_share_action_of_the_group_tree_selects_the_group(authenticated_client, 
 
     content = authenticated_client.get(reverse("gift_manager:person_groups")).content.decode()
 
-    selections = [parse_qs(urlsplit(link).query) for link in _share_links(content)]
-    assert all(selection["entity_type"] == ["persongroup"] for selection in selections)
-    assert {selection["ids"][0] for selection in selections} == {
-        str(parent.group_id),
-        str(child.group_id),
-    }
+    assert set(_share_links(content)) == {object_share_url(parent), object_share_url(child)}
 
 
 def _plan(user, level, *, status="Planned", **kwargs):

@@ -1967,6 +1967,46 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
             self.instance.giver_accounts.remove(*removed_accounts)
 
 
+class ShareObjectForm(forms.Form):
+    """Choose who gets access to one object, and what they can do with it."""
+
+    ACCESS_LABELS = {
+        PermissionLevel.VIEWER: gettext_lazy("%(name)s (can already see it)"),
+        PermissionLevel.EDITOR: gettext_lazy("%(name)s (can already edit it)"),
+        PermissionLevel.OWNER: gettext_lazy("%(name)s (owner)"),
+    }
+
+    friends = forms.ModelMultipleChoiceField(
+        label=gettext_lazy("Share with"),
+        queryset=User.objects.none(),
+        widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
+        error_messages={"required": gettext_lazy("Please select at least one friend.")},
+    )
+    permission_level = forms.TypedChoiceField(
+        label=gettext_lazy("Access"),
+        choices=[
+            (int(PermissionLevel.VIEWER), gettext_lazy("Can see")),
+            (int(PermissionLevel.EDITOR), gettext_lazy("Can edit")),
+        ],
+        coerce=int,
+        initial=int(PermissionLevel.VIEWER),
+        widget=forms.RadioSelect(attrs={"class": "form-check-input"}),
+    )
+    share_group_persons = forms.BooleanField(required=False)
+    share_child_groups = forms.BooleanField(required=False)
+
+    def __init__(self, *args, friends, access: dict[int, int], is_group: bool, **kwargs):
+        """Offer ``friends``; ``access`` is what each user can already do with the object."""
+        super().__init__(*args, **kwargs)
+        self.fields["friends"].queryset = friends
+        self.fields["friends"].label_from_instance = lambda friend: (
+            self.ACCESS_LABELS.get(access.get(friend.pk), "%(name)s") % {"name": friend.username}
+        )
+        if not is_group:
+            del self.fields["share_group_persons"]
+            del self.fields["share_child_groups"]
+
+
 class RelationRevealForm(BaseFormMixin, forms.Form):
     """Form for previewing and editing a revealed gift snapshot before sending."""
 

@@ -464,12 +464,36 @@ def snapshot_givers_summary(gift: ReceivedGift) -> str:
     return ", ".join(parts)
 
 
+def _signed_note(received_gift: ReceivedGift) -> str:
+    """Return the recipient's note as it is added below what the giver wrote."""
+    return f"{received_gift.recipient_user.username}: {received_gift.reaction_note}"
+
+
 def shareable_reaction_fields(received_gift: ReceivedGift, plan: Relation) -> list[str]:
-    """Return reaction fields that ``received_gift`` can still fill on ``plan``."""
+    """Return the reaction fields of ``received_gift`` that ``plan`` does not have yet.
+
+    The rating of the recipient replaces the one that the giver guessed, but not the one that
+    another member of a group already shared.
+    """
     fields = []
-    if plan.reaction_rating is None and received_gift.reaction_rating is not None:
+    if (
+        received_gift.reaction_rating is not None
+        and received_gift.reaction_rating != plan.reaction_rating
+        and not ReceivedGift.objects.filter(
+            source_relation=plan,
+            reaction_shared_at__isnull=False,
+            reaction_rating=plan.reaction_rating,
+        )
+        .exclude(pk=received_gift.pk)
+        .exists()
+    ):
         fields.append("reaction_rating")
-    if (not plan.reaction_note) and received_gift.reaction_note:
+    note = received_gift.reaction_note
+    if (
+        note
+        and note != plan.reaction_note
+        and _signed_note(received_gift) not in (plan.reaction_note or "")
+    ):
         fields.append("reaction_note")
     return fields
 
@@ -519,8 +543,15 @@ def share_reaction_feedback(received_gift: ReceivedGift, actor: User) -> ShareRe
             received_gift.source_relation = plan
             return ShareReactionResult.NOTHING_NEW
 
-        for field_name in plan_update_fields:
-            setattr(plan, field_name, getattr(received_gift, field_name))
+        if "reaction_rating" in plan_update_fields:
+            plan.reaction_rating = received_gift.reaction_rating
+        if "reaction_note" in plan_update_fields:
+            # What the giver wrote is theirs to keep
+            plan.reaction_note = (
+                f"{plan.reaction_note}\n{_signed_note(received_gift)}"
+                if plan.reaction_note
+                else received_gift.reaction_note
+            )
         plan.save(update_fields=plan_update_fields)
 
         received_gift.reaction_shared_at = timezone.now()

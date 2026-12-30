@@ -15,6 +15,7 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import PersonGroup
 from gift_manager.models import ReceivedGift
 from gift_manager.permissions import create_or_update_permission
+from gift_manager.services import PermissionService
 from gift_manager.statuses import RelationStatus
 from gift_manager.tests.e2e.test_received_gift_e2e import login_as
 from gift_manager.tests.e2e.test_received_gift_e2e import open_page
@@ -26,6 +27,7 @@ from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import ReceivedGiftFactory
+from gift_manager.views.sharing import object_share_url
 
 pytestmark = [pytest.mark.frontend, pytest.mark.e2e]
 
@@ -184,18 +186,28 @@ def test_saving_from_a_detail_page_gives_the_focus_back_to_the_menu(
     expect(menu).to_be_focused()
 
 
-def _checked_objects(page):
-    """Return the values of the objects selected on the Share page."""
-    page.wait_for_url("**/share/?**")
-    return page.locator('input[type="checkbox"][name]:checked').evaluate_all(
-        "inputs => inputs.map(input => input.value)"
-    )
+def _expect_share_form(page, obj):
+    """Expect the side panel to show the form that shares ``obj``."""
+    form = page.locator("#editPanel #share-object-form")
+    expect(form).to_be_visible()
+    expect(form).to_have_attribute("action", object_share_url(obj))
 
 
-def test_share_from_a_gift_page_selects_the_gift(page: Page, live_server, gift):
+def test_share_a_gift_from_its_page(page: Page, live_server, seed_data_e2e, gift):
+    alice, bob = seed_data_e2e.alice, seed_data_e2e.bob
+    alice.profile.friends.add(bob.profile)
     _open(page, live_server, "gift_detail", gift.gift_id)
     click_menu_action(page, "Share")
-    assert _checked_objects(page) == [str(gift.gift_id)]
+    _expect_share_form(page, gift)
+
+    panel = page.locator("#editPanel")
+    panel.get_by_label("bob").check()
+    panel.get_by_label("Can edit").check()
+    panel.get_by_role("button", name="Share").click()
+
+    expect(page.locator(".toast").filter(has_text="Shared with bob.")).to_be_visible()
+    expect(panel).to_be_hidden()
+    assert PermissionService.get_permission(gift, bob) == PermissionLevel.EDITOR
 
 
 @pytest.mark.parametrize(
@@ -208,7 +220,7 @@ def test_share_from_a_gift_page_selects_the_gift(page: Page, live_server, gift):
         (None, "relation_id", "relation_advanced_list"),
     ],
 )
-def test_share_of_a_list_row_selects_its_object(
+def test_share_of_a_list_row_opens_the_form_of_its_object(
     page: Page, live_server, seed_data_e2e, factory, id_field, list_name
 ):
     if factory is None:
@@ -221,7 +233,7 @@ def test_share_of_a_list_row_selects_its_object(
     row = page.locator(".gridjs-tr", has=page.locator(f'[data-entity-id="{object_id}"]'))
     row.locator(".grid-action-menu-toggle").click()
     row.locator('[data-action="share"]').click()
-    assert _checked_objects(page) == [object_id]
+    _expect_share_form(page, obj)
 
 
 def test_plan_given_from_its_page_updates_it_and_asks_for_a_reaction(
@@ -251,6 +263,16 @@ def plan_panel(page: Page, live_server, seed_data_e2e):
     _open(page, live_server, "gift_detail", plan.gift.gift_id)
     page.locator('.relation-item [data-action="detail"]').click()
     return plan, page.locator("#detailPanel")
+
+
+def test_share_from_the_side_panel_replaces_it_until_the_form_closes(page: Page, plan_panel):
+    plan, details = plan_panel
+    details.locator('[data-action="share"]').click()
+    _expect_share_form(page, plan)
+    expect(details).to_be_hidden()
+
+    page.locator("#editPanel").get_by_role("button", name="Cancel").click()
+    expect(details).to_be_visible()
 
 
 def test_plan_given_from_its_panel_asks_for_a_reaction_then_shows_it(

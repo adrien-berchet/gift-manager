@@ -1,0 +1,3 @@
+{% load i18n %}
+{% if warning %}{% trans "Share anyway" as submit_label %}{% else %}{% trans "Share" as submit_label %}{% endif %}
+{% include "gift_manager/includes/forms/actions.html" %}
