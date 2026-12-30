@@ -1,0 +1,11 @@
+{% load i18n %}{% autoescape off %}{% trans "Hello," %}
+
+{% blocktrans %}{{ sender_name }} invites you to be their friend on Gift Manager, an app to plan gifts together and share wishlists.{% endblocktrans %}
+
+{% trans "To accept the invitation, open this link:" %}
+{{ invitation_link }}
+{% if expires_at %}
+{% blocktrans with date=expires_at|date:"DATE_FORMAT" %}The link works until {{ date }}.{% endblocktrans %}
+{% endif %}
+{% blocktrans %}If you do not know {{ sender_name }}, ignore this email.{% endblocktrans %}
+{% endautoescape %}

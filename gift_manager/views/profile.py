@@ -11,8 +11,10 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import get_language
 from django.utils.translation import gettext
 from django.utils.translation import ngettext
 from django.views.generic import DetailView
@@ -263,10 +265,17 @@ class SendInvitationView(LoginRequiredMixin, View):
             reverse("gift_manager:accept_invitation", args=[invitation.token])
         )
         # Use the plain email for sending
-        invitation_prompt = gettext("To accept the invitation, click on the following link:")
+        sender_name = request.user.get_full_name().strip() or request.user.username
+        context = {
+            "sender_name": sender_name,
+            "invitation_link": invitation_link,
+            "expires_at": invitation.expires_at,
+            "LANGUAGE_CODE": get_language(),
+        }
         send_mail(
-            subject=gettext("Join my friends on Gift Manager"),
-            message=f"{invitation_prompt} {invitation_link}",
+            subject=gettext("%(sender)s invites you to Gift Manager") % {"sender": sender_name},
+            message=render_to_string("gift_manager/email/friend_invitation.txt", context),
+            html_message=render_to_string("gift_manager/email/friend_invitation.html", context),
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[recipient_email],
         )

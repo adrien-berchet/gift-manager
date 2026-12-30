@@ -117,10 +117,13 @@ class TestSendInvitationView:
 
         # Check email parameters in the call
         call_args = mock_send_mail.call_args_list[0].kwargs
-        assert call_args["subject"] == "Join my friends on Gift Manager"
-        assert call_args["message"].startswith(
-            "To accept the invitation, click on the following link: "
-        )
+        sender = self.user.username
+        link = reverse("gift_manager:accept_invitation", args=[invitation.token])
+        assert call_args["subject"] == f"{sender} invites you to Gift Manager"
+        for body in (call_args["message"], call_args["html_message"]):
+            assert f"{sender} invites you to be their friend" in body
+            assert link in body
+            assert "The link works until" in body
         assert "recipient@example.com" in call_args["recipient_list"]
 
     @override_settings(USE_I18N=False)
