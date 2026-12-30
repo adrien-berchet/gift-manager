@@ -468,6 +468,9 @@
     </div>
     {% endif %}
 
+    {# Modals of the page. Before the scripts: a button does nothing while its modal is not parsed #}
+    {% block modals %}{% endblock %}
+
     <!-- Bootstrap JS and dependencies -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'gift_manager/js/bootstrap-scrollbar-gutter.js' %}"></script>
@@ -611,9 +614,6 @@
     {% endif %}
     <script src="{% static 'gift_manager/js/app-shell.js' %}"></script>
     <script src="{% static 'gift_manager/js/created-item.js' %}"></script>
-
-    <!-- Block for custom JS scripts -->
-    {% block body_end %}{% endblock %}
 </body>
 
 </html>
