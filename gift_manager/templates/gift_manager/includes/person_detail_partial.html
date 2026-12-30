@@ -1,6 +1,8 @@
 {% extends "gift_manager/includes/detail_partial.html" %}
 {% load i18n custom_filters %}
 
+{% block list_url %}{% url 'gift_manager:recipients' %}{% endblock %}
+{% block list_label %}{% trans "Recipients" %}{% endblock %}
 {% block edit_url %}{% url 'gift_manager:person_edit' pk=person.person_id %}{% endblock %}
 {% block delete_url %}{% url 'gift_manager:person_delete' pk=person.person_id %}{% endblock %}
 

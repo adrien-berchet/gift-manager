@@ -1,12 +1,15 @@
 {% load i18n %}
-<!-- Partial template for detail views in offcanvas panels -->
+<!-- Partial template for detail views, in offcanvas panels and on full pages -->
 <div class="detail-content">
-    {% if full_page_detail and action_buttons and request.META.HTTP_HX_REQUEST %}
-    {# The page refreshes its content only: its buttons, outside of it, are swapped along #}
-    {% include "gift_manager/includes/action_buttons.html" with buttons=action_buttons oob=True %}
-    {% endif %}
-    <div class="detail-header mb-4">
+    <div class="{% if full_page_detail %}detail-page-header{% else %}detail-header mb-4{% endif %}">
+        {% if full_page_detail %}
+        <a href="{% block list_url %}#{% endblock %}" class="detail-page-back">
+            <i class="fas fa-arrow-left me-2" aria-hidden="true"></i>{% block list_label %}{% endblock %}
+        </a>
+        <h1>
+        {% else %}
         <h4 class="mb-1">
+        {% endif %}
             {% block detail_title %}
             {% if person %}{{ person }}
             {% elif gift %}{{ gift }}
@@ -17,9 +20,12 @@
             {% else %}{{ object }}{% endif %}
             {% endblock %}
             {% block title_badges %}{% endblock %}
-        </h4>
+        {% if full_page_detail %}</h1>{% else %}</h4>{% endif %}
         {% if object_type %}
         <small class="text-muted">{{ object_type|title }}</small>
+        {% endif %}
+        {% if full_page_detail %}
+        {% include "gift_manager/includes/action_buttons.html" with buttons=action_buttons %}
         {% endif %}
     </div>
 

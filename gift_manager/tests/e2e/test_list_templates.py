@@ -1211,7 +1211,7 @@ class TestRelationListGridLoading:
         mobile_layout = grid.evaluate(
             """grid => {
                 const card = grid.querySelector('.gift-plan-card');
-                const actions = card.querySelector('.gift-plan-card-actions');
+                const actions = card.querySelector('.gift-plan-card-icon-actions');
                 const cardBox = card.getBoundingClientRect();
                 const actionsBox = actions.getBoundingClientRect();
                 return {

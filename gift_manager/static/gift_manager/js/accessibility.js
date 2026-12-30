@@ -124,7 +124,11 @@ class AccessibilityManager {
     storeFocus() {
         const activeElement = document.activeElement;
         if (activeElement && activeElement !== document.body) {
-            this.focusHistory.push(activeElement);
+            // The entry of a menu is hidden once the menu has closed: come back to its button
+            const menuButton = activeElement
+                .closest('.dropdown-menu')
+                ?.parentElement.querySelector('[data-bs-toggle="dropdown"]');
+            this.focusHistory.push(menuButton || activeElement);
         }
     }
 

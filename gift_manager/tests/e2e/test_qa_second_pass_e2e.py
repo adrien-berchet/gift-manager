@@ -12,6 +12,7 @@ from playwright.sync_api import expect
 from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
 from gift_manager.services import PermissionService
+from gift_manager.tests.e2e.test_detail_page_actions_e2e import click_menu_action
 from gift_manager.tests.e2e.test_received_gift_e2e import login_as
 from gift_manager.tests.e2e.test_received_gift_e2e import open_page
 
@@ -70,7 +71,7 @@ def test_viewer_removes_their_access_from_the_detail_page(page: Page, live_serve
     open_page(
         page, f"{live_server.url}{reverse('gift_manager:person_detail', args=[mom.person_id])}"
     )
-    page.get_by_role("link", name="Remove my access").click()
+    click_menu_action(page, "Remove my access")
     expect(page.get_by_role("heading", name="Remove my access")).to_be_visible()
     page.get_by_role("button", name="Remove my access").click()
 
@@ -122,7 +123,7 @@ def test_only_owner_hands_over_before_leaving(page: Page, live_server, seed_data
             page,
             f"{live_server.url}{reverse('gift_manager:person_detail', args=[sister.person_id])}",
         )
-        page.get_by_role("link", name="Hand over and remove my access").click()
+        click_menu_action(page, "Hand over and remove my access")
         page.get_by_label("New owner").select_option(str(bob.pk))
         page.get_by_role("button", name="Hand over and remove my access").click()
         page.wait_for_url(lambda url: str(sister.person_id) not in url)

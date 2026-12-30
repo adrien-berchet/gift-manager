@@ -560,6 +560,7 @@ def test_a_save_is_announced_once_with_its_outcome(
     open_gift_page(page, live_server, plans[0])
     edit_url = reverse("gift_manager:gift_edit", kwargs={"pk": plans[0].gift.gift_id})
     page.evaluate(RECORD_ANNOUNCEMENTS_JS)
+    page.locator("#detail-page-more-actions").click()
     page.locator(f'[data-action="edit"][href="{edit_url}"]').first.click()
     form = page.locator("#editPanel form[hx-post]")
     expect(form).to_be_visible()

@@ -386,9 +386,11 @@ class TestExpectedRecipientsWorkflow:
         assert lines["scrollHeight"] > lines["height"], lines
         expect(name).to_have_attribute("title", full_name)
 
-    @pytest.mark.parametrize("width", [1280, 390])
+    @pytest.mark.parametrize(
+        ("width", "height_rem", "font_rem"), [(1280, 1.75, 0.78), (390, 2.75, 0.875)]
+    )
     def test_dashboard_button_matches_the_gift_plan_card_buttons(
-        self, page: Page, live_server, seed_data_e2e, housewarming, width
+        self, page: Page, live_server, seed_data_e2e, housewarming, width, height_rem, font_rem
     ):
         service.add_people(seed_data_e2e.alice, housewarming, [seed_data_e2e.persons["colleague"]])
         page.set_viewport_size({"width": width, "height": 900})
@@ -402,9 +404,9 @@ class TestExpectedRecipientsWorkflow:
             " rem: parseFloat(getComputedStyle(document.documentElement).fontSize)})"
         )
 
-        # The small button of the gift plan cards: about 1.75rem high, 0.78rem text
-        assert abs(style["height"] - 1.75 * style["rem"]) < 3
-        assert abs(style["fontSize"] - 0.78 * style["rem"]) < 0.5
+        # The button of the gift plan cards: small, but finger-sized on phones
+        assert abs(style["height"] - height_rem * style["rem"]) < 3
+        assert abs(style["fontSize"] - font_rem * style["rem"]) < 0.5
 
 
 def _missing_names(card):

@@ -1,12 +1,46 @@
 /* Detail View Styles for Modern UX Interface */
 
-.detail-page-header {
-    margin-bottom: 1rem;
-}
-
 .detail-page-shell {
     max-width: 1120px;
     margin: 0 0 2rem;
+}
+
+.detail-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    margin-bottom: 1rem;
+}
+
+.detail-page-back {
+    display: inline-flex;
+    flex-basis: 100%;
+    align-items: center;
+    align-self: flex-start;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.detail-page-header h1 {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    font-size: 1.75rem;
+    overflow-wrap: anywhere;
+}
+
+.detail-page-header h1 .badge {
+    font-size: 0.875rem;
+}
+
+.detail-page-actions {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.detail-page-shell > .detail-content > .detail-fields {
     padding: 1.25rem;
     background: var(--surface-card);
     border: 1px solid var(--border-color);
@@ -14,14 +48,23 @@
     box-shadow: var(--shadow-sm);
 }
 
-.detail-page-shell .detail-header h4 {
-    font-size: 1.35rem;
-    line-height: 1.25;
-}
-
 @media (max-width: 767.98px) {
-    .detail-page-shell {
+    .detail-page-shell > .detail-content > .detail-fields {
         padding: 1rem;
+    }
+
+    .detail-page-back {
+        min-height: 44px;
+    }
+
+    .detail-page-header h1,
+    .detail-page-actions {
+        flex-basis: 100%;
+    }
+
+    .detail-page-actions > .btn {
+        flex: 1;
+        justify-content: center;
     }
 }
 

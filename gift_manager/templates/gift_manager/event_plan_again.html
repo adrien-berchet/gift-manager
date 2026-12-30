@@ -4,7 +4,7 @@
 {% block title %}Gift Manager - {% trans "Plan again" %}{% endblock %}
 
 {% block content %}
-<div class="page-header detail-page-header">
+<div class="page-header">
     <h1>{% trans "Plan again" %}</h1>
     <div class="page-header-actions">
         <a href="{% url 'gift_manager:event_detail' event.event_id %}" class="btn btn-outline-secondary">
@@ -13,7 +13,7 @@
     </div>
 </div>
 
-<div class="detail-page-shell">
+<div class="detail-page-shell card card-body">
     <p class="text-muted">
         {% blocktrans with name=event.name %}Choose the gift plans of the last occurrence of {{ name }} to recreate as new ideas.{% endblocktrans %}
     </p>

@@ -236,9 +236,19 @@ def share_action_buttons(context: dict) -> list[dict]:
             "url": context["share_url"],
             "label": gettext("Share"),
             "icon": "fas fa-share-nodes",
-            "btn_class": "btn-outline-secondary",
         }
     ]
+
+
+def new_plan_button(url_name: str, pk) -> dict:
+    """Return the button of a detail page that plans a gift for, or with, its object."""
+    return {
+        "type": "custom",
+        "url": reverse(f"gift_manager:{url_name}", kwargs={"pk": pk}),
+        "label": gettext("New gift plan"),
+        "icon": "fas fa-plus",
+        "data_action": "create",
+    }
 
 
 class ContextPermissionMixin:

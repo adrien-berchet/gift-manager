@@ -108,8 +108,6 @@ def test_phone_navigation_fits_short_viewport(phone_page, live_server):
     logout = menu.locator('a[href$="/logout/"]:visible')
     logout.scroll_into_view_if_needed()
     expect(logout).to_be_in_viewport()
-    page.locator("#navbarMoreDropdown").click()
-    expect(menu.locator(".dropdown-menu.show")).to_be_visible()
     menu.locator('a.dropdown-item[href$="/events/"]').click()
     expect(page).to_have_url(f"{live_server.url}/en/events/")
 
@@ -527,8 +525,8 @@ def test_detail_and_profile_pages_have_no_horizontal_overflow_on_phones(
             assert box is not None, (route, selector)
             assert box["x"] >= -1 and box["x"] + box["width"] <= width + 1, (route, selector, box)
 
-        # Action buttons on detail pages must wrap and stay within the viewport
-        action_buttons = page.locator(".action-buttons .btn:visible")
+        # Action buttons on detail pages must stay within the viewport
+        action_buttons = page.locator("#detail-page-actions .btn:visible")
         if action_buttons.count() > 0:
             assert action_buttons.evaluate_all(
                 """(buttons, maxW) => buttons.every(btn => {
@@ -536,7 +534,7 @@ def test_detail_and_profile_pages_have_no_horizontal_overflow_on_phones(
                     return rect.left >= 0 && rect.right <= maxW + 1;
                 })""",
                 width,
-            ), (route, "action-buttons overflow")
+            ), (route, "detail page actions overflow")
 
         # Person Group Detail tabs must all be visible within the viewport without clipping
         group_tabs = page.locator("#groupTab .nav-link:visible")

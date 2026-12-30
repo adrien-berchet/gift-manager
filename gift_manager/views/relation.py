@@ -919,7 +919,6 @@ class RelationDetailView(BaseDetailView):
                 "url": context["duplicate_url"],
                 "label": _("Duplicate gift plan"),
                 "icon": "fas fa-copy",
-                "btn_class": "btn-outline-secondary",
                 "data_action": "create",
             },
             *share_action_buttons(context),

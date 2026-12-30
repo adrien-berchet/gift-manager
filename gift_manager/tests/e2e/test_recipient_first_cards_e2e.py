@@ -83,7 +83,7 @@ TEXT_METRICS_JS = """
     recipient: metrics(card.querySelector('.gift-plan-card-title > .gift-plan-card-text')),
     gift: metrics(card.querySelector('.gift-plan-card-subtitle > .gift-plan-card-text')),
     metaFontSize: parseFloat(getComputedStyle(meta).fontSize),
-    actionsTop: card.querySelector('.gift-plan-card-actions').getBoundingClientRect().top,
+    actionsTop: card.querySelector('.gift-plan-card-main-actions .btn').getBoundingClientRect().top,
     cardHeight: card.getBoundingClientRect().height,
     clipped: card.scrollHeight > card.clientHeight + 1,
   };

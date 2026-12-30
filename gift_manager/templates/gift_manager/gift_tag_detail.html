@@ -7,17 +7,6 @@
 {% if request.META.HTTP_HX_REQUEST %}
     {% include "gift_manager/includes/gift_tag_detail_partial.html" %}
 {% else %}
-<div class="page-header detail-page-header">
-    <h1>{% trans "Gift tag details" %}</h1>
-    <div class="page-header-actions">
-        <a href="{% url 'gift_manager:gift_tag_explorer' %}" class="btn btn-outline-secondary">
-            <i class="fas fa-arrow-left me-2" aria-hidden="true"></i>{% trans "Tags" %}
-        </a>
-    </div>
-</div>
-
-{% include "gift_manager/includes/action_buttons.html" with buttons=action_buttons %}
-
 <div class="detail-page-shell"
      hx-get="{% url 'gift_manager:gift_tag_detail' pk=object.tag_id %}?surface=page{% if back_url %}&amp;back={{ back_url|urlencode }}{% endif %}"
      hx-trigger="list:update[!detail || detail.source !== 'inline_reaction'] from:body"

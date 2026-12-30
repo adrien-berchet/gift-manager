@@ -152,8 +152,7 @@ class TestMobileDeviceInteractions(BaseE2ETest):
         page.goto(f"{live_server.url}/")
 
         tap_or_click(page.locator(".navbar-toggler"))
-        tap_or_click(page.locator(".navbar-collapse.show #navbarMoreDropdown"))
-        tap_or_click(page.locator(".dropdown-menu.show a[href$='/events/']"))
+        tap_or_click(page.locator(".navbar-collapse.show a[href$='/events/']"))
 
         expect(page).to_have_url(re.compile(r"/events/$"))
 

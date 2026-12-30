@@ -30,6 +30,7 @@ from gift_manager.views.base import BaseListView
 from gift_manager.views.base import BaseUpdateView
 from gift_manager.views.base import QueryStringPrefillMixin
 from gift_manager.views.base import delete_action_button
+from gift_manager.views.base import new_plan_button
 from gift_manager.views.base import share_action_buttons
 from gift_manager.views.event import parse_uuids
 from gift_manager.views.relation import GiftRelationCreateView
@@ -273,6 +274,7 @@ class GiftDetailView(BaseDetailView):
         # Add action buttons
         is_editor = context["is_editor"]
         context["action_buttons"] = [
+            new_plan_button("gift_relation_create", self.object.gift_id),
             {
                 "type": "edit",
                 "url": reverse("gift_manager:gift_edit", kwargs={"pk": self.object.gift_id}),

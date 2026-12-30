@@ -332,6 +332,12 @@
         text-decoration: underline;
     }
 
+    @media (max-width: 768px) {
+        .dashboard-action-link {
+            min-height: 44px;
+        }
+    }
+
     @media (min-width: 768px) {
         .dashboard-action-group {
             grid-column: span 2;
@@ -494,7 +500,7 @@
         -webkit-line-clamp: 2;
     }
 
-    /* The small button of the gift plan cards */
+    /* The button of the gift plan cards */
     .expected-event-missing .gift-plan-card-actions {
         max-width: 100%;
         margin-top: 0;

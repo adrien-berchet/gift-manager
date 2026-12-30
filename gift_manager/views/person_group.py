@@ -50,6 +50,7 @@ from gift_manager.views.base import BaseDetailView
 from gift_manager.views.base import BaseListView
 from gift_manager.views.base import BaseUpdateView
 from gift_manager.views.base import delete_action_button
+from gift_manager.views.base import new_plan_button
 from gift_manager.views.base import share_action_buttons
 from gift_manager.views.suggestions import suggestions_url_for
 
@@ -562,6 +563,7 @@ class PersonGroupDetailView(BaseDetailView):
         # Add action buttons
         is_editor = context["is_editor"]
         context["action_buttons"] = [
+            new_plan_button("person_group_relation_create", self.object.group_id),
             {
                 "type": "edit",
                 "url": reverse(

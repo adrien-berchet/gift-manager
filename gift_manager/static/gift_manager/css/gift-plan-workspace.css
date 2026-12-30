@@ -571,7 +571,7 @@ a.count-chip[aria-current] {
     line-height: 1.35;
 }
 
-/* The note stays a direct child of the card (so it can shrink) and keeps its line clamp: its
+/* The note stays a direct child of the body (so it can shrink) and keeps its line clamp: its
    icon is placed in the slot instead of flowing with the text */
 .gift-plan-note.gift-plan-card-note {
     position: relative;
@@ -770,6 +770,9 @@ a.count-chip[aria-current] {
     line-height: 1;
     white-space: nowrap;
     box-shadow: none;
+    /* Not the size, which changes at the phone breakpoint: the scripts that paginate the cards
+       measure them right after a resize */
+    transition-property: color, background-color, border-color, box-shadow;
 }
 
 .gift-plan-card-actions .btn i {
@@ -794,24 +797,86 @@ a.count-chip[aria-current] {
     padding: 0.25rem;
 }
 
-/* Narrowest phones: two labelled actions and three icon-only ones still share one row, so the
-   mobile touch-target minimum (44px) gives way to a tighter one (30px, above the 24px WCAG 2.2 minimum) */
-@media (max-width: 359.98px) {
-    .gift-plan-card-actions {
-        gap: 0.25rem;
+/* The rows of a plan card between its top line and its actions */
+.gift-plan-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--card-gap);
+    min-width: 0;
+    min-height: 0;
+}
+
+/* One row for all the buttons, except on phones */
+.gift-plan-card-main-actions,
+.gift-plan-card-icon-actions {
+    display: contents;
+}
+
+@media (max-width: 768px) {
+    .gift-plan-card-grid--paginated {
+        --gift-plan-card-height: 18.5rem;
+    }
+
+    .gift-plan-card-grid--paginated .gift-plan-card-actions {
+        max-height: none;
+    }
+
+    .count-chip {
+        min-height: 44px;
     }
 
     .gift-plan-card-actions .btn {
-        padding-right: 0.25rem;
-        padding-left: 0.25rem;
+        min-height: 44px;
+        padding-right: 0.75rem;
+        padding-left: 0.75rem;
+        font-size: 0.875rem;
+    }
+
+    .gift-plan-card-actions .btn i {
+        font-size: 0.9rem;
     }
 
     .gift-plan-card-actions .gift-plan-card-utility-action {
-        flex-basis: 1.875rem;
-        width: 1.875rem;
-        min-width: 1.875rem;
-        padding-right: 0.25rem;
-        padding-left: 0.25rem;
+        flex-basis: 44px;
+        width: 44px;
+        padding: 0;
+    }
+
+    /* The icon buttons take the free space on the right of the body, which leaves the width of
+       the card to the main actions: finger-sized, they would not all fit in one row */
+    .gift-plan-card:has(> .gift-plan-card-body) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+
+    .gift-plan-card:has(> .gift-plan-card-body) > .gift-plan-card-topline {
+        grid-column: 1 / -1;
+    }
+
+    .gift-plan-card-body + .gift-plan-card-actions {
+        display: contents;
+    }
+
+    .gift-plan-card-icon-actions {
+        display: flex;
+        grid-row: 2;
+        grid-column: 2;
+        flex-direction: column;
+        gap: 0.375rem;
+    }
+
+    .gift-plan-card-main-actions {
+        display: flex;
+        grid-row: 3;
+        grid-column: 1 / -1;
+        gap: 0.375rem;
+    }
+
+    .gift-plan-card-main-actions > *,
+    .gift-plan-card-main-actions .btn,
+    .gift-plan-occasion-card .gift-plan-card-actions .btn {
+        flex: 1 1 auto;
     }
 }
 
@@ -1021,11 +1086,12 @@ a.count-chip[aria-current] {
 }
 
 /* Link and price on a card: one compact line, and no row of the card is squeezed to make room */
-.gift-plan-card > * {
+.gift-plan-card > :not(.gift-plan-card-body),
+.gift-plan-card-body > * {
     flex-shrink: 0;
 }
 
-.gift-plan-card > .gift-plan-note {
+:is(.gift-plan-card, .gift-plan-card-body) > .gift-plan-note {
     flex-shrink: 1;
     min-height: 1.35em;
 }

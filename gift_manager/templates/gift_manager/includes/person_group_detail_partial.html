@@ -1,6 +1,8 @@
 {% extends "gift_manager/includes/detail_partial.html" %}
 {% load custom_filters i18n %}
 
+{% block list_url %}{% url 'gift_manager:person_groups' %}{% endblock %}
+{% block list_label %}{% trans "Groups" %}{% endblock %}
 {% block edit_url %}{% url 'gift_manager:person_group_edit' pk=object.group_id %}{% endblock %}
 {% block delete_url %}{% url 'gift_manager:person_group_delete' pk=object.group_id %}{% endblock %}
 

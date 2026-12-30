@@ -278,6 +278,13 @@ class GiftTagDetailView(BaseDetailView):
         is_editor = context["is_editor"]
         context["action_buttons"] = [
             {
+                "type": "custom",
+                "url": context["new_gift_url"],
+                "label": gettext("New gift with this tag"),
+                "icon": "fas fa-plus",
+                "data_action": "create",
+            },
+            {
                 "type": "edit",
                 "url": reverse("gift_manager:gift_tag_edit", kwargs={"pk": self.object.tag_id}),
                 "label": gettext("Edit tag"),
@@ -285,14 +292,6 @@ class GiftTagDetailView(BaseDetailView):
                 "tooltip": gettext("You do not have permission to edit this object")
                 if not is_editor
                 else None,
-            },
-            {
-                "type": "custom",
-                "url": context["new_gift_url"],
-                "label": gettext("New gift with this tag"),
-                "icon": "fas fa-plus",
-                "btn_class": "btn-outline-primary",
-                "data_action": "create",
             },
             delete_action_button(
                 context,
