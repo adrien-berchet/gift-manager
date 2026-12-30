@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 20:53+0100\n"
+"POT-Creation-Date: 2026-12-30 10:50+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -1362,6 +1362,16 @@ msgid ""
 msgstr ""
 "Recevez des e-mails de rappel avant le jour des cadeaux et voyez vos projets "
 "de cadeaux dans votre agenda."
+
+#: gift_manager/invitations.py
+#, python-format
+msgid "You are now friends with %(name)s."
+msgstr "Vous et %(name)s êtes maintenant amis."
+
+#: gift_manager/invitations.py
+msgid "This invitation can only be accepted by the invited email address."
+msgstr ""
+"Cette invitation ne peut être acceptée que par l'adresse email invitée."
 
 #: gift_manager/models.py
 msgid "none"
@@ -8243,11 +8253,6 @@ msgstr "Rejoins mes amis sur Gift Manager"
 #: gift_manager/views/profile.py
 msgid "Invitation cancelled."
 msgstr "Invitation annulée."
-
-#: gift_manager/views/profile.py
-msgid "This invitation can only be accepted by the invited email address."
-msgstr ""
-"Cette invitation ne peut être acceptée que par l'adresse email invitée."
 
 #: gift_manager/views/profile.py
 msgid "Preferences saved successfully."

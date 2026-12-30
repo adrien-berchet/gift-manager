@@ -421,7 +421,7 @@ class TestAcceptInvitationView:
         assert self.invitation.accepted is False
         assert self.invitation.accepted_at is None
 
-    def _open_invitation_then_log_in(self, account_email):
+    def _open_invitation_then_log_in(self, account_email, **login_data):
         """Open the invitation logged out, then log in to an account with this address."""
         EmailAddress.objects.create(
             user=self.recipient, email=account_email, primary=True, verified=True
@@ -431,7 +431,7 @@ class TestAcceptInvitationView:
         self.client.get(reverse("gift_manager:accept_invitation", args=[self.token]))
         return self.client.post(
             reverse("account_login"),
-            {"login": "recipient_user", "password": "testpass123"},
+            {"login": "recipient_user", "password": "testpass123", **login_data},
             follow=True,
         )
 
@@ -443,6 +443,26 @@ class TestAcceptInvitationView:
         self.invitation.refresh_from_db()
         assert self.invitation.accepted is True
         assert self.recipient.profile.friends.get() == self.sender.profile
+
+    def test_login_for_a_page_accepts_the_invitation_and_opens_this_page(self):
+        page = reverse("gift_manager:gifts")
+
+        response = self._open_invitation_then_log_in("recipient@example.com", next=page)
+
+        assert response.redirect_chain == [(page, 302)]
+        assertContains(response, "You are now friends with sender_user.")
+        assert self.recipient.profile.friends.get() == self.sender.profile
+
+    def test_login_for_a_page_with_another_address_opens_this_page_and_explains(self):
+        page = reverse("gift_manager:gifts")
+
+        response = self._open_invitation_then_log_in("different@example.com", next=page)
+
+        assert response.redirect_chain == [(page, 302)]
+        assertContains(
+            response, "This invitation can only be accepted by the invited email address."
+        )
+        assert not self.recipient.profile.friends.exists()
 
     def test_login_with_another_address_explains_why_the_invitation_is_not_accepted(self):
         response = self._open_invitation_then_log_in("different@example.com")
