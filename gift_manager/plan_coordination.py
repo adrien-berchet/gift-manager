@@ -203,9 +203,35 @@ def plan_recipient_account_ids(relation: Relation) -> set[int]:
             .filter(account__isnull=False)
             .values_list("account_id", flat=True)
         )
-    if not candidates:
-        return set()
+    if not candidates or relation.pk is None:
+        return candidates
     return candidates - PermissionService.owner_user_ids(relation)
+
+
+def recipients_shown_by_sharing(relation: Relation, users: Iterable[User]) -> list[User]:
+    """Return the ``users`` who would discover their own gift if the plan was shared with them.
+
+    A surprise stays hidden from them, and someone who already sees the plan learns nothing.
+    ``relation`` may hold unsaved changes: what they see now is read from the database.
+    """
+    if relation.is_surprise:
+        return []
+    recipient_ids = plan_recipient_account_ids(relation)
+    return [
+        user
+        for user in users
+        if user.pk in recipient_ids
+        and not Relation.objects.accessible_by(user).filter(pk=relation.pk).exists()
+    ]
+
+
+def recipient_sharing_warning(recipients: Iterable[User]) -> str:
+    """Return what sharing a plan with its own ``recipients`` does."""
+    names = ", ".join(sorted((user.username for user in recipients), key=name_sort_key))
+    return gettext(
+        "This gift is for %(names)s, who will see it if you share the plan. "
+        "Mark the plan as a surprise to keep it hidden."
+    ) % {"names": names}
 
 
 def hidden_recipient_ids(relation: Relation) -> set[int]:

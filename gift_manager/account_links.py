@@ -27,6 +27,7 @@ from gift_manager.models import RelationContribution
 from gift_manager.name_ordering import by_name
 from gift_manager.name_ordering import name_sort_key
 from gift_manager.services import PermissionService
+from gift_manager.statuses import TERMINAL_STATUSES
 
 if TYPE_CHECKING:
     from django.contrib.auth.models import User
@@ -74,8 +75,10 @@ def duplicate_conflicts(
     )
 
 
-def link(person: Person, account: User, actor: User) -> Person:
-    """Link a person record to an account.
+def link(person: Person, account: User, actor: User) -> int:
+    """Link a person record to an account, and keep the open plans for it secret from them.
+
+    Returns how many plans that ``actor`` can see became surprises.
 
     Requires ``actor`` to be an OWNER if linking to their own account, or at least
     EDITOR and friends with ``account`` if linking to someone else. At least one
@@ -90,7 +93,7 @@ def link(person: Person, account: User, actor: User) -> Person:
             raise PermissionDenied(_("You do not have permission to edit this person."))
 
         if person.account_id == account.id:
-            return person
+            return 0
 
         if account == actor:
             if actor_perm != PermissionLevel.OWNER:
@@ -131,6 +134,18 @@ def link(person: Person, account: User, actor: User) -> Person:
         person.link_suggestion_dismissed_account = None
         person.save(update_fields=["account", "link_suggestion_dismissed_account"])
 
+        # A plan made before the recipient had an account must not show them their gift. They
+        # already know the ones they claimed.
+        open_plans = (
+            Relation.objects.addressed_to(account)
+            .filter(person=person, is_surprise=False)
+            .exclude(status__in=TERMINAL_STATUSES)
+            .exclude(claimed_by=account)
+        )
+        new_surprise_pks = list(open_plans.values_list("pk", flat=True))
+        new_surprises = Relation.objects.filter(pk__in=new_surprise_pks)
+        new_surprises.update(is_surprise=True)
+
         # Release claims account holds on surprise plans that are now hidden from them
         Relation.objects.hidden_surprises_for(account).filter(claimed_by=account).update(
             claimed_by=None, claimed_at=None
@@ -143,7 +158,8 @@ def link(person: Person, account: User, actor: User) -> Person:
             user=account,
         ).update(user=None)
 
-        return person
+        # A plan that the actor cannot see must not be revealed by the count
+        return new_surprises.accessible_by(actor).count()
 
 
 def unlink(person: Person, actor: User) -> None:

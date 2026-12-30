@@ -117,7 +117,8 @@ def test_person_links_follow_the_friends_and_records_of_every_owner(share, inact
     assert not offered()
     duplicate.delete()
 
-    assert account_links.link(person, friend, editor).account == friend
+    account_links.link(person, friend, editor)
+    assert person.account == friend
 
 
 def _claimed_plan(share, claimer, status="Idea"):

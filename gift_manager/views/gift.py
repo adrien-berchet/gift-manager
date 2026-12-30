@@ -13,6 +13,7 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from gift_manager.forms import GiftForm
+from gift_manager.metadata_visibility import is_price_hidden
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.models import Gift
 from gift_manager.models import GiftTag
@@ -59,6 +60,9 @@ class GiftListView(PermissionContextMixin, BaseListView):
     def get_grid_data(self, items) -> list:
         rows = []
         currency = self.request.user.profile.currency
+        priceless_ids = set(
+            Gift.objects.price_hidden_from(self.request.user).values_list("gift_id", flat=True)
+        )
         for item in items:
             gift_id = str(item["gift_id"])
             tags_info = [
@@ -69,7 +73,7 @@ class GiftListView(PermissionContextMixin, BaseListView):
                 }
                 for tag in item.get("tags_info") or []
             ]
-            price = item.get("price")
+            price = None if item["gift_id"] in priceless_ids else item.get("price")
             rows.append(
                 [
                     "",  # Checkbox placeholder - Index 0
@@ -235,6 +239,8 @@ class GiftUpdateView(BaseUpdateView):
         form.fields["tags"].queryset = GiftTag.objects.accessible_by(self.request.user).order_by(
             by_name("name")
         )
+        if is_price_hidden(self.object, self.request.user):
+            del form.fields["price"]
         return form
 
 
@@ -254,6 +260,9 @@ class GiftDetailView(BaseDetailView):
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)
+        context["price"] = (
+            None if is_price_hidden(self.object, self.request.user) else self.object.price
+        )
         relations = sorted(
             Relation.objects.accessible_by(self.request.user)
             .filter(gift=self.object)

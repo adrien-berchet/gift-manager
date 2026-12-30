@@ -17,6 +17,7 @@ from gift_manager.gift_plan_actions import gift_plan_has_contextual_edit_action
 from gift_manager.gift_plan_actions import gift_plan_has_missing_event
 from gift_manager.gift_plan_actions import gift_plan_requires_planning_fields
 from gift_manager.gift_plan_actions import past_plan_urgency_key
+from gift_manager.metadata_visibility import hidden_price_pks
 from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
@@ -95,6 +96,7 @@ def build_gift_plan_card(
     permission: int,
     event_options: Sequence[Event] | None = None,
     can_reveal: bool = False,
+    hides_price: bool = False,
     today: date | None = None,
 ) -> dict:
     """Build a card using the caller's grouping and resolved permission.
@@ -124,6 +126,7 @@ def build_gift_plan_card(
     has_missing_event = gift_plan_has_missing_event(relation)
     return {
         "relation": relation,
+        "price": None if hides_price else relation.effective_price,
         "urgency_key": urgency_key,
         "status_class": gift_plan_status_class(relation.status),
         "is_given": is_given,
@@ -171,6 +174,7 @@ def _build_dashboard_action_item(
     *,
     today: date,
     can_reveal: bool = False,
+    hides_price: bool = False,
 ) -> dict:
     """Return presentation data for a dashboard gift-plan action."""
     urgency_key = {
@@ -184,6 +188,7 @@ def _build_dashboard_action_item(
         urgency_key=urgency_key,
         permission=permission,
         can_reveal=can_reveal,
+        hides_price=hides_price,
         today=today,
     )
 
@@ -303,6 +308,7 @@ def build_gift_plan_action_groups(
     }
 
     permissions = PermissionService.get_effective_permissions(relations, user)
+    priceless_pks = hidden_price_pks(relations, user)
     awaiting_reaction: list[Relation] = []
     for relation in relations:
         if is_terminal_status(relation.status):
@@ -322,7 +328,11 @@ def build_gift_plan_action_groups(
         if group_key is not None:
             groups[group_key]["items"].append(
                 _build_dashboard_action_item(
-                    relation, group_key, permissions[relation.pk], today=today
+                    relation,
+                    group_key,
+                    permissions[relation.pk],
+                    today=today,
+                    hides_price=relation.pk in priceless_pks,
                 )
             )
 
@@ -338,6 +348,7 @@ def build_gift_plan_action_groups(
                     permissions[relation.pk],
                     today=today,
                     can_reveal=relation.pk in revealable_pks,
+                    hides_price=relation.pk in priceless_pks,
                 )
             )
 

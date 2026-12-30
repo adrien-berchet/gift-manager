@@ -1,12 +1,42 @@
-"""Filter related tag and group metadata down to what a user may see.
+"""Filter what a user may see of an object they can access.
 
 A user can legitimately access a gift or a person without having access to every
 tag or group attached to it. Anything that renders or serializes those related
 objects must go through this module so private names and identifiers never leak.
 """
 
+from collections.abc import Sequence
+
+from gift_manager.models import Gift
 from gift_manager.models import GiftTag
+from gift_manager.models import PermissionLevel
+from gift_manager.models import Person
 from gift_manager.models import PersonGroup
+from gift_manager.models import Relation
+from gift_manager.services import PermissionService
+
+
+def is_price_hidden(obj: Gift | Relation, user) -> bool:
+    """Return whether ``user`` must not see the price of a gift or of a gift plan."""
+    return type(obj).objects.price_hidden_from(user).filter(pk=obj.pk).exists()
+
+
+def hidden_price_pks(relations: Sequence[Relation], user) -> set[int]:
+    """Return the plans of ``relations`` whose price ``user`` must not see."""
+    return set(
+        Relation.objects.price_hidden_from(user)
+        .filter(pk__in=[relation.pk for relation in relations])
+        .values_list("pk", flat=True)
+    )
+
+
+def are_notes_hidden(person: Person, user) -> bool:
+    """Return whether ``user`` is the person that these notes, written by others, describe."""
+    return (
+        person.account_id is not None
+        and person.account_id == user.pk
+        and PermissionService.get_effective_permission(person, user) < PermissionLevel.OWNER
+    )
 
 
 class VisibleMetadata:

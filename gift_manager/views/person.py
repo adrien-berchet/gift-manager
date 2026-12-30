@@ -28,6 +28,7 @@ from gift_manager.invitations import best_email_for_account
 from gift_manager.invitations import user_has_email
 from gift_manager.invitations import user_is_friends_with_email
 from gift_manager.metadata_visibility import VisibleMetadata
+from gift_manager.metadata_visibility import are_notes_hidden
 from gift_manager.mixins.permissions import PermissionContextMixin
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
@@ -361,6 +362,9 @@ class PersonDetailView(BaseDetailView):
         context["relations"] = [r for r in relations if not is_terminal_status(r.status)]
         context["abandoned_relations"] = [r for r in relations if is_abandoned_status(r.status)]
         context["given_count"] = sum(1 for r in relations if is_given_status(r.status))
+        context["notes"] = (
+            "" if are_notes_hidden(self.object, self.request.user) else self.object.notes
+        )
         context["budget"] = BudgetService.for_person(self.request.user, self.object)
         context["gift_history_url"] = reverse(
             "gift_manager:person_gift_history", kwargs={"pk": self.object.person_id}

@@ -713,7 +713,7 @@ class BudgetSummary:
 
 
 class BudgetService:
-    """Budget totals computed from the plans a user can access."""
+    """Budget totals of the plans a user can access, without those whose price they must not see."""
 
     ABANDONED = Q(status=RelationStatus.ABANDONED)
     SPENT = Q(status__in=(RelationStatus.PURCHASED, RelationStatus.GIVEN))
@@ -721,15 +721,18 @@ class BudgetService:
     @classmethod
     def for_person(cls, user, person) -> BudgetSummary:
         """Return the budget of the plans addressed to *person* (group plans excluded)."""
-        return cls._summarize(Relation.objects.accessible_by(user).filter(person=person))
+        return cls._summarize(user, Relation.objects.filter(person=person))
 
     @classmethod
     def for_event(cls, user, event) -> BudgetSummary:
         """Return the budget of the plans attached to *event*."""
-        return cls._summarize(Relation.objects.accessible_by(user).filter(event=event))
+        return cls._summarize(user, Relation.objects.filter(event=event))
 
     @classmethod
-    def _summarize(cls, relations) -> BudgetSummary:
+    def _summarize(cls, user, relations) -> BudgetSummary:
+        relations = relations.accessible_by(user).exclude(
+            pk__in=Relation.objects.price_hidden_from(user).values("pk")
+        )
         price = Coalesce("price", "gift__price")
         open_plans = ~cls.ABANDONED
         totals = relations.annotate(effective_price_db=price).aggregate(

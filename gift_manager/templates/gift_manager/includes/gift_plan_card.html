@@ -139,7 +139,7 @@
         {% endif %}
         {% endwith %}
 
-        {% with safe_url=card.relation.effective_url|safe_http_url price=card.relation.effective_price %}
+        {% with safe_url=card.relation.effective_url|safe_http_url price=card.price %}
         {% if safe_url or price != None %}
         {# Same markup as the compact link_price_display.html, with the first icon in the icon column #}
         <div class="gift-plan-card-row gift-plan-card-link-price">

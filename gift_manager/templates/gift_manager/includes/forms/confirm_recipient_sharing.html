@@ -1,0 +1,11 @@
+{# The list of errors at the top of the form tells why it is asked #}
+{% if form.confirm_recipient_sharing %}
+{% with field=form.confirm_recipient_sharing %}
+<div class="alert alert-warning">
+  <div class="form-check">
+    {{ field }}
+    <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+  </div>
+</div>
+{% endwith %}
+{% endif %}

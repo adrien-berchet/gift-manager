@@ -19,6 +19,7 @@ from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
+from gift_manager.metadata_visibility import is_price_hidden
 from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import PermissionLevel
@@ -55,7 +56,7 @@ def duplicate_plan_url(relation: Relation) -> str:
     return f"{reverse('gift_manager:relation_create')}?{query}"
 
 
-def duplicate_initial(relation: Relation) -> dict:
+def duplicate_initial(relation: Relation, user) -> dict:
     """Return the plan form's initial values for a copy of ``relation``.
 
     The copy is for the same occasion while it is still to come, else for the next one, which the
@@ -71,7 +72,7 @@ def duplicate_initial(relation: Relation) -> dict:
         "gift_date": None if occasion else relation.gift_date,
         "comment": relation.comment,
         "url": relation.url,
-        "price": relation.price,
+        "price": None if is_price_hidden(relation, user) else relation.price,
         "is_surprise": relation.is_surprise,
     }
 
@@ -211,7 +212,7 @@ def repeat_plans(
                 gift_date=candidate.gift_date,
                 comment=source.comment,
                 url=source.url,
-                price=source.price,
+                price=None if is_price_hidden(source, user) else source.price,
                 is_surprise=source.is_surprise,
             )
             PermissionService.create_or_update_permission(

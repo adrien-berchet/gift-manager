@@ -1,7 +1,7 @@
 {% load i18n %}
 
 {% if show_sharing_section %}
-<details class="form-section form-section--secondary sharing-section mt-4"{% if is_shared %} open{% endif %}>
+<details class="form-section form-section--secondary sharing-section mt-4"{% if is_shared or form.confirm_recipient_sharing %} open{% endif %}>
   <summary class="form-section-summary">
     <span>
       <i class="fas fa-users me-2" aria-hidden="true"></i>
@@ -32,7 +32,7 @@
               {% trans "Not shared" %}
             </option>
             {% for level in permission_levels %}
-            <option value="{{ level.value }}" {% if friend.is_shared and friend.permission == level.value %}selected{% endif %}>
+            <option value="{{ level.value }}" {% if friend.permission == level.value|stringformat:"d" %}selected{% endif %}>
               {{ level.label }}
             </option>
             {% endfor %}

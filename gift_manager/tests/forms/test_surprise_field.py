@@ -85,7 +85,7 @@ def test_default_is_off_for_a_group_whose_only_linked_member_is_the_creator(crea
 
 def test_duplicating_a_surprise_plan_keeps_the_flag_whatever_the_default(creator):
     source = RelationFactory(is_surprise=True)
-    initial = duplicate_initial(source)
+    initial = duplicate_initial(source, UserFactory())
     assert initial["is_surprise"] is True
 
     form = RelationForm(initial=initial, user=creator)

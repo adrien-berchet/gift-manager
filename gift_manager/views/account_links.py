@@ -28,6 +28,22 @@ from gift_manager.models import Profile
 from gift_manager.services import PermissionService
 
 
+def _linked_message(account: User, new_surprises: int) -> str:
+    """Return the message shown once a person is linked to ``account``."""
+    message = _("Linked to %(username)s.") % {"username": account.username}
+    if not new_surprises:
+        return message
+    return "{} {}".format(
+        message,
+        ngettext(
+            "%(count)d open gift plan is now a surprise: %(username)s cannot see it.",
+            "%(count)d open gift plans are now surprises: %(username)s cannot see them.",
+            new_surprises,
+        )
+        % {"count": new_surprises, "username": account.username},
+    )
+
+
 class PersonLinkAccountView(LoginRequiredMixin, View):
     """Form and action for linking a person record to an account or unlinking it."""
 
@@ -137,11 +153,8 @@ class PersonLinkAccountView(LoginRequiredMixin, View):
                     account_links.unlink(person, request.user)
                     messages.success(request, _("Link removed."))
                 else:
-                    account_links.link(person, target_user, request.user)
-                    messages.success(
-                        request,
-                        _("Linked to %(username)s.") % {"username": target_user.username},
-                    )
+                    new_surprises = account_links.link(person, target_user, request.user)
+                    messages.success(request, _linked_message(target_user, new_surprises))
 
         except LinkRefused as exc:
             choices = link_choices(person, request.user)
@@ -238,11 +251,8 @@ class FriendLinkPersonView(LoginRequiredMixin, View):
                 )
             else:
                 try:
-                    account_links.link(person, friend_profile.user, request.user)
-                    messages.success(
-                        request,
-                        _("Linked to %(username)s.") % {"username": friend_profile.user.username},
-                    )
+                    new_surprises = account_links.link(person, friend_profile.user, request.user)
+                    messages.success(request, _linked_message(friend_profile.user, new_surprises))
                     target_url = reverse("gift_manager:profile_friends")
                 except LinkRefused as exc:
                     msg = exc.message if hasattr(exc, "message") else str(exc)
