@@ -1,0 +1,8 @@
+{% load i18n %}
+{# What a draw does, for the confirmation of the organizer #}
+<ul class="mb-0 secret-santa-draw-summary">
+  <li>{% blocktrans count counter=drawing_count %}{{ counter }} participant{% plural %}{{ counter }} participants{% endblocktrans %}</li>
+  <li>{% blocktrans count counter=email_count %}{{ counter }} email to send{% plural %}{{ counter }} emails to send{% endblocktrans %}</li>
+  {% if link_count %}<li>{% blocktrans count counter=link_count %}{{ counter }} personal link to hand out yourself{% plural %}{{ counter }} personal links to hand out yourself{% endblocktrans %}</li>{% endif %}
+  <li>{% if exclusion_sets %}{% blocktrans count counter=exclusion_sets|length %}{{ counter }} exclusion set{% plural %}{{ counter }} exclusion sets{% endblocktrans %}{% else %}<strong>{% trans "No exclusion set: anyone can draw anyone." %}</strong>{% endif %}</li>
+</ul>

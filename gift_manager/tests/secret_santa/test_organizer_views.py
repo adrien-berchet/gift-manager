@@ -781,3 +781,25 @@ def test_closed_detail_page_offers_no_change(authenticated_client, drawn_exchang
         assert marker not in content, marker
     assert "secret-santa-copy" in content
     assert 'id="pairingsModal"' in content
+
+
+def test_the_draw_is_confirmed_with_what_it_sends(authenticated_client, exchange):
+    participants = exchange.participants
+    participants.filter(name="Dora").update(email_address=None)
+    declined = participants.exclude(name="Dora").first()
+    declined.declined = True
+    declined.save(update_fields=["declined"])
+
+    content = authenticated_client.get(url("secret_santa_detail", exchange)).content.decode()
+
+    summary = content[content.index("secret-santa-draw-summary") :]
+    summary = summary[: summary.index("</ul>")]
+    for line in (
+        "3 participants",
+        "2 emails to send",
+        "1 personal link to hand out yourself",
+        "No exclusion set",
+    ):
+        assert line in summary
+    # The organizer reads the participants and the exclusions before the button
+    assert content.index('id="sets-title"') < content.index("secret-santa-draw-button")

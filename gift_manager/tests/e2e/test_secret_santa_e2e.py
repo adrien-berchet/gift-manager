@@ -120,6 +120,7 @@ class TestSecretSantaE2E:
 
             # 3. Draw: done, and no pairing on the page
             page.locator(".secret-santa-draw-button").click()
+            page.locator(".secret-santa-draw-confirm").click()
             expect(page.locator(".secret-santa-drawn-text")).to_be_visible()
             expect(page.locator(".secret-santa-status")).to_have_text("Draw done")
             assert "gives to" not in page.content()
@@ -292,6 +293,7 @@ class TestSecretSantaTellYourSantaE2E:
             organizer.reload(wait_until="domcontentloaded")
             expect(organizer.locator(".secret-santa-declined")).to_contain_text("Eve")
             organizer.locator(".secret-santa-draw-button").click()
+            organizer.locator(".secret-santa-draw-confirm").click()
             expect(organizer.locator(".secret-santa-drawn-text")).to_be_visible()
 
             # Each Santa sees what their recipient shared
@@ -415,6 +417,7 @@ class TestSecretSantaAfterTheDrawE2E:
             copy = Exchange.objects.get(name="Office 2027")
             assert copy.participants.count() == 5
             page.locator(".secret-santa-draw-button").click()
+            page.locator(".secret-santa-draw-confirm").click()
             expect(page.locator(".secret-santa-drawn-text")).to_be_visible()
             before = set(exchange.participants.values_list("name", "gives_to__name"))
             after = set(copy.participants.values_list("name", "gives_to__name"))
