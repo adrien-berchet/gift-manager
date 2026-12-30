@@ -438,6 +438,16 @@
     {% include 'gift_manager/includes/modal_base.html' %}
     {% include 'gift_manager/includes/offcanvas_base.html' %}
 
+    <div id="toastContainer" class="toast-container position-fixed top-0 end-0 p-3">
+        {% if user.is_authenticated %}
+        {# Loaded again after each save, which may be the one that opens the offer #}
+        <div id="reminder-offer" role="status"
+             hx-get="{% url 'gift_manager:reminder_offer' %}" hx-trigger="list:update from:document delay:100ms" hx-target="this">
+            {% include "gift_manager/includes/reminder_offer.html" %}
+        </div>
+        {% endif %}
+    </div>
+
     <main class="container mt-4" id="main-content" tabindex="-1">
         {% with flash=flash_messages %}{% if flash %}
         {# Shown as toasts by app-shell.js, over the page so the layout does not move #}

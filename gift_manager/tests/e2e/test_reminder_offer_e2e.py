@@ -1,0 +1,62 @@
+"""End-to-end journey for the offer of the reminder emails."""
+
+import re
+
+import pytest
+from playwright.sync_api import expect
+
+from gift_manager.models import Profile
+from gift_manager.tests.e2e.base_test import BaseE2ETest
+
+
+class TestReminderOffer(BaseE2ETest):
+    """The offer follows the save of a first birthday and leaves once answered."""
+
+    @pytest.mark.parametrize("width", [1280, 390], ids=["desktop", "phone"])
+    def test_offer_is_accepted_after_a_first_birthday(self, page, live_server, test_user, width):
+        page.set_viewport_size({"width": width, "height": 844})
+        self.login_as_user(page, live_server, test_user)
+        page.goto(f"{live_server.url}/en/")
+        offer = page.get_by_role("group", name="Get reminders by email?")
+        expect(offer).to_have_count(0)
+
+        page.locator("#getting-started a[href$='/persons/create/']").first.click()
+        panel = page.locator("#editPanel")
+        panel.locator("[name=first_name]").fill("Julie")
+        panel.locator("[name=birthday_day]").select_option("20")
+        panel.locator("[name=birthday_month]").select_option("1")
+        panel.locator("button[type=submit]").click()
+        expect(offer).to_be_visible()
+
+        # It must not cover a form opened before answering
+        page.locator("#getting-started a[href$='/gifts/create/']").first.click()
+        expect(panel).to_have_class(re.compile(r"\bshow\b"))
+        expect(offer).to_be_hidden()
+        panel.locator("[data-bs-dismiss=offcanvas]").first.click()
+        expect(offer).to_be_visible()
+
+        offer.get_by_role("button", name="Yes, turn on").click()
+        confirmation = page.locator("#reminder-offer .toast")
+        expect(confirmation).to_contain_text("Reminders are on, every Monday.")
+        expect(confirmation.get_by_role("link", name="Adjust")).to_be_focused()
+        test_user.profile.refresh_from_db()
+        assert test_user.profile.digest_frequency == Profile.DIGEST_WEEKLY
+
+        confirmation.get_by_role("link", name="Adjust").click()
+        expect(page.locator("#reminder-preferences-form [name=digest_frequency]")).to_have_value(
+            "weekly"
+        )
+        expect(offer).to_have_count(0)
+
+    def test_offer_leaves_once_the_reminders_are_set_in_the_profile(
+        self, page, live_server, test_user
+    ):
+        Profile.objects.filter(user=test_user).update(reminder_offer_open=True)
+        self.login_as_user(page, live_server, test_user)
+        page.goto(f"{live_server.url}/en/profile/reminders/")
+        offer = page.get_by_role("group", name="Get reminders by email?")
+        expect(offer).to_be_visible()
+
+        page.locator("#reminder-preferences-form button[type=submit]").click()
+
+        expect(offer).to_have_count(0)

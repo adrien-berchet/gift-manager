@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 10:50+0100\n"
+"POT-Creation-Date: 2026-12-30 12:14+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -2809,6 +2809,7 @@ msgstr "Créer"
 #: gift_manager/templates/gift_manager/includes/offcanvas_base.html
 #: gift_manager/templates/gift_manager/includes/person_group_management_grid.html
 #: gift_manager/templates/gift_manager/includes/person_link_form_partial.html
+#: gift_manager/templates/gift_manager/includes/reminder_offer.html
 #: gift_manager/templates/gift_manager/includes/unsaved_changes_translations.html
 #: gift_manager/templates/gift_manager/profile/friends.html
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
@@ -4104,10 +4105,12 @@ msgstr ""
 #: gift_manager/templates/gift_manager/help/topics/reminders.html
 msgid ""
 "Both settings are in the Reminders section of your profile. Reminder emails "
-"are off until you turn them on."
+"are off until you turn them on: Gift Manager offers it once, when you save "
+"your first date."
 msgstr ""
 "Ces deux réglages se trouvent dans la section Rappels de votre profil. Les e-"
-"mails de rappel sont désactivés tant que vous ne les activez pas."
+"mails de rappel sont désactivés tant que vous ne les activez pas : Gift "
+"Manager vous le propose une fois, quand vous enregistrez votre première date."
 
 #: gift_manager/templates/gift_manager/help/topics/reminders.html
 msgid "Open my reminders"
@@ -6287,6 +6290,40 @@ msgstr "Projets de cadeaux avec ce statut"
 #: gift_manager/templates/gift_manager/relation_status_detail.html
 msgid "No gift plans with this status"
 msgstr "Aucun projet de cadeau avec ce statut"
+
+#: gift_manager/templates/gift_manager/includes/reminder_offer.html
+msgid "Get reminders by email?"
+msgstr "Recevoir des rappels par email ?"
+
+#: gift_manager/templates/gift_manager/includes/reminder_offer.html
+#, python-format
+msgid ""
+"An email on Mondays with the birthdays, events and gifts of the next "
+"%(period)s. Nothing to prepare, no email."
+msgstr ""
+"Un email le lundi avec les anniversaires, événements et cadeaux des "
+"%(period)s à venir. S'il n'y a rien à préparer, pas d'email."
+
+#: gift_manager/templates/gift_manager/includes/reminder_offer.html
+#, python-format
+msgid "Sent to %(email)s"
+msgstr "Envoyé à %(email)s"
+
+#: gift_manager/templates/gift_manager/includes/reminder_offer.html
+msgid "Yes, turn on"
+msgstr "Oui, activer"
+
+#: gift_manager/templates/gift_manager/includes/reminder_offer.html
+msgid "No thanks"
+msgstr "Non merci"
+
+#: gift_manager/templates/gift_manager/includes/reminder_offer.html
+msgid "Reminders are on, every Monday."
+msgstr "Rappels activés, chaque lundi."
+
+#: gift_manager/templates/gift_manager/includes/reminder_offer.html
+msgid "Adjust"
+msgstr "Régler"
 
 #: gift_manager/templates/gift_manager/includes/remove_friend_confirmation.html
 #, python-format

@@ -21,6 +21,7 @@ from gift_manager.birthdays import build_upcoming_birthdays
 from gift_manager.event_coverage import plan_covers
 from gift_manager.gift_plan_cards import build_gift_plan_action_groups
 from gift_manager.models import Event
+from gift_manager.models import Profile
 from gift_manager.models import Relation
 from gift_manager.name_ordering import name_sort_key
 
@@ -28,6 +29,9 @@ UNSUBSCRIBE_SALT = "gift_manager.digest_unsubscribe"
 # Daily, weekly and monthly events would show up in every digest: only the ones that really
 # are occasions (one-time, yearly) are listed. The calendar feed carries all of them.
 DIGEST_EVENT_RECURRENCES = frozenset({"yearly"})
+
+# The dates that the digest can report, on a person, an event and a gift plan
+DATE_FIELDS = ("birthday_day", "date", "gift_date")
 
 
 @dataclass
@@ -50,6 +54,23 @@ class Digest:
     @property
     def is_empty(self) -> bool:
         return self.attention_count == 0
+
+
+def offer_reminders(user, *saved_objects) -> None:
+    """Offer the reminder emails to a user who has just saved a date, once and for all.
+
+    Users who chose their reminders before, or have no address to send them to, get no offer.
+    """
+    if not user.email or not any(
+        getattr(saved, name, None) for saved in saved_objects for name in DATE_FIELDS
+    ):
+        return
+    Profile.objects.filter(
+        user=user,
+        reminder_offer_open__isnull=True,
+        digest_frequency=Profile.DIGEST_OFF,
+        last_digest_sent_on__isnull=True,
+    ).update(reminder_offer_open=True)
 
 
 def absolute_url(path: str) -> str:

@@ -28,6 +28,7 @@ from gift_manager.contact_import_forms import ContactUploadForm
 from gift_manager.contact_import_service import find_duplicates
 from gift_manager.contact_import_service import import_contacts
 from gift_manager.models import Person
+from gift_manager.reminders import offer_reminders
 
 SESSION_KEY = "contact_import"
 # A pending import older than this is forgotten: contact details stay in the session only
@@ -134,6 +135,7 @@ class ContactImportPreviewView(LoginRequiredMixin, View):
                     gettext("Some contacts could not be imported. Nothing was imported."),
                 )
             else:
+                offer_reminders(request.user, *people)
                 del request.session[SESSION_KEY]
                 not_imported = len(contacts) - len(people) + pending["skipped"]
                 messages.success(

@@ -257,7 +257,7 @@
         window.showNotification = function(message, type = 'info', options = {}) {
             const action = options.action;
             // Create toast notification
-            const toastContainer = document.getElementById('toastContainer') || createToastContainer();
+            const toastContainer = document.getElementById('toastContainer');
 
             // Several toasts can be created in the same millisecond (the messages of a page load)
             const toastId = 'toast-' + Date.now() + '-' + (toastCounter++);
@@ -326,15 +326,6 @@
             document.addEventListener('DOMContentLoaded', showFlashMessages);
         } else {
             showFlashMessages();
-        }
-
-        function createToastContainer() {
-            const container = document.createElement('div');
-            container.id = 'toastContainer';
-            container.className = 'toast-container position-fixed top-0 end-0 p-3';
-            container.style.zIndex = '1055';
-            document.body.appendChild(container);
-            return container;
         }
 
         function isManagedForm(elt) {

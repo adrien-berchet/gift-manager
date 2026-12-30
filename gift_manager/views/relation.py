@@ -99,6 +99,7 @@ from gift_manager.plan_repeat import duplicate_plan_url
 from gift_manager.plan_repeat import parse_duplicate_source
 from gift_manager.received_gifts import can_reveal_plan
 from gift_manager.received_gifts import revealable_relation_pks
+from gift_manager.reminders import offer_reminders
 from gift_manager.services import PermissionService
 from gift_manager.statuses import RelationStatus
 from gift_manager.statuses import can_rate_status
@@ -741,6 +742,15 @@ class RelationCreateView(RevealOfferMixin, QueryStringPrefillMixin, BaseCreateVi
         context["form_action_url"] = reverse(f"gift_manager:{self.url_name}", kwargs=self.kwargs)
         return context
 
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        # The plan may have no date while a person created with it has a birthday
+        offer_reminders(
+            self.request.user,
+            *(new_object.instance for new_object in form.new_objects if new_object.is_requested),
+        )
+        return response
+
     def get_created_message(self) -> str:
         return gettext("Gift plan created: {gift} for {recipient}").format(
             gift=self.object.gift, recipient=self.object.recipient_name
@@ -967,6 +977,8 @@ def relation_quick_action(request, pk):
         message = apply_relation_quick_action(relation, request.user, action, request.POST)
     except ValueError as exc:
         return HttpResponseBadRequest(str(exc))
+    if action in {"set_date", "plan"}:
+        offer_reminders(request.user, relation)
     undo = (
         build_quick_action_undo([(relation, previous)], request.user, action)
         if action in UNDOABLE_QUICK_ACTIONS

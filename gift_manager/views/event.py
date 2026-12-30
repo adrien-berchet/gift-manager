@@ -25,6 +25,7 @@ from gift_manager.name_ordering import by_name
 from gift_manager.plan_repeat import find_repeat_candidates
 from gift_manager.plan_repeat import repeat_plans
 from gift_manager.plan_repeat import supports_plan_again
+from gift_manager.reminders import offer_reminders
 from gift_manager.services import BudgetService
 from gift_manager.views.base import BaseCreateView
 from gift_manager.views.base import BaseDeleteView
@@ -196,6 +197,7 @@ def event_plan_again(request, pk):
     if request.method == "POST":
         relation_ids = parse_uuids(request.POST.getlist("relations"))
         created = repeat_plans(request.user, event, relation_ids)
+        offer_reminders(request.user, *created)
         # The event page lists the new plans, so only the empty outcome needs a message
         if not created:
             messages.info(request, gettext("No gift plan was created."))

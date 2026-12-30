@@ -7,6 +7,7 @@
 
 .toast-container {
     max-width: 420px;
+    z-index: 1055;
 }
 
 /* =========================================================================
@@ -82,6 +83,26 @@
 }
 
 /* =========================================================================
+   Reminder Emails Offer
+   ========================================================================= */
+
+.reminder-offer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+/* Bootstrap only spaces the toasts that are direct children of the container */
+#reminder-offer:has(.toast.show) {
+    margin-bottom: var(--space-4);
+}
+
+/* It waits for an answer: it must not cover a form or a dialog opened in the meantime */
+body:has(.offcanvas.show, .modal.show) .reminder-offer {
+    display: none;
+}
+
+/* =========================================================================
    Close Button Enhancements
    ========================================================================= */
 
@@ -143,6 +164,15 @@
 
     .toast-body .fw-semibold {
         font-size: var(--text-sm);
+    }
+
+    .reminder-offer .toast-body {
+        padding: var(--space-4);
+    }
+
+    .reminder-offer-actions .btn {
+        flex: 1 1 auto;
+        min-height: 44px;
     }
 }
 

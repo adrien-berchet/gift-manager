@@ -1,0 +1,30 @@
+{% load i18n %}
+{% comment %}
+One-time offer of the reminder emails, then its confirmation when ``accepted``. Nothing else.
+{% endcomment %}
+{% if user.profile.reminder_offer_open %}
+<div class="toast reminder-offer show" role="group" aria-labelledby="reminder-offer-title">
+    <form class="toast-body" method="post" action="{% url 'gift_manager:reminder_offer' %}" hx-post="{% url 'gift_manager:reminder_offer' %}">
+        {% csrf_token %}
+        <p id="reminder-offer-title" class="fw-semibold mb-1">
+            <i class="fas fa-envelope text-primary me-2" aria-hidden="true"></i>{% trans "Get reminders by email?" %}
+        </p>
+        <p class="mb-1">{% blocktrans with period=user.profile.get_digest_lookahead_days_display %}An email on Mondays with the birthdays, events and gifts of the next {{ period }}. Nothing to prepare, no email.{% endblocktrans %}</p>
+        <p class="small mb-3">{% blocktrans with email=user.profile.email %}Sent to {{ email }}{% endblocktrans %}</p>
+        <div class="reminder-offer-actions">
+            <button type="submit" name="answer" value="yes" class="btn btn-sm btn-primary">{% trans "Yes, turn on" %}</button>
+            <button type="submit" name="answer" value="no" class="btn btn-sm btn-outline-secondary">{% trans "No thanks" %}</button>
+        </div>
+    </form>
+</div>
+{% elif accepted %}
+<div class="toast show">
+    <div class="d-flex">
+        <div class="toast-body d-flex align-items-center">
+            <i class="fas fa-check-circle text-success me-2" aria-hidden="true"></i>{% trans "Reminders are on, every Monday." %}
+        </div>
+        <a href="{% url 'gift_manager:profile_reminders' %}" class="btn btn-sm btn-link m-auto flex-shrink-0" data-toast-action autofocus>{% trans "Adjust" %}</a>
+        <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="{% trans 'Close' %}"></button>
+    </div>
+</div>
+{% endif %}
