@@ -20,12 +20,14 @@ from gift_manager.invitations import emails_owned_by
 from gift_manager.invitations import normalize_email
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
+from gift_manager.models import PersonGroup
 from gift_manager.models import PersonPermission
 from gift_manager.models import Profile
 from gift_manager.models import Relation
 from gift_manager.models import RelationContribution
 from gift_manager.name_ordering import by_name
 from gift_manager.name_ordering import name_sort_key
+from gift_manager.plan_coordination import plan_recipient_account_ids
 from gift_manager.services import PermissionService
 from gift_manager.statuses import TERMINAL_STATUSES
 
@@ -73,6 +75,34 @@ def duplicate_conflicts(
         .exclude(pk=person.pk)
         .distinct()
     )
+
+
+def _turn_open_plans_into_surprises(person: Person, account: User) -> QuerySet[Relation]:
+    """Hide the open plans for ``person``, or for their groups, from the account just linked.
+
+    They were made before the recipient had an account. Two kinds of plans stay visible: those
+    that the account claimed, and those for a group that a member already sees, because a member
+    can be the one who organizes the gift.
+    """
+    groups = PersonGroup.hierarchy_subquery(
+        person.groups.values("pk"), ancestors=True, include_start=True
+    )
+    open_plans = (
+        Relation.objects.addressed_to(account)
+        .filter(Q(person=person) | Q(group_id__in=groups), is_surprise=False)
+        .exclude(status__in=TERMINAL_STATUSES)
+        .exclude(claimed_by=account)
+        .prefetch_related("shared_with")
+    )
+    pks = [
+        plan.pk
+        for plan in open_plans
+        if plan.group_id is None
+        or plan_recipient_account_ids(plan).isdisjoint(user.pk for user in plan.shared_with.all())
+    ]
+    new_surprises = Relation.objects.filter(pk__in=pks)
+    new_surprises.update(is_surprise=True)
+    return new_surprises
 
 
 def link(person: Person, account: User, actor: User) -> int:
@@ -134,17 +164,7 @@ def link(person: Person, account: User, actor: User) -> int:
         person.link_suggestion_dismissed_account = None
         person.save(update_fields=["account", "link_suggestion_dismissed_account"])
 
-        # A plan made before the recipient had an account must not show them their gift. They
-        # already know the ones they claimed.
-        open_plans = (
-            Relation.objects.addressed_to(account)
-            .filter(person=person, is_surprise=False)
-            .exclude(status__in=TERMINAL_STATUSES)
-            .exclude(claimed_by=account)
-        )
-        new_surprise_pks = list(open_plans.values_list("pk", flat=True))
-        new_surprises = Relation.objects.filter(pk__in=new_surprise_pks)
-        new_surprises.update(is_surprise=True)
+        new_surprises = _turn_open_plans_into_surprises(person, account)
 
         # Release claims account holds on surprise plans that are now hidden from them
         Relation.objects.hidden_surprises_for(account).filter(claimed_by=account).update(

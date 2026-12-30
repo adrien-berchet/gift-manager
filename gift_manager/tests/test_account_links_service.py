@@ -667,3 +667,33 @@ def test_linking_does_not_count_the_plans_that_the_actor_cannot_see():
 
     plan.refresh_from_db()
     assert plan.is_surprise
+
+
+def test_linking_covers_the_plans_for_the_groups_of_the_person():
+    bob = UserFactory()
+    alice = UserFactory()
+    member = UserFactory()
+    bob.profile.friends.add(alice.profile)
+    family = PersonGroupFactory()
+    children = PersonGroupFactory()
+    children.parent_groups.add(family)
+    person = PersonFactory(owner=bob)
+    person.groups.add(children)
+    PersonFactory(account=member).groups.add(family)
+
+    private = GroupRelationFactory(group=family, event=None)
+    seen_by_a_member = GroupRelationFactory(group=children, event=None)
+    seen_by_another_member = GroupRelationFactory(group=family, event=None)
+    another_group = GroupRelationFactory(event=None)
+    for plan in (private, seen_by_a_member, seen_by_another_member, another_group):
+        RelationPermission.objects.create(
+            user=bob, relation=plan, permission_type=PermissionLevel.OWNER
+        )
+    for plan, user in ((seen_by_a_member, alice), (seen_by_another_member, member)):
+        RelationPermission.objects.create(
+            user=user, relation=plan, permission_type=PermissionLevel.VIEWER
+        )
+
+    assert account_links.link(person, alice, bob) == 1
+
+    assert set(Relation.objects.filter(is_surprise=True)) == {private}
