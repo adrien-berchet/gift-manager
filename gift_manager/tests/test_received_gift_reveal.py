@@ -499,6 +499,14 @@ class TestShareReactionFeedback:
         assert self._share(alice, relation) is ShareReactionResult.SHARED
         assert relation.reaction_rating == 3
 
+    def test_two_members_who_agree_do_not_stop_the_first_from_changing_the_rating(self, group_plan):
+        relation, alice, bob = group_plan
+        self._share(alice, relation, reaction_rating=5)
+        self._share(bob, relation, reaction_rating=5, reaction_note="Fun")
+
+        assert self._share(alice, relation, reaction_rating=3) is ShareReactionResult.SHARED
+        assert relation.reaction_rating == 3
+
     @pytest.mark.parametrize("guess", [None, 3])
     def test_a_member_who_only_shared_a_note_does_not_block_the_rating_of_another(
         self, group_plan, guess

@@ -6,11 +6,17 @@ from django.db.models import F
 
 
 def mark_shared_ratings(apps, schema_editor):
-    """Find the ratings already shared: the plan still has the one of the recipient."""
-    apps.get_model("gift_manager", "ReceivedGift").objects.filter(
+    """Find the ratings already shared: the plan still has the one of the recipient.
+
+    When several members of a group gave the same rating, the first one shared it.
+    """
+    received_gifts = apps.get_model("gift_manager", "ReceivedGift").objects
+    latest_first = received_gifts.filter(
         reaction_shared_at__isnull=False,
         reaction_rating=F("source_relation__reaction_rating"),
-    ).update(reaction_rating_shared=True)
+    ).order_by("-reaction_shared_at")
+    first_by_plan = dict(latest_first.values_list("source_relation_id", "pk"))
+    received_gifts.filter(pk__in=first_by_plan.values()).update(reaction_rating_shared=True)
 
 
 class Migration(migrations.Migration):

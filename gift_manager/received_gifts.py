@@ -479,6 +479,15 @@ def _has_lines(text: str, lines: str) -> bool:
     )
 
 
+def _rating_shared_by_another(received_gift: ReceivedGift, plan: Relation) -> bool:
+    """Return whether the rating of ``plan`` comes from another member of its group."""
+    return (
+        ReceivedGift.objects.filter(source_relation=plan, reaction_rating_shared=True)
+        .exclude(pk=received_gift.pk)
+        .exists()
+    )
+
+
 def shareable_reaction_fields(received_gift: ReceivedGift, plan: Relation) -> list[str]:
     """Return the reaction fields of ``received_gift`` that ``plan`` does not have yet.
 
@@ -487,10 +496,7 @@ def shareable_reaction_fields(received_gift: ReceivedGift, plan: Relation) -> li
     """
     fields = []
     if received_gift.reaction_rating not in (None, plan.reaction_rating) and (
-        plan.reaction_rating is None
-        or not ReceivedGift.objects.filter(source_relation=plan, reaction_rating_shared=True)
-        .exclude(pk=received_gift.pk)
-        .exists()
+        plan.reaction_rating is None or not _rating_shared_by_another(received_gift, plan)
     ):
         fields.append("reaction_rating")
     note = received_gift.reaction_note
@@ -559,10 +565,13 @@ def share_reaction_feedback(received_gift: ReceivedGift, actor: User) -> ShareRe
         plan.save(update_fields=plan_update_fields)
 
         received_gift.reaction_shared_at = timezone.now()
-        if plan.reaction_rating is not None:
-            received_gift.reaction_rating_shared |= (
-                plan.reaction_rating == received_gift.reaction_rating
-            )
+        # Only one member holds the rating: two of them would stop each other from changing it
+        if (
+            plan.reaction_rating is not None
+            and plan.reaction_rating == received_gift.reaction_rating
+            and not _rating_shared_by_another(received_gift, plan)
+        ):
+            received_gift.reaction_rating_shared = True
         received_gift.save(update_fields=["reaction_shared_at", "reaction_rating_shared"])
         received_gift.source_relation = plan
         return ShareReactionResult.SHARED
