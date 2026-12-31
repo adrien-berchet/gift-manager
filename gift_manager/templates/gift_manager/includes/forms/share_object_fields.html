@@ -1,0 +1,30 @@
+{% load i18n %}
+
+{% if form.friends.field.queryset %}
+{% if warning %}
+<div class="alert alert-warning" role="alert">
+  <p class="mb-1">{{ warning }}</p>
+  <strong>{% trans "Nothing is shared yet." %}</strong>
+</div>
+<input type="hidden" name="{{ confirm_param }}" value="{{ warning }}">
+{% endif %}
+
+<fieldset class="form-field mb-3{% if form.friends.errors %} has-errors{% endif %}">
+  <legend class="form-label fs-6">{{ form.friends.label }}</legend>
+  {% for choice in form.friends %}
+  <div class="form-check">
+    {{ choice.tag }}
+    <label class="form-check-label" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label>
+  </div>
+  {% endfor %}
+  {% for error in form.friends.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+</fieldset>
+
+{% include "gift_manager/includes/forms/field.html" with field=form.permission_level %}
+
+{% if form.share_group_persons %}
+{% include "gift_manager/includes/forms/share_group_options.html" %}
+{% endif %}
+{% else %}
+{% include "gift_manager/includes/no_friends_to_share_with.html" %}
+{% endif %}

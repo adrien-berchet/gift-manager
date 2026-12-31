@@ -464,12 +464,48 @@ def snapshot_givers_summary(gift: ReceivedGift) -> str:
     return ", ".join(parts)
 
 
+def _signed_note(received_gift: ReceivedGift) -> str:
+    """Return the recipient's note as it is written on the plan, where several people write."""
+    return f"{received_gift.recipient_user.username}: {received_gift.reaction_note}"
+
+
+def _has_lines(text: str, lines: str) -> bool:
+    """Return whether ``text`` contains ``lines``, whole and in order.
+
+    A browser sends its own line breaks, so the two may not use the same ones.
+    """
+    return "\n{}\n".format("\n".join(lines.splitlines())) in "\n{}\n".format(
+        "\n".join(text.splitlines())
+    )
+
+
+def _rating_shared_by_another(received_gift: ReceivedGift, plan: Relation) -> bool:
+    """Return whether the rating of ``plan`` comes from another member of its group."""
+    return (
+        ReceivedGift.objects.filter(source_relation=plan, reaction_rating_shared=True)
+        .exclude(pk=received_gift.pk)
+        .exists()
+    )
+
+
 def shareable_reaction_fields(received_gift: ReceivedGift, plan: Relation) -> list[str]:
-    """Return reaction fields that ``received_gift`` can still fill on ``plan``."""
+    """Return the reaction fields of ``received_gift`` that ``plan`` does not have yet.
+
+    The rating of the recipient replaces the one that the giver guessed, but not the one that
+    another member of a group already shared.
+    """
     fields = []
-    if plan.reaction_rating is None and received_gift.reaction_rating is not None:
+    if received_gift.reaction_rating not in (None, plan.reaction_rating) and (
+        plan.reaction_rating is None or not _rating_shared_by_another(received_gift, plan)
+    ):
         fields.append("reaction_rating")
-    if (not plan.reaction_note) and received_gift.reaction_note:
+    note = received_gift.reaction_note
+    # The plan may have the same note unsigned, from before the notes were signed
+    if (
+        note
+        and note != plan.reaction_note
+        and not _has_lines(plan.reaction_note or "", _signed_note(received_gift))
+    ):
         fields.append("reaction_note")
     return fields
 
@@ -519,11 +555,27 @@ def share_reaction_feedback(received_gift: ReceivedGift, actor: User) -> ShareRe
             received_gift.source_relation = plan
             return ShareReactionResult.NOTHING_NEW
 
-        for field_name in plan_update_fields:
-            setattr(plan, field_name, getattr(received_gift, field_name))
+        if "reaction_rating" in plan_update_fields:
+            plan.reaction_rating = received_gift.reaction_rating
+            # The giver may have cleared the rating of another member, who does not hold it anymore
+            ReceivedGift.objects.filter(source_relation=plan).exclude(pk=received_gift.pk).update(
+                reaction_rating_shared=False
+            )
+        if "reaction_note" in plan_update_fields:
+            # What the giver wrote is theirs to keep
+            plan.reaction_note = "\n".join(
+                filter(None, (plan.reaction_note, _signed_note(received_gift)))
+            )
         plan.save(update_fields=plan_update_fields)
 
         received_gift.reaction_shared_at = timezone.now()
-        received_gift.save(update_fields=["reaction_shared_at"])
+        # Only one member holds the rating: two of them would stop each other from changing it
+        if (
+            plan.reaction_rating is not None
+            and plan.reaction_rating == received_gift.reaction_rating
+            and not _rating_shared_by_another(received_gift, plan)
+        ):
+            received_gift.reaction_rating_shared = True
+        received_gift.save(update_fields=["reaction_shared_at", "reaction_rating_shared"])
         received_gift.source_relation = plan
         return ShareReactionResult.SHARED

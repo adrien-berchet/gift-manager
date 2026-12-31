@@ -75,6 +75,14 @@
   use `Relation.objects.hidden_surprises_for(user)` or go through `accessible_by`;
   `tests/test_surprise_surfaces.py` pins every surface. Losing access to a plan (the
   `RelationPermission` row is deleted) releases the claim the user held.
+  The claimer may also change the status to purchased, then given, whatever their permission
+  (`build_gift_plan_quick_actions`).
+- News: `gift_manager/news.py` derives what other people did (shared, claimed or commented a plan,
+  shared a reaction, accepted an invitation) from the rows themselves, through `accessible_by`;
+  there is no activity table. The home page shows them until `Profile.news_seen_at`, and the digest
+  adds those of the days since the previous one.
+- Sharing: `views/share_panel.py` shares one object from a short form (`object_share_url`) and
+  `views/sharing.py` shares several at once; the first reuses the rules of the second.
 - Gift plan creation (`gift_manager/gift_plan_creation.py`): `GiftPlanCreateForm` extends
   `RelationForm` and can create the recipient, the gift and the event in the same transaction as the
   plan. Each one embeds the real `PersonForm`/`GiftForm`/`EventForm` as a prefixed sub-form
@@ -143,8 +151,8 @@
 - Gift suggestions: `gift_manager/suggestions/` holds catalogue scoring and LLM ideation.
   Candidates, history, ratings and tags are strictly scoped to the viewing user via `accessible_by`
   and `metadata_visibility.VisibleMetadata`; hidden surprise plans are never read. AI payloads are
-  minimised, scrubbed of recipient/viewer names, emails, and database keys, and exclude free-text
-  coordination comments in `gift_manager/suggestions/ai/prompt.py`. The provider adapter is chosen
+  minimised, scrubbed of the names and usernames of the viewer, the recipient and the group
+  members, emails, and database keys, and exclude free-text coordination comments in `gift_manager/suggestions/ai/prompt.py`. The provider adapter is chosen
   via settings (`GIFT_SUGGESTIONS_AI_PROVIDER=anthropic|openai`), with optional
   `GIFT_SUGGESTIONS_AI_BASE_URL` and `GIFT_SUGGESTIONS_AI_MODEL` in `.env`. Suggestions are private
   to the generating user; accepted suggestions become user-owned `Idea` plans.

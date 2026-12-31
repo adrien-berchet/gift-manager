@@ -1,16 +1,20 @@
 """Common utilities and type definitions for views."""
 
 from datetime import date
+from datetime import datetime
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Model
 from django.db.models import Q
+from django.http import HttpResponseBadRequest
 from django.http import JsonResponse
+from django.shortcuts import redirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext
 from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_POST
 
 from gift_manager.birthdays import build_upcoming_birthdays
 from gift_manager.expected_recipients.dashboard import build_upcoming_expected_events
@@ -21,10 +25,13 @@ from gift_manager.models import Gift
 from gift_manager.models import GiftTag
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
+from gift_manager.models import Profile
 from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
 from gift_manager.models import Wish
 from gift_manager.models import birthday_event_name_q
+from gift_manager.news import NEWS_MAX_AGE
+from gift_manager.news import build_news
 from gift_manager.secret_santa import dashboard as secret_santa_dashboard
 from gift_manager.statuses import is_terminal_status
 
@@ -110,6 +117,7 @@ def home(request):
             (group for group in action_groups if group["key"] == "reaction"), None
         )
 
+        context["news"] = build_news(user)
         context["upcoming_birthdays"] = build_upcoming_birthdays(user, today)
         context["upcoming_expected_events"] = build_upcoming_expected_events(user, today)
         context["secret_santa_cards"] = secret_santa_dashboard.cards(user)
@@ -123,6 +131,23 @@ def home(request):
                 context["getting_started"] = getting_started
 
     return render(request, "gift_manager/home.html", context)
+
+
+@login_required
+@require_POST
+def news_seen(request):
+    """Remove from the home page the news that the user has read."""
+    try:
+        until = datetime.fromisoformat(request.POST.get("until", ""))
+    except ValueError:
+        until = None
+    if until is None or timezone.is_naive(until):
+        return HttpResponseBadRequest()
+    # Only the news of this period are ever read, and the database cannot hold any date
+    now = timezone.now()
+    until = min(max(until, now - NEWS_MAX_AGE), now)
+    Profile.objects.filter(user=request.user).update(news_seen_at=until)
+    return redirect("gift_manager:home")
 
 
 @login_required

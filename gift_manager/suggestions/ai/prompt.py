@@ -158,20 +158,26 @@ def format_relative_recency(created: datetime, now: datetime | None = None) -> s
 
 
 def scrub_text(text: str, terms: Iterable[str], min_length: int = 3) -> str:
-    """Scrub email addresses and specific names/identifiers from text."""
+    """Scrub email addresses and specific names/identifiers from text.
+
+    A term shorter than ``min_length`` may also be a common word, so it is only scrubbed where it
+    signs a shared note ("al: Great").
+    """
     if not text:
         return ""
 
     result = re.sub(r"\S+@\S+\.\S+", "[email]", text)
 
     valid_terms = sorted(
-        {term.strip() for term in terms if term and len(term.strip()) >= min_length},
+        {term.strip() for term in terms if term and term.strip()},
         key=len,
         reverse=True,
     )
 
     for term in valid_terms:
-        pattern = rf"\b{re.escape(term)}\b"
+        end = r"(?!\w)" if len(term) >= min_length else "(?=: )"
+        # Not \b, which does not match before a username that starts with a symbol
+        pattern = rf"(?<!\w){re.escape(term)}{end}"
         result = re.sub(pattern, "[name]", result, flags=re.IGNORECASE)
 
     return result
@@ -265,61 +271,47 @@ def window_person_notes(
     return result
 
 
+def account_scrub_terms(account: User) -> list[str]:
+    """Return the names that identify an account in a text."""
+    return [
+        account.username,
+        account.first_name,
+        account.last_name,
+        account.get_full_name(),
+        decode_email(account.email or ""),
+    ]
+
+
 def _collect_scrub_terms(history: RecipientHistory, viewer: User) -> list[str]:
-    terms: list[str] = []
-
-    if isinstance(history.recipient, Person):
-        terms.extend(
-            [
-                history.recipient.first_name,
-                history.recipient.family_name or "",
-                str(history.recipient),
-                history.recipient.email or "",
-            ]
-        )
-        if history.recipient.account_id and history.recipient.account:
-            acc = history.recipient.account
-            full_name = f"{getattr(acc, 'first_name', '')} {getattr(acc, 'last_name', '')}".strip()
-            terms.extend(
-                [
-                    getattr(acc, "username", ""),
-                    getattr(acc, "first_name", ""),
-                    getattr(acc, "last_name", ""),
-                    decode_email(getattr(acc, "email", "") or ""),
-                ]
-            )
-            if full_name:
-                terms.append(full_name)
-    elif isinstance(history.recipient, PersonGroup):
-        # Do not split group names into individual tokens to avoid scrubbing common stopwords
-        terms.append(history.recipient.name)
-
+    recipient = history.recipient
     person_ids = {it.person_id for it in history.items if it.person_id}
-    if person_ids:
-        for p in Person.objects.filter(pk__in=person_ids):
-            terms.extend(
-                [
-                    p.first_name,
-                    p.family_name or "",
-                    str(p),
-                    p.email or "",
-                ]
-            )
-
     group_ids = {it.group_id for it in history.items if it.group_id}
-    if group_ids:
-        terms.extend(PersonGroup.objects.filter(pk__in=group_ids).values_list("name", flat=True))
+    (person_ids if isinstance(recipient, Person) else group_ids).add(recipient.pk)
+    groups = PersonGroup.objects.filter(pk__in=group_ids)
 
-    if viewer:
-        terms.extend(
-            [
-                getattr(viewer, "username", ""),
-                getattr(viewer, "first_name", ""),
-                getattr(viewer, "last_name", ""),
-                getattr(viewer, "email", ""),
-            ]
+    # Do not split group names into individual tokens to avoid scrubbing common stopwords
+    terms = [group.name for group in groups]
+    # The texts about a group often name its members
+    group_tree = PersonGroup.hierarchy_subquery(groups.values("pk"), include_start=True)
+    accounts = {viewer} if viewer else set()
+    for person in (
+        Person.objects.filter(models.Q(pk__in=person_ids) | models.Q(groups__in=group_tree))
+        .select_related("account")
+        .distinct()
+    ):
+        terms.extend([person.first_name, person.family_name or "", str(person), person.email or ""])
+        if person.account:
+            accounts.add(person.account)
+
+    # Shared reactions are signed with a username, also by people who left the group since
+    accounts.update(
+        User.objects.filter(
+            received_gifts__source_relation__in=[it.relation_id for it in history.items],
+            received_gifts__reaction_shared_at__isnull=False,
         )
-
+    )
+    for account in accounts:
+        terms.extend(account_scrub_terms(account))
     return terms
 
 
@@ -358,7 +350,7 @@ def _build_history_payload(
             "when": format_relative_recency(it.created),
         }
         if it.note:
-            entry["note"] = scrub_text(it.note[:150], terms, min_length=3)
+            entry["note"] = scrub_text(it.note, terms, min_length=3)[:150]
         if it.event_name:
             entry["event"] = scrub_text(it.event_name, terms, min_length=3)
         if it.price is not None and it.price > 0:

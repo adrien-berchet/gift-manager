@@ -1,5 +1,8 @@
 """Claim, release and comment endpoints of a gift plan, and how the detail page shows them."""
 
+import json
+import re
+
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -11,6 +14,7 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.models import RelationComment
 from gift_manager.services import PermissionService
+from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import UserFactory
@@ -73,13 +77,12 @@ def _claim(relation, user):
 # --- claim ----------------------------------------------------------------------------------
 
 
-def test_viewer_can_claim_and_the_htmx_response_is_a_fragment(client, relation, viewer):
+def test_viewer_can_claim_and_the_whole_plan_is_refreshed(client, relation, viewer):
     response = _post(client, viewer, _url("relation_claim", relation), **HX)
 
     assert response.status_code == 200
-    content = response.content.decode()
-    assert "<html" not in content
-    assert viewer.username in content
+    assert response["HX-Trigger"] == "list:update"
+    assert response["HX-Reswap"] == "none"
     relation.refresh_from_db()
     assert relation.claimed_by == viewer
 
@@ -338,3 +341,89 @@ def test_person_detail_cards_show_who_claimed_without_extra_queries(client, view
 
     assert claimed == unclaimed
     assert client.get(url).content.decode().count(f"Claimed by {viewer.username}") == 5
+
+
+# --- what the claimer can do ----------------------------------------------------------------
+
+
+def _set_status(client, user, relation, action):
+    return _post(client, user, _url("relation_quick_action", relation), {"action": action})
+
+
+def test_a_viewer_who_claimed_the_plan_marks_it_purchased_then_given(client, relation, viewer):
+    Relation.objects.filter(pk=relation.pk).update(status=RelationStatus.PLANNED)
+    _claim(relation, viewer)
+    client.force_login(viewer)
+    page = client.get(_url("relation_detail", relation)).content.decode()
+    assert 'value="purchased"' in page
+    assert 'value="given"' not in page
+
+    purchased = _set_status(client, viewer, relation, "purchased")
+
+    assert purchased.status_code == 200
+    relation.refresh_from_db()
+    assert relation.status == RelationStatus.PURCHASED
+
+    given = _set_status(client, viewer, relation, "given")
+
+    assert given.status_code == 200
+    # Only an editor can rate the gift
+    assert "reaction:prompt" not in given.headers.get("HX-Trigger", "")
+    relation.refresh_from_db()
+    assert relation.status == RelationStatus.GIVEN
+
+
+@pytest.mark.parametrize("action", ["given", "abandon", "archive"])
+def test_the_claimer_gets_no_other_action(client, relation, viewer, action):
+    Relation.objects.filter(pk=relation.pk).update(status=RelationStatus.PLANNED)
+    _claim(relation, viewer)
+
+    assert _set_status(client, viewer, relation, action).status_code == 400
+
+    relation.refresh_from_db()
+    assert relation.status == RelationStatus.PLANNED
+
+
+def test_a_viewer_who_did_not_claim_the_plan_cannot_change_its_status(
+    client, relation, viewer, editor
+):
+    _claim(relation, editor)
+
+    assert _set_status(client, viewer, relation, "purchased").status_code == 403
+
+
+def test_the_claimer_undoes_their_status_change(client, relation, viewer):
+    Relation.objects.filter(pk=relation.pk).update(status=RelationStatus.PLANNED)
+    _claim(relation, viewer)
+    undo = json.loads(_set_status(client, viewer, relation, "purchased")["HX-Trigger"])[
+        "showNotification"
+    ]["undo"]
+
+    response = _post(client, viewer, undo["url"], {"token": undo["token"]})
+
+    assert response.status_code == 200
+    relation.refresh_from_db()
+    assert relation.status == RelationStatus.PLANNED
+
+
+def test_the_card_of_a_shared_plan_says_who_shared_and_took_it_and_counts_the_comments(
+    client, relation, owner, viewer, editor
+):
+    Relation.objects.filter(pk=relation.pk).update(status=RelationStatus.PLANNED)
+    _claim(relation, editor)
+    plan_coordination.add_comment(relation, editor, "Found it")
+    plan_coordination.add_comment(relation, owner, "Great")
+
+    def card_line(user):
+        client.force_login(user)
+        html = client.get(reverse("gift_manager:relations")).content.decode()
+        line = re.search(r"fa-people-group.*?</div>", html, re.DOTALL)
+        return " ".join(re.sub("<[^>]+>", " ", line.group(0).split(">", 1)[1]).split())
+
+    assert card_line(viewer) == (
+        f"Claimed by {editor.username} · 2 comments · Shared by {owner.username}"
+    )
+    assert card_line(owner) == f"Claimed by {editor.username} · 2 comments"
+    assert (
+        card_line(editor) == f"You are taking care of it · 2 comments · Shared by {owner.username}"
+    )

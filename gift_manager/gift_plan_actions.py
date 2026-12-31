@@ -86,38 +86,45 @@ def gift_plan_has_missing_event(relation) -> bool:
     return gift_plan_requires_planning_fields(relation) and relation.event_id is None
 
 
-def build_gift_plan_quick_actions(relation, urgency_key: str, *, can_edit: bool) -> list[dict]:
-    """Return the quick actions that should be shown for a gift-plan card."""
+def _given_action() -> dict:
+    """Return metadata for the action that marks a plan as given."""
+    return _status_action("given", gettext("Given"), "fa-circle-check", "btn-success")
+
+
+def _purchased_action() -> dict:
+    """Return metadata for the action that marks a plan as purchased."""
+    return _status_action(
+        "purchased", gettext("Purchased"), "fa-bag-shopping", "btn-outline-primary"
+    )
+
+
+def build_gift_plan_quick_actions(
+    relation, urgency_key: str, *, can_edit: bool, is_claimer: bool = False
+) -> list[dict]:
+    """Return the quick actions that should be shown for a gift-plan card.
+
+    The user who claimed the plan buys and gives the gift: they can say so, one step after the
+    other, even when they cannot edit the plan.
+    """
     if not can_edit:
-        return []
+        if not is_claimer or is_terminal_status(relation.status):
+            return []
+        is_purchased = relation.status == RelationStatus.PURCHASED
+        return [_given_action() if is_purchased else _purchased_action()]
 
     current_status_is_terminal = is_terminal_status(relation.status)
     needs_answer = urgency_key in {"overdue", "to_confirm", "due_soon"}
     actions = []
 
     if needs_answer and not current_status_is_terminal:
-        actions.append(
-            _status_action(
-                "given",
-                gettext("Given"),
-                "fa-circle-check",
-                "btn-success",
-            )
-        )
+        actions.append(_given_action())
 
     if (
         urgency_key in {"overdue", "due_soon", "later"}
         and not current_status_is_terminal
         and relation.status != RelationStatus.PURCHASED
     ):
-        actions.append(
-            _status_action(
-                "purchased",
-                gettext("Purchased"),
-                "fa-bag-shopping",
-                "btn-outline-primary",
-            )
-        )
+        actions.append(_purchased_action())
 
     if needs_answer and gift_plan_has_missing_event(relation):
         actions.append(_edit_action())
@@ -243,10 +250,14 @@ def build_quick_action_undo(changes: list[tuple[Relation, dict]], user, action: 
     }
 
 
-def available_relation_quick_action_names(relation) -> set[str]:
+def available_relation_quick_action_names(
+    relation, *, can_edit: bool, is_claimer: bool
+) -> set[str]:
     """Return POST-capable quick action names for the relation's current card bucket."""
     urgency_key = gift_plan_urgency_key(relation)
-    actions = build_gift_plan_quick_actions(relation, urgency_key, can_edit=True)
+    actions = build_gift_plan_quick_actions(
+        relation, urgency_key, can_edit=can_edit, is_claimer=is_claimer
+    )
     return {action["name"] for action in actions if action["kind"] != "edit"}
 
 

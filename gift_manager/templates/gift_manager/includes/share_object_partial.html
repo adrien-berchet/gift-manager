@@ -1,0 +1,25 @@
+{% load i18n %}
+
+<form method="post"
+      id="share-object-form"
+      action="{{ request.path }}"
+      hx-post="{{ request.path }}"
+      hx-trigger="submit"
+      hx-target="this"
+      hx-swap="outerHTML"
+      hx-indicator="#offcanvasLoading"
+      class="offcanvas-form"
+      data-form-type="share_object"
+      data-panel-title="{% blocktrans with name=object_name %}Share “{{ name }}”{% endblocktrans %}"
+      novalidate>
+  {% csrf_token %}
+
+  <div class="form-fields" tabindex="-1">
+    {% include "gift_manager/includes/forms/errors.html" %}
+    {% include "gift_manager/includes/forms/share_object_fields.html" %}
+  </div>
+
+  {% if form.friends.field.queryset %}
+  {% include "gift_manager/includes/forms/share_object_actions.html" with form_surface="offcanvas" %}
+  {% endif %}
+</form>

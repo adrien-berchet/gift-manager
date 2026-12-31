@@ -11,6 +11,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Count
 from django.utils import timezone
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy
@@ -22,6 +23,7 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import Relation
 from gift_manager.models import RelationComment
 from gift_manager.models import RelationContribution
+from gift_manager.models import RelationPermission
 from gift_manager.name_ordering import name_sort_key
 from gift_manager.services import PermissionService
 from gift_manager.statuses import is_terminal_status
@@ -175,6 +177,44 @@ def default_surprise_for(recipient: Person | PersonGroup | None, creator: User) 
             .exists()
         )
     return False
+
+
+def card_coordination(relations: Iterable[Relation], user: User) -> dict[int, dict]:
+    """Return what the card of each plan says about its collaborators, keyed by plan.
+
+    ``claimed_by`` and ``shared_by`` are usernames, or an empty string: a plan is only "shared by"
+    its owners for the users who do not own it.
+    """
+    relations = list(relations)
+    claimers = dict(
+        User.objects.filter(
+            pk__in={relation.claimed_by_id for relation in relations} - {None}
+        ).values_list("pk", "username")
+    )
+    comment_counts = dict(
+        RelationComment.objects.filter(relation__in=relations)
+        .order_by()
+        .values_list("relation")
+        .annotate(Count("pk"))
+    )
+    owners: dict[int, dict[int, str]] = {}
+    for relation_id, owner_id, username in RelationPermission.objects.filter(
+        relation__in=relations, permission_type=PermissionLevel.OWNER
+    ).values_list("relation", "user", "user__username"):
+        owners.setdefault(relation_id, {})[owner_id] = username
+
+    summaries = {}
+    for relation in relations:
+        names = owners.get(relation.pk, {})
+        summaries[relation.pk] = {
+            "claimed_by": claimers.get(relation.claimed_by_id, ""),
+            "is_claimer": relation.claimed_by_id == user.pk,
+            "comment_count": comment_counts.get(relation.pk, 0),
+            "shared_by": ""
+            if user.pk in names
+            else ", ".join(sorted(names.values(), key=name_sort_key)),
+        }
+    return summaries
 
 
 def coordination_context(relation: Relation, user: User) -> dict:

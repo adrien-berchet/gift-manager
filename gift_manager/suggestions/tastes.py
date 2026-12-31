@@ -27,6 +27,7 @@ from gift_manager.models import Profile
 from gift_manager.models import ReceivedGift
 from gift_manager.suggestions.ai.client import AIClient
 from gift_manager.suggestions.ai.client import get_ai_client
+from gift_manager.suggestions.ai.prompt import account_scrub_terms
 from gift_manager.suggestions.ai.prompt import collect_received_gift_scrub_terms
 from gift_manager.suggestions.ai.prompt import format_relative_recency
 from gift_manager.suggestions.ai.prompt import scrub_text
@@ -148,7 +149,7 @@ def _scrub_terms(user, gifts: list[ReceivedGift]) -> list[str]:
     for person in persons:
         terms.extend([person.first_name, person.family_name or "", str(person)])
     for account in accounts:
-        terms.extend([account.username, account.first_name, account.last_name])
+        terms.extend(account_scrub_terms(account))
     return collect_received_gift_scrub_terms(gifts, None, terms)
 
 

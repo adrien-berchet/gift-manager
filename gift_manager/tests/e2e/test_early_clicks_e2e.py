@@ -73,6 +73,32 @@ class TestEarlyClicksE2E(BaseE2ETest):
 
         expect(page.locator(opened)).to_be_visible()
 
+    @pytest.mark.parametrize(
+        ("viewport", "button", "next_html", "opened"),
+        [
+            pytest.param(
+                DESKTOP, ".navbar-collapse .search-trigger", "</nav>", "#searchModal", id="search"
+            ),
+            pytest.param(
+                PHONE,
+                "#bottom-nav-create",
+                '<i class="fas fa-users" aria-hidden="true"></i><span>',
+                "#quickCreateSheet",
+                id="create",
+            ),
+        ],
+    )
+    def test_button_when_nothing_after_it_has_arrived(
+        self, page: Page, live_server, seed_data_e2e, viewport, button, next_html, opened
+    ):
+        self.login_as_user(page, live_server, seed_data_e2e.alice, "alice_password")
+        page.set_viewport_size(viewport)
+
+        open_page_stalled_at(page, f"{live_server.url}{reverse('gift_manager:home')}", next_html)
+        page.locator(button).click()
+
+        expect(page.locator(opened)).to_be_visible()
+
     def test_button_while_the_page_still_arrives(self, page: Page, live_server, seed_data_e2e):
         exchange = service.create_exchange(
             seed_data_e2e.alice, name="Office 2026", exchange_date=timezone.localdate()

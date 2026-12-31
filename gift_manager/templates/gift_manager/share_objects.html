@@ -59,7 +59,7 @@
                         </div>
                     {% endfor %}
                 {% else %}
-                    <p class="text-muted">{% trans "You don't have any friends yet. Invite some friends to start sharing!" %}</p>
+                    {% include "gift_manager/includes/no_friends_to_share_with.html" %}
                 {% endif %}
             </div>
         </div>
@@ -78,24 +78,11 @@
                         {% endfor %}
                     </select>
                     <small class="form-text text-muted">
-                        {{ _("Specify what level of access you want to grant to the selected friends for the selected objects") }}
+                        {% trans "A viewer sees the items, and can comment on gift plans and claim them. An editor can also change them. An owner can also delete them and share them." %}
                     </small>
                 </div>
 
-                <!-- Optional sharing of persons of a group -->
-                <div class="form-check form-switch mb-2">
-                    <input type="checkbox" class="form-check-input" id="share-group-persons" name="share_group_persons">
-                    <label class="form-check-label" for="share-group-persons">{% trans "When sharing groups, also share all persons in those groups" %}</label>
-                </div>
-
-                <!-- Optional sharing of child groups -->
-                <div class="form-check form-switch">
-                    <input type="checkbox" class="form-check-input" id="share-child-groups" name="share_child_groups">
-                    <label class="form-check-label" for="share-child-groups">{% trans "When sharing groups, also share all child groups (nested groups)" %}</label>
-                    <small class="form-text text-muted">
-                        {{ _("If enabled, sharing a group will also share all its descendant groups in the hierarchy") }}
-                    </small>
-                </div>
+                {% include "gift_manager/includes/forms/share_group_options.html" %}
             </div>
         </div>
 

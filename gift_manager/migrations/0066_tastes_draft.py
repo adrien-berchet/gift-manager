@@ -7,7 +7,7 @@ from django.db import models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("gift_manager", "0063_open_plans_for_users_are_surprises"),
+        ("gift_manager", "0065_received_gift_rating_shared"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

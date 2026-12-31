@@ -50,7 +50,7 @@
 {% endif %}
 {% if can_share %}
 <a id="{{ element_id }}-share"
-   href="{% url 'gift_manager:share_objects' %}?entity_type=persongroup&amp;ids={{ group_id }}"
+   href="{% url 'gift_manager:share_object' 'persongroup' group_id %}"
    class="btn btn-outline-secondary btn-sm quick-action-btn"
    title="{% trans 'Share' %}"
    data-action="share"

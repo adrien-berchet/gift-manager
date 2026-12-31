@@ -1,0 +1,5 @@
+{% load i18n %}
+<p class="text-muted">{% trans "You don't have any friends yet. Invite some friends to start sharing!" %}</p>
+<a href="{% url 'gift_manager:send_invitation' %}" class="btn btn-primary">
+  <i class="fas fa-user-plus me-1" aria-hidden="true"></i>{% trans "Invite a friend" %}
+</a>

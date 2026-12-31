@@ -9,6 +9,7 @@ from gift_manager.permissions import create_or_update_permission
 from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import RelationFactory
+from gift_manager.views.sharing import object_share_url
 
 pytestmark = [
     pytest.mark.frontend,
@@ -120,18 +121,20 @@ def test_swiping_an_editable_card_reveals_its_actions(touch_page: Page, live_ser
     expect(touch_page.locator("#editPanel")).to_contain_text("Swipe editable gift")
 
 
-def test_swipe_share_opens_the_share_page_with_the_plan(
+def test_swipe_share_opens_the_form_that_shares_the_plan(
     touch_page: Page, live_server, seed_data_e2e
 ):
     relation = _plan(seed_data_e2e, "Swipe shared gift", PermissionLevel.OWNER)
-    # Phones have a share sheet, which would send the address of the Share page to someone
+    # Phones have a share sheet, which would send the address of the page to someone
     touch_page.add_init_script("navigator.share = () => new Promise(() => {})")
     card = _open_card(touch_page, live_server, relation)
     _swipe(touch_page, card, 100)
 
     card.locator('.swipe-actions-left [data-action="share"]').tap()
 
-    touch_page.wait_for_url(f"**/share/?entity_type=relation&ids={relation.relation_id}")
+    expect(touch_page.locator("#editPanel #share-object-form")).to_have_attribute(
+        "action", object_share_url(relation)
+    )
 
 
 def test_swiping_a_card_without_actions_snaps_back(touch_page: Page, live_server, seed_data_e2e):
