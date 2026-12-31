@@ -62,7 +62,7 @@ def test_the_password_can_be_changed_from_the_account_section(authenticated_clie
 
 def test_the_wishlist_is_in_the_more_menu(authenticated_client):
     content = authenticated_client.get(reverse("gift_manager:home")).content.decode()
-    navigation = content[content.index('id="navigation"') : content.index('id="searchModal"')]
+    navigation = content[content.index('id="navigation"') : content.index('id="quickCreateSheet"')]
 
     assert f'href="{reverse("gift_manager:wishlist_list")}"' in navigation
 
