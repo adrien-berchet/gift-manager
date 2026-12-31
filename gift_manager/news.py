@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from datetime import timedelta
 
+from django.db.models import Exists
+from django.db.models import OuterRef
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext
@@ -42,6 +44,15 @@ def _within(field: str, period: Period) -> dict[str, datetime]:
     return {f"{field}__gt": start, f"{field}__lte": end}
 
 
+def _before_access(user, plan_field: str, time_field: str) -> Exists:
+    """Match what happened on a plan before it was shared with the user: no news for them."""
+    return Exists(
+        RelationPermission.objects.filter(
+            user=user, relation=OuterRef(plan_field), shared_at__gt=OuterRef(time_field)
+        )
+    )
+
+
 def _plan_item(plan: Relation, at: datetime, icon: str, text: str, **names) -> NewsItem:
     values = {"gift": plan.gift.name, "recipient": plan.recipient_name, **names}
     return NewsItem(at, icon, text % values, plan.get_absolute_url())
@@ -64,6 +75,7 @@ def _claimed_plans(user, plans, period: Period) -> Iterable[NewsItem]:
     for plan in (
         plans.filter(**_within("claimed_at", period), claimed_by__isnull=False)
         .exclude(claimed_by=user)
+        .exclude(_before_access(user, "pk", "claimed_at"))
         .select_related("claimed_by")
     ):
         yield _plan_item(
@@ -83,6 +95,7 @@ def _commented_plans(user, plans, period: Period) -> Iterable[NewsItem]:
             relation__in=plans, **_within("created_at", period), author__isnull=False
         )
         .exclude(author=user)
+        .exclude(_before_access(user, "relation", "created_at"))
         .select_related("author", "relation__gift", "relation__person", "relation__group")
     ):
         comments_by_plan.setdefault(comment.relation_id, []).append(comment)
@@ -109,6 +122,7 @@ def _shared_reactions(user, plans, period: Period) -> Iterable[NewsItem]:
             source_relation__in=plans, **_within("reaction_shared_at", period)
         )
         .exclude(recipient_user=user)
+        .exclude(_before_access(user, "source_relation", "reaction_shared_at"))
         .select_related(
             "recipient_user",
             "source_relation__gift",

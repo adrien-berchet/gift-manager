@@ -66,6 +66,19 @@ def test_a_shared_plan_is_news_for_the_friend_only(julie, thomas, plan):
     assert _texts(julie) == []
 
 
+def test_what_happened_before_a_plan_was_shared_is_not_news(julie, thomas, plan):
+    paul = UserFactory(username="paul")
+    SharingService.grant(julie, plan, paul, PermissionLevel.VIEWER)
+    plan_coordination.claim(plan, paul)
+    plan_coordination.add_comment(plan, paul, "I take it")
+
+    SharingService.grant(julie, plan, thomas, PermissionLevel.VIEWER)
+    assert len(_texts(thomas)) == 1
+
+    plan_coordination.add_comment(plan, paul, "Bought")
+    assert _texts(thomas)[0] == "paul commented on “Telescope” for Paul Martin."
+
+
 def test_a_change_of_access_is_not_a_new_sharing(julie, thomas, plan):
     SharingService.grant(julie, plan, thomas, PermissionLevel.VIEWER)
     shared_at = timezone.now() - timedelta(days=60)
@@ -150,6 +163,16 @@ def test_a_malformed_time_marks_nothing_as_read(client, julie, until):
     assert client.post(reverse("gift_manager:news_seen"), {"until": until}).status_code == 400
 
     assert Profile.objects.get(user=julie).news_seen_at is None
+
+
+@pytest.mark.parametrize("year", ["0001", "9999"])
+def test_an_extreme_time_does_not_break_the_home_page(client, julie, year):
+    client.force_login(julie)
+
+    client.post(reverse("gift_manager:news_seen"), {"until": f"{year}-01-01T00:00:00+00:00"})
+
+    assert client.get(reverse("gift_manager:home")).status_code == 200
+    assert Profile.objects.get(user=julie).news_seen_at <= timezone.now()
 
 
 def _comment_days_ago(plan, author, days):

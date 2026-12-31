@@ -24,6 +24,8 @@ What the command does:
   upcoming birthdays (flagging the ones without a gift plan) and upcoming events that
   have no gift plan. For recurring events only the next occurrence is considered, and
   only yearly recurrences are listed; the other recurrences stay in the calendar feed.
+- Adds what other people did on the user's plans since the day of the previous digest
+  (`gift_manager/news.py`). These news alone never trigger an email: they wait for the next digest.
 - Only includes what the user can access at the time of the run.
 - Adds `List-Unsubscribe` headers and an unsubscribe link (a signed link that turns the
   digest off without logging in).

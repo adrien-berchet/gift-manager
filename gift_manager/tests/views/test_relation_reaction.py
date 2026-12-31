@@ -286,7 +286,7 @@ class TestRelationReactionView:
 
         response = self.client.post(
             _reaction_url(relation),
-            {"reaction_rating": "3", "reaction_note": "x" * 1001},
+            {"reaction_rating": "3", "reaction_note": "x" * 10_001},
             HTTP_HX_REQUEST="true",
         )
 

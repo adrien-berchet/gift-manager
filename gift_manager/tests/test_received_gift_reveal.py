@@ -423,7 +423,7 @@ class TestShareReactionFeedback:
 
         relation.refresh_from_db()
         assert relation.reaction_rating == 5
-        assert relation.reaction_note == "Incredible sound quality!"
+        assert relation.reaction_note == f"{recipient.username}: Incredible sound quality!"
 
     def test_the_recipient_corrects_the_rating_that_the_giver_guessed(self, db, given_status):
         owner = UserFactory()
@@ -461,9 +461,11 @@ class TestShareReactionFeedback:
         assert can_share_reaction(rg, recipient) is False
         assert share_reaction_feedback(rg, recipient) is ShareReactionResult.NOTHING_NEW
 
-    def test_a_shared_rating_is_not_replaced_by_another_member_of_the_group(self, db, given_status):
+    @pytest.fixture
+    def group_plan(self, db, given_status):
+        """Return a plan for a group, and what its two members received."""
         owner = UserFactory()
-        members = [UserFactory(), UserFactory()]
+        members = [UserFactory(username="alice"), UserFactory(username="bob")]
         owner.profile.friends.add(*(member.profile for member in members))
         group = PersonGroupFactory()
         group.person_set.add(*(PersonFactory(account=member) for member in members))
@@ -471,17 +473,75 @@ class TestShareReactionFeedback:
         PermissionService.create_or_update_permission(
             owner, relation, permission_level=PermissionLevel.OWNER
         )
-        first, second = reveal_plan(relation, owner, title="Board game")
-        for received, rating in ((first, 5), (second, 2)):
-            received.reaction_rating = rating
-            received.save()
+        received = reveal_plan(relation, owner, title="Board game")
+        return relation, *sorted(received, key=lambda gift: gift.recipient_user.username)
 
-        share_reaction_feedback(first, first.recipient_user)
-
-        second = ReceivedGift.objects.get(pk=second.pk)
-        assert can_share_reaction(second, second.recipient_user) is False
+    def _share(self, received, relation, **reaction):
+        """Save the reaction, share it as in a new request and return the result."""
+        ReceivedGift.objects.filter(pk=received.pk).update(**reaction)
+        received = ReceivedGift.objects.get(pk=received.pk)
+        result = share_reaction_feedback(received, received.recipient_user)
         relation.refresh_from_db()
+        return result
+
+    def test_a_shared_rating_is_not_replaced_by_another_member_of_the_group(self, group_plan):
+        relation, alice, bob = group_plan
+        self._share(alice, relation, reaction_rating=5)
+
+        assert self._share(bob, relation, reaction_rating=2) is ShareReactionResult.NOTHING_NEW
         assert relation.reaction_rating == 5
+
+        # Even when the first member changed their mind without sharing it
+        ReceivedGift.objects.filter(pk=alice.pk).update(reaction_rating=3)
+        assert self._share(bob, relation) is ShareReactionResult.NOTHING_NEW
+        assert relation.reaction_rating == 5
+
+        assert self._share(alice, relation) is ShareReactionResult.SHARED
+        assert relation.reaction_rating == 3
+
+    @pytest.mark.parametrize("guess", [None, 3])
+    def test_a_member_who_only_shared_a_note_does_not_block_the_rating_of_another(
+        self, group_plan, guess
+    ):
+        relation, alice, bob = group_plan
+        Relation.objects.filter(pk=relation.pk).update(reaction_rating=guess)
+        self._share(alice, relation, reaction_note="Nice")
+
+        assert self._share(bob, relation, reaction_rating=5) is ShareReactionResult.SHARED
+        assert relation.reaction_rating == 5
+
+    def test_each_note_is_signed_and_added_once(self, group_plan):
+        relation, alice, bob = group_plan
+        self._share(alice, relation, reaction_note="Great")
+        self._share(bob, relation, reaction_note="Funny")
+        assert relation.reaction_note == "alice: Great\nbob: Funny"
+
+        # A browser sends the note of the plan back with its own line breaks
+        relation.reaction_note = relation.reaction_note.replace("\n", "\r\n")
+        relation.save()
+        self._share(alice, relation, reaction_rating=4)
+        assert relation.reaction_note.splitlines() == ["alice: Great", "bob: Funny"]
+
+        # The start of a longer note is another note
+        self._share(bob, relation, reaction_note="Fun")
+        assert relation.reaction_note.splitlines() == ["alice: Great", "bob: Funny", "bob: Fun"]
+
+    def test_the_giver_can_still_edit_a_plan_that_got_a_long_note(self, client, group_plan):
+        relation, alice, _bob = group_plan
+        owner = PermissionService.owner_user_ids(relation).pop()
+        Relation.objects.filter(pk=relation.pk).update(reaction_note="g" * 1000)
+        self._share(alice, relation, reaction_note="r" * 1000)
+        client.force_login(get_user_model().objects.get(pk=owner))
+
+        client.post(
+            reverse("gift_manager:relation_reaction", kwargs={"pk": relation.relation_id}),
+            {"reaction_rating": "4", "reaction_note": relation.reaction_note},
+        )
+
+        relation.refresh_from_db()
+        assert relation.reaction_rating == 4
+        page = client.get(relation.get_absolute_url()).content.decode()
+        assert "g<br>alice: r" in page
 
     def test_can_share_reaction_reappears_when_note_added_later(self, db, given_status):
         owner = UserFactory()
@@ -514,7 +574,7 @@ class TestShareReactionFeedback:
 
         relation.refresh_from_db()
         assert relation.reaction_rating == 5
-        assert relation.reaction_note == "Took amazing photos on vacation!"
+        assert relation.reaction_note == f"{recipient.username}: Took amazing photos on vacation!"
 
     def test_share_reaction_rejected_if_unfriended(self, db, given_status):
         owner = UserFactory()
@@ -734,7 +794,7 @@ class TestRelationRevealViews:
 
         relation.refresh_from_db()
         assert relation.reaction_rating == 5
-        assert relation.reaction_note == "A masterpiece!"
+        assert relation.reaction_note == f"{recipient.username}: A masterpiece!"
 
         rg.refresh_from_db()
         assert rg.reaction_shared_at is not None

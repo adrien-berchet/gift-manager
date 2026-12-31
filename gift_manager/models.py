@@ -2462,6 +2462,8 @@ class ReceivedGift(models.Model):
         blank=True, default="", verbose_name=gettext_lazy("Reaction note")
     )
     reaction_shared_at = models.DateTimeField(null=True, blank=True, editable=False)
+    # The rating above can change afterwards: this tells that the plan got one from this recipient
+    reaction_rating_shared = models.BooleanField(default=False, editable=False)
     thank_you_sent = models.BooleanField(default=False, verbose_name=gettext_lazy("Thank-you sent"))
     wish = models.ForeignKey(
         Wish,

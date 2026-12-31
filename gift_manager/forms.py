@@ -919,6 +919,8 @@ class RelationReassignmentMixin:
 REACTION_RATING_CHOICES = [(rating, str(rating)) for rating in range(1, 6)]
 REACTION_FIELD_NAMES = ("reaction_rating", "reaction_note")
 REACTION_NOTE_MAX_LENGTH = 1000
+# The note of a plan also holds the ones that its recipients shared
+PLAN_REACTION_NOTE_MAX_LENGTH = 10 * REACTION_NOTE_MAX_LENGTH
 
 
 def build_reaction_rating_field() -> forms.TypedChoiceField:
@@ -933,12 +935,12 @@ def build_reaction_rating_field() -> forms.TypedChoiceField:
     )
 
 
-def build_reaction_note_field() -> forms.CharField:
+def build_reaction_note_field(max_length: int = REACTION_NOTE_MAX_LENGTH) -> forms.CharField:
     """Return the optional reaction note field shared by the reaction forms."""
     return forms.CharField(
         label=gettext_lazy("Note"),
         required=False,
-        max_length=REACTION_NOTE_MAX_LENGTH,
+        max_length=max_length,
         widget=forms.Textarea(attrs={"rows": 3}),
     )
 
@@ -981,7 +983,7 @@ class RelationForm(
         help_text=gettext_lazy("Choose the person or group this gift plan is for."),
     )
     reaction_rating = build_reaction_rating_field()
-    reaction_note = build_reaction_note_field()
+    reaction_note = build_reaction_note_field(PLAN_REACTION_NOTE_MAX_LENGTH)
 
     class Meta:
         model = Relation
@@ -1304,7 +1306,7 @@ class RelationReactionForm(BaseFormMixin, forms.ModelForm):
     """
 
     reaction_rating = build_reaction_rating_field()
-    reaction_note = build_reaction_note_field()
+    reaction_note = build_reaction_note_field(PLAN_REACTION_NOTE_MAX_LENGTH)
 
     class Meta:
         model = Relation

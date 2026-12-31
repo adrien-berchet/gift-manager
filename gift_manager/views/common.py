@@ -30,6 +30,7 @@ from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
 from gift_manager.models import Wish
 from gift_manager.models import birthday_event_name_q
+from gift_manager.news import NEWS_MAX_AGE
 from gift_manager.news import build_news
 from gift_manager.secret_santa import dashboard as secret_santa_dashboard
 from gift_manager.statuses import is_terminal_status
@@ -142,6 +143,9 @@ def news_seen(request):
         until = None
     if until is None or timezone.is_naive(until):
         return HttpResponseBadRequest()
+    # Only the news of this period are ever read, and the database cannot hold any date
+    now = timezone.now()
+    until = min(max(until, now - NEWS_MAX_AGE), now)
     Profile.objects.filter(user=request.user).update(news_seen_at=until)
     return redirect("gift_manager:home")
 
