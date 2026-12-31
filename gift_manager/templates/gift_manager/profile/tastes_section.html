@@ -4,6 +4,7 @@
 <form method="post" action="{% url 'gift_manager:update_profile_preferences' %}" id="profile-preferences-form"
       hx-post="{% url 'gift_manager:update_profile_preferences' %}" hx-swap="none" data-keep-button-label>
     {% csrf_token %}
+    <div id="tastes-saved-values" hidden>{{ preferences_form.saved_values }}</div>
     <div class="row g-3">
         {% include "gift_manager/profile/tastes_field.html" with field=preferences_form.likes_notes %}
         {% include "gift_manager/profile/tastes_field.html" with field=preferences_form.owned_notes %}

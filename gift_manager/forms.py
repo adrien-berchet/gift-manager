@@ -12,6 +12,8 @@ from django.db.models import QuerySet
 from django.utils import formats
 from django.utils import timezone
 from django.utils.dates import MONTHS
+from django.utils.html import format_html_join
+from django.utils.safestring import SafeString
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy
 
@@ -1483,25 +1485,23 @@ class ProfilePreferencesForm(forms.ModelForm):
             "ai_share_self_profile": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # The page also sends the values it was opened with, for ``fields_changed_elsewhere``
-        for field in self.fields.values():
-            field.show_hidden_initial = True
+    def saved_values(self) -> SafeString:
+        """Return hidden inputs with the values of the fields, for ``fields_changed_elsewhere``."""
+        return format_html_join("", "{}", ((bound.as_hidden(only_initial=True),) for bound in self))
 
     def fields_changed_elsewhere(self) -> list[str]:
         """Return the labels of the fields that saving this form would set back to an old value.
 
-        Their saved value is neither the one that the page was opened with nor the submitted one.
+        Their saved value is neither the last one that the page knew nor the submitted one.
         """
         labels = []
         for bound in self:
-            opened_with = bound.field.hidden_widget().value_from_datadict(
+            last_known = bound.field.hidden_widget().value_from_datadict(
                 self.data, self.files, bound.html_initial_name
             )
             if all(
                 bound.field.has_changed(self.initial[bound.name], value)
-                for value in (opened_with, bound.data)
+                for value in (last_known, bound.data)
             ):
                 labels.append(bound.label)
         return labels

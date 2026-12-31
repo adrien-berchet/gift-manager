@@ -27,9 +27,9 @@ from gift_manager.models import Profile
 from gift_manager.models import ReceivedGift
 from gift_manager.suggestions.ai.client import AIClient
 from gift_manager.suggestions.ai.client import get_ai_client
-from gift_manager.suggestions.ai.prompt import COMMON_LABEL_WORDS
 from gift_manager.suggestions.ai.prompt import account_scrub_terms
 from gift_manager.suggestions.ai.prompt import collect_received_gift_scrub_terms
+from gift_manager.suggestions.ai.prompt import family_name_terms
 from gift_manager.suggestions.ai.prompt import format_relative_recency
 from gift_manager.suggestions.ai.prompt import scrub_text
 from gift_manager.suggestions.quota import reserve_generation
@@ -148,11 +148,9 @@ def _scrub_terms(user, gifts: list[ReceivedGift]) -> list[str]:
     )
     terms = []
     for person in persons:
-        terms.extend([person.first_name, person.family_name or "", str(person)])
+        terms.extend([person.first_name, str(person), *family_name_terms(person.family_name)])
     for account in accounts:
         terms.extend(account_scrub_terms(account))
-    # A family name such as "De" would be removed from every text, and tells nothing on its own
-    terms = [term for term in terms if term.casefold() not in COMMON_LABEL_WORDS]
     return collect_received_gift_scrub_terms(gifts, None, terms)
 
 

@@ -276,7 +276,7 @@ def account_scrub_terms(account: User) -> list[str]:
     return [
         account.username,
         account.first_name,
-        account.last_name,
+        *family_name_terms(account.last_name),
         account.get_full_name(),
         decode_email(account.email or ""),
     ]
@@ -574,6 +574,14 @@ COMMON_LABEL_WORDS = frozenset({
 # fmt: on
 
 
+def family_name_terms(*names: str | None) -> list[str]:
+    """Return the family names to remove from a text.
+
+    One such as "De" would be removed from every text, and tells nothing without the first name.
+    """
+    return [name for name in names if name and name.casefold() not in COMMON_LABEL_WORDS]
+
+
 def collect_received_gift_scrub_terms(
     gifts: list[ReceivedGift],
     recipient: Person | None,
@@ -593,11 +601,11 @@ def collect_received_gift_scrub_terms(
             )
         for p in rg.giver_persons.all():
             if recipient is None or p.pk != recipient.pk:
-                extra_terms.extend([p.first_name, p.family_name or "", str(p)])
+                extra_terms.extend([p.first_name, str(p), *family_name_terms(p.family_name)])
         extra_terms.extend(group.name for group in rg.giver_groups.all())
         for acc in rg.giver_accounts.all():
             if recipient is None or acc.pk != recipient.account_id:
-                extra_terms.extend([acc.username, acc.first_name, acc.last_name])
+                extra_terms.extend(account_scrub_terms(acc))
     return extra_terms
 
 

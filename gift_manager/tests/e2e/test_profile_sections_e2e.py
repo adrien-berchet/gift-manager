@@ -92,13 +92,20 @@ def test_a_draft_of_tastes_is_written_then_shared(
     expect(page.locator(".toast", has_text="Tick at least one line")).to_be_visible()
     expect(text).to_have_value("Comics by Guarnido")
 
+    # An edit made after a save from this page is not a change made elsewhere
+    with page.expect_response("**/profile/update-preferences/"):
+        page.get_by_role("button", name="Save Preferences").click()
+    avoid.fill("Peanuts and nuts")
     draft.get_by_role("checkbox").check()
     share_button.click()
 
     expect(draft.get_by_role("status")).to_contain_text("1 line shared.")
     expect(draft.get_by_role("status")).to_be_focused()
     expect(page.locator("[name=likes_notes]")).to_have_value("Comics by Guarnido")
-    expect(avoid).to_have_value("Peanuts")
+    expect(avoid).to_have_value("Peanuts and nuts")
     profile = Profile.objects.get(user=alice)
-    assert (profile.likes_notes, profile.avoid_notes) == ("Comics by Guarnido", "Peanuts")
+    assert (profile.likes_notes, profile.avoid_notes) == (
+        "Comics by Guarnido",
+        "Peanuts and nuts",
+    )
     assert profile.tastes_draft is None

@@ -16,6 +16,7 @@ from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html
 from django.utils.translation import get_language
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy
@@ -393,9 +394,15 @@ class UpdateProfilePreferencesView(LoginRequiredMixin, View):
     def post(self, request, *args, **kwargs):
         form = ProfilePreferencesForm(request.POST, instance=request.user.profile)
         ok = form.is_valid()
+        saved_values = ""
         if ok:
-            form.save()
+            profile = form.save()
             message = gettext("Profile preferences saved successfully.")
+            # The page stays open: its next edits start from what was just saved
+            saved_values = format_html(
+                '<div id="tastes-saved-values" hx-swap-oob="innerHTML">{}</div>',
+                ProfilePreferencesForm(instance=profile).saved_values(),
+            )
         else:
             first_error = next(iter(form.errors.values()))[0] if form.errors else ""
             message = first_error or gettext("Choose valid profile preferences.")
@@ -405,6 +412,7 @@ class UpdateProfilePreferencesView(LoginRequiredMixin, View):
             message,
             redirect_to="gift_manager:profile_tastes",
             ok=ok,
+            content=saved_values,
         )
 
 

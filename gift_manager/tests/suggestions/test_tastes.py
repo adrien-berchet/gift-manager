@@ -344,7 +344,7 @@ def test_old_page_does_not_undo_a_change_made_elsewhere(
 
 
 def test_sharing_works_after_saving_from_the_same_page(client, user, gifts, use_ai):
-    """The page still holds the values it was opened with, before the save."""
+    """The page can still hold the values from before the save, when its answer got lost."""
     use_ai(ai_answer(line("Blacksad comics")))
     client.post(reverse("gift_manager:tastes_draft_write"))
     page = {"initial-avoid_notes": "", "avoid_notes": "Peanuts\r\nNuts"}
@@ -386,8 +386,12 @@ def test_short_names_friends_and_listed_givers_are_removed(user, share):
 def test_common_words_of_the_givers_stay_in_the_gifts(user, share):
     share(user, PersonFactory(first_name="Ana", family_name="De"), level=PermissionLevel.VIEWER)
     for label in ("Aunt Marie and Uncle Jo", "Les amis du club"):
-        receive(user, "Dungeons and Dragons", giver_label=label)
-    receive(user, "Les Cités obscures", reaction_note="Un jeu de cartes de Jo, marie et Ana")
+        gift = receive(user, "Dungeons and Dragons", giver_label=label)
+    gift.giver_persons.add(PersonFactory(first_name="An", family_name="La"))
+    gift.giver_accounts.add(UserFactory(first_name="Son", last_name="Le"))
+    receive(
+        user, "Les Cités obscures", reaction_note="Un jeu de cartes de Jo, marie, An, Son et Ana"
+    )
     client = ai_answer()
 
     tastes.write_draft(user, client)
@@ -395,7 +399,7 @@ def test_common_words_of_the_givers_stay_in_the_gifts(user, share):
     gifts = client.payload["gifts"]
     assert {gift["title"] for gift in gifts} == {"Dungeons and Dragons", "Les Cités obscures"}
     assert [gift["note"] for gift in gifts if "note" in gift] == [
-        "Un jeu de cartes de [name], [name] et [name]"
+        "Un jeu de cartes de [name], [name], [name], [name] et [name]"
     ]
 
 
