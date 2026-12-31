@@ -236,6 +236,10 @@ class TestWishlistE2E:
             expect(wish_item).to_contain_text(wish_title)
             expect(wish_item).to_contain_text("Available")
 
+            # The suggestions also offer it while nobody has claimed it
+            suggested_wish = bob_page.locator("[data-suggested-wish]", has_text=wish_title)
+            expect(suggested_wish).to_be_visible()
+
             # ------------------------------------------------------------------
             # 5. Bob claims the wish via HTMX
             # ------------------------------------------------------------------
@@ -251,6 +255,8 @@ class TestWishlistE2E:
             # Badge updates to "Claimed by you", button becomes "Release claim"
             expect(wish_item.locator(".badge", has_text="Claimed by you")).to_be_visible()
             expect(claim_form.locator("button[type='submit']")).to_contain_text("Release claim")
+
+            expect(suggested_wish).to_have_count(0)
 
             created_wish.refresh_from_db()
             assert created_wish.claimed_by == bob

@@ -1,30 +1,8 @@
-{% load i18n custom_filters %}
+{% load i18n %}
 <div class="list-group-item list-group-item-action p-3" id="wish-item-{{ wish.wish_id }}">
     <div class="d-flex w-100 justify-content-between align-items-start gap-2 flex-wrap">
         <div class="flex-grow-1">
-            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                <h6 class="mb-0 fw-semibold">
-                    {% if wish.url %}
-                    <a href="{{ wish.url }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">
-                        {{ wish.title }} <i class="fas fa-external-link-alt fa-xs text-muted ms-1" aria-hidden="true"></i>
-                    </a>
-                    {% else %}
-                    {{ wish.title }}
-                    {% endif %}
-                </h6>
-                {% if wish.price_hint is not None %}
-                <span class="badge bg-light text-dark border">
-                    ~{{ wish.price_hint|format_price:person.account.profile.currency }}
-                </span>
-                {% endif %}
-                {% if wish.priority == 3 %}
-                <span class="badge bg-danger">{% trans "Must have" %}</span>
-                {% elif wish.priority == 2 %}
-                <span class="badge bg-primary">{% trans "Would love" %}</span>
-                {% elif wish.priority == 1 %}
-                <span class="badge bg-secondary">{% trans "Nice to have" %}</span>
-                {% endif %}
-            </div>
+            {% include "gift_manager/includes/wish_headline_partial.html" with wish=wish currency=person.account.profile.currency only %}
 
             {% if wish.notes %}
             <p class="text-muted small mb-2" style="white-space: pre-line;">{{ wish.notes }}</p>

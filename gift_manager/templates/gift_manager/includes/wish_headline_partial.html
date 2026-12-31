@@ -1,0 +1,25 @@
+{% load i18n custom_filters %}
+{% comment %} Title, price hint and priority of a wish, as its giver sees them. Required context: wish, currency. {% endcomment %}
+<div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+    <h6 class="mb-0 fw-semibold">
+        {% if wish.url %}
+        <a href="{{ wish.url }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">
+            {{ wish.title }} <i class="fas fa-external-link-alt fa-xs text-muted ms-1" aria-hidden="true"></i>
+        </a>
+        {% else %}
+        {{ wish.title }}
+        {% endif %}
+    </h6>
+    {% if wish.price_hint is not None %}
+    <span class="badge bg-light text-dark border">
+        ~{{ wish.price_hint|format_price:currency }}
+    </span>
+    {% endif %}
+    {% if wish.priority == 3 %}
+    <span class="badge bg-danger">{% trans "Must have" %}</span>
+    {% elif wish.priority == 2 %}
+    <span class="badge bg-primary">{% trans "Would love" %}</span>
+    {% elif wish.priority == 1 %}
+    <span class="badge bg-secondary">{% trans "Nice to have" %}</span>
+    {% endif %}
+</div>

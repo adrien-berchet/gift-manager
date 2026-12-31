@@ -4,6 +4,9 @@
      hx-get="{{ suggestions_url }}?refresh=1{% if surface %}&surface={{ surface }}{% endif %}"
      hx-trigger="suggestions:refresh from:body"
      hx-swap="outerHTML">
+    {% if wishes %}
+        {% include "gift_manager/includes/gift_suggestions_wishes_block.html" %}
+    {% endif %}
     <div class="gift-suggestions-catalogue-block mb-4">
         <h6 class="small text-uppercase text-muted fw-bold mb-2">
             <i class="fas fa-box-open me-1" aria-hidden="true"></i>{% trans "From your catalogue" %}

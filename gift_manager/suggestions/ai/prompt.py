@@ -22,7 +22,7 @@ from gift_manager.services import PermissionService
 from gift_manager.statuses import RelationStatus
 from gift_manager.suggestions.history import PreferenceProfile
 from gift_manager.suggestions.history import RecipientHistory
-from gift_manager.wishlist import get_friend_visible_wishes
+from gift_manager.wishlist import get_available_wishes
 
 PROMPT_VERSION = 6
 
@@ -396,13 +396,8 @@ def _load_self_profile(
         profile.public_interests.filter(is_public=True).values_list("name", flat=True)
     )
 
-    wishes_qs = (
-        get_friend_visible_wishes(account, viewer)
-        .filter(claimed_by__isnull=True, is_fulfilled=False, is_archived=False)
-        .order_by("-priority", "-created_at")[:10]
-    )
     wish_titles: list[str] = []
-    for wish in wishes_qs:
+    for wish in get_available_wishes(account, viewer)[:10]:
         clean_title = re.sub(r"\s+", " ", wish.title).strip()
         scrubbed_title = scrub_text(clean_title, terms)[:100].strip()
         if scrubbed_title and scrubbed_title != "[name]":
