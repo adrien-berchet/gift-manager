@@ -104,6 +104,15 @@
         currentGridContainers().forEach(scheduleGroupDetailActionsWidth);
     }
 
+    function showActivePane(section) {
+        const activeTab = section.querySelector('[data-bs-toggle="tab"].active');
+        section.querySelectorAll(".tab-pane").forEach((pane) => {
+            const isActive = `#${pane.id}` === activeTab.dataset.bsTarget;
+            pane.classList.toggle("active", isActive);
+            pane.classList.toggle("show", isActive);
+        });
+    }
+
     function bindSection(section) {
         section.querySelectorAll("[data-group-detail-grid]").forEach((gridContainer) => {
             new MutationObserver(() => scheduleGroupDetailActionsWidth(gridContainer)).observe(
@@ -129,6 +138,8 @@
     if (document.fonts?.ready) {
         document.fonts.ready.then(scheduleAllGroupDetailActionsWidths);
     }
+    // A tab can be clicked before its pane has arrived: Bootstrap then only marks the tab
+    showActivePane(currentSection());
     bindSection(currentSection());
 
     // Member counts and several grids of the section depend on each other and are
@@ -183,11 +194,7 @@
             tab.classList.toggle("active", isActive);
             tab.setAttribute("aria-selected", String(isActive));
         });
-        freshSection.querySelectorAll(".tab-pane").forEach((pane) => {
-            const isActive = `#${pane.id}` === freshActiveTab.dataset.bsTarget;
-            pane.classList.toggle("active", isActive);
-            pane.classList.toggle("show", isActive);
-        });
+        showActivePane(freshSection);
     }
 
     function runScripts(container) {

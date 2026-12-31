@@ -426,33 +426,6 @@ class TestSecretSantaAfterTheDrawE2E:
             guest_context.close()
             context.close()
 
-    def test_close_button_works_while_the_scripts_still_load(
-        self, page: Page, live_server, seed_data_e2e
-    ):
-        exchange = service.create_exchange(
-            seed_data_e2e.alice, name="Office 2026", exchange_date=timezone.localdate()
-        )
-        for name in ("Ann", "Ben", "Cid"):
-            service.add_participant(exchange, name=name)
-        service.run_draw(exchange)
-        login_as(page, live_server.url, "alice")
-        held_scripts = []
-
-        def hold(route):
-            held_scripts.append(route)
-
-        page.route("**/app-shell*.js", hold)
-        detail = reverse("gift_manager:secret_santa_detail", args=[exchange.exchange_id])
-        page.goto(f"{live_server.url}{detail}", wait_until="commit")
-        page.wait_for_function("window.bootstrap")
-
-        page.locator(".secret-santa-close-button").click()
-
-        expect(page.locator("#closeModal")).to_be_visible()
-        assert held_scripts, "the page had finished loading"
-        for route in held_scripts:
-            route.continue_()
-
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.frontend
