@@ -48,7 +48,9 @@ def pick_date(page: Page, field_id: str, day: date) -> None:
     )
 
 
-def test_a_name_typed_while_the_panel_slides_in_is_kept(page: Page, live_server, seed_data_e2e):
+def test_a_selector_used_while_the_panel_slides_in_keeps_its_text_and_place(
+    page: Page, live_server, seed_data_e2e
+):
     login(page, live_server.url)
     page.goto(f"{live_server.url}/relations/", wait_until="networkidle")
     # Long enough to type before the panel has opened, as on a slow device
@@ -60,7 +62,14 @@ def test_a_name_typed_while_the_panel_slides_in_is_kept(page: Page, live_server,
     field.focus()
     page.keyboard.type("Wool h")
     expect(panel).to_have_class(re.compile(r"\bshowing\b"))
-    expect(panel).not_to_have_class(re.compile(r"\bshowing\b"))
+    expect(panel).to_have_css("transform", "none")
+    page.wait_for_function(
+        """() => {
+            const left = selector => document.querySelector(selector).getBoundingClientRect().left;
+            return Math.abs(left(".type-filter-popup") - left("#editPanel #id_gift_filter")) < 2;
+        }""",
+        timeout=5_000,
+    )
     page.keyboard.type("at")
 
     expect(field).to_have_value("Wool hat")

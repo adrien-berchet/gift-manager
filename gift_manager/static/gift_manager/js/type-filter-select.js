@@ -829,6 +829,12 @@
         true
     );
 
+    // The list is placed relative to a side panel that slides in, then to the window. The panel
+    // stops being its reference at the end of the transition, just after shown.bs.offcanvas.
+    document.addEventListener("transitionend", ({ target, propertyName }) => {
+        if (propertyName === "transform" && target.matches(".offcanvas.show")) openField?.follow();
+    });
+
     // The panel closes, or a request replaces the form, while the list is open
     ["hide.bs.offcanvas", "hide.bs.modal"].forEach((type) => {
         document.addEventListener(type, () => openField?.close());
