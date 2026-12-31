@@ -116,13 +116,12 @@ def test_deleting_gift_deletes_its_suggestions(user):
     assert not GiftSuggestion.objects.filter(pk=suggestion_id).exists()
 
 
-def test_generation_requires_one_recipient(user):
+def test_generation_has_at_most_one_recipient(user):
     person = PersonFactory()
     group = PersonGroupFactory()
 
-    # Neither
-    with pytest.raises(IntegrityError), transaction.atomic():
-        GiftSuggestionGeneration.objects.create(user=user)
+    # Neither: the run drafts the user's own tastes
+    assert GiftSuggestionGeneration.objects.create(user=user).pk is not None
 
     # Both
     with pytest.raises(IntegrityError), transaction.atomic():

@@ -467,6 +467,8 @@ class PersonDetailView(BaseDetailView):
 
         friend_user = self.object.account
         friend_profile = friend_user.profile
+        context["friend_likes_notes"] = friend_profile.likes_notes
+        context["friend_owned_notes"] = friend_profile.owned_notes
         context["friend_preferences_notes"] = friend_profile.preferences_notes
         context["friend_avoid_notes"] = friend_profile.avoid_notes
         context["friend_public_interests"] = list(
@@ -502,7 +504,9 @@ class PersonDetailView(BaseDetailView):
 
         context["friend_wishes"] = raw_wishes
         context["has_friend_wishlist_data"] = bool(
-            friend_profile.preferences_notes
+            friend_profile.likes_notes
+            or friend_profile.owned_notes
+            or friend_profile.preferences_notes
             or friend_profile.avoid_notes
             or context["friend_public_interests"]
             or raw_wishes

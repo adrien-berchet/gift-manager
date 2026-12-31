@@ -12,6 +12,8 @@ from django.db.models import QuerySet
 from django.utils import formats
 from django.utils import timezone
 from django.utils.dates import MONTHS
+from django.utils.html import format_html_join
+from django.utils.safestring import SafeString
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy
 
@@ -1427,6 +1429,16 @@ class InvitationForm(forms.Form):
         return self.cleaned_data["recipient_email"].casefold()
 
 
+class NotesField(forms.CharField):
+    """Text whose line breaks are the same in the page, in the database and for ``maxlength``."""
+
+    def to_python(self, value):
+        return super().to_python(value).replace("\r\n", "\n")
+
+    def has_changed(self, initial, data):
+        return super().has_changed(self.to_python(initial), data)
+
+
 class ProfilePreferencesForm(forms.ModelForm):
     """Self-declared profile preferences and AI consent."""
 
@@ -1441,19 +1453,24 @@ class ProfilePreferencesForm(forms.ModelForm):
     class Meta:
         model = Profile
         fields = [
+            "likes_notes",
+            "owned_notes",
             "preferences_notes",
             "avoid_notes",
             "public_interests",
             "ai_share_self_profile",
         ]
+        field_classes = dict.fromkeys(
+            ("likes_notes", "owned_notes", "preferences_notes", "avoid_notes"), NotesField
+        )
         widgets = {
+            "likes_notes": forms.Textarea(attrs={"class": "form-textarea", "rows": 3}),
+            "owned_notes": forms.Textarea(attrs={"class": "form-textarea", "rows": 3}),
             "preferences_notes": forms.Textarea(
                 attrs={
                     "class": "form-textarea",
                     "rows": 3,
-                    "placeholder": gettext_lazy(
-                        "Clothing sizes, shoe size, favorite colors, preferred brands..."
-                    ),
+                    "placeholder": gettext_lazy("Clothing sizes, shoe size, ring size..."),
                 }
             ),
             "avoid_notes": forms.Textarea(
@@ -1467,6 +1484,27 @@ class ProfilePreferencesForm(forms.ModelForm):
             ),
             "ai_share_self_profile": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
+
+    def saved_values(self) -> SafeString:
+        """Return hidden inputs with the values of the fields, for ``fields_changed_elsewhere``."""
+        return format_html_join("", "{}", ((bound.as_hidden(only_initial=True),) for bound in self))
+
+    def fields_changed_elsewhere(self) -> list[str]:
+        """Return the labels of the fields that saving this form would set back to an old value.
+
+        Their saved value is neither the last one that the page knew nor the submitted one.
+        """
+        labels = []
+        for bound in self:
+            last_known = bound.field.hidden_widget().value_from_datadict(
+                self.data, self.files, bound.html_initial_name
+            )
+            if all(
+                bound.field.has_changed(self.initial[bound.name], value)
+                for value in (last_known, bound.data)
+            ):
+                labels.append(bound.label)
+        return labels
 
 
 class WishForm(forms.ModelForm):

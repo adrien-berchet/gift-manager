@@ -14,6 +14,7 @@ from gift_manager.models import Relation
 from gift_manager.statuses import is_idea_status
 from gift_manager.suggestions.ai.client import AICompletionError
 from gift_manager.suggestions.ai.prompt import PROMPT_VERSION
+from gift_manager.suggestions.quota import daily_limit_reached
 from gift_manager.suggestions.service import AIBlock
 from gift_manager.suggestions.service import GiftSuggestionService
 from gift_manager.tests.factories import GiftFactory
@@ -573,12 +574,12 @@ def test_failed_generation_does_not_consume_daily_quota(user, share):
         assert gen.succeeded is False
 
         # In-flight/recent cooldown counts it immediately
-        assert service._get_today_generations_count() == 1
+        assert daily_limit_reached(user)
 
         # Once past the cooldown window, it no longer counts against the daily limit
         gen.created_at = timezone.now() - dt.timedelta(seconds=60)
         gen.save(update_fields=["created_at"])
-        assert service._get_today_generations_count() == 0
+        assert not daily_limit_reached(user)
 
         # Now try with a working client - user still has their 1 generation available
         success_batch = {
@@ -590,7 +591,7 @@ def test_failed_generation_does_not_consume_daily_quota(user, share):
         success_block = service_success.request_more_ideas()
         assert success_block.notice is None
         assert len(success_block.ideas) == 1
-        assert service_success._get_today_generations_count() == 1
+        assert daily_limit_reached(user)
 
 
 def test_in_flight_generation_counts_towards_daily_limit(user, share):
@@ -613,7 +614,7 @@ def test_in_flight_generation_counts_towards_daily_limit(user, share):
     service = GiftSuggestionService(user, person, ai_client=client)
 
     with override_settings(GIFT_SUGGESTIONS_AI_DAILY_LIMIT=1):
-        assert service._get_today_generations_count() == 1
+        assert daily_limit_reached(user)
         block = service.request_more_ideas()
         assert block.notice == "limit"
         assert block.can_request_more is False

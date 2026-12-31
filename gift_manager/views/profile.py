@@ -5,8 +5,10 @@ import uuid
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.db import transaction
+from django.http import Http404
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
@@ -14,8 +16,10 @@ from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html
 from django.utils.translation import get_language
 from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy
 from django.utils.translation import ngettext
 from django.views.generic import DetailView
 from django.views.generic import TemplateView
@@ -47,7 +51,15 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import Profile
 from gift_manager.models import Relation
 from gift_manager.services import PermissionService
+from gift_manager.suggestions import tastes
+from gift_manager.suggestions.ai.client import get_ai_client
 from gift_manager.wishlist import release_claims_after_unfriending
+
+TASTES_DRAFT_NOTICES = {
+    "limit": gettext_lazy("You have reached the daily limit of AI requests. Try again tomorrow."),
+    "unavailable": gettext_lazy("The draft is unavailable right now. Try again later."),
+    "up_to_date": gettext_lazy("Your tastes are up to date: there is nothing to add."),
+}
 
 
 class ProfileSectionView(LoginRequiredMixin, DetailView):
@@ -109,14 +121,32 @@ class ProfileSectionView(LoginRequiredMixin, DetailView):
         ]
 
 
+def _tastes_context(profile: Profile, notice: str = "") -> dict:
+    """Return the context of the "My tastes" section."""
+    form = ProfilePreferencesForm(instance=profile)
+    draft_groups = [
+        (
+            form.fields[field].label,
+            [line for line in profile.tastes_draft or [] if line["field"] == field],
+        )
+        for field in tastes.DRAFT_FIELDS
+    ]
+    return {
+        "preferences_form": form,
+        "draft_available": get_ai_client() is not None,
+        "draft_groups": [(label, lines) for label, lines in draft_groups if lines],
+        "draft_notice": notice,
+        "received_gifts_count": profile.user.received_gifts.count(),
+    }
+
+
 class ProfileTastesView(ProfileSectionView):
     url_name = "profile_tastes"
     template_name = "gift_manager/profile/tastes.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["preferences_form"] = ProfilePreferencesForm(instance=context["profile"])
-        return context
+        return context | _tastes_context(context["profile"])
 
 
 class ProfileDetailView(ProfileTastesView):
@@ -364,9 +394,15 @@ class UpdateProfilePreferencesView(LoginRequiredMixin, View):
     def post(self, request, *args, **kwargs):
         form = ProfilePreferencesForm(request.POST, instance=request.user.profile)
         ok = form.is_valid()
+        saved_values = ""
         if ok:
-            form.save()
+            profile = form.save()
             message = gettext("Profile preferences saved successfully.")
+            # The page stays open: its next edits start from what was just saved
+            saved_values = format_html(
+                '<div id="tastes-saved-values" hx-swap-oob="innerHTML">{}</div>',
+                ProfilePreferencesForm(instance=profile).saved_values(),
+            )
         else:
             first_error = next(iter(form.errors.values()))[0] if form.errors else ""
             message = first_error or gettext("Choose valid profile preferences.")
@@ -376,7 +412,115 @@ class UpdateProfilePreferencesView(LoginRequiredMixin, View):
             message,
             redirect_to="gift_manager:profile_tastes",
             ok=ok,
+            content=saved_values,
         )
+
+
+class WriteTastesDraftView(LoginRequiredMixin, View):
+    """Have the AI write a private draft of the user's tastes."""
+
+    def post(self, request, *args, **kwargs):
+        client = get_ai_client()
+        if client is None:
+            raise Http404
+        outcome = tastes.write_draft(request.user, client)
+        notice = TASTES_DRAFT_NOTICES.get(outcome, "")
+        if request.headers.get("HX-Request") == "true":
+            profile = Profile.objects.get(user=request.user)
+            return render(
+                request,
+                "gift_manager/profile/tastes_draft.html",
+                _tastes_context(profile, notice),
+            )
+        if notice:
+            messages.info(request, notice)
+        return redirect("gift_manager:profile_tastes")
+
+
+class ShareTastesDraftView(LoginRequiredMixin, View):
+    """Add the ticked lines of the draft to the tastes that friends can read."""
+
+    @transaction.atomic
+    def _share(self, data, texts: dict[str, str]) -> tuple[Profile, int]:
+        profile = Profile.objects.select_for_update().get(user=self.request.user)
+        if "likes_notes" in data:
+            # The section is replaced: the fields being edited are saved with the lines
+            form = ProfilePreferencesForm(data, instance=profile)
+            changed_elsewhere = form.fields_changed_elsewhere()
+            if changed_elsewhere:
+                raise ValidationError(
+                    gettext("“%(field)s” has changed since you opened this page: reload it first.")
+                    % {"field": changed_elsewhere[0]}
+                )
+            if not form.is_valid():
+                raise ValidationError(next(iter(form.errors.values()))[0])
+            form.save()
+        return profile, tastes.share_draft_lines(profile, texts)
+
+    def post(self, request, *args, **kwargs):
+        is_htmx = request.headers.get("HX-Request") == "true"
+        texts = {key: request.POST.get(f"text-{key}", "") for key in request.POST.getlist("line")}
+        try:
+            profile, count = self._share(request.POST, texts)
+        except ValidationError as error:
+            response = settings_form_response(
+                request, error.messages[0], redirect_to="gift_manager:profile_tastes", ok=False
+            )
+            # The answer is empty: keep the draft on the page
+            response["HX-Reswap"] = "none"
+            return response
+
+        message = ngettext("%(count)d line shared.", "%(count)d lines shared.", count) % {
+            "count": count
+        }
+        sentences = [
+            message,
+            gettext("Your friends can read everything on this page."),
+            gettext("Your ratings stay private."),
+        ]
+        if not profile.ai_share_self_profile:
+            sentences.append(
+                gettext("The AI does not use your tastes for your friends: you can allow it below.")
+            )
+        notice = " ".join(sentences)
+        content = (
+            render_to_string(
+                "gift_manager/profile/tastes_section.html",
+                _tastes_context(profile, notice),
+                request,
+            )
+            if is_htmx
+            else ""
+        )
+        return settings_form_response(
+            request,
+            message if is_htmx else notice,
+            redirect_to="gift_manager:profile_tastes",
+            content=content,
+        )
+
+
+class DeleteTastesDraftView(LoginRequiredMixin, View):
+    """Delete the draft of the user's tastes without sharing any of it."""
+
+    def post(self, request, *args, **kwargs):
+        tastes.delete_draft(request.user)
+        if request.headers.get("HX-Request") == "true":
+            profile = Profile.objects.get(user=request.user)
+            return render(
+                request, "gift_manager/profile/tastes_draft.html", _tastes_context(profile)
+            )
+        return redirect("gift_manager:profile_tastes")
+
+
+class HideTastesReminderView(LoginRequiredMixin, View):
+    """Hide the offer to write a draft until the user has rated other gifts."""
+
+    def post(self, request, *args, **kwargs):
+        tastes.hide_reminder(request.user)
+        if request.headers.get("HX-Request") == "true":
+            return HttpResponse("")
+        return redirect("gift_manager:received_gift_list")
 
 
 class ConfirmRemoveFriendView(LoginRequiredMixin, View):

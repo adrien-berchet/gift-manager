@@ -16,6 +16,12 @@
 </section>
 
 <section>
+  <h2>{% trans "Turn your ratings into tastes" %}</h2>
+  <p>{% trans "In My tastes, when AI suggestions are available, you can have a draft written from the gifts you received, your ratings and your notes. Only you see the draft. Your friends can read the lines you choose to share, never the ratings behind them." %}</p>
+  <p><a href="{% url 'gift_manager:profile_tastes' %}">{% trans "Open my tastes" %}</a></p>
+</section>
+
+<section>
   <h2>{% trans "How to start" %}</h2>
   <p>
     <a href="{% url 'gift_manager:received_gift_create' %}">{% trans "Record a received gift" %}</a>
