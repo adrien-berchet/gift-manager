@@ -50,6 +50,7 @@ from gift_manager.received_gifts import share_reaction_feedback
 from gift_manager.received_gifts import snapshot_giver_account_q
 from gift_manager.received_gifts import user_is_plan_owner
 from gift_manager.services import PermissionService
+from gift_manager.suggestions.tastes import ratings_to_remind
 from gift_manager.validators import validate_http_url
 from gift_manager.views.base import HTMXResponseMixin
 from gift_manager.wishlist import own_received_gifts
@@ -244,6 +245,7 @@ class ReceivedGiftListView(LoginRequiredMixin, View):
             "filter_thank_you": filter_thank_you,
             "linkable_person_ids": linkable_person_ids,
             "linkable_group_ids": linkable_group_ids,
+            "tastes_new_ratings": ratings_to_remind(user),
         }
 
         if request.headers.get("HX-Request") == "true":

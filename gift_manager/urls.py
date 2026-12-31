@@ -33,6 +33,22 @@ urlpatterns = [
     ),
     path("profile/", views.ProfileDetailView.as_view(), name="profile_detail"),
     path("profile/tastes/", views.ProfileTastesView.as_view(), name="profile_tastes"),
+    path("profile/tastes/draft/", views.WriteTastesDraftView.as_view(), name="tastes_draft_write"),
+    path(
+        "profile/tastes/draft/share/",
+        views.ShareTastesDraftView.as_view(),
+        name="tastes_draft_share",
+    ),
+    path(
+        "profile/tastes/draft/delete/",
+        views.DeleteTastesDraftView.as_view(),
+        name="tastes_draft_delete",
+    ),
+    path(
+        "profile/tastes/reminder/hide/",
+        views.HideTastesReminderView.as_view(),
+        name="tastes_reminder_hide",
+    ),
     path("profile/friends/", views.ProfileFriendsView.as_view(), name="profile_friends"),
     path("profile/reminders/", views.ProfileRemindersView.as_view(), name="profile_reminders"),
     path(

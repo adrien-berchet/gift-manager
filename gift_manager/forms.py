@@ -1425,6 +1425,14 @@ class InvitationForm(forms.Form):
         return self.cleaned_data["recipient_email"].casefold()
 
 
+class PlainLineBreaksTextarea(forms.Textarea):
+    """Textarea whose line breaks count as one character, as for ``maxlength`` in browsers."""
+
+    def value_from_datadict(self, data, files, name):
+        value = super().value_from_datadict(data, files, name)
+        return value.replace("\r\n", "\n") if value else value
+
+
 class ProfilePreferencesForm(forms.ModelForm):
     """Self-declared profile preferences and AI consent."""
 
@@ -1439,12 +1447,16 @@ class ProfilePreferencesForm(forms.ModelForm):
     class Meta:
         model = Profile
         fields = [
+            "likes_notes",
+            "owned_notes",
             "preferences_notes",
             "avoid_notes",
             "public_interests",
             "ai_share_self_profile",
         ]
         widgets = {
+            "likes_notes": PlainLineBreaksTextarea(attrs={"class": "form-textarea", "rows": 3}),
+            "owned_notes": PlainLineBreaksTextarea(attrs={"class": "form-textarea", "rows": 3}),
             "preferences_notes": forms.Textarea(
                 attrs={
                     "class": "form-textarea",

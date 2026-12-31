@@ -439,6 +439,10 @@ class RelationManager(models.Manager.from_queryset(RelationQuerySet)):
     """Manager for Relation model with additional query methods."""
 
 
+# Longest text of a "My tastes" field that friends' AI suggestions read in full
+TASTES_MAX_LENGTH = 2000
+
+
 class Profile(models.Model):
     """Model for a user profile."""
 
@@ -546,8 +550,20 @@ class Profile(models.Model):
             "with the AI suggestion provider to improve gift idea relevance."
         ),
     )
+    likes_notes = models.TextField(
+        gettext_lazy("What I like"),
+        blank=True,
+        max_length=TASTES_MAX_LENGTH,
+        help_text=gettext_lazy("Hobbies, series, authors, brands."),
+    )
+    owned_notes = models.TextField(
+        gettext_lazy("What I already have"),
+        blank=True,
+        max_length=TASTES_MAX_LENGTH,
+        help_text=gettext_lazy("Collections, equipment, books."),
+    )
     preferences_notes = models.TextField(
-        gettext_lazy("Sizes and preferences"),
+        gettext_lazy("Sizes"),
         blank=True,
         help_text=gettext_lazy("Clothing size, shoe size, favorite colors, preferred brands."),
     )
@@ -567,6 +583,11 @@ class Profile(models.Model):
         default=False,
         verbose_name=gettext_lazy("Allow friends' AI suggestions to consider your preferences"),
     )
+    # Lines that the AI proposes for the fields above; null while no draft waits. They come from
+    # private ratings, so nobody but the user may read them before they are shared.
+    tastes_draft = models.JSONField(null=True, blank=True, editable=False)
+    # How many rated received gifts the user had at the last draft, or when the reminder was hidden
+    tastes_rated_count = models.PositiveIntegerField(default=0, editable=False)
 
     def __str__(self):
         label = gettext_lazy("Profile of")
@@ -2225,7 +2246,10 @@ class RelationComment(models.Model):
 
 
 class GiftSuggestionGeneration(models.Model):
-    """An AI suggestion generation run for a recipient, used for rate limits and audit."""
+    """An AI run, used for rate limits and audit.
+
+    It looks for ideas for a recipient, or drafts the tastes of the user when it has none.
+    """
 
     user = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="gift_suggestion_generations"
@@ -2248,17 +2272,14 @@ class GiftSuggestionGeneration(models.Model):
         verbose_name_plural = gettext_lazy("Gift suggestion generations")
         constraints = [
             models.CheckConstraint(
-                condition=(
-                    Q(person__isnull=False, group__isnull=True)
-                    | Q(person__isnull=True, group__isnull=False)
-                ),
-                name="gift_suggestion_generation_one_recipient",
+                condition=Q(person__isnull=True) | Q(group__isnull=True),
+                name="gift_suggestion_generation_max_one_recipient",
             ),
         ]
 
     def __str__(self) -> str:
-        recipient = self.person or self.group
-        return f"{self.user} - {recipient} at {self.created_at}"
+        target = self.person or self.group or "own tastes"
+        return f"{self.user} - {target} at {self.created_at}"
 
 
 class GiftSuggestion(models.Model):

@@ -13,9 +13,23 @@
     </div>
     {% endif %}
 
+    {% if friend_likes_notes %}
+    <div class="mb-3">
+        <label class="detail-label">{% trans "What they like" %}</label>
+        <div class="detail-value" style="white-space: pre-line;">{{ friend_likes_notes }}</div>
+    </div>
+    {% endif %}
+
+    {% if friend_owned_notes %}
+    <div class="mb-3">
+        <label class="detail-label">{% trans "What they already have" %}</label>
+        <div class="detail-value" style="white-space: pre-line;">{{ friend_owned_notes }}</div>
+    </div>
+    {% endif %}
+
     {% if friend_preferences_notes %}
     <div class="mb-3">
-        <label class="detail-label">{% trans "Sizes and preferences" %}</label>
+        <label class="detail-label">{% trans "Sizes" %}</label>
         <div class="detail-value" style="white-space: pre-line;">{{ friend_preferences_notes }}</div>
     </div>
     {% endif %}

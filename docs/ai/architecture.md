@@ -148,6 +148,11 @@
   via settings (`GIFT_SUGGESTIONS_AI_PROVIDER=anthropic|openai`), with optional
   `GIFT_SUGGESTIONS_AI_BASE_URL` and `GIFT_SUGGESTIONS_AI_MODEL` in `.env`. Suggestions are private
   to the generating user; accepted suggestions become user-owned `Idea` plans.
+- Private tastes draft: `gift_manager/suggestions/tastes.py` has the AI read all the received gifts
+  of a user, with their private ratings and notes, to draft lines for "My tastes". Friends, and the
+  AI suggestions made for them, must never read `Profile.tastes_draft` or `ReceivedGift` reactions:
+  they only read the profile fields, which get a line once its user shares it. All AI runs of a
+  user count in the same daily limit (`gift_manager/suggestions/quota.py`).
 
 ## Risk Areas
 

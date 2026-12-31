@@ -737,8 +737,8 @@ def test_payload_includes_scrubbed_user_hint(user):
     assert len(payload_long["user_hint"]) == 120
 
 
-def test_prompt_version_is_5():
-    assert PROMPT_VERSION == 5
+def test_prompt_version_is_6():
+    assert PROMPT_VERSION == 6
 
 
 def test_window_person_notes_preserves_baseline_and_recent_provenance():

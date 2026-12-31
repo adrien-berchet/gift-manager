@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 23:18+0100\n"
+"POT-Creation-Date: 2026-12-31 14:44+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -60,7 +60,9 @@ msgstr "Votre compte a été réactivé avec succès."
 
 #: gift_manager/account_links.py
 msgid "Only an owner of this person can remove the link to your account."
-msgstr "Seul un propriétaire de cette personne peut retirer le lien avec votre compte."
+msgstr ""
+"Seul un propriétaire de cette personne peut retirer le lien avec votre "
+"compte."
 
 #: gift_manager/account_links.py gift_manager/views/account_links.py
 msgid "You do not have permission to edit this person."
@@ -1498,9 +1500,25 @@ msgstr ""
 "la pertinence des idées cadeaux."
 
 #: gift_manager/models.py
+msgid "What I like"
+msgstr "Ce que j'aime"
+
+#: gift_manager/models.py
+msgid "Hobbies, series, authors, brands."
+msgstr "Loisirs, séries, auteurs, marques."
+
+#: gift_manager/models.py
+msgid "What I already have"
+msgstr "Ce que j'ai déjà"
+
+#: gift_manager/models.py
+msgid "Collections, equipment, books."
+msgstr "Collections, équipement, livres."
+
+#: gift_manager/models.py
 #: gift_manager/templates/gift_manager/includes/person_wishlist_tab_partial.html
-msgid "Sizes and preferences"
-msgstr "Tailles et préférences"
+msgid "Sizes"
+msgstr "Tailles"
 
 #: gift_manager/models.py
 msgid "Clothing size, shoe size, favorite colors, preferred brands."
@@ -2415,6 +2433,19 @@ msgstr "Noté %(rating)s/5 en moyenne"
 #: gift_manager/suggestions/service.py
 msgid "Suggestion not found."
 msgstr "Suggestion introuvable."
+
+#: gift_manager/suggestions/tastes.py
+msgid "Tick at least one line to share."
+msgstr "Cochez au moins une ligne à partager."
+
+#: gift_manager/suggestions/tastes.py
+msgid "This draft has changed since: reload the page."
+msgstr "Ce brouillon a changé entre-temps : rechargez la page."
+
+#: gift_manager/suggestions/tastes.py
+#, python-format
+msgid "“%(field)s” is too long: shorten it, or tick fewer lines."
+msgstr "« %(field)s » est trop long : raccourcissez-le ou cochez moins de lignes."
 
 #: gift_manager/templates/404.html
 msgid "Page not found"
@@ -3862,7 +3893,10 @@ msgid ""
 "The gift plans for a friend are surprises by default: they cannot see them. "
 "If you choose to show them one, its price and your notes about them stay "
 "hidden."
-msgstr "Par défaut, les projets de cadeaux pour un ami sont des surprises : il ne peut pas les voir. Si vous choisissez de lui en montrer un, son prix et vos notes sur cette personne restent cachés."
+msgstr ""
+"Par défaut, les projets de cadeaux pour un ami sont des surprises : il ne "
+"peut pas les voir. Si vous choisissez de lui en montrer un, son prix et vos "
+"notes sur cette personne restent cachés."
 
 #: gift_manager/templates/gift_manager/help/topics/friends-and-sharing.html
 msgid "Nothing is shared until you choose to share it."
@@ -4127,6 +4161,22 @@ msgstr "Partagez votre réaction avec l'ami qui vous l'a offert."
 #: gift_manager/templates/gift_manager/help/topics/received-gifts.html
 msgid "Only you can see this list."
 msgstr "Vous seul voyez cette liste."
+
+#: gift_manager/templates/gift_manager/help/topics/received-gifts.html
+msgid "Turn your ratings into tastes"
+msgstr "Tirer vos goûts de vos notes"
+
+#: gift_manager/templates/gift_manager/help/topics/received-gifts.html
+msgid ""
+"In My tastes, when AI suggestions are available, you can have a draft "
+"written from the gifts you received, your ratings and your notes. Only you "
+"see the draft. Your friends can read the lines you choose to share, never "
+"the ratings behind them."
+msgstr "Dans Mes goûts, quand les suggestions de l'IA sont disponibles, vous pouvez faire rédiger un brouillon à partir des cadeaux reçus, de vos notes et de vos commentaires. Vous seul voyez le brouillon. Vos amis peuvent lire les lignes que vous choisissez de partager, jamais les notes dont elles viennent."
+
+#: gift_manager/templates/gift_manager/help/topics/received-gifts.html
+msgid "Open my tastes"
+msgstr "Ouvrir mes goûts"
 
 #: gift_manager/templates/gift_manager/help/topics/received-gifts.html
 #: gift_manager/templates/gift_manager/received_gift_list.html
@@ -5881,6 +5931,14 @@ msgid "Wishlist & preferences"
 msgstr "Liste d'envies & préférences"
 
 #: gift_manager/templates/gift_manager/includes/person_wishlist_tab_partial.html
+msgid "What they like"
+msgstr "Ce que cette personne aime"
+
+#: gift_manager/templates/gift_manager/includes/person_wishlist_tab_partial.html
+msgid "What they already have"
+msgstr "Ce que cette personne a déjà"
+
+#: gift_manager/templates/gift_manager/includes/person_wishlist_tab_partial.html
 msgid "Interests & hobbies"
 msgstr "Centres d'intérêt"
 
@@ -5951,6 +6009,31 @@ msgstr "Partager la réaction avec le donateur"
 #: gift_manager/templates/gift_manager/includes/received_gift_detail_partial.html
 msgid "Sends your rating and note back to the giver's plan."
 msgstr "Transmet votre note et votre commentaire au projet du donateur."
+
+#: gift_manager/templates/gift_manager/includes/received_gift_list_partial.html
+msgid "Update your tastes from your latest gifts?"
+msgstr "Mettre à jour vos goûts d'après vos derniers cadeaux ?"
+
+#: gift_manager/templates/gift_manager/includes/received_gift_list_partial.html
+#, python-format
+msgid "You have %(count)s new rating."
+msgid_plural "You have %(count)s new ratings."
+msgstr[0] "Vous avez %(count)s nouvelle note."
+msgstr[1] "Vous avez %(count)s nouvelles notes."
+
+#: gift_manager/templates/gift_manager/includes/received_gift_list_partial.html
+#: gift_manager/views/profile.py
+msgid "Your ratings stay private."
+msgstr "Vos notes restent privées."
+
+#: gift_manager/templates/gift_manager/includes/received_gift_list_partial.html
+#: gift_manager/templates/gift_manager/profile/tastes_draft.html
+msgid "Write a draft"
+msgstr "Rédiger un brouillon"
+
+#: gift_manager/templates/gift_manager/includes/received_gift_list_partial.html
+msgid "Not now"
+msgstr "Pas maintenant"
 
 #: gift_manager/templates/gift_manager/includes/received_gift_list_partial.html
 msgid "Filter by year"
@@ -7027,7 +7110,7 @@ msgstr "Suggestions par IA"
 
 #: gift_manager/templates/gift_manager/profile/preferences.html
 #: gift_manager/templates/gift_manager/profile/reminders.html
-#: gift_manager/templates/gift_manager/profile/tastes.html
+#: gift_manager/templates/gift_manager/profile/tastes_section.html
 msgid "Save Preferences"
 msgstr "Enregistrer les préférences"
 
@@ -7094,6 +7177,57 @@ msgid ""
 msgstr ""
 "Aidez vos amis à choisir les bons cadeaux en partageant vos tailles, goûts "
 "et choses que vous n'aimez pas ou ne pouvez pas consommer."
+
+#: gift_manager/templates/gift_manager/profile/tastes_draft.html
+msgid "Your draft"
+msgstr "Votre brouillon"
+
+#: gift_manager/templates/gift_manager/profile/tastes_draft.html
+msgid ""
+"Only you see it. Change the lines as you like, and tick the ones to share."
+msgstr "Vous seul le voyez. Modifiez les lignes à votre guise et cochez celles à partager."
+
+#: gift_manager/templates/gift_manager/profile/tastes_draft.html
+#, python-format
+msgid "Share “%(text)s”"
+msgstr "Partager « %(text)s »"
+
+#: gift_manager/templates/gift_manager/profile/tastes_draft.html
+msgid "Replaces:"
+msgstr "Remplace :"
+
+#: gift_manager/templates/gift_manager/profile/tastes_draft.html
+msgid "Comes from one gift: its giver may recognize it."
+msgstr "Vient d'un seul cadeau : la personne qui l'a offert pourrait le reconnaître."
+
+#: gift_manager/templates/gift_manager/profile/tastes_draft.html
+msgid "Share the ticked lines"
+msgstr "Partager les lignes cochées"
+
+#: gift_manager/templates/gift_manager/profile/tastes_draft.html
+msgid "Delete the draft"
+msgstr "Supprimer le brouillon"
+
+#: gift_manager/templates/gift_manager/profile/tastes_draft.html
+msgid "Your friends can read the lines you share."
+msgstr "Vos amis peuvent lire les lignes que vous partagez."
+
+#: gift_manager/templates/gift_manager/profile/tastes_draft.html
+msgid "Write a draft from my gifts"
+msgstr "Rédiger un brouillon à partir de mes cadeaux"
+
+#: gift_manager/templates/gift_manager/profile/tastes_draft.html
+msgid ""
+"The AI reads the gifts you received, with your ratings and notes, and "
+"proposes a few lines. Only you see the draft, and nothing is shared until "
+"you approve it."
+msgstr "L'IA lit les cadeaux que vous avez reçus, avec vos notes et vos commentaires, et propose quelques lignes. Vous seul voyez le brouillon, et rien n'est partagé sans votre accord."
+
+#: gift_manager/templates/gift_manager/profile/tastes_draft.html
+msgid ""
+"Your gifts, ratings and notes are sent to the AI provider for this. The "
+"names of people in the app are removed first."
+msgstr "Vos cadeaux, vos notes et vos commentaires sont pour cela envoyés au fournisseur d'IA. Les noms des personnes présentes dans l'application sont d'abord retirés."
 
 #: gift_manager/templates/gift_manager/received_gift_confirm_delete.html
 msgid "Delete Received Gift"
@@ -8365,6 +8499,18 @@ msgid "Someone"
 msgstr "Quelqu'un"
 
 #: gift_manager/views/profile.py
+msgid "You have reached the daily limit of AI requests. Try again tomorrow."
+msgstr "Vous avez atteint la limite quotidienne de demandes à l'IA. Réessayez demain."
+
+#: gift_manager/views/profile.py
+msgid "The draft is unavailable right now. Try again later."
+msgstr "Le brouillon est indisponible pour le moment. Réessayez plus tard."
+
+#: gift_manager/views/profile.py
+msgid "Your tastes are up to date: there is nothing to add."
+msgstr "Vos goûts sont à jour : il n'y a rien à ajouter."
+
+#: gift_manager/views/profile.py
 msgid "Visible to your friends"
 msgstr "Visibles par vos amis"
 
@@ -8424,6 +8570,22 @@ msgstr "Préférences de profil enregistrées avec succès."
 #: gift_manager/views/profile.py
 msgid "Choose valid profile preferences."
 msgstr "Choisissez des préférences de profil valides."
+
+#: gift_manager/views/profile.py
+#, python-format
+msgid "%(count)d line shared."
+msgid_plural "%(count)d lines shared."
+msgstr[0] "%(count)d ligne partagée."
+msgstr[1] "%(count)d lignes partagées."
+
+#: gift_manager/views/profile.py
+msgid "Your friends can read everything on this page."
+msgstr "Vos amis peuvent lire tout ce qui est sur cette page."
+
+#: gift_manager/views/profile.py
+msgid ""
+"The AI does not use your tastes for your friends: you can allow it below."
+msgstr "L'IA n'utilise pas vos goûts pour vos amis : vous pouvez l'autoriser ci-dessous."
 
 #: gift_manager/views/profile.py
 #, python-brace-format

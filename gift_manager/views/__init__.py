@@ -94,7 +94,9 @@ from .plan_coordination import relation_release
 from .profile import AcceptInvitationView
 from .profile import CancelInvitationView
 from .profile import ConfirmRemoveFriendView
+from .profile import DeleteTastesDraftView
 from .profile import HideGettingStartedView
+from .profile import HideTastesReminderView
 from .profile import InvitationExpiredView
 from .profile import ProfileAccountView
 from .profile import ProfileDetailView
@@ -104,9 +106,11 @@ from .profile import ProfileRemindersView
 from .profile import ProfileTastesView
 from .profile import RemoveFriendView
 from .profile import SendInvitationView
+from .profile import ShareTastesDraftView
 from .profile import ShowGettingStartedView
 from .profile import UpdateAppPreferencesView
 from .profile import UpdateProfilePreferencesView
+from .profile import WriteTastesDraftView
 
 # Received gift views
 from .received_gift import ReceivedGiftCreateView
@@ -229,6 +233,7 @@ __all__ = [
     "ContextPermissionMixin",
     "CreatePermissionMixin",
     "DeleteSharedMixin",
+    "DeleteTastesDraftView",
     "DigestUnsubscribeView",
     "DisableCalendarFeedView",
     "EditPermissionMixin",
@@ -254,6 +259,7 @@ __all__ = [
     "HelpIndexView",
     "HelpTopicView",
     "HideGettingStartedView",
+    "HideTastesReminderView",
     "InvitationExpiredView",
     "PersonCreateView",
     "PersonDeleteView",
@@ -300,6 +306,7 @@ __all__ = [
     "SecretSantaStopEmailsView",
     "SendInvitationView",
     "ShareObjectsView",
+    "ShareTastesDraftView",
     "SharedUsersMixin",
     "ShowGettingStartedView",
     "UpdateAppPreferencesView",
@@ -314,6 +321,7 @@ __all__ = [
     "WishUpdateView",
     "WishlistShareDisableView",
     "WishlistShareRegenerateView",
+    "WriteTastesDraftView",
     "add_multiple_child_groups_to_group",
     "add_multiple_persons_to_group",
     "calendar_feed",

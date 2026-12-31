@@ -6,6 +6,25 @@
      hx-trigger="list:update from:body"
      hx-target="this"
      hx-swap="outerHTML">
+  {% if tastes_new_ratings %}
+  <div class="alert alert-light border d-flex flex-column flex-sm-row align-items-sm-center gap-3 mb-3" id="tastes-reminder">
+    <div class="flex-grow-1">
+      <strong><i class="fas fa-heart text-primary me-2" aria-hidden="true"></i>{% trans "Update your tastes from your latest gifts?" %}</strong>
+      <div class="small text-muted mt-1">
+        {% blocktrans count count=tastes_new_ratings %}You have {{ count }} new rating.{% plural %}You have {{ count }} new ratings.{% endblocktrans %}
+        {% trans "Your ratings stay private." %}
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'gift_manager:profile_tastes' %}" class="btn btn-primary btn-sm">{% trans "Write a draft" %}</a>
+      <form method="post" action="{% url 'gift_manager:tastes_reminder_hide' %}"
+            hx-post="{% url 'gift_manager:tastes_reminder_hide' %}" hx-target="#tastes-reminder" hx-swap="outerHTML">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-secondary btn-sm">{% trans "Not now" %}</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
   <!-- Filter bar -->
   <div class="card mb-4 border-0 shadow-sm">
     <div class="card-body p-3">

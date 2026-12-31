@@ -4,9 +4,7 @@ import logging
 import time
 import uuid
 from dataclasses import dataclass
-from datetime import timedelta
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Prefetch
@@ -14,13 +12,11 @@ from django.db.models import Q
 from django.db.models import QuerySet
 from django.http import Http404
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from gift_manager.metadata_visibility import VisibleMetadata
 from gift_manager.models import Gift
 from gift_manager.models import GiftSuggestion
-from gift_manager.models import GiftSuggestionGeneration
 from gift_manager.models import GiftTag
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
@@ -38,6 +34,8 @@ from gift_manager.suggestions.history import RecipientHistory
 from gift_manager.suggestions.history import build_preference_profile
 from gift_manager.suggestions.history import build_recipient_history
 from gift_manager.suggestions.names import normalize_gift_name
+from gift_manager.suggestions.quota import daily_limit_reached
+from gift_manager.suggestions.quota import reserve_generation
 from gift_manager.suggestions.types import SuggestionCandidate
 from gift_manager.suggestions.types import SuggestionContext
 
@@ -225,20 +223,6 @@ class GiftSuggestionService:
             preference_profile=preference_profile,
         )
 
-    def _get_today_generations_count(self) -> int:
-        now = timezone.now()
-        today_start = timezone.localtime(now).replace(hour=0, minute=0, second=0, microsecond=0)
-        timeout = float(getattr(settings, "GIFT_SUGGESTIONS_AI_TIMEOUT", 15.0))
-        in_flight_window = now - timedelta(seconds=int(timeout * 2))
-        return (
-            GiftSuggestionGeneration.objects.filter(
-                user=self.user,
-                created_at__gte=today_start,
-            )
-            .filter(Q(succeeded=True) | Q(succeeded=False, created_at__gte=in_flight_window))
-            .count()
-        )
-
     def _get_pending_ai_ideas(self) -> list[GiftSuggestion]:
         rec_filter = self._recipient_filter()
         return list(
@@ -258,13 +242,12 @@ class GiftSuggestionService:
             return AIBlock(ideas=[], notice=None, can_request_more=False)
 
         ideas = self._get_pending_ai_ideas()
-        today_count = self._get_today_generations_count()
-        daily_limit = getattr(settings, "GIFT_SUGGESTIONS_AI_DAILY_LIMIT", 20)
-
-        can_request_more = today_count < daily_limit
-        notice = "limit" if today_count >= daily_limit else None
-
-        return AIBlock(ideas=ideas, notice=notice, can_request_more=can_request_more)
+        limit_reached = daily_limit_reached(self.user)
+        return AIBlock(
+            ideas=ideas,
+            notice="limit" if limit_reached else None,
+            can_request_more=not limit_reached,
+        )
 
     def request_more_ideas(
         self,
@@ -278,26 +261,11 @@ class GiftSuggestionService:
             return AIBlock(ideas=[], notice=None, can_request_more=False)
 
         count = max(1, min(count, 5))
-        daily_limit = getattr(settings, "GIFT_SUGGESTIONS_AI_DAILY_LIMIT", 20)
-
-        user_model = get_user_model()
         rec_filter = self._recipient_filter()
-        with transaction.atomic():
-            user_model.objects.select_for_update().get(pk=self.user.pk)
-            today_count = self._get_today_generations_count()
-            if today_count >= daily_limit:
-                ideas = self._get_pending_ai_ideas()
-                return AIBlock(ideas=ideas, notice="limit", can_request_more=False)
-
-            model_name = getattr(self.ai_client, "model", "") if self.ai_client else ""
-            generation = GiftSuggestionGeneration.objects.create(
-                user=self.user,
-                prompt_version=PROMPT_VERSION,
-                model=model_name,
-                succeeded=False,
-                idea_count=0,
-                **rec_filter,
-            )
+        generation = reserve_generation(self.user, self.ai_client, PROMPT_VERSION, **rec_filter)
+        if generation is None:
+            ideas = self._get_pending_ai_ideas()
+            return AIBlock(ideas=ideas, notice="limit", can_request_more=False)
 
         start_time = time.monotonic()
         try:
@@ -318,7 +286,7 @@ class GiftSuggestionService:
             return AIBlock(ideas=ideas, notice="unavailable", can_request_more=False)
 
         with transaction.atomic():
-            user_model.objects.select_for_update().get(pk=self.user.pk)
+            get_user_model().objects.select_for_update().get(pk=self.user.pk)
             # Re-fetch existing normalized names for this user and recipient to catch any suggestion
             # created, accepted, or dismissed while the AI provider call was in flight.
             existing_blocked = set(
@@ -364,8 +332,7 @@ class GiftSuggestionService:
             generation.save(update_fields=["succeeded", "idea_count", "duration_ms"])
 
         ideas = self._get_pending_ai_ideas()
-        new_today_count = self._get_today_generations_count()
-        can_more = new_today_count < daily_limit
+        can_more = not daily_limit_reached(self.user)
         return AIBlock(ideas=ideas, notice=None, can_request_more=can_more)
 
     def accept_gift(self, gift_uuid: uuid.UUID) -> Relation:
