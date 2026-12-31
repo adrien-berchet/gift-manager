@@ -88,7 +88,7 @@ def test_update_profile_preferences_view_post_standard(client, user):
 
 
 def test_update_profile_preferences_view_post_htmx(client, user):
-    """HTMX POST to /profile/update-preferences/ returns status 204 with toast trigger."""
+    """An HTMX save shows a toast and refreshes the values that the page knows as saved."""
     client.force_login(user)
     url = reverse("gift_manager:update_profile_preferences")
 
@@ -100,7 +100,10 @@ def test_update_profile_preferences_view_post_htmx(client, user):
         },
         headers={"HX-Request": "true"},
     )
-    assert response.status_code == 204
+    assert response.status_code == 200
+    saved_values = response.content.decode()
+    assert 'id="tastes-saved-values" hx-swap-oob="innerHTML"' in saved_values
+    assert 'name="initial-preferences_notes" value="Updated via HTMX"' in saved_values
     assert "HX-Trigger" in response.headers
     trigger_data = json.loads(response.headers["HX-Trigger"])
     assert "showNotification" in trigger_data
