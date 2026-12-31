@@ -18,6 +18,7 @@ from gift_manager.suggestions.ai.client import AIStatusError
 from gift_manager.suggestions.ai.prompt import build_ai_payload
 from gift_manager.suggestions.history import build_recipient_history
 from gift_manager.tests.factories import PersonFactory
+from gift_manager.tests.factories import PersonGroupFactory
 from gift_manager.tests.factories import UserFactory
 from gift_manager.tests.suggestions.conftest import FakeAIClient
 
@@ -311,6 +312,28 @@ def test_short_names_friends_and_listed_givers_are_removed(user, share):
 
     note = client.payload["gifts"][0]["note"]
     assert note == "[name], [name] and [name] chose it"
+
+
+def test_names_of_group_members_and_their_accounts_are_removed(user, share):
+    """The user can name a member of a group without having access to that member."""
+    family, giver_group = PersonGroupFactory(), PersonGroupFactory()
+    share(user, family, level=PermissionLevel.VIEWER)
+    subgroup = PersonGroupFactory()
+    subgroup.parent_groups.add(giver_group)
+    for group, name, username in (
+        (family, "Bertrand", "bebert75"),
+        (giver_group, "Huguette", "tatahug"),
+        (subgroup, "Raymond", "momond"),
+    ):
+        PersonFactory(first_name=name, account=UserFactory(username=username)).groups.add(group)
+    names = ("Bertrand", "bebert75", "Huguette", "tatahug", "Raymond", "momond")
+    gift = receive(user, "Mug", 4, reaction_note=" ".join(names))
+    gift.giver_groups.add(giver_group)
+    client = ai_answer()
+
+    tastes.write_draft(user, client)
+
+    assert client.payload["gifts"][0]["note"] == " ".join(["[name]"] * len(names))
 
 
 def test_deleting_the_draft_shares_nothing(client, user, gifts, use_ai):

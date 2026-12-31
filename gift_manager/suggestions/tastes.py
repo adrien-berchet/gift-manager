@@ -16,11 +16,13 @@ from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 from django.utils.translation import get_language
 from django.utils.translation import gettext
 
 from gift_manager.models import TASTES_MAX_LENGTH
 from gift_manager.models import Person
+from gift_manager.models import PersonGroup
 from gift_manager.models import Profile
 from gift_manager.models import ReceivedGift
 from gift_manager.suggestions.ai.client import AIClient
@@ -127,11 +129,26 @@ def _current_lines(profile: Profile) -> dict[str, tuple[str, str]]:
 
 def _scrub_terms(user, gifts: list[ReceivedGift]) -> list[str]:
     """Return the names of people that must not reach the AI provider."""
-    terms = [user.username, user.first_name, user.last_name]
-    for person in Person.objects.accessible_by(user):
+    groups = list(PersonGroup.objects.accessible_by(user))
+    for gift in gifts:
+        groups.extend(gift.giver_groups.all())
+    # Notes can name the members of these groups, even those that the user has no access to
+    members = Person.objects.filter(
+        groups__in=PersonGroup.hierarchy_subquery(groups, include_start=True)
+    )
+    persons = Person.objects.filter(
+        Q(pk__in=Person.objects.accessible_by(user)) | Q(pk__in=members)
+    )
+    accounts = User.objects.filter(
+        Q(pk=user.pk)
+        | Q(profile__in=user.profile.friends.all())
+        | Q(pk__in=persons.filter(account__isnull=False).values("account"))
+    )
+    terms = []
+    for person in persons:
         terms.extend([person.first_name, person.family_name or "", str(person)])
-    for friend in User.objects.filter(profile__in=user.profile.friends.all()):
-        terms.extend([friend.username, friend.first_name, friend.last_name])
+    for account in accounts:
+        terms.extend([account.username, account.first_name, account.last_name])
     return collect_received_gift_scrub_terms(gifts, None, terms)
 
 
