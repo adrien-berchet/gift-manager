@@ -27,6 +27,7 @@ from gift_manager.models import Profile
 from gift_manager.models import ReceivedGift
 from gift_manager.suggestions.ai.client import AIClient
 from gift_manager.suggestions.ai.client import get_ai_client
+from gift_manager.suggestions.ai.prompt import COMMON_LABEL_WORDS
 from gift_manager.suggestions.ai.prompt import account_scrub_terms
 from gift_manager.suggestions.ai.prompt import collect_received_gift_scrub_terms
 from gift_manager.suggestions.ai.prompt import format_relative_recency
@@ -150,6 +151,8 @@ def _scrub_terms(user, gifts: list[ReceivedGift]) -> list[str]:
         terms.extend([person.first_name, person.family_name or "", str(person)])
     for account in accounts:
         terms.extend(account_scrub_terms(account))
+    # A family name such as "De" would be removed from every text, and tells nothing on its own
+    terms = [term for term in terms if term.casefold() not in COMMON_LABEL_WORDS]
     return collect_received_gift_scrub_terms(gifts, None, terms)
 
 
@@ -169,8 +172,21 @@ def _gift_payload(number: int, gift: ReceivedGift, terms: list[str]) -> dict[str
     return entry
 
 
+def _givers(gift: ReceivedGift) -> set[tuple[str, Any]]:
+    """Return what identifies each giver, the same for a contact and their linked account."""
+    givers = {("account", account.pk) for account in gift.giver_accounts.all()}
+    givers.update(
+        ("account", person.account_id) if person.account_id else ("person", person.pk)
+        for person in gift.giver_persons.all()
+    )
+    givers.update(("group", group.pk) for group in gift.giver_groups.all())
+    if gift.giver_label:
+        givers.add(("label", gift.giver_label.strip().casefold()))
+    return givers
+
+
 def _parse_lines(
-    raw: str, current: dict[str, tuple[str, str]], gift_count: int
+    raw: str, current: dict[str, tuple[str, str]], gifts: list[ReceivedGift]
 ) -> list[dict[str, Any]]:
     """Return the usable lines of the AI answer, as they are stored in ``tastes_draft``.
 
@@ -181,7 +197,7 @@ def _parse_lines(
     lines = []
     for item in json.loads(raw)["lines"]:
         field, text = item["field"], _clean_line(item["text"])
-        sources = {number for number in item["gifts"] if 1 <= number <= gift_count}
+        sources = {number for number in item["gifts"] if 1 <= number <= len(gifts)}
         if (
             field not in DRAFT_FIELDS
             or not text
@@ -195,15 +211,17 @@ def _parse_lines(
         seen.add(text.casefold())
         replaced_field, replaced_text = current.get(item["replaces"], ("", ""))
         replaces = replaced_text if replaced_field == field else ""
+        shared_givers = set.intersection(*(_givers(gifts[number - 1]) for number in sources))
+        from_one_giver = len(sources) == 1 or bool(shared_givers)
         lines.append(
             {
                 "key": uuid.uuid4().hex,
                 "field": field,
                 "text": text,
                 "replaces": replaces,
-                # Its giver could tell how this gift was rated. An updated list of what the user
-                # owns says nothing about it.
-                "from_one_gift": len(sources) == 1 and not (field == "owned_notes" and replaces),
+                # That giver could tell how their gifts were rated. An updated list of what the
+                # user owns says nothing about it.
+                "from_one_giver": from_one_giver and not (field == "owned_notes" and replaces),
             }
         )
     return lines[:MAX_DRAFT_LINES]
@@ -238,7 +256,7 @@ def write_draft(user, client: AIClient) -> str:
     start_time = time.monotonic()
     try:
         raw = client.generate(system=TASTES_SYSTEM_PROMPT, payload=payload, schema=TASTES_SCHEMA)
-        lines = _parse_lines(raw, current, len(gifts))
+        lines = _parse_lines(raw, current, gifts)
     except Exception as error:
         # Only the type, and no traceback: a parsing error can quote the answer, which is private
         logger.error(  # noqa: TRY400

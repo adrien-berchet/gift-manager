@@ -602,9 +602,9 @@ msgstr ""
 "plaisent."
 
 #: gift_manager/forms.py
-msgid "Clothing sizes, shoe size, favorite colors, preferred brands..."
+msgid "Clothing sizes, shoe size, ring size..."
 msgstr ""
-"Tailles de vêtements, pointure, couleurs préférées, marques appréciées..."
+"Tailles de vêtements, pointure, tour de doigt..."
 
 #: gift_manager/forms.py
 msgid "Allergies, dislikes, formats to avoid (e.g. no physical books)..."
@@ -1556,8 +1556,8 @@ msgid "Sizes"
 msgstr "Tailles"
 
 #: gift_manager/models.py
-msgid "Clothing size, shoe size, favorite colors, preferred brands."
-msgstr "Taille de vêtement, pointure, couleurs préférées, marques appréciées."
+msgid "Clothing size, shoe size, ring size."
+msgstr "Taille de vêtement, pointure, tour de doigt."
 
 #: gift_manager/models.py
 #: gift_manager/templates/gift_manager/includes/person_wishlist_tab_partial.html
@@ -2505,6 +2505,11 @@ msgstr "Suggestion introuvable."
 #: gift_manager/suggestions/tastes.py
 msgid "Tick at least one line to share."
 msgstr "Cochez au moins une ligne à partager."
+
+#: gift_manager/views/profile.py
+#, python-format
+msgid "“%(field)s” has changed since you opened this page: reload it first."
+msgstr "« %(field)s » a changé depuis que vous avez ouvert cette page : rechargez-la d'abord."
 
 #: gift_manager/suggestions/tastes.py
 msgid "This draft has changed since: reload the page."
@@ -7344,8 +7349,8 @@ msgid "Replaces:"
 msgstr "Remplace :"
 
 #: gift_manager/templates/gift_manager/profile/tastes_draft.html
-msgid "Comes from one gift: its giver may recognize it."
-msgstr "Vient d'un seul cadeau : la personne qui l'a offert pourrait le reconnaître."
+msgid "Comes from the gifts of one giver, who may recognize it."
+msgstr "Vient des cadeaux d'une seule personne, qui pourrait le reconnaître."
 
 #: gift_manager/templates/gift_manager/profile/tastes_draft.html
 msgid "Share the ticked lines"
@@ -7356,8 +7361,8 @@ msgid "Delete the draft"
 msgstr "Supprimer le brouillon"
 
 #: gift_manager/templates/gift_manager/profile/tastes_draft.html
-msgid "Your friends can read the lines you share."
-msgstr "Vos amis peuvent lire les lignes que vous partagez."
+msgid "Your friends can read the lines you share. The other lines are deleted."
+msgstr "Vos amis peuvent lire les lignes que vous partagez. Les autres lignes sont supprimées."
 
 #: gift_manager/templates/gift_manager/profile/tastes_draft.html
 msgid "Write a draft from my gifts"

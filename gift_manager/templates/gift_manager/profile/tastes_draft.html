@@ -1,8 +1,8 @@
 {% load i18n %}
-<div id="tastes-draft">
+<div id="tastes-draft" data-restore-focus>
 {% if draft_groups %}
     <div class="border rounded-3 p-3 mb-4">
-        <h3 class="h6 fw-semibold mb-1">
+        <h3 class="h6 fw-semibold mb-1" tabindex="-1" data-focus-fallback>
             <i class="fas fa-wand-magic-sparkles text-primary me-2" aria-hidden="true"></i>{% trans "Your draft" %}
         </h3>
         <p class="small text-muted mb-3">
@@ -20,16 +20,16 @@
                 <div class="d-flex align-items-start gap-2 mb-2">
                     <input class="form-check-input mt-2 flex-shrink-0" type="checkbox" name="line" value="{{ line.key }}"
                            aria-label="{% blocktrans with text=line.text %}Share “{{ text }}”{% endblocktrans %}"
-                           {% if not line.from_one_gift %}checked{% endif %}>
+                           {% if not line.from_one_giver %}checked{% endif %}>
                     <div class="flex-grow-1">
                         {% if line.replaces %}
                         <div class="small text-muted mb-1">{% trans "Replaces:" %} <s>{{ line.replaces }}</s></div>
                         {% endif %}
                         <textarea class="form-control form-control-sm tastes-draft-line" name="text-{{ line.key }}" rows="1" maxlength="200"
-                                  aria-label="{{ label }}">{{ line.text }}</textarea>
-                        {% if line.from_one_gift %}
+                                  aria-label="{{ label }} ({{ forloop.counter }})">{{ line.text }}</textarea>
+                        {% if line.from_one_giver %}
                         <div class="small text-warning-emphasis mt-1">
-                            <i class="fas fa-triangle-exclamation me-1" aria-hidden="true"></i>{% trans "Comes from one gift: its giver may recognize it." %}
+                            <i class="fas fa-triangle-exclamation me-1" aria-hidden="true"></i>{% trans "Comes from the gifts of one giver, who may recognize it." %}
                         </div>
                         {% endif %}
                     </div>
@@ -37,24 +37,24 @@
                 {% endfor %}
             </fieldset>
             {% endfor %}
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary btn-sm">{% trans "Share the ticked lines" %}</button>
+                <button type="submit" form="tastes-draft-delete-form" class="btn btn-outline-secondary btn-sm">{% trans "Delete the draft" %}</button>
+            </div>
         </form>
-        <div class="d-flex flex-wrap gap-2">
-            <button type="submit" form="tastes-draft-form" class="btn btn-primary btn-sm">{% trans "Share the ticked lines" %}</button>
-            <form method="post" action="{% url 'gift_manager:tastes_draft_delete' %}"
-                  hx-post="{% url 'gift_manager:tastes_draft_delete' %}" hx-target="#tastes-draft" hx-swap="outerHTML">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-outline-secondary btn-sm">{% trans "Delete the draft" %}</button>
-            </form>
-        </div>
-        <div class="form-text">{% trans "Your friends can read the lines you share." %}</div>
+        <form method="post" id="tastes-draft-delete-form" action="{% url 'gift_manager:tastes_draft_delete' %}"
+              hx-post="{% url 'gift_manager:tastes_draft_delete' %}" hx-target="#tastes-draft" hx-swap="outerHTML">
+            {% csrf_token %}
+        </form>
+        <div class="form-text">{% trans "Your friends can read the lines you share. The other lines are deleted." %}</div>
     </div>
 {% elif draft_available and received_gifts_count %}
     <div class="border rounded-3 p-3 mb-4">
-        <h3 class="h6 fw-semibold mb-2">
+        <h3 class="h6 fw-semibold mb-2"{% if not draft_notice %} tabindex="-1" data-focus-fallback{% endif %}>
             <i class="fas fa-wand-magic-sparkles text-primary me-2" aria-hidden="true"></i>{% trans "Write a draft from my gifts" %}
         </h3>
         {% if draft_notice %}
-        <p class="mb-2" role="status"><i class="fas fa-circle-info me-1" aria-hidden="true"></i>{{ draft_notice }}</p>
+        <p class="mb-2" role="status" tabindex="-1" data-focus-fallback><i class="fas fa-circle-info me-1" aria-hidden="true"></i>{{ draft_notice }}</p>
         {% endif %}
         <p class="mb-2">
             {% trans "The AI reads the gifts you received, with your ratings and notes, and proposes a few lines. Only you see the draft, and nothing is shared until you approve it." %}

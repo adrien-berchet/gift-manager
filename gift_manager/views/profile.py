@@ -438,6 +438,12 @@ class ShareTastesDraftView(LoginRequiredMixin, View):
         if "likes_notes" in data:
             # The section is replaced: the fields being edited are saved with the lines
             form = ProfilePreferencesForm(data, instance=profile)
+            changed_elsewhere = form.fields_changed_elsewhere()
+            if changed_elsewhere:
+                raise ValidationError(
+                    gettext("“%(field)s” has changed since you opened this page: reload it first.")
+                    % {"field": changed_elsewhere[0]}
+                )
             if not form.is_valid():
                 raise ValidationError(next(iter(form.errors.values()))[0])
             form.save()

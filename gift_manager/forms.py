@@ -1427,12 +1427,14 @@ class InvitationForm(forms.Form):
         return self.cleaned_data["recipient_email"].casefold()
 
 
-class PlainLineBreaksTextarea(forms.Textarea):
-    """Textarea whose line breaks count as one character, as for ``maxlength`` in browsers."""
+class NotesField(forms.CharField):
+    """Text whose line breaks are the same in the page, in the database and for ``maxlength``."""
 
-    def value_from_datadict(self, data, files, name):
-        value = super().value_from_datadict(data, files, name)
-        return value.replace("\r\n", "\n") if value else value
+    def to_python(self, value):
+        return super().to_python(value).replace("\r\n", "\n")
+
+    def has_changed(self, initial, data):
+        return super().has_changed(self.to_python(initial), data)
 
 
 class ProfilePreferencesForm(forms.ModelForm):
@@ -1456,16 +1458,17 @@ class ProfilePreferencesForm(forms.ModelForm):
             "public_interests",
             "ai_share_self_profile",
         ]
+        field_classes = dict.fromkeys(
+            ("likes_notes", "owned_notes", "preferences_notes", "avoid_notes"), NotesField
+        )
         widgets = {
-            "likes_notes": PlainLineBreaksTextarea(attrs={"class": "form-textarea", "rows": 3}),
-            "owned_notes": PlainLineBreaksTextarea(attrs={"class": "form-textarea", "rows": 3}),
+            "likes_notes": forms.Textarea(attrs={"class": "form-textarea", "rows": 3}),
+            "owned_notes": forms.Textarea(attrs={"class": "form-textarea", "rows": 3}),
             "preferences_notes": forms.Textarea(
                 attrs={
                     "class": "form-textarea",
                     "rows": 3,
-                    "placeholder": gettext_lazy(
-                        "Clothing sizes, shoe size, favorite colors, preferred brands..."
-                    ),
+                    "placeholder": gettext_lazy("Clothing sizes, shoe size, ring size..."),
                 }
             ),
             "avoid_notes": forms.Textarea(
@@ -1479,6 +1482,29 @@ class ProfilePreferencesForm(forms.ModelForm):
             ),
             "ai_share_self_profile": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The page also sends the values it was opened with, for ``fields_changed_elsewhere``
+        for field in self.fields.values():
+            field.show_hidden_initial = True
+
+    def fields_changed_elsewhere(self) -> list[str]:
+        """Return the labels of the fields that saving this form would set back to an old value.
+
+        Their saved value is neither the one that the page was opened with nor the submitted one.
+        """
+        labels = []
+        for bound in self:
+            opened_with = bound.field.hidden_widget().value_from_datadict(
+                self.data, self.files, bound.html_initial_name
+            )
+            if all(
+                bound.field.has_changed(self.initial[bound.name], value)
+                for value in (opened_with, bound.data)
+            ):
+                labels.append(bound.label)
+        return labels
 
 
 class WishForm(forms.ModelForm):

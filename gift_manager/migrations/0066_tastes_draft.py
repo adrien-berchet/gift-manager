@@ -51,7 +51,7 @@ class Migration(migrations.Migration):
             name="preferences_notes",
             field=models.TextField(
                 blank=True,
-                help_text="Clothing size, shoe size, favorite colors, preferred brands.",
+                help_text="Clothing size, shoe size, ring size.",
                 verbose_name="Sizes",
             ),
         ),

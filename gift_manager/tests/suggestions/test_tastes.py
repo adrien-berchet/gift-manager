@@ -104,10 +104,41 @@ def test_draft_changes_no_field_and_flags_lines_from_one_gift(user, gifts):
 
     profile = saved(user)
     assert (profile.likes_notes, profile.owned_notes, profile.avoid_notes) == ("", "", "")
-    assert [(draft["text"], draft["from_one_gift"]) for draft in profile.tastes_draft] == [
+    assert [(draft["text"], draft["from_one_giver"]) for draft in profile.tastes_draft] == [
         ("Blacksad comics", False),
         ("No scented candles", True),
     ]
+
+
+def test_draft_flags_lines_from_several_gifts_of_one_giver(user):
+    """A contact and their linked account are the same giver."""
+    account = UserFactory()
+    aunt, uncle = PersonFactory(account=account), PersonFactory()
+    candle, soap, mug, vase, pen = (
+        receive(user, title, 1, received_on=dt.date(2026, 12, 20 - day))
+        for day, title in enumerate(("Candle", "Soap", "Mug", "Vase", "Pen"))
+    )
+    candle.giver_accounts.add(account)
+    soap.giver_persons.add(aunt, uncle)
+    mug.giver_persons.add(uncle)
+    ReceivedGift.objects.filter(pk__in=(vase.pk, pen.pk)).update(giver_label="Marie")
+
+    tastes.write_draft(
+        user,
+        ai_answer(
+            line("From the aunt", gifts=[1, 2]),
+            line("From both", gifts=[1, 2, 3]),
+            line("From Marie", gifts=[4, 5]),
+            line("From Marie and the uncle", gifts=[3, 4]),
+        ),
+    )
+
+    assert {draft["text"]: draft["from_one_giver"] for draft in saved(user).tastes_draft} == {
+        "From the aunt": True,
+        "From both": False,
+        "From Marie": True,
+        "From Marie and the uncle": False,
+    }
 
 
 def test_draft_shows_the_line_it_updates(user, gifts):
@@ -123,7 +154,7 @@ def test_draft_shows_the_line_it_updates(user, gifts):
     ]
     (draft,) = saved(user).tastes_draft
     assert draft["replaces"] == "Blacksad, volumes 1 to 2"
-    assert draft["from_one_gift"] is False
+    assert draft["from_one_giver"] is False
 
 
 def test_draft_skips_unusable_lines(user, gifts):
@@ -246,7 +277,8 @@ def test_too_long_field_shares_nothing_and_keeps_the_draft(client, user, gifts, 
     response = client.post(
         reverse("gift_manager:tastes_draft_share"),
         ticked(saved(user), "Blacksad comics")
-        | {"likes_notes": "x" * TASTES_MAX_LENGTH, "avoid_notes": "Peanuts"},
+        | {"likes_notes": "x" * TASTES_MAX_LENGTH, "avoid_notes": "Peanuts"}
+        | {"initial-likes_notes": "x" * TASTES_MAX_LENGTH},
         headers={"HX-Request": "true"},
     )
 
@@ -272,13 +304,9 @@ def test_sharing_without_a_ticked_line_keeps_the_draft(client, user, gifts, use_
 def test_page_of_an_older_draft_changes_nothing(client, user, gifts, use_ai):
     use_ai(ai_answer(line("Blacksad comics")))
     client.post(reverse("gift_manager:tastes_draft_write"))
-    old_page = ticked(saved(user), "Blacksad comics") | {
-        "likes_notes": "Old text",
-        "ai_share_self_profile": "on",
-    }
+    old_page = ticked(saved(user), "Blacksad comics") | {"likes_notes": "Old page"}
     use_ai(ai_answer(line("Board games")))
     client.post(reverse("gift_manager:tastes_draft_write"))
-    Profile.objects.filter(user=user).update(likes_notes="New text")
 
     response = client.post(
         reverse("gift_manager:tastes_draft_share"), old_page, headers={"HX-Request": "true"}
@@ -286,9 +314,50 @@ def test_page_of_an_older_draft_changes_nothing(client, user, gifts, use_ai):
 
     assert response.status_code == 422
     profile = saved(user)
-    assert profile.likes_notes == "New text"
-    assert not profile.ai_share_self_profile
+    assert profile.likes_notes == ""
     assert [draft["text"] for draft in profile.tastes_draft] == ["Board games"]
+
+
+@pytest.mark.parametrize(
+    "changed_elsewhere", [{"avoid_notes": "Peanut allergy"}, {"ai_share_self_profile": False}]
+)
+def test_old_page_does_not_undo_a_change_made_elsewhere(
+    client, user, gifts, use_ai, changed_elsewhere
+):
+    use_ai(ai_answer(line("Blacksad comics")))
+    Profile.objects.filter(user=user).update(ai_share_self_profile=True)
+    client.post(reverse("gift_manager:tastes_draft_write"))
+    opened_with = {"initial-avoid_notes": "", "initial-ai_share_self_profile": "True"}
+    page = {"likes_notes": "", "avoid_notes": "", "ai_share_self_profile": "on"} | opened_with
+    Profile.objects.filter(user=user).update(**changed_elsewhere)
+
+    response = client.post(
+        reverse("gift_manager:tastes_draft_share"), ticked(saved(user), "Blacksad comics") | page
+    )
+
+    assert response.status_code == 302
+    profile = saved(user)
+    for field, value in changed_elsewhere.items():
+        assert getattr(profile, field) == value
+    assert profile.likes_notes == ""
+    assert profile.tastes_draft
+
+
+def test_sharing_works_after_saving_from_the_same_page(client, user, gifts, use_ai):
+    """The page still holds the values it was opened with, before the save."""
+    use_ai(ai_answer(line("Blacksad comics")))
+    client.post(reverse("gift_manager:tastes_draft_write"))
+    page = {"initial-avoid_notes": "", "avoid_notes": "Peanuts\r\nNuts"}
+    client.post(reverse("gift_manager:update_profile_preferences"), page)
+
+    client.post(
+        reverse("gift_manager:tastes_draft_share"),
+        ticked(saved(user), "Blacksad comics") | page | {"likes_notes": ""},
+    )
+
+    profile = saved(user)
+    assert profile.likes_notes == "Blacksad comics"
+    assert profile.avoid_notes == "Peanuts\nNuts"
 
 
 def test_line_breaks_count_once_in_the_longest_text(client, user):
@@ -312,6 +381,22 @@ def test_short_names_friends_and_listed_givers_are_removed(user, share):
 
     note = client.payload["gifts"][0]["note"]
     assert note == "[name], [name] and [name] chose it"
+
+
+def test_common_words_of_the_givers_stay_in_the_gifts(user, share):
+    share(user, PersonFactory(first_name="Ana", family_name="De"), level=PermissionLevel.VIEWER)
+    for label in ("Aunt Marie and Uncle Jo", "Les amis du club"):
+        receive(user, "Dungeons and Dragons", giver_label=label)
+    receive(user, "Les Cités obscures", reaction_note="Un jeu de cartes de Jo, marie et Ana")
+    client = ai_answer()
+
+    tastes.write_draft(user, client)
+
+    gifts = client.payload["gifts"]
+    assert {gift["title"] for gift in gifts} == {"Dungeons and Dragons", "Les Cités obscures"}
+    assert [gift["note"] for gift in gifts if "note" in gift] == [
+        "Un jeu de cartes de [name], [name] et [name]"
+    ]
 
 
 def test_names_of_group_members_and_their_accounts_are_removed(user, share):

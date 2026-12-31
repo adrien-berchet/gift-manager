@@ -1,5 +1,5 @@
 {% load i18n %}
-<div id="tastes-section">
+<div id="tastes-section" data-restore-focus>
 {% include "gift_manager/profile/tastes_draft.html" %}
 <form method="post" action="{% url 'gift_manager:update_profile_preferences' %}" id="profile-preferences-form"
       hx-post="{% url 'gift_manager:update_profile_preferences' %}" hx-swap="none" data-keep-button-label>

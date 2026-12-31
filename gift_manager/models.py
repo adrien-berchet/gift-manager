@@ -567,7 +567,7 @@ class Profile(models.Model):
     preferences_notes = models.TextField(
         gettext_lazy("Sizes"),
         blank=True,
-        help_text=gettext_lazy("Clothing size, shoe size, favorite colors, preferred brands."),
+        help_text=gettext_lazy("Clothing size, shoe size, ring size."),
     )
     avoid_notes = models.TextField(
         gettext_lazy("Things to avoid"),

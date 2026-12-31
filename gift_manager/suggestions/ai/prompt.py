@@ -557,6 +557,23 @@ def _build_all_time_preferences(
     return None
 
 
+# Words of a free-text giver, such as "Aunt Marie and Uncle Paul", that name nobody. Any other word
+# may be a name, even in lower case.
+# fmt: off
+COMMON_LABEL_WORDS = frozenset({
+    "a", "an", "and", "at", "by", "for", "from", "in", "my", "of", "on", "our", "the", "to",
+    "with", "au", "aux", "avec", "chez", "de", "des", "du", "en", "et", "la", "le", "les", "ma",
+    "mes", "mon", "nos", "notre", "par", "pour", "sa", "ses", "son", "un", "une", "aunt",
+    "auntie", "brother", "club", "colleagues", "cousin", "cousins", "family", "father", "friend",
+    "friends", "granddad", "grandma", "grandpa", "mother", "neighbors", "neighbours", "parents",
+    "sister", "team", "uncle", "work", "ami", "amie", "amies", "amis", "collègue", "collègues",
+    "copains", "copines", "cousine", "cousines", "famille", "frère", "mamie", "maman", "mère",
+    "oncle", "papa", "papi", "père", "soeur", "sœur", "tante", "tata", "tonton", "travail",
+    "voisin", "voisine", "voisins", "équipe",
+})
+# fmt: on
+
+
 def collect_received_gift_scrub_terms(
     gifts: list[ReceivedGift],
     recipient: Person | None,
@@ -569,7 +586,11 @@ def collect_received_gift_scrub_terms(
     extra_terms = list(terms)
     for rg in gifts:
         if rg.giver_label:
-            extra_terms.extend(re.findall(r"\w{3,}", rg.giver_label))
+            extra_terms.extend(
+                word
+                for word in re.findall(r"\w{2,}", rg.giver_label)
+                if word.casefold() not in COMMON_LABEL_WORDS
+            )
         for p in rg.giver_persons.all():
             if recipient is None or p.pk != recipient.pk:
                 extra_terms.extend([p.first_name, p.family_name or "", str(p)])
