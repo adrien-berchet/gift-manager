@@ -1,7 +1,8 @@
 {% load i18n %}
 <div id="tastes-section" data-restore-focus>
 {% include "gift_manager/profile/tastes_draft.html" %}
-<form method="post" action="{% url 'gift_manager:update_profile_preferences' %}" id="profile-preferences-form"
+{# Without autocomplete="off", browsers can put an old text back next to newer saved values #}
+<form method="post" action="{% url 'gift_manager:update_profile_preferences' %}" id="profile-preferences-form" autocomplete="off"
       hx-post="{% url 'gift_manager:update_profile_preferences' %}" hx-swap="none" data-keep-button-label>
     {% csrf_token %}
     <div id="tastes-saved-values" hidden>{{ preferences_form.saved_values }}</div>

@@ -64,6 +64,39 @@ def test_the_list_display_choices_stay_in_their_card_on_a_narrow_phone(
     assert overflow <= 0
 
 
+def test_saving_an_old_page_keeps_and_shows_the_newer_changes(
+    page: Page, live_server, seed_data_e2e
+):
+    login_as(page, live_server.url, "alice")
+    open_page(page, live_server.url + reverse("gift_manager:profile_tastes"))
+    sizes = page.locator("[name=preferences_notes]")
+    save_button = page.locator("#profile-preferences-form button[type=submit]")
+    alice = Profile.objects.filter(user__username="alice")
+    for text in ("Shoe size 38", "Shoe size 39"):
+        sizes.fill(text)
+        with page.expect_response("**/profile/update-preferences/"):
+            save_button.click()
+        expect(save_button).to_be_enabled()
+    assert alice.get().preferences_notes == "Shoe size 39"
+
+    alice.update(avoid_notes="Peanut allergy")
+    for text in ("Shoe size 40", "Shoe size 41"):
+        sizes.fill(text)
+        with page.expect_response("**/profile/update-preferences/"):
+            save_button.click()
+        expect(page.locator("[name=avoid_notes]")).to_have_value("Peanut allergy")
+        expect(save_button).to_be_enabled()
+    saved = alice.get()
+    assert (saved.preferences_notes, saved.avoid_notes) == ("Shoe size 41", "Peanut allergy")
+
+    alice.update(preferences_notes="Shoe size 36")
+    sizes.fill("Shoe size 42")
+    save_button.click()
+    expect(page.locator(".toast", has_text="“Sizes” has also changed")).to_be_visible()
+    expect(sizes).to_have_value("Shoe size 42")
+    assert alice.get().preferences_notes == "Shoe size 36"
+
+
 @pytest.mark.mobile
 @pytest.mark.parametrize("width", [1280, 360], ids=["computer", "phone"])
 def test_a_draft_of_tastes_is_written_then_shared(

@@ -1486,25 +1486,43 @@ class ProfilePreferencesForm(forms.ModelForm):
         }
 
     def saved_values(self) -> SafeString:
-        """Return hidden inputs with the values of the fields, for ``fields_changed_elsewhere``."""
+        """Return hidden inputs with the values of the fields, for ``clean``."""
         return format_html_join("", "{}", ((bound.as_hidden(only_initial=True),) for bound in self))
 
-    def fields_changed_elsewhere(self) -> list[str]:
-        """Return the labels of the fields that saving this form would set back to an old value.
+    def clean(self):
+        """Keep what has changed on another page since this one was opened.
 
-        Their saved value is neither the last one that the page knew nor the submitted one.
+        A field edited on both sides is refused: only the user can choose between the two values.
         """
-        labels = []
+        cleaned_data = super().clean()
+        self.kept_fields = []
         for bound in self:
+            has_changed, saved = bound.field.has_changed, self.initial[bound.name]
             last_known = bound.field.hidden_widget().value_from_datadict(
                 self.data, self.files, bound.html_initial_name
             )
-            if all(
-                bound.field.has_changed(self.initial[bound.name], value)
-                for value in (last_known, bound.data)
-            ):
-                labels.append(bound.label)
-        return labels
+            if not has_changed(saved, last_known) or not has_changed(saved, bound.data):
+                continue
+            if has_changed(last_known, bound.data):
+                raise forms.ValidationError(
+                    gettext(
+                        "“%(field)s” has also changed on another page. "
+                        "Copy your text, then reload this page."
+                    )
+                    % {"field": bound.label}
+                )
+            cleaned_data[bound.name] = saved
+            self.kept_fields.append(bound.name)
+        return cleaned_data
+
+    def kept_fields_notice(self) -> str:
+        """Tell which fields kept a newer value, as the user may have wanted the one they saw."""
+        if not self.kept_fields:
+            return ""
+        labels = ", ".join(str(self[name].label) for name in self.kept_fields)
+        return gettext("Newer changes from another page were kept, check them: %(fields)s.") % {
+            "fields": labels
+        }
 
 
 class WishForm(forms.ModelForm):

@@ -2506,10 +2506,15 @@ msgstr "Suggestion introuvable."
 msgid "Tick at least one line to share."
 msgstr "Cochez au moins une ligne à partager."
 
-#: gift_manager/views/profile.py
+#: gift_manager/forms.py
 #, python-format
-msgid "“%(field)s” has changed since you opened this page: reload it first."
-msgstr "« %(field)s » a changé depuis que vous avez ouvert cette page : rechargez-la d'abord."
+msgid "Newer changes from another page were kept, check them: %(fields)s."
+msgstr "Des changements plus récents, faits sur une autre page, ont été gardés, vérifiez-les : %(fields)s."
+
+#: gift_manager/forms.py
+#, python-format
+msgid "“%(field)s” has also changed on another page. Copy your text, then reload this page."
+msgstr "« %(field)s » a aussi changé sur une autre page. Copiez votre texte, puis rechargez cette page."
 
 #: gift_manager/suggestions/tastes.py
 msgid "This draft has changed since: reload the page."
