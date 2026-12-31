@@ -10,6 +10,7 @@ from django.urls import reverse
 from gift_manager import wishlist
 from gift_manager.forms import ProfilePreferencesForm
 from gift_manager.forms import WishForm
+from gift_manager.models import GiftTag
 from gift_manager.models import Profile
 from gift_manager.models import Wish
 from gift_manager.models import WishPriority
@@ -115,30 +116,70 @@ def test_update_profile_preferences_view_post_htmx(client, user):
     assert user.profile.ai_share_self_profile is False
 
 
-@pytest.mark.parametrize("headers", [{"HX-Request": "true"}, {}], ids=["htmx", "no-js"])
-def test_saving_preferences_from_an_old_page_keeps_newer_changes(client, user, headers):
-    """The page was opened before an allergy was added and the AI consent withdrawn elsewhere."""
+@pytest.fixture
+def save_old_page(client, user):
+    """Save a page opened with a consent and no text, after changes made elsewhere."""
     client.force_login(user)
-    Profile.objects.filter(user=user).update(avoid_notes="Peanut allergy")
 
-    response = client.post(
-        reverse("gift_manager:update_profile_preferences"),
-        {
+    def _save(changed_elsewhere, **edits):
+        Profile.objects.filter(user=user).update(**changed_elsewhere)
+        page = {
             "initial-preferences_notes": "",
-            "preferences_notes": "Shoe size 42",
             "initial-avoid_notes": "",
-            "avoid_notes": "",
             "initial-ai_share_self_profile": "True",
             "ai_share_self_profile": "on",
-        },
-        headers=headers,
+        }
+        response = client.post(
+            reverse("gift_manager:update_profile_preferences"),
+            page | edits,
+            headers={"HX-Request": "true"},
+        )
+        return response, Profile.objects.get(user=user)
+
+    return _save
+
+
+def test_saving_an_old_page_keeps_the_newer_changes(user, save_old_page):
+    """The other fields of the page show these changes, or the next save would undo them."""
+    tag = GiftTag.objects.create(name="Comics", is_public=True)
+    user.profile.public_interests.add(tag)
+
+    response, profile = save_old_page(
+        {"avoid_notes": "Peanut allergy", "ai_share_self_profile": False},
+        preferences_notes="Shoe size 42",
     )
 
-    assert response.status_code == (422 if headers else 302)
-    profile = Profile.objects.get(user=user)
+    assert response.status_code == 200
+    assert profile.preferences_notes == "Shoe size 42"
     assert profile.avoid_notes == "Peanut allergy"
-    assert profile.preferences_notes == ""
     assert profile.ai_share_self_profile is False
+    assert list(profile.public_interests.all()) == [tag]
+    updates = response.content.decode()
+    for name in ("avoid_notes", "ai_share_self_profile", "public_interests"):
+        assert f'id="id_{name}"' in updates
+    assert 'id="id_preferences_notes"' not in updates
+    message = json.loads(response["HX-Trigger"])["showNotification"]["message"]
+    assert "Newer changes from another page were kept" in message
+    assert "Things to avoid" in message
+    assert "Sizes" not in message
+
+
+def test_a_field_edited_on_two_pages_is_refused(save_old_page):
+    response, profile = save_old_page(
+        {"avoid_notes": "Peanut allergy"}, avoid_notes="Wool", preferences_notes="Shoe size 42"
+    )
+
+    assert response.status_code == 422
+    message = json.loads(response["HX-Trigger"])["showNotification"]["message"]
+    assert "“Things to avoid” has also changed" in message
+    assert (profile.avoid_notes, profile.preferences_notes) == ("Peanut allergy", "")
+
+
+def test_the_same_edit_on_two_pages_is_accepted(save_old_page):
+    response, profile = save_old_page({"avoid_notes": "Wool"}, avoid_notes="Wool")
+
+    assert response.status_code == 200
+    assert profile.avoid_notes == "Wool"
 
 
 def test_profile_detail_view_supplies_preferences_form(client, user):

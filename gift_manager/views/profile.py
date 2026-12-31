@@ -17,6 +17,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
+from django.utils.html import format_html_join
 from django.utils.translation import get_language
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy
@@ -396,14 +397,28 @@ class UpdateProfilePreferencesView(LoginRequiredMixin, View):
         profile = Profile.objects.select_for_update().get(user=request.user)
         form = ProfilePreferencesForm(request.POST, instance=profile)
         ok = form.is_valid()
-        saved_values = ""
+        page_updates = ""
         if ok:
             form.save()
-            message = gettext("Profile preferences saved successfully.")
-            # The page stays open: its next edits start from what was just saved
-            saved_values = format_html(
-                '<div id="tastes-saved-values" hx-swap-oob="innerHTML">{}</div>',
-                ProfilePreferencesForm(instance=profile).saved_values(),
+            message = " ".join(
+                filter(
+                    None,
+                    (gettext("Profile preferences saved successfully."), form.kept_fields_notice()),
+                )
+            )
+            # The page stays open: its next edits start from what is now saved
+            saved_form = ProfilePreferencesForm(instance=profile)
+            page_updates = format_html(
+                '<div id="tastes-saved-values" hx-swap-oob="innerHTML">{}</div>{}',
+                saved_form.saved_values(),
+                format_html_join(
+                    "",
+                    "{}",
+                    (
+                        (saved_form[name].as_widget(attrs={"hx-swap-oob": "true"}),)
+                        for name in form.kept_fields
+                    ),
+                ),
             )
         else:
             first_error = next(iter(form.errors.values()))[0] if form.errors else ""
@@ -414,7 +429,7 @@ class UpdateProfilePreferencesView(LoginRequiredMixin, View):
             message,
             redirect_to="gift_manager:profile_tastes",
             ok=ok,
-            content=saved_values,
+            content=page_updates,
         )
 
 
@@ -443,21 +458,23 @@ class ShareTastesDraftView(LoginRequiredMixin, View):
     """Add the ticked lines of the draft to the tastes that friends can read."""
 
     @transaction.atomic
-    def _share(self, data, texts: dict[str, str]) -> tuple[Profile, int]:
+    def _share(self, data, texts: dict[str, str]) -> tuple[Profile, int, str]:
         profile = Profile.objects.select_for_update().get(user=self.request.user)
+        kept_fields_notice = ""
         if "likes_notes" in data:
             # The section is replaced: the fields being edited are saved with the lines
             form = ProfilePreferencesForm(data, instance=profile)
             if not form.is_valid():
                 raise ValidationError(next(iter(form.errors.values()))[0])
             form.save()
-        return profile, tastes.share_draft_lines(profile, texts)
+            kept_fields_notice = form.kept_fields_notice()
+        return profile, tastes.share_draft_lines(profile, texts), kept_fields_notice
 
     def post(self, request, *args, **kwargs):
         is_htmx = request.headers.get("HX-Request") == "true"
         texts = {key: request.POST.get(f"text-{key}", "") for key in request.POST.getlist("line")}
         try:
-            profile, count = self._share(request.POST, texts)
+            profile, count, kept_fields_notice = self._share(request.POST, texts)
         except ValidationError as error:
             response = settings_form_response(
                 request, error.messages[0], redirect_to="gift_manager:profile_tastes", ok=False
@@ -478,6 +495,8 @@ class ShareTastesDraftView(LoginRequiredMixin, View):
             sentences.append(
                 gettext("The AI does not use your tastes for your friends: you can allow it below.")
             )
+        if kept_fields_notice:
+            sentences.append(kept_fields_notice)
         notice = " ".join(sentences)
         content = (
             render_to_string(

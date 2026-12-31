@@ -64,7 +64,7 @@ def test_the_list_display_choices_stay_in_their_card_on_a_narrow_phone(
     assert overflow <= 0
 
 
-def test_preferences_can_be_saved_twice_but_not_from_an_old_page(
+def test_saving_an_old_page_keeps_and_shows_the_newer_changes(
     page: Page, live_server, seed_data_e2e
 ):
     login_as(page, live_server.url, "alice")
@@ -80,12 +80,21 @@ def test_preferences_can_be_saved_twice_but_not_from_an_old_page(
     assert alice.get().preferences_notes == "Shoe size 39"
 
     alice.update(avoid_notes="Peanut allergy")
-    sizes.fill("Shoe size 40")
-    save_button.click()
+    for text in ("Shoe size 40", "Shoe size 41"):
+        sizes.fill(text)
+        with page.expect_response("**/profile/update-preferences/"):
+            save_button.click()
+        expect(page.locator("[name=avoid_notes]")).to_have_value("Peanut allergy")
+        expect(save_button).to_be_enabled()
+    saved = alice.get()
+    assert (saved.preferences_notes, saved.avoid_notes) == ("Shoe size 41", "Peanut allergy")
 
-    expect(page.locator(".toast", has_text="“Things to avoid” has changed")).to_be_visible()
-    expect(sizes).to_have_value("Shoe size 40")
-    assert alice.get().avoid_notes == "Peanut allergy"
+    alice.update(preferences_notes="Shoe size 36")
+    sizes.fill("Shoe size 42")
+    save_button.click()
+    expect(page.locator(".toast", has_text="“Sizes” has also changed")).to_be_visible()
+    expect(sizes).to_have_value("Shoe size 42")
+    assert alice.get().preferences_notes == "Shoe size 36"
 
 
 @pytest.mark.mobile

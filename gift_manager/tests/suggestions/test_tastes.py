@@ -321,7 +321,7 @@ def test_page_of_an_older_draft_changes_nothing(client, user, gifts, use_ai):
 @pytest.mark.parametrize(
     "changed_elsewhere", [{"avoid_notes": "Peanut allergy"}, {"ai_share_self_profile": False}]
 )
-def test_old_page_does_not_undo_a_change_made_elsewhere(
+def test_sharing_from_an_old_page_keeps_the_newer_changes(
     client, user, gifts, use_ai, changed_elsewhere
 ):
     use_ai(ai_answer(line("Blacksad comics")))
@@ -332,15 +332,16 @@ def test_old_page_does_not_undo_a_change_made_elsewhere(
     Profile.objects.filter(user=user).update(**changed_elsewhere)
 
     response = client.post(
-        reverse("gift_manager:tastes_draft_share"), ticked(saved(user), "Blacksad comics") | page
+        reverse("gift_manager:tastes_draft_share"),
+        ticked(saved(user), "Blacksad comics") | page,
+        follow=True,
     )
 
-    assert response.status_code == 302
+    assert "Newer changes from another page were kept" in response.content.decode()
     profile = saved(user)
     for field, value in changed_elsewhere.items():
         assert getattr(profile, field) == value
-    assert profile.likes_notes == ""
-    assert profile.tastes_draft
+    assert profile.likes_notes == "Blacksad comics"
 
 
 def test_sharing_works_after_saving_from_the_same_page(client, user, gifts, use_ai):
