@@ -212,8 +212,10 @@
             input.addEventListener("keydown", (event) => this.handleKeydown(event));
             input.addEventListener("input", () => this.handleInput());
             input.addEventListener("paste", () => this.selectTextWhenClosed());
-            input.addEventListener("focusout", () => {
-                if (!this.refocusing) this.leave();
+            input.addEventListener("focusout", ({ relatedTarget }) => {
+                // A side panel takes the focus once open, and accessibility.js gives it back
+                const isPanelOpening = relatedTarget?.matches(".offcanvas.showing");
+                if (!this.refocusing && !isPanelOpening) this.leave();
             });
             // What is typed is not a change of the form: keep it from listeners of the form
             ["input", "change"].forEach((type) => {
@@ -826,6 +828,12 @@
         },
         true
     );
+
+    // The list is placed relative to a side panel that slides in, then to the window. The panel
+    // stops being its reference at the end of the transition, just after shown.bs.offcanvas.
+    document.addEventListener("transitionend", ({ target, propertyName }) => {
+        if (propertyName === "transform" && target.matches(".offcanvas.show")) openField?.follow();
+    });
 
     // The panel closes, or a request replaces the form, while the list is open
     ["hide.bs.offcanvas", "hide.bs.modal"].forEach((type) => {

@@ -21,6 +21,7 @@ from .base import SharedUsersMixin
 from .capture import CaptureView
 from .common import global_search
 from .common import home
+from .common import news_seen
 
 # Contact import views
 from .contact_import import ContactImportPreviewView
@@ -185,6 +186,7 @@ from .secret_santa import secret_santa_wish_add
 from .secret_santa import secret_santa_wish_delete
 
 # Sharing views
+from .share_panel import ShareObjectView
 from .sharing import ShareObjectsView
 
 # Suggestions views
@@ -299,6 +301,7 @@ __all__ = [
     "RemoveFriendView",
     "SecretSantaStopEmailsView",
     "SendInvitationView",
+    "ShareObjectView",
     "ShareObjectsView",
     "SharedUsersMixin",
     "ShowGettingStartedView",
@@ -329,6 +332,7 @@ __all__ = [
     "global_search",
     "home",
     "ideas_url_for",
+    "news_seen",
     "person_gift_history",
     "person_group_gift_history",
     "purge_url_for",

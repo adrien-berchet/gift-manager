@@ -50,6 +50,16 @@ def _respond(
     )
 
 
+def _respond_to_claim_change(request, relation) -> HttpResponse | HttpResponseRedirect:
+    """Refresh the whole plan (what its claimer can do changes too) and the lists behind it.
+
+    The fragment is not sent as well: the refresh would erase a comment started in it meanwhile.
+    """
+    if request.headers.get("HX-Request") != "true":
+        return redirect(relation.get_absolute_url())
+    return HttpResponse("", headers={"HX-Reswap": "none", "HX-Trigger": "list:update"})
+
+
 @login_required
 @require_POST
 def relation_claim(request, pk):
@@ -62,7 +72,7 @@ def relation_claim(request, pk):
             "name": exc.claimed_by.username if exc.claimed_by else gettext("Someone")
         }
         return _respond(request, relation, status=409, error=error)
-    return _respond(request, relation)
+    return _respond_to_claim_change(request, relation)
 
 
 @login_required
@@ -71,7 +81,7 @@ def relation_release(request, pk):
     """Release the claim on the plan (its claimer or an owner)."""
     relation = _plan_or_404(request, pk)
     plan_coordination.release(relation, request.user)
-    return _respond(request, relation)
+    return _respond_to_claim_change(request, relation)
 
 
 @login_required

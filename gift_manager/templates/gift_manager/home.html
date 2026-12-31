@@ -43,11 +43,14 @@
          hx-select="#dashboard-live"
          hx-target="this"
          hx-swap="outerHTML">
-    {% if dashboard_attention_groups or upcoming_birthdays or upcoming_expected_events or dashboard_reaction_group or secret_santa_cards %}
+    {% if dashboard_attention_groups or news or upcoming_birthdays or upcoming_expected_events or dashboard_reaction_group or secret_santa_cards %}
     <nav class="dashboard-shortcuts d-lg-none" aria-label="{% trans 'On this page' %}">
         {% for group in dashboard_attention_groups %}
         <a href="#dashboard-action-group-{{ group.key }}" class="count-chip">{{ group.label }} <strong>{{ group.items|length }}</strong></a>
         {% endfor %}
+        {% if news %}
+        <a href="#dashboard-news-heading" class="count-chip">{% trans "News" %} <strong>{{ news|length }}</strong></a>
+        {% endif %}
         {% if upcoming_birthdays %}
         <a href="#dashboard-birthdays-heading" class="count-chip">{% trans "Birthdays" %} <strong>{{ upcoming_birthdays|length }}</strong></a>
         {% endif %}
@@ -97,6 +100,29 @@
                 <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "New gift plan" %}
             </a>
         </div>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    {% if news %}
+    <section class="dashboard-birthdays" aria-labelledby="dashboard-news-heading">
+        <div class="section-heading">
+            <h2 id="dashboard-news-heading">{% trans "News" %}</h2>
+            <form method="post" action="{% url 'gift_manager:news_seen' %}">
+                {% csrf_token %}
+                {# News that came after this page was loaded stay #}
+                <input type="hidden" name="until" value="{{ news.0.at.isoformat }}">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-check me-1" aria-hidden="true"></i>{% trans "Mark as read" %}
+                </button>
+            </form>
+        </div>
+        {% include "gift_manager/includes/news_list.html" with items=news|slice:":6" %}
+        {% if news|length > 6 %}
+        <details>
+            <summary>{% trans "Older news" %}</summary>
+            {% include "gift_manager/includes/news_list.html" with items=news|slice:"6:" %}
+        </details>
         {% endif %}
     </section>
     {% endif %}

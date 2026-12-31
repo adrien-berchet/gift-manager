@@ -53,15 +53,6 @@
     }
 }
 
-/* Reduced Motion Support */
-@media (prefers-reduced-motion: reduce) {
-    * {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-    }
-}
-
 /* Enhanced Focus Styles for Interactive Elements */
 /* Exclude .offcanvas and .modal so Bootstrap's position/z-index are never overridden */
 /* Exclude .btn-check and .rating-input-radio so visually-hidden inputs stay clipped */

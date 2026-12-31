@@ -422,10 +422,8 @@
                     this.handleDeleteAction(url, element);
                     break;
                 case "edit":
-                    this.handleEditAction(url, element);
-                    break;
                 case "share":
-                    this.handleShareAction(url, element);
+                    this.handleFormAction(action, url, element);
                     break;
                 default:
                     console.warn("Unknown swipe action:", action);
@@ -443,26 +441,18 @@
             confirmDelete(url, element).then(() => this.hideSwipeActions(element));
         },
 
-        handleEditAction: function (url, element) {
-            // Open edit panel
+        /** Open the form of the row's own "edit" or "share" button in the side panel. */
+        handleFormAction: function (action, url, element) {
             if (url) {
-                const editButton = element.querySelector('[data-action="edit"]');
-                if (editButton) {
-                    editButton.click();
+                const button = element.querySelector(`a[data-action="${action}"]`);
+                if (button) {
+                    button.click();
                 } else {
-                    // Fallback: navigate to edit URL
+                    // Fallback: navigate to the form's own page
                     window.location.href = url;
                 }
                 this.hideSwipeActions(element);
             }
-        },
-
-        handleShareAction: function (url, element) {
-            // The Share page, not the device's share sheet: its address is of no use to a friend
-            if (url) {
-                window.location.href = url;
-            }
-            this.hideSwipeActions(element);
         },
 
         handleLongPress: function (element, x, y) {

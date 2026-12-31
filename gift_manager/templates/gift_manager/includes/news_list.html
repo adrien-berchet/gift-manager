@@ -1,0 +1,11 @@
+<ul class="birthday-list">
+    {% for item in items %}
+    <li>
+        <i class="fas {{ item.icon }} birthday-card-icon" aria-hidden="true"></i>
+        <div class="birthday-card-body">
+            <a href="{{ item.url }}">{{ item.text }}</a>
+            <span class="birthday-card-when">{{ item.at|date:"MONTH_DAY_FORMAT" }}</span>
+        </div>
+    </li>
+    {% endfor %}
+</ul>

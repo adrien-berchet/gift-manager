@@ -497,6 +497,13 @@ a.count-chip[aria-current] {
     font-size: 0.625rem;
 }
 
+/* Several short facts: they wrap, as the last ones would be cut on a narrow phone */
+.gift-plan-card-coordination {
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+}
+
 /* Links only cover their text, and still shrink to an ellipsis */
 .gift-plan-card-row > .gift-plan-card-text {
     flex: 0 1 auto;

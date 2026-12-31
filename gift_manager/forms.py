@@ -919,6 +919,8 @@ class RelationReassignmentMixin:
 REACTION_RATING_CHOICES = [(rating, str(rating)) for rating in range(1, 6)]
 REACTION_FIELD_NAMES = ("reaction_rating", "reaction_note")
 REACTION_NOTE_MAX_LENGTH = 1000
+# The note of a plan also holds the ones that its recipients shared
+PLAN_REACTION_NOTE_MAX_LENGTH = 10 * REACTION_NOTE_MAX_LENGTH
 
 
 def build_reaction_rating_field() -> forms.TypedChoiceField:
@@ -933,12 +935,12 @@ def build_reaction_rating_field() -> forms.TypedChoiceField:
     )
 
 
-def build_reaction_note_field() -> forms.CharField:
+def build_reaction_note_field(max_length: int = REACTION_NOTE_MAX_LENGTH) -> forms.CharField:
     """Return the optional reaction note field shared by the reaction forms."""
     return forms.CharField(
         label=gettext_lazy("Note"),
         required=False,
-        max_length=REACTION_NOTE_MAX_LENGTH,
+        max_length=max_length,
         widget=forms.Textarea(attrs={"rows": 3}),
     )
 
@@ -981,7 +983,7 @@ class RelationForm(
         help_text=gettext_lazy("Choose the person or group this gift plan is for."),
     )
     reaction_rating = build_reaction_rating_field()
-    reaction_note = build_reaction_note_field()
+    reaction_note = build_reaction_note_field(PLAN_REACTION_NOTE_MAX_LENGTH)
 
     class Meta:
         model = Relation
@@ -1304,7 +1306,7 @@ class RelationReactionForm(BaseFormMixin, forms.ModelForm):
     """
 
     reaction_rating = build_reaction_rating_field()
-    reaction_note = build_reaction_note_field()
+    reaction_note = build_reaction_note_field(PLAN_REACTION_NOTE_MAX_LENGTH)
 
     class Meta:
         model = Relation
@@ -1965,6 +1967,46 @@ class ReceivedGiftForm(BaseFormMixin, forms.ModelForm):
         if removed_accounts:
             # A revealed gift's plan owner whose contact was removed is no longer a giver
             self.instance.giver_accounts.remove(*removed_accounts)
+
+
+class ShareObjectForm(forms.Form):
+    """Choose who gets access to one object, and what they can do with it."""
+
+    ACCESS_LABELS = {
+        PermissionLevel.VIEWER: gettext_lazy("%(name)s (can already see it)"),
+        PermissionLevel.EDITOR: gettext_lazy("%(name)s (can already edit it)"),
+        PermissionLevel.OWNER: gettext_lazy("%(name)s (owner)"),
+    }
+
+    friends = forms.ModelMultipleChoiceField(
+        label=gettext_lazy("Share with"),
+        queryset=User.objects.none(),
+        widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
+        error_messages={"required": gettext_lazy("Please select at least one friend.")},
+    )
+    permission_level = forms.TypedChoiceField(
+        label=gettext_lazy("Access"),
+        choices=[
+            (int(PermissionLevel.VIEWER), gettext_lazy("Can see")),
+            (int(PermissionLevel.EDITOR), gettext_lazy("Can edit")),
+        ],
+        coerce=int,
+        initial=int(PermissionLevel.VIEWER),
+        widget=forms.RadioSelect(attrs={"class": "form-check-input"}),
+    )
+    share_group_persons = forms.BooleanField(required=False)
+    share_child_groups = forms.BooleanField(required=False)
+
+    def __init__(self, *args, friends, access: dict[int, int], is_group: bool, **kwargs):
+        """Offer ``friends``; ``access`` is what each user can already do with the object."""
+        super().__init__(*args, **kwargs)
+        self.fields["friends"].queryset = friends
+        self.fields["friends"].label_from_instance = lambda friend: (
+            self.ACCESS_LABELS.get(access.get(friend.pk), "%(name)s") % {"name": friend.username}
+        )
+        if not is_group:
+            del self.fields["share_group_persons"]
+            del self.fields["share_child_groups"]
 
 
 class RelationRevealForm(BaseFormMixin, forms.Form):

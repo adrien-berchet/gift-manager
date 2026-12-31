@@ -819,11 +819,11 @@
             }
         });
 
-        // Handle create buttons
+        // Handle create and share buttons
         document.addEventListener('click', function(e) {
-            if (e.target.matches('[data-action="create"]') || e.target.closest('[data-action="create"]')) {
+            const button = e.target.closest('[data-action="create"], [data-action="share"]');
+            if (button) {
                 e.preventDefault();
-                const button = e.target.matches('[data-action="create"]') ? e.target : e.target.closest('[data-action="create"]');
                 const createUrl = button.getAttribute('href') || button.dataset.createUrl;
 
                 loadFormInPanel(createUrl, 'editPanel');

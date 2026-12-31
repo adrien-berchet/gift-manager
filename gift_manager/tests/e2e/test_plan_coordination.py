@@ -48,7 +48,7 @@ class TestPlanCoordination:
         gift = GiftFactory(name="Coordinated Gift", shared_with=[alice, bob])
         plan = RelationFactory(person=seed_data_e2e.persons["dad"], gift=gift, event=None)
         share(plan, alice, PermissionLevel.OWNER)
-        share(plan, bob, PermissionLevel.EDITOR)
+        share(plan, bob, PermissionLevel.VIEWER)
         detail = f"{live_server.url}{plan.get_absolute_url()}"
 
         # Bob claims the plan and leaves a comment
@@ -56,6 +56,8 @@ class TestPlanCoordination:
         open_page(page, detail)
         page.get_by_role("button", name="I'll take this").click()
         expect(page.locator("#relation-coordination")).to_contain_text("Claimed by bob")
+        # The buttons that say what became of the gift follow the claim
+        expect(page.get_by_role("button", name="Purchased")).to_be_visible()
         page.fill("#relation-comment-text", "I know a shop that has it")
         page.get_by_role("button", name="Send").click()
         expect(page.locator("#relation-coordination")).to_contain_text("I know a shop that has it")

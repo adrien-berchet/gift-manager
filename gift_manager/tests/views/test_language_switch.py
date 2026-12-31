@@ -42,7 +42,7 @@ def test_languages_are_listed_under_their_own_names(page_language):
     client.force_login(UserFactory())
 
     content = client.get(f"/{page_language}/profile/").content.decode()
-    navbar = content[content.index('id="navigation"') : content.index('id="searchModal"')]
+    navbar = content[content.index('id="navigation"') : content.index('id="quickCreateSheet"')]
 
     for code, name in (("en", "English"), ("fr", "Français")):
         entries = re.findall(

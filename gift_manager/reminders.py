@@ -9,6 +9,8 @@ through ``accessible_by(user)`` at build time, so nothing the user lost access t
 from dataclasses import dataclass
 from dataclasses import field
 from datetime import date
+from datetime import datetime
+from datetime import time
 from datetime import timedelta
 
 from django.conf import settings
@@ -24,6 +26,9 @@ from gift_manager.models import Event
 from gift_manager.models import Profile
 from gift_manager.models import Relation
 from gift_manager.name_ordering import name_sort_key
+from gift_manager.news import NEWS_MAX_AGE
+from gift_manager.news import NewsItem
+from gift_manager.news import build_news
 
 UNSUBSCRIBE_SALT = "gift_manager.digest_unsubscribe"
 # Daily, weekly and monthly events would show up in every digest: only the ones that really
@@ -45,9 +50,15 @@ class Digest:
     due_soon: list[Relation] = field(default_factory=list)
     birthdays: list[dict] = field(default_factory=list)
     events: list[dict] = field(default_factory=list)
+    news: list[NewsItem] = field(default_factory=list)
 
     @property
     def attention_count(self) -> int:
+        """Return how many things to prepare there are.
+
+        News are not among them: the reminders promise no email when there is nothing to prepare,
+        so news wait for the next one that is sent.
+        """
         sections = (self.overdue, self.to_confirm, self.due_soon, self.birthdays, self.events)
         return sum(len(section) for section in sections)
 
@@ -144,6 +155,17 @@ def build_unplanned_events(user, today: date, lookahead_days: int) -> list[dict]
     return sorted(items, key=lambda item: (item["date"], name_sort_key(item["event"].name)))
 
 
+def _build_digest_news(user, today: date) -> list[NewsItem]:
+    """Return the news of the whole days since the last digest, so that none is sent twice."""
+    last_sent_on = user.profile.last_digest_sent_on or today - timedelta(days=7)
+    start_of_today = timezone.make_aware(datetime.combine(today, time.min))
+    since = max(
+        timezone.make_aware(datetime.combine(last_sent_on, time.min)),
+        start_of_today - NEWS_MAX_AGE,
+    )
+    return build_news(user, since=since, until=start_of_today)
+
+
 def build_digest(user, today: date | None = None, lookahead_days: int | None = None) -> Digest:
     """Build the digest of a user, with the lookahead of their profile by default.
 
@@ -169,4 +191,5 @@ def build_digest(user, today: date | None = None, lookahead_days: int | None = N
         due_soon=groups.get("upcoming", []),
         birthdays=build_upcoming_birthdays(user, today, window_days=lookahead_days),
         events=build_unplanned_events(user, today, lookahead_days),
+        news=_build_digest_news(user, today),
     )

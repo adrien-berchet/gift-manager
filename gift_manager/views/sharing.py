@@ -279,7 +279,8 @@ class ShareObjectsView(LoginRequiredMixin, View):
             messages.success(
                 request, gettext("Successfully shared items with {} friend(s)").format(len(friends))
             )
-            self._add_kept_permissions_message(request)
+            if kept_message := self._kept_permissions_message():
+                messages.info(request, kept_message)
             self._add_surprise_warnings(request)
 
             return redirect("gift_manager:share_objects")
@@ -336,21 +337,17 @@ class ShareObjectsView(LoginRequiredMixin, View):
         for warning in self.surprise_warnings:
             messages.warning(request, warning)
 
-    def _add_kept_permissions_message(self, request) -> None:
-        """Tell the user when existing equal or higher permissions were left unchanged."""
+    def _kept_permissions_message(self) -> str:
+        """Return what to say about the equal or higher permissions left unchanged, if any."""
         if not self.kept_permission_count:
-            return
-        messages.info(
-            request,
-            ngettext(
-                "%(count)d existing permission was already at or above the selected "
-                "level and was kept.",
-                "%(count)d existing permissions were already at or above the selected "
-                "level and were kept.",
-                self.kept_permission_count,
-            )
-            % {"count": self.kept_permission_count},
-        )
+            return ""
+        return ngettext(
+            "%(count)d existing permission was already at or above the selected "
+            "level and was kept.",
+            "%(count)d existing permissions were already at or above the selected "
+            "level and were kept.",
+            self.kept_permission_count,
+        ) % {"count": self.kept_permission_count}
 
     def _get_selected_friends(self, request) -> Sequence[User]:
         """Get selected friends from the request.
@@ -711,10 +708,10 @@ def share_page_url(entity_type: str, ids: Sequence[str]) -> str:
 
 
 def object_share_url(obj: Model) -> str | None:
-    """Return the URL of the Share page with ``obj`` selected, or None if it cannot list it."""
+    """Return the URL of the form that shares ``obj``, or None if it cannot be shared."""
     entity_type = type(obj).__name__.lower()
     target = ShareObjectsView.PRESELECTION_TARGETS.get(entity_type)
     if target is None:
         return None
     _key, id_field = target
-    return share_page_url(entity_type, [str(getattr(obj, id_field))])
+    return reverse("gift_manager:share_object", args=[entity_type, getattr(obj, id_field)])

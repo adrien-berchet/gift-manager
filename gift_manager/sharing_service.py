@@ -10,10 +10,12 @@ shared relation to point at other objects goes through
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.utils import timezone
 from django.utils.translation import gettext_lazy
 
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
+from gift_manager.models import RelationPermission
 from gift_manager.services import PermissionService
 
 INSUFFICIENT_SHARE_PERMISSION_ERROR = "You do not have permission to share this object."
@@ -94,8 +96,13 @@ class SharingService:
             for related in expanded:
                 cls.assert_can_share(actor, related, permission_level)
 
+            is_new = PermissionService.get_permission(obj, user) == PermissionLevel.NONE
             for item in (obj, *expanded):
                 PermissionService.change_access(actor, item, user, permission_level)
+            if is_new and isinstance(obj, Relation):
+                RelationPermission.objects.filter(relation=obj, user=user).update(
+                    shared_by=actor, shared_at=timezone.now()
+                )
 
     @classmethod
     def relation_reassignment_grants(cls, actor, relation, previous_ids: dict) -> list[tuple]:

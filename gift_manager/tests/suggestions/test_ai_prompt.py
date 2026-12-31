@@ -6,6 +6,7 @@ from datetime import datetime
 from datetime import timedelta
 
 import pytest
+from django.utils import timezone
 
 from gift_manager.models import GiftTag
 from gift_manager.models import PermissionLevel
@@ -23,7 +24,11 @@ from gift_manager.suggestions.ai.prompt import window_person_notes
 from gift_manager.suggestions.history import HistoryItem
 from gift_manager.suggestions.history import PreferenceProfile
 from gift_manager.suggestions.history import RecipientHistory
+from gift_manager.suggestions.history import build_recipient_history
 from gift_manager.tests.factories import PersonFactory
+from gift_manager.tests.factories import PersonGroupFactory
+from gift_manager.tests.factories import ReceivedGiftFactory
+from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import UserFactory
 
 
@@ -55,6 +60,13 @@ def test_short_terms_are_ignored():
     result = scrub_text("A big apple for du and Bob", terms)
     # 'A' and 'du' (< 3 chars) are ignored; 'Bob' (>= 3 chars) is scrubbed
     assert result == "A big apple for du and [name]"
+
+
+@pytest.mark.parametrize("username", ["a", "al", "+max", "max+", "@jo"])
+def test_the_signature_of_a_note_is_scrubbed_whatever_the_username(username):
+    note = f"Funny\n{username}: Great, a real gift"
+
+    assert scrub_text(note, [username]) == "Funny\n[name]: Great, a real gift"
 
 
 @pytest.mark.django_db
@@ -204,6 +216,56 @@ def test_group_payload_labels_members(user):
     recipients = [h["recipient"] for h in payload["history"]]
     assert recipients == ["Recipient", "Member 1", "Member 2"]
     assert "Amis" not in json.dumps(payload)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("for_group", [True, False])
+def test_shared_notes_do_not_name_the_people_who_signed_them(user, for_group):
+    family = PersonGroupFactory()
+    cousins = PersonGroupFactory()
+    cousins.parent_groups.add(family)
+    alice, bob, left = (
+        PersonFactory(first_name=name, account=UserFactory(username=username))
+        for name, username in (("Alicia", "alice42"), ("Robert", "bobby"), ("Zed", "former_member"))
+    )
+    family.person_set.add(alice)
+    cousins.person_set.add(bob)
+    plan = RelationFactory(
+        gift__name="Puzzle",
+        group=family,
+        person=None,
+        status=RelationStatus.GIVEN,
+        reaction_rating=5,
+        reaction_note=(
+            "alice42: Great, like Robert said\nbobby: Fun\nformer_member: Nice\n"
+            # Cutting the note must not leave the start of a name
+            + "x" * 78
+            + " former_member"
+        ),
+    )
+    ReceivedGiftFactory(
+        source_relation=plan, recipient_user=left.account, reaction_shared_at=timezone.now()
+    )
+    PermissionService.create_or_update_permission(
+        user, plan, permission_level=PermissionLevel.OWNER
+    )
+    for target in (family, alice):
+        PermissionService.create_or_update_permission(
+            user, target, permission_level=PermissionLevel.OWNER
+        )
+
+    payload = build_ai_payload(
+        build_recipient_history(user, family if for_group else alice),
+        viewer=user,
+        available_tag_names=[],
+        avoid_names=[],
+        count=3,
+        language="en",
+    )
+
+    note = payload["history"][0]["note"]
+    assert note.startswith("[name]: Great, like [name] said\n[name]: Fun\n[name]: Nice\n")
+    assert "former" not in note
 
 
 @pytest.mark.django_db

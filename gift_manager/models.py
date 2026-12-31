@@ -527,6 +527,8 @@ class Profile(models.Model):
     # Offer of the reminder emails, made once: null until a first date is saved, true while it
     # waits for an answer, false once answered or once the user has set the reminders themselves
     reminder_offer_open = models.BooleanField(null=True, editable=False)
+    # Time of the latest news the user dismissed on the home page
+    news_seen_at = models.DateTimeField(null=True, blank=True, editable=False)
     # When the user hid the getting-started checklist; null while it shows on the dashboard.
     # Only an explicit hide sets it, so the card never comes back on its own.
     getting_started_hidden_at = models.DateTimeField(null=True, blank=True, editable=False)
@@ -1799,7 +1801,10 @@ class Relation(LoadedValuesMixin, models.Model):
     )
     reaction_note = models.TextField(null=True, blank=True)
     shared_with = models.ManyToManyField(
-        User, through="RelationPermission", related_name="shared_relations"
+        User,
+        through="RelationPermission",
+        through_fields=("relation", "user"),
+        related_name="shared_relations",
     )
     # Hides the plan from its recipient when the recipient is also a user of the app
     is_surprise = models.BooleanField(default=False)
@@ -2198,6 +2203,11 @@ class RelationPermission(BaseObjectPermission):
     """Model for permissions on a relation."""
 
     relation = models.ForeignKey(Relation, on_delete=models.CASCADE)
+    # Empty for the access that comes with the creation of the plan
+    shared_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False
+    )
+    shared_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         unique_together = ("user", "relation")
@@ -2452,6 +2462,8 @@ class ReceivedGift(models.Model):
         blank=True, default="", verbose_name=gettext_lazy("Reaction note")
     )
     reaction_shared_at = models.DateTimeField(null=True, blank=True, editable=False)
+    # The rating above can change afterwards: this tells that the plan got one from this recipient
+    reaction_rating_shared = models.BooleanField(default=False, editable=False)
     thank_you_sent = models.BooleanField(default=False, verbose_name=gettext_lazy("Thank-you sent"))
     wish = models.ForeignKey(
         Wish,

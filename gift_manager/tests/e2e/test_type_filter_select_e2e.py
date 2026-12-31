@@ -552,6 +552,20 @@ def test_list_keeps_its_place_when_the_visible_area_changes(phone, live_server):
     assert entries.evaluate("list => list.scrollTop") == 200
 
 
+def test_list_stays_under_its_field_with_reduced_motion(desk, live_server):
+    page = desk
+    page.emulate_media(reduced_motion="reduce")
+    go(page, live_server, "relation_create")
+    chooser = field(page, "Who is it for")
+    chooser.click()
+
+    for letter in "mom":
+        type_text(page, letter)
+        box, chooser_box = list_box(page), chooser.bounding_box()
+        assert abs(box["x"] - chooser_box["x"]) < 2
+        assert 0 <= box["y"] - (chooser_box["y"] + chooser_box["height"]) < 20
+
+
 def test_tablet_field_stays_below_the_navbar(phone, live_server):
     page = phone
     page.set_viewport_size({"width": 1024, "height": 600})

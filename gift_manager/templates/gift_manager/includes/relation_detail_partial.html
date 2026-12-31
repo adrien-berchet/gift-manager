@@ -165,7 +165,7 @@
                     </label>
                     <div class="detail-value">
                         {% rating_stars object.reaction_rating %}
-                        {% if object.reaction_note %}<div class="mt-1">{{ object.reaction_note }}</div>{% endif %}
+                        {% if object.reaction_note %}<div class="mt-1">{{ object.reaction_note|linebreaksbr }}</div>{% endif %}
                     </div>
                 </div>
             </div>

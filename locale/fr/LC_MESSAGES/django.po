@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 23:18+0100\n"
+"POT-Creation-Date: 2026-12-31 00:32+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -60,7 +60,9 @@ msgstr "Votre compte a été réactivé avec succès."
 
 #: gift_manager/account_links.py
 msgid "Only an owner of this person can remove the link to your account."
-msgstr "Seul un propriétaire de cette personne peut retirer le lien avec votre compte."
+msgstr ""
+"Seul un propriétaire de cette personne peut retirer le lien avec votre "
+"compte."
 
 #: gift_manager/account_links.py gift_manager/views/account_links.py
 msgid "You do not have permission to edit this person."
@@ -730,6 +732,41 @@ msgstr "Sélectionnez au moins une personne ou un groupe."
 #: gift_manager/forms.py
 msgid "Enter who gave this gift."
 msgstr "Indiquez qui vous a offert ce cadeau."
+
+#: gift_manager/forms.py
+#, python-format
+msgid "%(name)s (can already see it)"
+msgstr "%(name)s (peut déjà le voir)"
+
+#: gift_manager/forms.py
+#, python-format
+msgid "%(name)s (can already edit it)"
+msgstr "%(name)s (peut déjà le modifier)"
+
+#: gift_manager/forms.py
+#, python-format
+msgid "%(name)s (owner)"
+msgstr "%(name)s (propriétaire)"
+
+#: gift_manager/forms.py
+msgid "Share with"
+msgstr "Partager avec"
+
+#: gift_manager/forms.py gift_manager/views/sharing.py
+msgid "Please select at least one friend."
+msgstr "Merci de sélectionner au moins un ami"
+
+#: gift_manager/forms.py
+msgid "Access"
+msgstr "Accès"
+
+#: gift_manager/forms.py
+msgid "Can see"
+msgstr "Peut voir"
+
+#: gift_manager/forms.py
+msgid "Can edit"
+msgstr "Peut modifier"
 
 #: gift_manager/forms.py
 msgid "Gift title"
@@ -1977,6 +2014,39 @@ msgstr "Cadeau reçu"
 msgid "Received Gifts"
 msgstr "Cadeaux reçus"
 
+#: gift_manager/news.py
+#, python-format
+msgid "%(name)s shared a gift plan with you: “%(gift)s” for %(recipient)s."
+msgstr ""
+"%(name)s a partagé un projet de cadeau avec vous : « %(gift)s » pour "
+"%(recipient)s."
+
+#: gift_manager/news.py
+#, python-format
+msgid "%(name)s is taking care of “%(gift)s” for %(recipient)s."
+msgstr "%(name)s prend en charge « %(gift)s » pour %(recipient)s."
+
+#: gift_manager/news.py
+#, python-format
+msgid "%(name)s commented on “%(gift)s” for %(recipient)s."
+msgid_plural ""
+"%(count)d new comments on “%(gift)s” for %(recipient)s, the last one from "
+"%(name)s."
+msgstr[0] "%(name)s a commenté « %(gift)s » pour %(recipient)s."
+msgstr[1] ""
+"%(count)d nouveaux commentaires sur « %(gift)s » pour %(recipient)s, le "
+"dernier de %(name)s."
+
+#: gift_manager/news.py
+#, python-format
+msgid "%(name)s shared their reaction to “%(gift)s”."
+msgstr "%(name)s a partagé sa réaction à « %(gift)s »."
+
+#: gift_manager/news.py
+#, python-format
+msgid "%(name)s accepted your invitation."
+msgstr "%(name)s a accepté votre invitation."
+
 #: gift_manager/plan_coordination.py
 msgid "Write a comment before sending it."
 msgstr "Écrivez un commentaire avant de l'envoyer."
@@ -2677,8 +2747,10 @@ msgstr "Ma liste de souhaits"
 
 #: gift_manager/templates/gift_manager/base.html
 #: gift_manager/templates/gift_manager/includes/detail_partial.html
+#: gift_manager/templates/gift_manager/includes/forms/share_object_actions.html
 #: gift_manager/templates/gift_manager/includes/grid-translations.html
 #: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html
+#: gift_manager/templates/gift_manager/share_object.html
 #: gift_manager/views/base.py
 msgid "Share"
 msgstr "Partager"
@@ -3395,6 +3467,12 @@ msgstr "Aucun projet de cadeau"
 msgid "Upcoming events without a gift plan"
 msgstr "Prochains événements sans projet de cadeau"
 
+#: gift_manager/templates/gift_manager/email/digest.html
+#: gift_manager/templates/gift_manager/email/digest.txt
+#: gift_manager/templates/gift_manager/home.html
+msgid "News"
+msgstr "Nouvelles"
+
 #: gift_manager/templates/gift_manager/email/digest.txt
 msgid "To stop receiving these emails, open this link:"
 msgstr "Pour ne plus recevoir ces emails, ouvrez ce lien :"
@@ -3852,23 +3930,31 @@ msgstr ""
 #: gift_manager/templates/gift_manager/help/topics/friends-and-sharing.html
 msgid ""
 "On a shared gift plan, a friend can claim the gift so that nobody buys it "
-"twice."
-msgstr ""
-"Sur un projet de cadeau partagé, un ami peut réserver le cadeau pour que "
-"personne ne l'achète en double."
+"twice, then mark it as purchased and given."
+msgstr "Sur un projet de cadeau partagé, un ami peut prendre le cadeau en charge pour que personne ne l'achète deux fois, puis le marquer comme acheté et offert."
+
+#: gift_manager/templates/gift_manager/help/topics/friends-and-sharing.html
+msgid ""
+"The news of the home page tell you who shared, claimed or commented a gift "
+"plan. They are also in the reminder emails, if you turned them on."
+msgstr "Les nouvelles de la page d'accueil vous disent qui a partagé, pris en charge ou commenté un projet de cadeau. Elles sont aussi dans les emails de rappel, si vous les avez activés."
 
 #: gift_manager/templates/gift_manager/help/topics/friends-and-sharing.html
 msgid ""
 "The gift plans for a friend are surprises by default: they cannot see them. "
 "If you choose to show them one, its price and your notes about them stay "
 "hidden."
-msgstr "Par défaut, les projets de cadeaux pour un ami sont des surprises : il ne peut pas les voir. Si vous choisissez de lui en montrer un, son prix et vos notes sur cette personne restent cachés."
+msgstr ""
+"Par défaut, les projets de cadeaux pour un ami sont des surprises : il ne "
+"peut pas les voir. Si vous choisissez de lui en montrer un, son prix et vos "
+"notes sur cette personne restent cachés."
 
 #: gift_manager/templates/gift_manager/help/topics/friends-and-sharing.html
 msgid "Nothing is shared until you choose to share it."
 msgstr "Rien n'est partagé tant que vous ne choisissez pas de le partager."
 
 #: gift_manager/templates/gift_manager/help/topics/friends-and-sharing.html
+#: gift_manager/templates/gift_manager/includes/no_friends_to_share_with.html
 #: gift_manager/templates/gift_manager/send_invitation.html
 msgid "Invite a friend"
 msgstr "Inviter un ami"
@@ -4320,6 +4406,14 @@ msgid "Create a gift plan to start tracking what you will give next."
 msgstr ""
 "Créez un projet de cadeau pour commencer à suivre ce que vous offrirez "
 "ensuite."
+
+#: gift_manager/templates/gift_manager/home.html
+msgid "Mark as read"
+msgstr "Marquer comme lu"
+
+#: gift_manager/templates/gift_manager/home.html
+msgid "Older news"
+msgstr "Nouvelles plus anciennes"
 
 #: gift_manager/templates/gift_manager/home.html
 msgid "Plan in progress"
@@ -5068,6 +5162,35 @@ msgstr "Donateurs affichés sur l'instantané :"
 msgid "Adjust snapshot details"
 msgstr "Modifier les détails de l'instantané"
 
+#: gift_manager/templates/gift_manager/includes/forms/share_group_options.html
+msgid "When sharing groups, also share all persons in those groups"
+msgstr ""
+"Lors du partage de groupes, partager également les personnes de ces groupes"
+
+#: gift_manager/templates/gift_manager/includes/forms/share_group_options.html
+msgid "When sharing groups, also share all child groups (nested groups)"
+msgstr ""
+"Lors du partage de groupes, partager également les groupes enfants (groupes "
+"imbriqués)"
+
+#: gift_manager/templates/gift_manager/includes/forms/share_group_options.html
+msgid ""
+"If enabled, sharing a group will also share all its descendant groups in the "
+"hierarchy"
+msgstr ""
+"Si activé, partager un groupe partagera également tous ses groupes "
+"descendants dans la hiérarchie"
+
+#: gift_manager/templates/gift_manager/includes/forms/share_object_actions.html
+#: gift_manager/templates/gift_manager/share_confirm.html
+msgid "Share anyway"
+msgstr "Partager quand même"
+
+#: gift_manager/templates/gift_manager/includes/forms/share_object_fields.html
+#: gift_manager/templates/gift_manager/share_confirm.html
+msgid "Nothing is shared yet."
+msgstr "Rien n'est encore partagé."
+
 #: gift_manager/templates/gift_manager/includes/forms/sharing_create_fields.html
 msgid "Choose who can access this item after it is saved."
 msgstr "Choisissez qui pourra accéder à cet élément après son enregistrement."
@@ -5204,6 +5327,28 @@ msgstr "Offert le %(date)s"
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html
 msgid "Edit reaction"
 msgstr "Modifier la réaction"
+
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html
+msgid "You are taking care of it"
+msgstr "Vous vous en chargez"
+
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html
+#: gift_manager/templates/gift_manager/includes/relation_cards_partial.html
+#: gift_manager/templates/gift_manager/includes/relation_coordination_partial.html
+msgid "Claimed by"
+msgstr "Pris en charge par"
+
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html
+#, python-format
+msgid "%(counter)s comment"
+msgid_plural "%(counter)s comments"
+msgstr[0] "%(counter)s commentaire"
+msgstr[1] "%(counter)s commentaires"
+
+#: gift_manager/templates/gift_manager/includes/gift_plan_card.html
+#, python-format
+msgid "Shared by %(name)s"
+msgstr "Partagé par %(name)s"
 
 #: gift_manager/templates/gift_manager/includes/gift_plan_card.html
 msgid "Choose event"
@@ -5626,6 +5771,12 @@ msgstr "Rechercher..."
 msgid "Confirm Action"
 msgstr "Confirmer l'action"
 
+#: gift_manager/templates/gift_manager/includes/no_friends_to_share_with.html
+msgid "You don't have any friends yet. Invite some friends to start sharing!"
+msgstr ""
+"Vous n'avez aucun ami pour l'instant. Invitez des amis pour commencer à "
+"partager !"
+
 #: gift_manager/templates/gift_manager/includes/offcanvas_base.html
 msgid "Loading content"
 msgstr "Chargement du contenu..."
@@ -6047,11 +6198,6 @@ msgstr "Tri : jour du cadeau"
 #: gift_manager/templates/gift_manager/includes/relation_cards_partial.html
 msgid "Add a new gift plan for this person"
 msgstr "Ajouter un nouveau projet de cadeau pour cette personne"
-
-#: gift_manager/templates/gift_manager/includes/relation_cards_partial.html
-#: gift_manager/templates/gift_manager/includes/relation_coordination_partial.html
-msgid "Claimed by"
-msgstr "Pris en charge par"
 
 #: gift_manager/templates/gift_manager/includes/relation_cards_partial.html
 msgid "View gift"
@@ -6579,6 +6725,12 @@ msgstr ""
 #: gift_manager/templates/gift_manager/includes/secret_santa_revealed_link.html
 msgid "Personal link"
 msgstr "Lien personnel"
+
+#: gift_manager/templates/gift_manager/includes/share_object_partial.html
+#: gift_manager/templates/gift_manager/share_object.html
+#, python-format
+msgid "Share “%(name)s”"
+msgstr "Partager « %(name)s »"
 
 #: gift_manager/templates/gift_manager/includes/unsaved_changes_translations.html
 msgid "You have unsaved changes. Are you sure you want to leave this page?"
@@ -7730,14 +7882,6 @@ msgstr "Partager des éléments"
 msgid "Show them their own gift?"
 msgstr "Leur montrer leur propre cadeau ?"
 
-#: gift_manager/templates/gift_manager/share_confirm.html
-msgid "Nothing is shared yet."
-msgstr "Rien n'est encore partagé."
-
-#: gift_manager/templates/gift_manager/share_confirm.html
-msgid "Share anyway"
-msgstr "Partager quand même"
-
 #: gift_manager/templates/gift_manager/share_objects.html
 msgid "Share Objects with Friends"
 msgstr "Partager des éléments avec des amis"
@@ -7757,12 +7901,6 @@ msgid "Select All"
 msgstr "Sélectionner tout"
 
 #: gift_manager/templates/gift_manager/share_objects.html
-msgid "You don't have any friends yet. Invite some friends to start sharing!"
-msgstr ""
-"Vous n'avez aucun ami pour l'instant. Invitez des amis pour commencer à "
-"partager !"
-
-#: gift_manager/templates/gift_manager/share_objects.html
 msgid "Sharing options"
 msgstr "Options de partage"
 
@@ -7772,30 +7910,12 @@ msgstr "Niveau de permission"
 
 #: gift_manager/templates/gift_manager/share_objects.html
 msgid ""
-"Specify what level of access you want to grant to the selected friends for "
-"the selected objects"
+"A viewer sees the items, and can comment on gift plans and claim them. An "
+"editor can also change them. An owner can also delete them and share them."
 msgstr ""
-"Choisissez le niveau de permission que vous souhaitez donner aux amis "
-"sélectionnés pour les objets sélectionnés"
-
-#: gift_manager/templates/gift_manager/share_objects.html
-msgid "When sharing groups, also share all persons in those groups"
-msgstr ""
-"Lors du partage de groupes, partager également les personnes de ces groupes"
-
-#: gift_manager/templates/gift_manager/share_objects.html
-msgid "When sharing groups, also share all child groups (nested groups)"
-msgstr ""
-"Lors du partage de groupes, partager également les groupes enfants (groupes "
-"imbriqués)"
-
-#: gift_manager/templates/gift_manager/share_objects.html
-msgid ""
-"If enabled, sharing a group will also share all its descendant groups in the "
-"hierarchy"
-msgstr ""
-"Si activé, partager un groupe partagera également tous ses groupes "
-"descendants dans la hiérarchie"
+"Un lecteur voit les éléments, et peut commenter les projets de cadeaux et "
+"les prendre en charge. Un éditeur peut aussi les modifier. Un propriétaire "
+"peut aussi les supprimer et les partager."
 
 #: gift_manager/templates/gift_manager/share_objects.html
 msgid "You don't have any persons to share."
@@ -8745,9 +8865,20 @@ msgstr "%(name)s participe de nouveau."
 msgid "%(name)s has a new personal link. The old one no longer works."
 msgstr "%(name)s a un nouveau lien personnel. L'ancien ne fonctionne plus."
 
-#: gift_manager/views/sharing.py
-msgid "Please select at least one friend."
-msgstr "Merci de sélectionner au moins un ami"
+#: gift_manager/views/share_panel.py
+msgid "You cannot share this item."
+msgstr "Vous ne pouvez pas partager cet élément."
+
+#: gift_manager/views/share_panel.py gift_manager/views/sharing.py
+msgid "You don't have permission to share one or more selected objects."
+msgstr ""
+"Vous n'avez pas la permission de partager un ou plusieurs objets "
+"sélectionnés."
+
+#: gift_manager/views/share_panel.py
+#, python-format
+msgid "Shared with %(names)s."
+msgstr "Partagé avec %(names)s."
 
 #: gift_manager/views/sharing.py
 msgid "Please select at least one object to share."
@@ -8760,12 +8891,6 @@ msgstr "Niveau de permission invalide."
 #: gift_manager/views/sharing.py
 msgid "Successfully shared items with {} friend(s)"
 msgstr "Les éléments ont été partagés avec succès avec {} ami(s)"
-
-#: gift_manager/views/sharing.py
-msgid "You don't have permission to share one or more selected objects."
-msgstr ""
-"Vous n'avez pas la permission de partager un ou plusieurs objets "
-"sélectionnés."
 
 #: gift_manager/views/sharing.py
 msgid "Invalid data provided. Please check your selections."
@@ -8957,6 +9082,19 @@ msgstr "Réservé par un ami"
 msgid "Only the wisher can delete this wish."
 msgstr "Seul l'auteur du souhait peut le supprimer."
 
+#~ msgid ""
+#~ "On a shared gift plan, a friend can claim the gift so that nobody buys it "
+#~ "twice."
+#~ msgstr ""
+#~ "Sur un projet de cadeau partagé, un ami peut réserver le cadeau pour que "
+#~ "personne ne l'achète en double."
+
+#~ msgid ""
+#~ "Specify what level of access you want to grant to the selected friends "
+#~ "for the selected objects"
+#~ msgstr ""
+#~ "Choisissez le niveau de permission que vous souhaitez donner aux amis "
+#~ "sélectionnés pour les objets sélectionnés"
 
 #~ msgid "To accept the invitation, click on the following link:"
 #~ msgstr "Pour accepter l'invitation, cliquez sur le lien suivant :"

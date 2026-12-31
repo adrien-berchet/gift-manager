@@ -237,6 +237,7 @@ def share_action_buttons(context: dict) -> list[dict]:
             "url": context["share_url"],
             "label": gettext("Share"),
             "icon": "fas fa-share-nodes",
+            "data_action": "share",
         }
     ]
 

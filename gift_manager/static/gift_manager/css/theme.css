@@ -1872,7 +1872,8 @@ h4, h5, h6 {
     *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+        /* Even the shortest transition gives scripts the old place of what they have just moved */
+        transition: none !important;
     }
 }
 
