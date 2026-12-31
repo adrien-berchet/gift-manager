@@ -145,20 +145,26 @@ def format_relative_recency(created: datetime, now: datetime | None = None) -> s
 
 
 def scrub_text(text: str, terms: Iterable[str], min_length: int = 3) -> str:
-    """Scrub email addresses and specific names/identifiers from text."""
+    """Scrub email addresses and specific names/identifiers from text.
+
+    A term shorter than ``min_length`` may also be a common word, so it is only scrubbed where it
+    signs a shared note ("al: Great").
+    """
     if not text:
         return ""
 
     result = re.sub(r"\S+@\S+\.\S+", "[email]", text)
 
     valid_terms = sorted(
-        {term.strip() for term in terms if term and len(term.strip()) >= min_length},
+        {term.strip() for term in terms if term and term.strip()},
         key=len,
         reverse=True,
     )
 
     for term in valid_terms:
-        pattern = rf"\b{re.escape(term)}\b"
+        end = r"(?!\w)" if len(term) >= min_length else "(?=: )"
+        # Not \b, which does not match before a username that starts with a symbol
+        pattern = rf"(?<!\w){re.escape(term)}{end}"
         result = re.sub(pattern, "[name]", result, flags=re.IGNORECASE)
 
     return result

@@ -507,6 +507,17 @@ class TestShareReactionFeedback:
         assert self._share(alice, relation, reaction_rating=3) is ShareReactionResult.SHARED
         assert relation.reaction_rating == 3
 
+    def test_a_member_can_correct_the_rating_shared_after_the_giver_cleared_it(self, group_plan):
+        relation, alice, bob = group_plan
+        self._share(alice, relation, reaction_rating=5)
+        Relation.objects.filter(pk=relation.pk).update(reaction_rating=None)
+        self._share(bob, relation, reaction_rating=2)
+
+        assert self._share(bob, relation, reaction_rating=4) is ShareReactionResult.SHARED
+        assert relation.reaction_rating == 4
+        # The rating is now the one of this member
+        assert self._share(alice, relation) is ShareReactionResult.NOTHING_NEW
+
     @pytest.mark.parametrize("guess", [None, 3])
     def test_a_member_who_only_shared_a_note_does_not_block_the_rating_of_another(
         self, group_plan, guess

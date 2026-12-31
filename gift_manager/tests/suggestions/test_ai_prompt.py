@@ -62,6 +62,13 @@ def test_short_terms_are_ignored():
     assert result == "A big apple for du and [name]"
 
 
+@pytest.mark.parametrize("username", ["a", "al", "+max", "max+", "@jo"])
+def test_the_signature_of_a_note_is_scrubbed_whatever_the_username(username):
+    note = f"Funny\n{username}: Great, a real gift"
+
+    assert scrub_text(note, [username]) == "Funny\n[name]: Great, a real gift"
+
+
 @pytest.mark.django_db
 def test_payload_contains_no_names_emails_or_ids(user):
     person = Person.objects.create(

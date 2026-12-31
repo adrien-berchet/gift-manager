@@ -557,6 +557,10 @@ def share_reaction_feedback(received_gift: ReceivedGift, actor: User) -> ShareRe
 
         if "reaction_rating" in plan_update_fields:
             plan.reaction_rating = received_gift.reaction_rating
+            # The giver may have cleared the rating of another member, who does not hold it anymore
+            ReceivedGift.objects.filter(source_relation=plan).exclude(pk=received_gift.pk).update(
+                reaction_rating_shared=False
+            )
         if "reaction_note" in plan_update_fields:
             # What the giver wrote is theirs to keep
             plan.reaction_note = "\n".join(
