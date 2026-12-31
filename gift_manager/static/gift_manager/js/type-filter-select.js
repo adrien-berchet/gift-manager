@@ -212,8 +212,10 @@
             input.addEventListener("keydown", (event) => this.handleKeydown(event));
             input.addEventListener("input", () => this.handleInput());
             input.addEventListener("paste", () => this.selectTextWhenClosed());
-            input.addEventListener("focusout", () => {
-                if (!this.refocusing) this.leave();
+            input.addEventListener("focusout", ({ relatedTarget }) => {
+                // A side panel takes the focus once open, and accessibility.js gives it back
+                const isPanelOpening = relatedTarget?.matches(".offcanvas.showing");
+                if (!this.refocusing && !isPanelOpening) this.leave();
             });
             // What is typed is not a change of the form: keep it from listeners of the form
             ["input", "change"].forEach((type) => {

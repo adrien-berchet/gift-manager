@@ -1,5 +1,6 @@
 """Browser tests of the form of a new gift plan, which creates what it needs while typing."""
 
+import re
 from datetime import date
 
 import pytest
@@ -45,6 +46,25 @@ def pick_date(page: Page, field_id: str, day: date) -> None:
         "([id, day]) => document.getElementById(id)._flatpickr.setDate(day, true)",
         [field_id, day.isoformat()],
     )
+
+
+def test_a_name_typed_while_the_panel_slides_in_is_kept(page: Page, live_server, seed_data_e2e):
+    login(page, live_server.url)
+    page.goto(f"{live_server.url}/relations/", wait_until="networkidle")
+    # Long enough to type before the panel has opened, as on a slow device
+    page.add_style_tag(content="#editPanel { transition-duration: 3s !important; }")
+    page.locator("a[href$='/relations/create/']:visible").first.click()
+    panel = page.locator("#editPanel")
+    field = panel.locator("#id_gift_filter")
+
+    field.focus()
+    page.keyboard.type("Wool h")
+    expect(panel).to_have_class(re.compile(r"\bshowing\b"))
+    expect(panel).not_to_have_class(re.compile(r"\bshowing\b"))
+    page.keyboard.type("at")
+
+    expect(field).to_have_value("Wool hat")
+    expect(page.locator(".type-filter-option--create")).to_be_visible()
 
 
 def test_everything_is_created_from_one_form(page: Page, live_server, seed_data_e2e):

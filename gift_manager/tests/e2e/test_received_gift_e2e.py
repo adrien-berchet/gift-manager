@@ -32,8 +32,6 @@ def login_as(page: Page, base_url: str, username: str) -> None:
 
 def choose_giver(panel: Locator, name: str) -> None:
     """Type a name in the giver selector and pick its only match."""
-    # A list opened while the panel slides in closes when the panel takes the focus
-    expect(panel).to_have_css("transform", "none")
     panel.get_by_role("combobox", name="Givers").fill(name)
     panel.locator(".type-filter-list").get_by_role("option", name=name, exact=True).click()
 
