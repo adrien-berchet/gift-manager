@@ -10,6 +10,7 @@ from django.urls import reverse
 from gift_manager import wishlist
 from gift_manager.forms import ProfilePreferencesForm
 from gift_manager.forms import WishForm
+from gift_manager.models import Profile
 from gift_manager.models import Wish
 from gift_manager.models import WishPriority
 from gift_manager.tests.factories import GiftTagFactory
@@ -112,6 +113,32 @@ def test_update_profile_preferences_view_post_htmx(client, user):
     user.profile.refresh_from_db()
     assert user.profile.preferences_notes == "Updated via HTMX"
     assert user.profile.ai_share_self_profile is False
+
+
+@pytest.mark.parametrize("headers", [{"HX-Request": "true"}, {}], ids=["htmx", "no-js"])
+def test_saving_preferences_from_an_old_page_keeps_newer_changes(client, user, headers):
+    """The page was opened before an allergy was added and the AI consent withdrawn elsewhere."""
+    client.force_login(user)
+    Profile.objects.filter(user=user).update(avoid_notes="Peanut allergy")
+
+    response = client.post(
+        reverse("gift_manager:update_profile_preferences"),
+        {
+            "initial-preferences_notes": "",
+            "preferences_notes": "Shoe size 42",
+            "initial-avoid_notes": "",
+            "avoid_notes": "",
+            "initial-ai_share_self_profile": "True",
+            "ai_share_self_profile": "on",
+        },
+        headers=headers,
+    )
+
+    assert response.status_code == (422 if headers else 302)
+    profile = Profile.objects.get(user=user)
+    assert profile.avoid_notes == "Peanut allergy"
+    assert profile.preferences_notes == ""
+    assert profile.ai_share_self_profile is False
 
 
 def test_profile_detail_view_supplies_preferences_form(client, user):

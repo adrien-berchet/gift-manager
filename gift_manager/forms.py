@@ -1486,15 +1486,15 @@ class ProfilePreferencesForm(forms.ModelForm):
         }
 
     def saved_values(self) -> SafeString:
-        """Return hidden inputs with the values of the fields, for ``fields_changed_elsewhere``."""
+        """Return hidden inputs with the values of the fields, for ``clean``."""
         return format_html_join("", "{}", ((bound.as_hidden(only_initial=True),) for bound in self))
 
-    def fields_changed_elsewhere(self) -> list[str]:
-        """Return the labels of the fields that saving this form would set back to an old value.
+    def clean(self):
+        """Refuse to set a field back to an old value, when it has changed on another page.
 
-        Their saved value is neither the last one that the page knew nor the submitted one.
+        Its saved value is then neither the last one that this page knew nor the submitted one.
         """
-        labels = []
+        cleaned_data = super().clean()
         for bound in self:
             last_known = bound.field.hidden_widget().value_from_datadict(
                 self.data, self.files, bound.html_initial_name
@@ -1503,8 +1503,11 @@ class ProfilePreferencesForm(forms.ModelForm):
                 bound.field.has_changed(self.initial[bound.name], value)
                 for value in (last_known, bound.data)
             ):
-                labels.append(bound.label)
-        return labels
+                raise forms.ValidationError(
+                    gettext("“%(field)s” has changed since you opened this page: reload it first.")
+                    % {"field": bound.label}
+                )
+        return cleaned_data
 
 
 class WishForm(forms.ModelForm):

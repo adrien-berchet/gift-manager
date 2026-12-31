@@ -64,6 +64,30 @@ def test_the_list_display_choices_stay_in_their_card_on_a_narrow_phone(
     assert overflow <= 0
 
 
+def test_preferences_can_be_saved_twice_but_not_from_an_old_page(
+    page: Page, live_server, seed_data_e2e
+):
+    login_as(page, live_server.url, "alice")
+    open_page(page, live_server.url + reverse("gift_manager:profile_tastes"))
+    sizes = page.locator("[name=preferences_notes]")
+    save_button = page.locator("#profile-preferences-form button[type=submit]")
+    alice = Profile.objects.filter(user__username="alice")
+    for text in ("Shoe size 38", "Shoe size 39"):
+        sizes.fill(text)
+        with page.expect_response("**/profile/update-preferences/"):
+            save_button.click()
+        expect(save_button).to_be_enabled()
+    assert alice.get().preferences_notes == "Shoe size 39"
+
+    alice.update(avoid_notes="Peanut allergy")
+    sizes.fill("Shoe size 40")
+    save_button.click()
+
+    expect(page.locator(".toast", has_text="“Things to avoid” has changed")).to_be_visible()
+    expect(sizes).to_have_value("Shoe size 40")
+    assert alice.get().avoid_notes == "Peanut allergy"
+
+
 @pytest.mark.mobile
 @pytest.mark.parametrize("width", [1280, 360], ids=["computer", "phone"])
 def test_a_draft_of_tastes_is_written_then_shared(

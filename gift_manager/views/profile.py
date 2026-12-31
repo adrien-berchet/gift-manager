@@ -391,12 +391,14 @@ class ShowGettingStartedView(LoginRequiredMixin, View):
 class UpdateProfilePreferencesView(LoginRequiredMixin, View):
     """View to update personal profile preferences (sizes, avoid, tags, AI consent)."""
 
+    @transaction.atomic
     def post(self, request, *args, **kwargs):
-        form = ProfilePreferencesForm(request.POST, instance=request.user.profile)
+        profile = Profile.objects.select_for_update().get(user=request.user)
+        form = ProfilePreferencesForm(request.POST, instance=profile)
         ok = form.is_valid()
         saved_values = ""
         if ok:
-            profile = form.save()
+            form.save()
             message = gettext("Profile preferences saved successfully.")
             # The page stays open: its next edits start from what was just saved
             saved_values = format_html(
@@ -446,12 +448,6 @@ class ShareTastesDraftView(LoginRequiredMixin, View):
         if "likes_notes" in data:
             # The section is replaced: the fields being edited are saved with the lines
             form = ProfilePreferencesForm(data, instance=profile)
-            changed_elsewhere = form.fields_changed_elsewhere()
-            if changed_elsewhere:
-                raise ValidationError(
-                    gettext("“%(field)s” has changed since you opened this page: reload it first.")
-                    % {"field": changed_elsewhere[0]}
-                )
             if not form.is_valid():
                 raise ValidationError(next(iter(form.errors.values()))[0])
             form.save()
