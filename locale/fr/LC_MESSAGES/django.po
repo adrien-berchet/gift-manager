@@ -3587,6 +3587,76 @@ msgstr "Le lien est valable jusqu'au %(date)s."
 msgid "If you do not know %(sender_name)s, ignore this email."
 msgstr "Si vous ne connaissez pas %(sender_name)s, ignorez cet email."
 
+#: gift_manager/templates/account/email/email_confirmation_message.html
+#: gift_manager/templates/account/email/email_confirmation_message.txt
+#, python-format
+msgid "This address was given for the Gift Manager account “%(username)s”. Confirm that it is yours."
+msgstr "Cette adresse a été indiquée pour le compte Gift Manager « %(username)s ». Confirmez qu'il s'agit bien de la vôtre."
+
+#: gift_manager/templates/account/email/email_confirmation_message.html
+msgid "Confirm my address"
+msgstr "Confirmer mon adresse"
+
+#: gift_manager/templates/account/email/account_already_exists_message.html
+#: gift_manager/templates/account/email/account_already_exists_message.txt
+#: gift_manager/templates/account/email/email_confirmation_message.html
+#: gift_manager/templates/account/email/email_confirmation_message.txt
+#: gift_manager/templates/account/email/unknown_account_message.html
+#: gift_manager/templates/account/email/unknown_account_message.txt
+msgid "If you did not ask for this, you can ignore this email."
+msgstr "Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet email."
+
+#: gift_manager/templates/account/email/account_already_exists_message.txt
+#: gift_manager/templates/account/email/email_confirmation_message.txt
+#: gift_manager/templates/account/email/password_reset_key_message.txt
+#: gift_manager/templates/account/email/unknown_account_message.txt
+msgid "Open this link to continue:"
+msgstr "Ouvrez ce lien pour continuer :"
+
+#: gift_manager/templates/account/email/password_reset_key_message.html
+msgid "Choose a new password"
+msgstr "Choisir un nouveau mot de passe"
+
+#: gift_manager/templates/account/email/password_reset_key_message.html
+#: gift_manager/templates/account/email/password_reset_key_message.txt
+msgid "We received a request to reset the password of your Gift Manager account."
+msgstr "Nous avons reçu une demande de réinitialisation du mot de passe de votre compte Gift Manager."
+
+#: gift_manager/templates/account/email/password_reset_key_message.html
+#: gift_manager/templates/account/email/password_reset_key_message.txt
+#, python-format
+msgid "Your username is “%(username)s”."
+msgstr "Votre nom d'utilisateur est « %(username)s »."
+
+#: gift_manager/templates/account/email/password_reset_key_message.html
+#: gift_manager/templates/account/email/password_reset_key_message.txt
+msgid "If you did not ask for this, you can ignore this email: your password stays the same."
+msgstr "Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet email : votre mot de passe ne change pas."
+
+#: gift_manager/templates/account/email/account_already_exists_message.html
+msgid "You already have an account"
+msgstr "Vous avez déjà un compte"
+
+#: gift_manager/templates/account/email/account_already_exists_message.html
+#: gift_manager/templates/account/email/account_already_exists_message.txt
+#, python-format
+msgid "Someone tried to create a Gift Manager account with %(email)s, but this address already has one. If you forgot your password, you can choose a new one."
+msgstr "Quelqu'un a essayé de créer un compte Gift Manager avec %(email)s, mais cette adresse en a déjà un. Si vous avez oublié votre mot de passe, vous pouvez en choisir un nouveau."
+
+#: gift_manager/templates/account/email/account_already_exists_message.html
+msgid "Reset my password"
+msgstr "Réinitialiser mon mot de passe"
+
+#: gift_manager/templates/account/email/unknown_account_message.html
+msgid "No account with this address"
+msgstr "Aucun compte avec cette adresse"
+
+#: gift_manager/templates/account/email/unknown_account_message.html
+#: gift_manager/templates/account/email/unknown_account_message.txt
+#, python-format
+msgid "Someone asked to reset the password of %(email)s, but no Gift Manager account uses this address. You can create one, or try again with another address."
+msgstr "Quelqu'un a demandé à réinitialiser le mot de passe de %(email)s, mais aucun compte Gift Manager n'utilise cette adresse. Vous pouvez en créer un, ou réessayer avec une autre adresse."
+
 #: gift_manager/templates/gift_manager/email/friend_invitation.txt
 msgid "To accept the invitation, open this link:"
 msgstr "Pour accepter l'invitation, ouvrez ce lien :"

@@ -1,0 +1,9 @@
+{% load i18n account %}{% autoescape off %}{% user_display user as username %}{% trans "Hello," %}
+
+{% blocktrans %}This address was given for the Gift Manager account “{{ username }}”. Confirm that it is yours.{% endblocktrans %}
+
+{% trans "Open this link to continue:" %}
+{{ activate_url }}
+
+{% trans "If you did not ask for this, you can ignore this email." %}
+{% endautoescape %}

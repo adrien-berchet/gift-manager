@@ -1,12 +1,15 @@
 """Custom allauth adapters for handling email encryption."""
 
 from contextlib import contextmanager
+from functools import partial
 
 from allauth.account.adapter import DefaultAccountAdapter
+from allauth.utils import build_absolute_uri
 from django.urls import reverse
 
 from gift_manager.email_encoding import decode_email
 from gift_manager.email_encoding import encode_email
+from gift_manager.email_layout import layout_context
 from gift_manager.invitations import accept_invitation_with_message
 from gift_manager.invitations import get_request_pending_invitation
 
@@ -72,7 +75,8 @@ class EncryptedEmailAccountAdapter(DefaultAccountAdapter):  # pylint: disable=ab
         return super().post_login(request, user, redirect_url=redirect_url, **kwargs)
 
     def send_mail(self, template_prefix, email, context):
-        """Send mail using decrypted email address."""
+        """Send mail using decrypted email address, with what the layout of the emails needs."""
         # Decrypt the email for sending
         decrypted_email = decode_email(email) if email else email
-        super().send_mail(template_prefix, decrypted_email, context)
+        layout = layout_context(partial(build_absolute_uri, self.request))
+        super().send_mail(template_prefix, decrypted_email, {**layout, **context})

@@ -1,0 +1,9 @@
+{% load i18n %}{% autoescape off %}{% trans "Hello," %}
+
+{% blocktrans %}Someone tried to create a Gift Manager account with {{ email }}, but this address already has one. If you forgot your password, you can choose a new one.{% endblocktrans %}
+
+{% trans "Open this link to continue:" %}
+{{ password_reset_url }}
+
+{% trans "If you did not ask for this, you can ignore this email." %}
+{% endautoescape %}

@@ -1,0 +1,10 @@
+{% extends "gift_manager/email/base.html" %}
+{% load i18n %}
+{% block icon %}🔍{% endblock %}
+{% block heading %}{% trans "No account with this address" %}{% endblock %}
+{% block content %}
+<p style="margin: 0;">{% blocktrans %}Someone asked to reset the password of {{ email }}, but no Gift Manager account uses this address. You can create one, or try again with another address.{% endblocktrans %}</p>
+{% trans "Create an account" as label %}
+{% include "gift_manager/email/button.html" with url=signup_url label=label only %}
+{% endblock %}
+{% block footer %}{% trans "If you did not ask for this, you can ignore this email." %}{% endblock %}

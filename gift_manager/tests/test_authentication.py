@@ -406,3 +406,50 @@ class TestSignupPages:
 
         assertContains(response, "Check your emails")
         assert len(mail.outbox) == 2
+
+
+@pytest.mark.django_db
+class TestAccountEmails:
+    """The emails about an account have the look of the other emails of the app."""
+
+    PASSWORD = "StrongPassword123!"
+
+    @pytest.fixture(autouse=True)
+    def user(self):
+        user = User.objects.create_user("camille", "camille@example.com", self.PASSWORD)
+        EmailAddress.objects.create(user=user, email=user.email, primary=True, verified=True)
+        return user
+
+    @pytest.mark.parametrize(
+        ("url_name", "data", "expected"),
+        [
+            ("account_signup", {"email": "zoe@example.com", "username": "zoe"}, "account “zoe”"),
+            ("account_signup", {"email": "camille@example.com", "username": "other"}, "has one"),
+            ("account_reset_password", {"email": "camille@example.com"}, "username is “camille”"),
+            ("account_reset_password", {"email": "zoe@example.com"}, "no Gift Manager account"),
+            ("account_email", {"email": "new@example.com", "action_add": ""}, "account “camille”"),
+        ],
+    )
+    def test_both_versions_say_the_same(self, client, user, url_name, data, expected):
+        if url_name == "account_email":
+            client.force_login(user)
+        client.post(reverse(url_name), {"password1": self.PASSWORD, **data})
+
+        [message] = mail.outbox
+        html = unescape(message.alternatives[0].content)
+        _greeting, *lines = filter(None, message.body.splitlines())
+        link = next(line for line in lines if line.startswith("http"))
+        assert message.to == [data["email"]]
+        assert message.subject.startswith("[Gift Manager] ")
+        assert expected in message.body
+        assert f'href="{link}"' in html
+        assert 'src="http://testserver/static' in html
+        for line in lines:
+            assert line in html or line == "Open this link to continue:"
+
+    def test_a_username_cannot_add_markup(self, client, user):
+        User.objects.filter(pk=user.pk).update(username="<b>camille</b>")
+
+        client.post(reverse("account_reset_password"), {"email": "camille@example.com"})
+
+        assert "&lt;b&gt;camille" in mail.outbox[0].alternatives[0].content
