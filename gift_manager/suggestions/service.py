@@ -41,6 +41,7 @@ from gift_manager.suggestions.quota import daily_limit_reached
 from gift_manager.suggestions.quota import reserve_generation
 from gift_manager.suggestions.types import SuggestionCandidate
 from gift_manager.suggestions.types import SuggestionContext
+from gift_manager.templatetags.custom_filters import CURRENCY_SYMBOLS
 
 logger = logging.getLogger(__name__)
 
@@ -52,9 +53,10 @@ AI_MAX_VISIBLE = 6
 
 def budget_label(budget: str, user) -> str:
     """Return a budget of the AI ideas in the currency of the user, such as "30-75€"."""
-    currency = user.profile.currency
-    symbol = {"EUR": "€", "USD": "$", "GBP": "£"}.get(currency, currency)
-    return f"{GiftSuggestionGeneration.Budget(budget).label}{symbol}"
+    symbol = CURRENCY_SYMBOLS[user.profile.currency]
+    # Letter codes such as "CHF" need a space after the amount, symbols do not
+    separator = "\u00a0" if symbol.isalpha() else ""
+    return f"{GiftSuggestionGeneration.Budget(budget).label}{separator}{symbol}"
 
 
 def normalize_dismiss_input(reason: str = "", comment: str = "") -> tuple[str, str]:
@@ -576,8 +578,9 @@ class GiftSuggestionService:
         event = Event.objects.accessible_by(self.user).filter(pk=generation.event_id).first()
         if event is not None:
             person = self.recipient if isinstance(self.recipient, Person) else None
-            occasion = event.next_occasion(person)
-            # An idea can be accepted long after it was asked for
+            occasion = event.next_occasion(person, timezone.localdate(generation.created_at))
+            # An idea can be accepted after the occasion it was asked for: the plan must not move
+            # to the one of the next year
             if occasion is not None and occasion >= timezone.localdate():
                 values["event"] = event
         if generation.budget:

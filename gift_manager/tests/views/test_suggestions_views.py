@@ -14,6 +14,7 @@ from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.statuses import RelationStatus
+from gift_manager.suggestions.service import budget_label
 from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
@@ -614,6 +615,62 @@ def test_an_idea_accepted_after_its_event_does_not_take_it(client, user, monkeyp
 
     assert GiftSuggestionGeneration.objects.get(user=user).event == event
     assert (plan.event, plan.gift_date) == (None, None)
+
+
+def test_an_idea_accepted_after_the_birthday_is_not_for_the_next_one(client, user, monkeypatch):
+    birthday = timezone.localdate() - timedelta(days=1)
+    person = PersonFactory(birthday_day=birthday.day, birthday_month=birthday.month)
+    _share(user, person)
+
+    def let_the_birthday_pass():
+        GiftSuggestionGeneration.objects.filter(user=user).update(
+            event=Event.objects.get_birthday_event(),
+            created_at=timezone.now() - timedelta(days=3),
+        )
+
+    plan = _accept_an_idea_asked_for(
+        client,
+        user,
+        person,
+        monkeypatch,
+        before_accepting=let_the_birthday_pass,
+    )
+
+    assert (plan.event, plan.gift_date) == (None, None)
+
+
+def test_an_idea_accepted_once_its_event_is_no_longer_shared_does_not_take_it(
+    client, user, monkeypatch
+):
+    person = PersonFactory()
+    _share(user, person)
+    event = EventFactory(
+        name="Housewarming",
+        schedule_type=Event.ScheduleType.ONE_TIME,
+        date=timezone.localdate() + timedelta(days=5),
+    )
+    _share(user, event)
+
+    plan = _accept_an_idea_asked_for(
+        client,
+        user,
+        person,
+        monkeypatch,
+        before_accepting=lambda: event.shared_with.remove(user),
+        occasion="Housewarming",
+    )
+
+    assert GiftSuggestionGeneration.objects.get(user=user).event == event
+    assert (plan.event, plan.gift_date) == (None, None)
+
+
+@pytest.mark.parametrize(
+    ("currency", "label"), [("EUR", "30-75€"), ("CAD", "30-75CA$"), ("CHF", "30-75\u00a0CHF")]
+)
+def test_the_budgets_are_in_the_currency_of_the_user(user, currency, label):
+    user.profile.currency = currency
+
+    assert budget_label(GiftSuggestionGeneration.Budget.FROM_30_TO_75, user) == label
 
 
 def test_ai_idea_html_is_escaped(client, user, monkeypatch):

@@ -11,7 +11,7 @@ from gift_manager.statuses import RelationStatus
 
 register = template.Library()
 
-_CURRENCY_SYMBOLS = {"EUR": "€", "USD": "$", "GBP": "£", "CHF": "CHF", "CAD": "CA$"}
+CURRENCY_SYMBOLS = {"EUR": "€", "USD": "$", "GBP": "£", "CHF": "CHF", "CAD": "CA$"}
 
 
 @register.filter
@@ -97,7 +97,7 @@ def format_price(value, currency="EUR"):
     if value is None:
         return ""
     amount = formats.number_format(value, decimal_pos=2, use_l10n=True, force_grouping=True)
-    symbol = _CURRENCY_SYMBOLS.get(currency, currency) or ""
+    symbol = CURRENCY_SYMBOLS.get(currency, currency) or ""
     if (get_language() or "").startswith("en"):
         # Letter codes such as "CHF" need a space before the amount, symbols do not
         separator = "\u00a0" if symbol[-1:].isalpha() else ""
