@@ -1,0 +1,9 @@
+{% load i18n %}{% autoescape off %}{% trans "Hello," %}
+
+{% blocktrans %}Someone asked to reset the password of {{ email }}, but no Gift Manager account uses this address. You can create one, or try again with another address.{% endblocktrans %}
+
+{% trans "Open this link to continue:" %}
+{{ signup_url }}
+
+{% trans "If you did not ask for this, you can ignore this email." %}
+{% endautoescape %}

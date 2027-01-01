@@ -1,0 +1,10 @@
+{% extends "gift_manager/email/base.html" %}
+{% load i18n %}
+{% block icon %}👋{% endblock %}
+{% block heading %}{% trans "You already have an account" %}{% endblock %}
+{% block content %}
+<p style="margin: 0;">{% blocktrans %}Someone tried to create a Gift Manager account with {{ email }}, but this address already has one. If you forgot your password, you can choose a new one.{% endblocktrans %}</p>
+{% trans "Reset my password" as label %}
+{% include "gift_manager/email/button.html" with url=password_reset_url label=label only %}
+{% endblock %}
+{% block footer %}{% trans "If you did not ask for this, you can ignore this email." %}{% endblock %}

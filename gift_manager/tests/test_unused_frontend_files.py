@@ -59,8 +59,11 @@ def is_loaded_by_allauth(name: str) -> bool:
     """Tell whether a template replaces one of django-allauth, which loads it by name.
 
     ``h1__entrance.html`` is the variant of the ``h1.html`` element for the "entrance" tag.
+    An email has an HTML version when there is one next to the text version of allauth.
     """
-    return (ALLAUTH_TEMPLATES / re.sub(r"__\w+\.html$", ".html", name)).is_file()
+    replaced = re.sub(r"__\w+\.html$", ".html", name)
+    replaced = re.sub(r"^(account/email/\w+_message)\.html$", r"\1.txt", replaced)
+    return (ALLAUTH_TEMPLATES / replaced).is_file()
 
 
 def test_every_template_script_and_stylesheet_is_used():
