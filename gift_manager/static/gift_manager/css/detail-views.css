@@ -356,13 +356,6 @@
     background-color: var(--surface-background);
 }
 
-[data-theme="dark"] .relation-item:hover,
-[data-theme="dark"] .event-info:hover,
-[data-theme="dark"] .gift-info:hover,
-[data-theme="dark"] .stat-card:hover {
-    border-color: var(--color-primary);
-}
-
 /* Animation for Detail Content */
 .detail-content {
     animation: fadeInUp 0.3s ease-out;

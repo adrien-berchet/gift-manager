@@ -424,6 +424,37 @@ def test_list_arrows_and_switch_knobs_are_visible_in_the_dark_theme(
 
 @pytest.mark.frontend
 @pytest.mark.e2e
+def test_switches_are_visible_on_and_off_in_the_dark_theme(page: Page, live_server, seed_data_e2e):
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse('gift_manager:profile_preferences')}")
+    page.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
+    selector = "main .form-switch .form-check-input"
+    switch = page.locator(selector)
+    colors = "el => [getComputedStyle(el).borderTopColor, getComputedStyle(el).backgroundColor]"
+    _wait_for_transitions(page, selector)
+    outline, _ = switch.evaluate(colors)
+    card = page.locator("main .form-switch").evaluate(OWN_COLORS_JS)[1]
+    assert _contrast(outline, card) >= MIN_ICON_CONTRAST, (outline, card)
+
+    switch.check()
+    _wait_for_transitions(page, selector)
+    _, background = switch.evaluate(colors)
+    assert _contrast("rgb(255, 255, 255)", background) >= MIN_ICON_CONTRAST, background
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_lists_of_the_side_panel_have_an_arrow(page: Page, live_server, seed_data_e2e):
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse('gift_manager:events')}")
+    page.evaluate("""() => document.querySelector('.offcanvas-body').insertAdjacentHTML(
+        'beforeend', '<select class="form-select" id="arrow-probe"></select>')""")
+    arrow = "el => getComputedStyle(el).backgroundImage"
+    assert "svg" in page.locator("#arrow-probe").evaluate(arrow)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
 def test_inner_boxes_have_the_colours_of_the_dark_theme(page: Page, live_server, seed_data_e2e):
     plan = Relation.objects.accessible_by(seed_data_e2e.alice).filter(event__isnull=False).first()
     login_as(page, live_server.url, "alice")

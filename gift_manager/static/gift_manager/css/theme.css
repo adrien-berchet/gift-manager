@@ -413,10 +413,15 @@
     --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%2394a3b8'/%3e%3c/svg%3e");
 }
 
+/* The outline is all there is to see of an empty box. No added specificity: the borders of the
+   checked, focused and unsaved states win. */
+:where([data-theme="dark"]) .form-check-input {
+    border-color: var(--text-muted);
+}
+
 /* The tick and the knob of a checked field are white */
 [data-theme="dark"] .form-check-input:checked {
     background-color: rgb(var(--bs-primary-rgb));
-    border-color: rgb(var(--bs-primary-rgb));
 }
 
 /* Dark mode input group addons (e.g. the currency next to a price) */
