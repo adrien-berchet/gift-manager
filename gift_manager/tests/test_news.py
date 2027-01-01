@@ -144,6 +144,7 @@ def test_the_home_page_shows_the_news_until_they_are_marked_as_read(client, juli
     client.force_login(thomas)
     page = client.get(reverse("gift_manager:home"))
     assert "julie shared a gift plan with you" in page.content.decode()
+    assert "Today" in page.content.decode()
     plan_coordination.add_comment(plan, julie, "Written after the page was loaded")
 
     response = client.post(
