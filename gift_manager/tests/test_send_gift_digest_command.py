@@ -275,6 +275,9 @@ class TestSentTracking:
         assert mail.outbox == []
         assert "Sent 0 digest" in output
         assert "1 already sent today" in output
+        # The other run may still fail: only that run can tell that the user was handled
+        user.profile.refresh_from_db()
+        assert user.profile.last_digest_run_on is None
 
     def test_the_day_is_restored_when_sending_fails(self, user):
         yesterday = timezone.localdate() - timedelta(days=1)
@@ -298,6 +301,7 @@ class TestSentTracking:
 
         user.profile.refresh_from_db()
         assert user.profile.last_digest_sent_on is None
+        assert user.profile.last_digest_run_on is None
 
     def test_an_empty_digest_is_not_recorded_so_later_runs_can_still_send(self, user):
         opt_in(user)
@@ -351,7 +355,7 @@ class TestFrequency:
 
     def test_missed_monday_digest_is_sent_later_in_the_week(self, user):
         overdue_plan(user, today=TUESDAY)
-        opt_in(user, Profile.DIGEST_WEEKLY, last_digest_sent_on=MONDAY - timedelta(days=7))
+        opt_in(user, Profile.DIGEST_WEEKLY, last_digest_run_on=MONDAY - timedelta(days=7))
 
         with mock.patch("django.utils.timezone.localdate", return_value=TUESDAY):
             run()
@@ -360,9 +364,41 @@ class TestFrequency:
         user.profile.refresh_from_db()
         assert user.profile.last_digest_sent_on == TUESDAY
 
+    def test_monday_with_nothing_to_report_is_not_caught_up(self, user):
+        opt_in(user, Profile.DIGEST_WEEKLY, last_digest_run_on=MONDAY - timedelta(days=7))
+        with mock.patch("django.utils.timezone.localdate", return_value=MONDAY):
+            run()
+        overdue_plan(user, today=TUESDAY)
+
+        with mock.patch("django.utils.timezone.localdate", return_value=TUESDAY):
+            run()
+
+        assert mail.outbox == []
+
+    def test_failed_monday_digest_is_sent_later_in_the_week(self, user):
+        overdue_plan(user, today=MONDAY)
+        opt_in(user, Profile.DIGEST_WEEKLY, last_digest_run_on=MONDAY - timedelta(days=7))
+        with (
+            mock.patch("django.utils.timezone.localdate", return_value=MONDAY),
+            mock.patch.object(mail.EmailMultiAlternatives, "send", side_effect=OSError("down")),
+            pytest.raises(CommandError),
+        ):
+            run()
+
+        with mock.patch("django.utils.timezone.localdate", return_value=TUESDAY):
+            run()
+
+        assert len(mail.outbox) == 1
+
     def test_digest_sent_this_week_is_not_sent_again_later_in_the_week(self, user):
         overdue_plan(user, today=SATURDAY)
-        opt_in(user, Profile.DIGEST_WEEKLY, last_digest_sent_on=MONDAY)
+        opt_in(
+            user,
+            Profile.DIGEST_WEEKLY,
+            last_digest_sent_on=MONDAY,
+            # The run was stopped just after the email
+            last_digest_run_on=MONDAY - timedelta(days=7),
+        )
 
         with mock.patch("django.utils.timezone.localdate", return_value=SATURDAY):
             run()
@@ -371,7 +407,7 @@ class TestFrequency:
 
     def test_catch_up_reaches_the_end_of_the_week(self, user):
         overdue_plan(user, today=SATURDAY)
-        opt_in(user, Profile.DIGEST_WEEKLY, last_digest_sent_on=MONDAY - timedelta(days=7))
+        opt_in(user, Profile.DIGEST_WEEKLY, last_digest_run_on=MONDAY - timedelta(days=7))
 
         with mock.patch("django.utils.timezone.localdate", return_value=SATURDAY):
             run()
@@ -391,7 +427,7 @@ class TestFrequency:
         other = UserFactory()
         for account in (user, other):
             overdue_plan(account, today=TUESDAY)
-        opt_in(user, Profile.DIGEST_OFF, last_digest_sent_on=MONDAY - timedelta(days=7))
+        opt_in(user, Profile.DIGEST_OFF, last_digest_run_on=MONDAY - timedelta(days=7))
         opt_in(other, Profile.DIGEST_DAILY, last_digest_sent_on=TUESDAY)
 
         with mock.patch("django.utils.timezone.localdate", return_value=TUESDAY):
