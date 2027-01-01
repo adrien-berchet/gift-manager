@@ -338,6 +338,21 @@ class TestGroupGiftSummary:
         assert shared.total_collected == Decimal("45.00")
         assert shared.rows[0].is_paid is True
 
+    def test_someone_without_an_amount_has_not_funded_a_custom_split(self):
+        relation = RelationFactory(price=Decimal("90.00"))
+        buyer = UserFactory()
+        _share(relation, buyer, PermissionLevel.OWNER)
+        plan_coordination.claim(relation, buyer)
+        enable_group_gift(relation, buyer)
+        set_split_mode(relation, buyer, SplitMode.CUSTOM)
+        dave = add_contributor(relation, buyer, name="Dave")
+
+        assert get_group_gift_summary(relation, buyer).is_fully_paid is False
+
+        update_contribution_amount(dave, buyer, Decimal("30.00"))
+
+        assert get_group_gift_summary(relation, buyer).has_other_contributors is True
+
     def test_get_group_gift_summary_custom_mode(self):
         owner = UserFactory()
         relation = RelationFactory(
