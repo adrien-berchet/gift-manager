@@ -60,7 +60,7 @@ them, and `--user` leaves them out.
 - `SITE_BASE_URL`: public base URL without trailing slash, for example
   `https://gift.example.com`. Links in the email are built from it, and the command
   refuses to run without it. `docker-compose.prod.yml` passes it to the `web` service.
-- `CRON_SECRET`: only for the Vercel Cron endpoint (see below).
+- `CRON_SECRET`: only for the Vercel Schedules endpoint (see below).
 - The usual email settings (`EMAIL_HOST`, `DEFAULT_FROM_EMAIL`, ...).
 
 ## Scheduling
@@ -82,14 +82,14 @@ cron equivalent:
 0 7 * * * cd /opt/gift-manager && docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T web python manage.py send_gift_digest
 ```
 
-On Vercel, where no management command can run, use the Vercel Cron job described below.
+On Vercel, where no management command can run, use the Vercel schedule described below.
 
 Check the scheduler once with `--dry-run`, then with `--user <you>` on an opted-in account.
 
-### Vercel Cron
+### Vercel Schedules
 
-`vercel.json` declares a cron job that calls `GET /cron/send-gift-digest/` every day at
-06:00 UTC. The endpoint runs the same code as the command (`gift_manager.digest_sending`).
+`vercel.json` declares a schedule, `gift-digest`, that calls `GET /cron/send-gift-digest/` every
+day at 07:00 Paris time. The endpoint runs the same code as the command (`gift_manager.digest_sending`).
 
 Setup, in the Vercel project settings (Environment Variables, Production):
 
@@ -101,21 +101,23 @@ Setup, in the Vercel project settings (Environment Variables, Production):
 
 Then deploy to production and check, in the Vercel dashboard:
 
-1. Settings > Cron Jobs lists `/cron/send-gift-digest/`. If the deployment fails on the `crons`
+1. Observability > Schedules lists `gift-digest`. If the deployment fails on the `schedules`
    entry, the configuration is not accepted: report it rather than working around it.
-2. Run it once from that page ("Run") and open "View Logs". A 200 with the counts
-   (`sent`, `skipped`, `already_sent`, `failed`, `wish_updates_sent`, `wish_updates_failed`) is
-   success. The response never contains user data.
+2. Open it and click "Run Schedule": this sends the emails due today. The execution history shows
+   whether the run succeeded (a 200).
    If you get a 400 `DisallowedHost`, add the host Vercel used (shown in the log) to `ALLOWED_HOSTS`.
-3. To trigger it yourself, for example to test with an opted-in account:
+3. To see the counts (`sent`, `skipped`, `already_sent`, `failed`, `wish_updates_sent`,
+   `wish_updates_failed`), call the endpoint yourself; the response never contains user data:
    `curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/cron/send-gift-digest/`.
 
 What to know:
 
-- Cron expressions are in UTC, and cron jobs only run on the production deployment.
-- On the Hobby plan, a daily job runs at some point during the scheduled hour (06:00 to 06:59 UTC),
-  and nothing more frequent than daily is allowed. Pro runs it within the scheduled minute.
-- Cron calls do not follow redirects, which is why the URL is outside the language prefix and ends
+- The schedule follows its `timezone`, daylight saving time included. Vercel starts it up to 15
+  minutes after the scheduled time on the Hobby plan, and up to 1 minute by default on Pro.
+- Only production runs it by itself: on a preview deployment the schedule starts inactive. Running
+  it there by hand sends real emails if the preview uses the production database.
+- `requestMethod` must stay `GET`: Vercel sends a `POST` by default, which the endpoint refuses.
+- Scheduled calls do not follow redirects, which is why the URL is outside the language prefix and ends
   with a slash. Do not put a redirect in front of it.
 - The endpoint answers 500 when a recipient failed (and sends the others). Vercel does not retry:
   the failed users get their digest at the next run, the next day. To retry sooner, call the

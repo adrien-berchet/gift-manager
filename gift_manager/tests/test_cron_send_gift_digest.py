@@ -1,9 +1,11 @@
-"""Tests for the Vercel Cron endpoint that sends the reminder digests."""
+"""Tests for the Vercel Schedules endpoint that sends the reminder digests."""
 
+import json
 from datetime import timedelta
 from unittest import mock
 
 import pytest
+from django.conf import settings
 from django.core import mail
 from django.core.mail import EmailMultiAlternatives
 from django.urls import reverse
@@ -48,8 +50,21 @@ def opted_in_user_with_overdue_plan(user=None):
 @pytest.mark.django_db
 class TestAuthorization:
     def test_url_is_not_under_the_language_prefix(self):
-        # Vercel Cron does not follow redirects
+        # Vercel Schedules does not follow redirects
         assert reverse("cron_send_gift_digest") == "/cron/send-gift-digest/"
+
+    def test_vercel_schedule_calls_it_with_an_accepted_method(self, client):
+        config = json.loads((settings.BASE_DIR / "vercel.json").read_text())
+        schedule = config["schedules"]["gift-digest"]
+
+        # Vercel sends a POST unless told otherwise
+        response = client.generic(
+            schedule.get("requestMethod", "POST"),
+            schedule["path"],
+            HTTP_AUTHORIZATION=f"Bearer {SECRET}",
+        )
+
+        assert response.status_code == 200
 
     def test_valid_secret_runs_the_digest(self, client):
         opted_in_user_with_overdue_plan()
