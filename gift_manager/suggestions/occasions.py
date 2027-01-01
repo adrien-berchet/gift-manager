@@ -32,6 +32,7 @@ def get_upcoming_occasions(
             if 0 <= days <= 365:
                 candidates.append(
                     {
+                        "event": Event.objects.get_birthday_event(),
                         "name": str(_("Birthday")),
                         "date": bday,
                         "days_until": days,
@@ -52,6 +53,7 @@ def get_upcoming_occasions(
             if 0 <= days <= 365:
                 candidates.append(
                     {
+                        "event": event,
                         "name": event.name,
                         "date": occ,
                         "days_until": days,

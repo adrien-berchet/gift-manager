@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 14:44+0100\n"
+"POT-Creation-Date: 2027-01-01 02:10+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -603,13 +603,28 @@ msgstr ""
 
 #: gift_manager/forms.py
 msgid "Clothing sizes, shoe size, ring size..."
-msgstr ""
-"Tailles de vêtements, pointure, tour de doigt..."
+msgstr "Tailles de vêtements, pointure, tour de doigt..."
 
 #: gift_manager/forms.py
 msgid "Allergies, dislikes, formats to avoid (e.g. no physical books)..."
 msgstr ""
 "Allergies, aversions, formats à éviter (ex. pas de livres physiques)..."
+
+#: gift_manager/forms.py
+#, python-format
+msgid ""
+"“%(field)s” has also changed on another page. Copy your text, then reload "
+"this page."
+msgstr ""
+"« %(field)s » a aussi changé sur une autre page. Copiez votre texte, puis "
+"rechargez cette page."
+
+#: gift_manager/forms.py
+#, python-format
+msgid "Newer changes from another page were kept, check them: %(fields)s."
+msgstr ""
+"Des changements plus récents, faits sur une autre page, ont été gardés, "
+"vérifiez-les : %(fields)s."
 
 #: gift_manager/forms.py
 msgid "What would you love to receive?"
@@ -2502,19 +2517,14 @@ msgstr "Noté %(rating)s/5 en moyenne"
 msgid "Suggestion not found."
 msgstr "Suggestion introuvable."
 
+#: gift_manager/suggestions/service.py
+#, python-format
+msgid "Budget: %(budget)s"
+msgstr "Budget : %(budget)s"
+
 #: gift_manager/suggestions/tastes.py
 msgid "Tick at least one line to share."
 msgstr "Cochez au moins une ligne à partager."
-
-#: gift_manager/forms.py
-#, python-format
-msgid "Newer changes from another page were kept, check them: %(fields)s."
-msgstr "Des changements plus récents, faits sur une autre page, ont été gardés, vérifiez-les : %(fields)s."
-
-#: gift_manager/forms.py
-#, python-format
-msgid "“%(field)s” has also changed on another page. Copy your text, then reload this page."
-msgstr "« %(field)s » a aussi changé sur une autre page. Copiez votre texte, puis rechargez cette page."
 
 #: gift_manager/suggestions/tastes.py
 msgid "This draft has changed since: reload the page."
@@ -2523,7 +2533,8 @@ msgstr "Ce brouillon a changé entre-temps : rechargez la page."
 #: gift_manager/suggestions/tastes.py
 #, python-format
 msgid "“%(field)s” is too long: shorten it, or tick fewer lines."
-msgstr "« %(field)s » est trop long : raccourcissez-le ou cochez moins de lignes."
+msgstr ""
+"« %(field)s » est trop long : raccourcissez-le ou cochez moins de lignes."
 
 #: gift_manager/templates/404.html
 msgid "Page not found"
@@ -2733,97 +2744,6 @@ msgid "Skip to navigation"
 msgstr "Aller à la navigation"
 
 #: gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/includes/standalone_navbar.html
-msgid "Top navigation"
-msgstr "Navigation supérieure"
-
-#: gift_manager/templates/gift_manager/base.html
-msgid "Menu"
-msgstr "Menu"
-
-#: gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/includes/grid-translations.html
-#: gift_manager/templates/gift_manager/includes/list_search_control.html
-msgid "Search"
-msgstr "Rechercher"
-
-#: gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/home.html
-msgid "Dashboard"
-msgstr "Tableau de bord"
-
-#: gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/includes/gift_detail_partial.html
-#: gift_manager/templates/gift_manager/includes/relation_detail_partial.html
-#: gift_manager/templates/gift_manager/share_objects.html
-#: gift_manager/views/relation.py
-msgid "Gift Plans"
-msgstr "Projets de cadeaux"
-
-#: gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/help/topics/how-it-works.html
-#: gift_manager/templates/gift_manager/includes/event_recipient_status.html
-#: gift_manager/templates/gift_manager/includes/person_detail_partial.html
-#: gift_manager/templates/gift_manager/recipient_list.html
-msgid "Recipients"
-msgstr "Destinataires"
-
-#: gift_manager/templates/gift_manager/base.html
-msgid "More"
-msgstr "Plus"
-
-#: gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/help/topics/how-it-works.html
-#: gift_manager/views/relation.py
-msgid "Statuses"
-msgstr "Statuts"
-
-#: gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/received_gift_list.html
-#: gift_manager/templates/gift_manager/wishlist_list.html
-msgid "My Wishlist"
-msgstr "Ma liste de souhaits"
-
-#: gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/includes/detail_partial.html
-#: gift_manager/templates/gift_manager/includes/forms/share_object_actions.html
-#: gift_manager/templates/gift_manager/includes/grid-translations.html
-#: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html
-#: gift_manager/templates/gift_manager/share_object.html
-#: gift_manager/views/base.py
-msgid "Share"
-msgstr "Partager"
-
-#: gift_manager/templates/gift_manager/base.html
-msgid "Profile"
-msgstr "Profil"
-
-#: gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/profile/base.html
-msgid "My profile"
-msgstr "Mon profil"
-
-#: gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/help/index.html
-#: gift_manager/templates/gift_manager/help/topic.html
-msgid "Help"
-msgstr "Aide"
-
-#: gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/includes/theme_toggle_button.html
-msgid "Dark mode"
-msgstr "Mode sombre"
-
-#: gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/includes/theme_toggle_button.html
-msgid "Light mode"
-msgstr "Mode clair"
-
-#: gift_manager/templates/gift_manager/base.html
-msgid "Sign Out"
-msgstr "Déconnexion"
-
-#: gift_manager/templates/gift_manager/base.html
 msgid "Search gifts, recipients, events"
 msgstr "Rechercher des cadeaux, destinataires, événements"
 
@@ -2923,8 +2843,95 @@ msgid "to select"
 msgstr "pour sélectionner"
 
 #: gift_manager/templates/gift_manager/base.html
-msgid "Main navigation"
-msgstr "Navigation principale"
+#: gift_manager/templates/gift_manager/includes/standalone_navbar.html
+msgid "Top navigation"
+msgstr "Navigation supérieure"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Menu"
+msgstr "Menu"
+
+#: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/includes/grid-translations.html
+#: gift_manager/templates/gift_manager/includes/list_search_control.html
+msgid "Search"
+msgstr "Rechercher"
+
+#: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/home.html
+msgid "Dashboard"
+msgstr "Tableau de bord"
+
+#: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/includes/gift_detail_partial.html
+#: gift_manager/templates/gift_manager/includes/relation_detail_partial.html
+#: gift_manager/templates/gift_manager/share_objects.html
+#: gift_manager/views/relation.py
+msgid "Gift Plans"
+msgstr "Projets de cadeaux"
+
+#: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/help/topics/how-it-works.html
+#: gift_manager/templates/gift_manager/includes/event_recipient_status.html
+#: gift_manager/templates/gift_manager/includes/person_detail_partial.html
+#: gift_manager/templates/gift_manager/recipient_list.html
+msgid "Recipients"
+msgstr "Destinataires"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "More"
+msgstr "Plus"
+
+#: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/help/topics/how-it-works.html
+#: gift_manager/views/relation.py
+msgid "Statuses"
+msgstr "Statuts"
+
+#: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/received_gift_list.html
+#: gift_manager/templates/gift_manager/wishlist_list.html
+msgid "My Wishlist"
+msgstr "Ma liste de souhaits"
+
+#: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/includes/detail_partial.html
+#: gift_manager/templates/gift_manager/includes/forms/share_object_actions.html
+#: gift_manager/templates/gift_manager/includes/grid-translations.html
+#: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html
+#: gift_manager/templates/gift_manager/share_object.html
+#: gift_manager/views/base.py
+msgid "Share"
+msgstr "Partager"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Profile"
+msgstr "Profil"
+
+#: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/profile/base.html
+msgid "My profile"
+msgstr "Mon profil"
+
+#: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/help/index.html
+#: gift_manager/templates/gift_manager/help/topic.html
+msgid "Help"
+msgstr "Aide"
+
+#: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/includes/theme_toggle_button.html
+msgid "Dark mode"
+msgstr "Mode sombre"
+
+#: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/includes/theme_toggle_button.html
+msgid "Light mode"
+msgstr "Mode clair"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Sign Out"
+msgstr "Déconnexion"
 
 #: gift_manager/templates/gift_manager/base.html
 #: gift_manager/templates/gift_manager/secret_santa/exchange_form.html
@@ -2962,6 +2969,10 @@ msgstr "Nouveau projet de cadeau"
 #: gift_manager/templates/gift_manager/home.html
 msgid "Received gift"
 msgstr "Cadeau reçu"
+
+#: gift_manager/templates/gift_manager/base.html
+msgid "Main navigation"
+msgstr "Navigation principale"
 
 #: gift_manager/templates/gift_manager/base.html
 msgid "Recent"
@@ -3970,13 +3981,19 @@ msgstr ""
 msgid ""
 "On a shared gift plan, a friend can claim the gift so that nobody buys it "
 "twice, then mark it as purchased and given."
-msgstr "Sur un projet de cadeau partagé, un ami peut prendre le cadeau en charge pour que personne ne l'achète deux fois, puis le marquer comme acheté et offert."
+msgstr ""
+"Sur un projet de cadeau partagé, un ami peut prendre le cadeau en charge "
+"pour que personne ne l'achète deux fois, puis le marquer comme acheté et "
+"offert."
 
 #: gift_manager/templates/gift_manager/help/topics/friends-and-sharing.html
 msgid ""
 "The news of the home page tell you who shared, claimed or commented a gift "
 "plan. They are also in the reminder emails, if you turned them on."
-msgstr "Les nouvelles de la page d'accueil vous disent qui a partagé, pris en charge ou commenté un projet de cadeau. Elles sont aussi dans les emails de rappel, si vous les avez activés."
+msgstr ""
+"Les nouvelles de la page d'accueil vous disent qui a partagé, pris en charge "
+"ou commenté un projet de cadeau. Elles sont aussi dans les emails de rappel, "
+"si vous les avez activés."
 
 #: gift_manager/templates/gift_manager/help/topics/friends-and-sharing.html
 msgid ""
@@ -4151,15 +4168,15 @@ msgstr "Suggestions"
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html
 msgid ""
-"Short of ideas? A recipient's page suggests the wishes nobody has claimed yet "
-"when they are your friend, gifts from your catalogue and, when AI is "
+"Short of ideas? A recipient's page suggests the wishes nobody has claimed "
+"yet when they are your friend, gifts from your catalogue and, when AI is "
 "available, new ideas based on what you know about them. Accept a suggestion "
 "to turn it into a gift plan."
 msgstr ""
 "En panne d'idées ? La page d'un destinataire propose ses souhaits que "
-"personne n'a encore réservés s'il est votre ami, des cadeaux de votre catalogue et, quand "
-"l'IA est disponible, de nouvelles idées d'après ce que vous savez de lui. "
-"Acceptez une suggestion pour en faire un projet de cadeau."
+"personne n'a encore réservés s'il est votre ami, des cadeaux de votre "
+"catalogue et, quand l'IA est disponible, de nouvelles idées d'après ce que "
+"vous savez de lui. Acceptez une suggestion pour en faire un projet de cadeau."
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html
 msgid "A typical workflow"
@@ -4265,7 +4282,11 @@ msgid ""
 "written from the gifts you received, your ratings and your notes. Only you "
 "see the draft. Your friends can read the lines you choose to share, never "
 "the ratings behind them."
-msgstr "Dans Mes goûts, quand les suggestions de l'IA sont disponibles, vous pouvez faire rédiger un brouillon à partir des cadeaux reçus, de vos notes et de vos commentaires. Vous seul voyez le brouillon. Vos amis peuvent lire les lignes que vous choisissez de partager, jamais les notes dont elles viennent."
+msgstr ""
+"Dans Mes goûts, quand les suggestions de l'IA sont disponibles, vous pouvez "
+"faire rédiger un brouillon à partir des cadeaux reçus, de vos notes et de "
+"vos commentaires. Vous seul voyez le brouillon. Vos amis peuvent lire les "
+"lignes que vous choisissez de partager, jamais les notes dont elles viennent."
 
 #: gift_manager/templates/gift_manager/help/topics/received-gifts.html
 msgid "Open my tastes"
@@ -5482,8 +5503,9 @@ msgid "New ideas"
 msgstr "Nouvelles idées"
 
 #: gift_manager/templates/gift_manager/includes/gift_suggestions_ai_block.html
-msgid "New ideas are unavailable right now."
-msgstr "Les nouvelles idées sont indisponibles pour le moment."
+msgid ""
+"The ideas could not be generated. Your choices are kept: you can try again."
+msgstr "Les idées n'ont pas pu être générées. Vos choix sont conservés : vous pouvez réessayer."
 
 #: gift_manager/templates/gift_manager/includes/gift_suggestions_ai_block.html
 msgid "Daily limit for new ideas reached."
@@ -5512,6 +5534,14 @@ msgstr "Indication facultative : ex. cuisine japonaise, compact…"
 #: gift_manager/templates/gift_manager/includes/gift_suggestions_ai_block.html
 msgid "Optional suggestion hint"
 msgstr "Indication facultative pour la suggestion"
+
+#: gift_manager/templates/gift_manager/includes/gift_suggestions_ai_block.html
+msgid "Your notes about this person are not used for these ideas."
+msgstr "Vos notes sur cette personne ne sont pas utilisées pour ces idées."
+
+#: gift_manager/templates/gift_manager/includes/gift_suggestions_ai_block.html
+msgid "Change this in your preferences"
+msgstr "Modifier ce choix dans vos préférences"
 
 #: gift_manager/templates/gift_manager/includes/gift_suggestions_ai_block.html
 msgid "Add ideas:"
@@ -5597,6 +5627,10 @@ msgstr "Depuis votre catalogue"
 #: gift_manager/templates/gift_manager/includes/offcanvas_base.html
 msgid "Dismissed suggestions"
 msgstr "Suggestions refusées"
+
+#: gift_manager/templates/gift_manager/includes/gift_suggestions_wishes_block.html
+msgid "They asked for this"
+msgstr "Dans sa liste de souhaits"
 
 #: gift_manager/templates/gift_manager/includes/gift_tag_detail_partial.html
 #: gift_manager/views/gift_tag.py
@@ -6079,14 +6113,6 @@ msgstr "Annuler la réservation"
 #: gift_manager/templates/gift_manager/includes/person_wish_item_partial.html
 msgid "Claim"
 msgstr "Réserver"
-
-#: gift_manager/templates/gift_manager/includes/wish_plan_form_partial.html
-msgid "Plan this gift"
-msgstr "Planifier ce cadeau"
-
-#: gift_manager/templates/gift_manager/includes/gift_suggestions_wishes_block.html
-msgid "They asked for this"
-msgstr "Dans sa liste de souhaits"
 
 #: gift_manager/templates/gift_manager/includes/person_wishlist_tab_partial.html
 msgid "Wishlist & preferences"
@@ -6908,6 +6934,10 @@ msgstr "Supprimer le souhait"
 msgid "Edit wish"
 msgstr "Modifier le souhait"
 
+#: gift_manager/templates/gift_manager/includes/wish_plan_form_partial.html
+msgid "Plan this gift"
+msgstr "Planifier ce cadeau"
+
 #: gift_manager/templates/gift_manager/includes/wish_received_section.html
 msgid "Received"
 msgstr "Reçu"
@@ -7351,7 +7381,9 @@ msgstr "Votre brouillon"
 #: gift_manager/templates/gift_manager/profile/tastes_draft.html
 msgid ""
 "Only you see it. Change the lines as you like, and tick the ones to share."
-msgstr "Vous seul le voyez. Modifiez les lignes à votre guise et cochez celles à partager."
+msgstr ""
+"Vous seul le voyez. Modifiez les lignes à votre guise et cochez celles à "
+"partager."
 
 #: gift_manager/templates/gift_manager/profile/tastes_draft.html
 #, python-format
@@ -7376,7 +7408,9 @@ msgstr "Supprimer le brouillon"
 
 #: gift_manager/templates/gift_manager/profile/tastes_draft.html
 msgid "Your friends can read the lines you share. The other lines are deleted."
-msgstr "Vos amis peuvent lire les lignes que vous partagez. Les autres lignes sont supprimées."
+msgstr ""
+"Vos amis peuvent lire les lignes que vous partagez. Les autres lignes sont "
+"supprimées."
 
 #: gift_manager/templates/gift_manager/profile/tastes_draft.html
 msgid "Write a draft from my gifts"
@@ -7387,13 +7421,19 @@ msgid ""
 "The AI reads the gifts you received, with your ratings and notes, and "
 "proposes a few lines. Only you see the draft, and nothing is shared until "
 "you approve it."
-msgstr "L'IA lit les cadeaux que vous avez reçus, avec vos notes et vos commentaires, et propose quelques lignes. Vous seul voyez le brouillon, et rien n'est partagé sans votre accord."
+msgstr ""
+"L'IA lit les cadeaux que vous avez reçus, avec vos notes et vos "
+"commentaires, et propose quelques lignes. Vous seul voyez le brouillon, et "
+"rien n'est partagé sans votre accord."
 
 #: gift_manager/templates/gift_manager/profile/tastes_draft.html
 msgid ""
 "Your gifts, ratings and notes are sent to the AI provider for this. The "
 "names of people in the app are removed first."
-msgstr "Vos cadeaux, vos notes et vos commentaires sont pour cela envoyés au fournisseur d'IA. Les noms des personnes présentes dans l'application sont d'abord retirés."
+msgstr ""
+"Vos cadeaux, vos notes et vos commentaires sont pour cela envoyés au "
+"fournisseur d'IA. Les noms des personnes présentes dans l'application sont "
+"d'abord retirés."
 
 #: gift_manager/templates/gift_manager/received_gift_confirm_delete.html
 msgid "Delete Received Gift"
@@ -8640,7 +8680,8 @@ msgstr "Quelqu'un"
 
 #: gift_manager/views/profile.py
 msgid "You have reached the daily limit of AI requests. Try again tomorrow."
-msgstr "Vous avez atteint la limite quotidienne de demandes à l'IA. Réessayez demain."
+msgstr ""
+"Vous avez atteint la limite quotidienne de demandes à l'IA. Réessayez demain."
 
 #: gift_manager/views/profile.py
 msgid "The draft is unavailable right now. Try again later."
@@ -8725,7 +8766,9 @@ msgstr "Vos amis peuvent lire tout ce qui est sur cette page."
 #: gift_manager/views/profile.py
 msgid ""
 "The AI does not use your tastes for your friends: you can allow it below."
-msgstr "L'IA n'utilise pas vos goûts pour vos amis : vous pouvez l'autoriser ci-dessous."
+msgstr ""
+"L'IA n'utilise pas vos goûts pour vos amis : vous pouvez l'autoriser ci-"
+"dessous."
 
 #: gift_manager/views/profile.py
 #, python-brace-format
