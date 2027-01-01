@@ -18,7 +18,6 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.html import format_html_join
-from django.utils.translation import get_language
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy
 from django.utils.translation import ngettext
@@ -30,6 +29,7 @@ from gift_manager import account_links
 from gift_manager.account_links import remove_links_after_unfriending
 from gift_manager.capture import build_bookmarklet
 from gift_manager.email_encoding import encode_email
+from gift_manager.email_layout import layout_context
 from gift_manager.forms import AppPreferencesForm
 from gift_manager.forms import InvitationForm
 from gift_manager.forms import ProfilePreferencesForm
@@ -298,10 +298,10 @@ class SendInvitationView(LoginRequiredMixin, View):
         # Use the plain email for sending
         sender_name = request.user.get_full_name().strip() or request.user.username
         context = {
+            **layout_context(request.build_absolute_uri),
             "sender_name": sender_name,
             "invitation_link": invitation_link,
             "expires_at": invitation.expires_at,
-            "LANGUAGE_CODE": get_language(),
         }
         send_mail(
             subject=gettext("%(sender)s invites you to Gift Manager") % {"sender": sender_name},

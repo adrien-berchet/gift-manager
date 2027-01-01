@@ -1,46 +1,41 @@
-{% load i18n %}<!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE }}">
-<head><meta charset="utf-8"><title>{% trans "Gift Manager reminders" %}</title></head>
-<body style="font-family: Arial, Helvetica, sans-serif; color: #212529; line-height: 1.5;">
-<p>{% blocktrans with username=user.username %}Hello {{ username }},{% endblocktrans %}</p>
-<p>{% trans "Here is what needs your attention in Gift Manager." %}</p>
+{% extends "gift_manager/email/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Gift Manager reminders" %}{% endblock %}
+{% block icon %}🔔{% endblock %}
+{% block heading %}{% blocktrans with username=user.username %}Hello {{ username }},{% endblocktrans %}{% endblock %}
+{% block content %}
+<p style="margin: 0;">{% trans "Here is what needs your attention in Gift Manager." %}</p>
 {% if digest.overdue %}
-<h3 style="color: #b02a37;">{% trans "Overdue" %}</h3>
-<ul>
-{% for plan in digest.overdue %}<li><a href="{{ base_url }}{% url 'gift_manager:relation_detail' plan.relation_id %}">{{ plan.gift.name }} → {{ plan.recipient_name }}</a> ({{ plan.gift_date|date:"DATE_FORMAT" }})</li>
-{% endfor %}</ul>
+{% trans "Overdue" as label %}
+{% include "gift_manager/email/digest_heading.html" with icon="⚠️" label=label color="#b91c1c" only %}
+{% for plan in digest.overdue %}{% url 'gift_manager:relation_detail' plan.relation_id as path %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:path label=plan.gift.name|add:" → "|add:plan.recipient_name date=plan.gift_date only %}{% endfor %}
 {% endif %}
 {% if digest.to_confirm %}
-<h3>{% trans "To confirm" %}</h3>
-<p>{% trans "The gift day is past. Were these gifts given?" %}</p>
-<ul>
-{% for plan in digest.to_confirm %}<li><a href="{{ base_url }}{% url 'gift_manager:relation_detail' plan.relation_id %}">{{ plan.gift.name }} → {{ plan.recipient_name }}</a> ({{ plan.gift_date|date:"DATE_FORMAT" }})</li>
-{% endfor %}</ul>
+{% trans "To confirm" as label %}
+{% include "gift_manager/email/digest_heading.html" with icon="✅" label=label only %}
+<p style="margin: 0 0 8px;">{% trans "The gift day is past. Were these gifts given?" %}</p>
+{% for plan in digest.to_confirm %}{% url 'gift_manager:relation_detail' plan.relation_id as path %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:path label=plan.gift.name|add:" → "|add:plan.recipient_name date=plan.gift_date only %}{% endfor %}
 {% endif %}
 {% if digest.due_soon %}
-<h3>{% blocktrans count days=digest.lookahead_days %}Due in the next day{% plural %}Due in the next {{ days }} days{% endblocktrans %}</h3>
-<ul>
-{% for plan in digest.due_soon %}<li><a href="{{ base_url }}{% url 'gift_manager:relation_detail' plan.relation_id %}">{{ plan.gift.name }} → {{ plan.recipient_name }}</a> ({{ plan.gift_date|date:"DATE_FORMAT" }})</li>
-{% endfor %}</ul>
+{% blocktrans count days=digest.lookahead_days asvar label %}Due in the next day{% plural %}Due in the next {{ days }} days{% endblocktrans %}
+{% include "gift_manager/email/digest_heading.html" with icon="🎁" label=label only %}
+{% for plan in digest.due_soon %}{% url 'gift_manager:relation_detail' plan.relation_id as path %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:path label=plan.gift.name|add:" → "|add:plan.recipient_name date=plan.gift_date only %}{% endfor %}
 {% endif %}
 {% if digest.birthdays %}
-<h3>{% trans "Upcoming birthdays" %}</h3>
-<ul>
-{% for item in digest.birthdays %}<li><a href="{{ base_url }}{% url 'gift_manager:person_detail' item.person.person_id %}">{{ item.person }}</a> ({{ item.date|date:"DATE_FORMAT" }}){% if not item.has_plan %} - <a href="{{ base_url }}{{ item.create_url }}">{% trans "No gift plan yet" %}</a>{% endif %}</li>
-{% endfor %}</ul>
+{% trans "Upcoming birthdays" as label %}
+{% include "gift_manager/email/digest_heading.html" with icon="🎂" label=label only %}
+{% trans "No gift plan yet" as no_plan %}
+{% for item in digest.birthdays %}{% url 'gift_manager:person_detail' item.person.person_id as path %}{% if item.has_plan %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:path label=item.person date=item.date only %}{% else %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:path label=item.person date=item.date more_url=base_url|add:item.create_url more_label=no_plan only %}{% endif %}{% endfor %}
 {% endif %}
 {% if digest.events %}
-<h3>{% trans "Upcoming events without a gift plan" %}</h3>
-<ul>
-{% for item in digest.events %}<li><a href="{{ base_url }}{{ item.url }}">{{ item.event.name }}</a> ({{ item.date|date:"DATE_FORMAT" }})</li>
-{% endfor %}</ul>
+{% trans "Upcoming events without a gift plan" as label %}
+{% include "gift_manager/email/digest_heading.html" with icon="📅" label=label only %}
+{% for item in digest.events %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:item.url label=item.event.name date=item.date only %}{% endfor %}
 {% endif %}
 {% if digest.news %}
-<h3>{% trans "News" %}</h3>
-<ul>
-{% for item in digest.news %}<li><a href="{{ base_url }}{{ item.url }}">{{ item.text }}</a></li>
-{% endfor %}</ul>
+{% trans "News" as label %}
+{% include "gift_manager/email/digest_heading.html" with icon="💬" label=label only %}
+{% for item in digest.news %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:item.url label=item.text only %}{% endfor %}
 {% endif %}
-<p style="color: #6c757d; font-size: 0.875em;"><a href="{{ unsubscribe_url }}">{% trans "Stop receiving these emails" %}</a></p>
-</body>
-</html>
+{% endblock %}
+{% block footer %}<a href="{{ unsubscribe_url }}" style="color: #6b7280;">{% trans "Stop receiving these emails" %}</a>{% endblock %}

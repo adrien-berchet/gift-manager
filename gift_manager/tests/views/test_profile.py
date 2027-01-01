@@ -124,6 +124,7 @@ class TestSendInvitationView:
             assert f"{sender} invites you to be their friend" in body
             assert link in body
             assert "The link works until" in body
+        assert 'src="http://testserver/static' in call_args["html_message"]
         assert "recipient@example.com" in call_args["recipient_list"]
 
     @override_settings(USE_I18N=False)

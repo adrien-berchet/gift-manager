@@ -454,6 +454,8 @@ class TestContent:
         html, mimetype = mail.outbox[0].alternatives[0]
         assert mimetype == "text/html"
         assert plan.gift.name in html
+        # A mail program has no page to resolve a relative address from
+        assert f'src="{BASE_URL}/static' in html
 
     def test_html_alternative_escapes_names_but_text_does_not(self, user):
         evil = "<script>alert(1)</script> & co"

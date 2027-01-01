@@ -26,8 +26,10 @@ from django.utils import timezone
 from django.utils import translation
 from django.utils.translation import ngettext
 
+from gift_manager.email_layout import layout_context
 from gift_manager.models import Profile
 from gift_manager.reminders import Digest
+from gift_manager.reminders import absolute_url
 from gift_manager.reminders import build_digest
 from gift_manager.reminders import unsubscribe_url
 
@@ -91,11 +93,11 @@ def _release_day(profile: Profile, previous: date | None, today: date) -> None:
 def _build_message(user, digest: Digest, recipient: str) -> EmailMultiAlternatives:
     link = unsubscribe_url(user)
     context = {
+        **layout_context(absolute_url),
         "user": user,
         "digest": digest,
         "base_url": settings.SITE_BASE_URL,
         "unsubscribe_url": link,
-        "LANGUAGE_CODE": translation.get_language(),
     }
     count = digest.attention_count
     subject = ngettext(
