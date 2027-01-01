@@ -1,4 +1,5 @@
-// Copy the value of the input named by a button's data-copy-target to the clipboard.
+// Copy the value of the input named by a button's data-copy-target to the clipboard, or hand it to
+// the share sheet of the device with data-share-target.
 (function () {
     'use strict';
 
@@ -17,5 +18,25 @@
         } else if (document.execCommand('copy')) {
             done();
         }
+    });
+
+    if (!navigator.share) return;
+
+    // The buttons are hidden in the page: many desktop browsers cannot share
+    function showShareButtons() {
+        document.querySelectorAll('[data-share-target][hidden]').forEach(function (button) {
+            button.hidden = false;
+        });
+    }
+
+    showShareButtons();
+    document.addEventListener('htmx:afterSwap', showShareButtons);
+
+    document.addEventListener('click', function (event) {
+        const button = event.target.closest('[data-share-target]');
+        if (!button) return;
+        const input = document.getElementById(button.dataset.shareTarget);
+        // Rejected when the user closes the share sheet, which needs no message
+        navigator.share({ url: input.value }).catch(function () {});
     });
 })();

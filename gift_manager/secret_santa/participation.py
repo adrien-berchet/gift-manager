@@ -44,6 +44,28 @@ def _check_before_draw(exchange: Exchange) -> None:
         )
 
 
+def _tell_santa(participant: ExchangeParticipant, exchange: Exchange) -> None:
+    """After the draw, have the Santa emailed about a change (``emails.send_wish_updates``)."""
+    if exchange.is_drawn:
+        ExchangeParticipant.objects.filter(pk=participant.pk).update(santa_to_tell=True)
+
+
+def tell_santas_of_wish(wish: Wish) -> None:
+    """Have the Santas emailed when its owner changes a wish they can see.
+
+    Only for what the owner does: a claim or a gift of someone else must stay unknown.
+    """
+    ExchangeParticipant.objects.filter(
+        shared_wishes=wish, exchange__status=Exchange.Status.DRAWN
+    ).update(santa_to_tell=True)
+
+
+def _visible_shared_wishes(participant: ExchangeParticipant, user: User) -> set[int]:
+    """Return the selected wishes without the archived ones, which the Santa does not see."""
+    selected = participant.shared_wishes.values("pk")
+    return set(wishlist.active_wishes(user).filter(pk__in=selected).values_list("pk", flat=True))
+
+
 def add_exchange_wish(
     participant: ExchangeParticipant,
     *,
@@ -53,12 +75,13 @@ def add_exchange_wish(
 ) -> ExchangeWish:
     """Add a wish for this exchange only, within the limit per participant."""
     with transaction.atomic():
-        service.lock_open(participant.exchange)
+        exchange = service.lock_open(participant.exchange)
         _check_takes_part(participant)
         if participant.exchange_wishes.count() >= MAX_EXCHANGE_WISHES:
             raise ExchangeError(
                 gettext("You can add at most %(count)d wishes.") % {"count": MAX_EXCHANGE_WISHES}
             )
+        _tell_santa(participant, exchange)
         return ExchangeWish.objects.create(
             participant=participant, title=title.strip(), url=url or "", price=price
         )
@@ -67,9 +90,10 @@ def add_exchange_wish(
 def delete_exchange_wish(participant: ExchangeParticipant, wish_id) -> None:
     """Delete one of the participant's own exchange wishes (DoesNotExist for any other)."""
     with transaction.atomic():
-        service.lock_open(participant.exchange)
+        exchange = service.lock_open(participant.exchange)
         wish = ExchangeWish.objects.get(participant=participant, wish_id=wish_id)
         wish.delete()
+        _tell_santa(participant, exchange)
 
 
 def save_note(participant: ExchangeParticipant, note: str) -> None:
@@ -80,9 +104,15 @@ def save_note(participant: ExchangeParticipant, note: str) -> None:
             gettext("The note can have at most %(count)d characters.") % {"count": MAX_NOTE_LENGTH}
         )
     with transaction.atomic():
-        service.lock_open(participant.exchange)
+        exchange = service.lock_open(participant.exchange)
         _check_takes_part(participant)
-        ExchangeParticipant.objects.filter(pk=participant.pk).update(note_for_santa=note)
+        changed = (
+            ExchangeParticipant.objects.filter(pk=participant.pk)
+            .exclude(note_for_santa=note)
+            .update(note_for_santa=note)
+        )
+        if changed:
+            _tell_santa(participant, exchange)
     participant.note_for_santa = note
 
 
@@ -154,8 +184,10 @@ def _check_linked(participant: ExchangeParticipant, user: User) -> None:
 def detach_account(participant: ExchangeParticipant, user: User) -> None:
     """Undo the link: the Santa no longer sees any real wish."""
     with transaction.atomic():
-        service.lock_open(participant.exchange)
+        exchange = service.lock_open(participant.exchange)
         _check_linked(participant, user)
+        if _visible_shared_wishes(participant, user):
+            _tell_santa(participant, exchange)
         ExchangeParticipant.objects.filter(pk=participant.pk).update(
             linked_account=None, account_attached_by_participant=False, wishlist_confirmed=False
         )
@@ -195,13 +227,15 @@ def shareable_wishes(participant: ExchangeParticipant) -> list[tuple[Wish, bool]
 def save_shared_wishes(participant: ExchangeParticipant, user: User, wish_ids: Iterable) -> None:
     """Share the chosen active wishes with the Santa; ids of other wishes are ignored."""
     with transaction.atomic():
-        service.lock_open(participant.exchange)
+        exchange = service.lock_open(participant.exchange)
         _check_linked(participant, user)
-        chosen = list(
+        chosen = set(
             wishlist.active_wishes(user)
             .filter(wish_id__in=[str(wish_id) for wish_id in wish_ids])
             .values_list("pk", flat=True)
         )
+        if chosen != _visible_shared_wishes(participant, user):
+            _tell_santa(participant, exchange)
         participant.shared_wishes.set(chosen)
         ExchangeParticipant.objects.filter(pk=participant.pk).update(wishlist_confirmed=True)
     participant.wishlist_confirmed = True

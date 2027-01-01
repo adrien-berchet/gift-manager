@@ -1,9 +1,9 @@
 """Secret Santa emails: the personal link of each participant, with a stop link.
 
-Emails go to addresses typed by the organizer, so they hold only the exchange name, the
-organizer's name, the participant's name and the two links; never the guidelines nor who the
-participant drew. Every organizer has a quota of emails per window. Sending happens after the
-draw is committed: one failing recipient does not stop the others, and is reported.
+Emails go to addresses typed by the organizer, so they hold only the name, date and budget of
+the exchange, the organizer's name, the participant's name and the two links; never the guidelines
+nor who the participant drew. Every organizer has a quota of emails per window. Sending happens
+after the draw is committed: one failing recipient does not stop the others, and is reported.
 """
 
 from __future__ import annotations
@@ -19,6 +19,8 @@ from django.core import signing
 from django.core.cache import cache
 from django.core.mail import EmailMultiAlternatives
 from django.core.mail import mailers
+from django.db.models import Exists
+from django.db.models import OuterRef
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -32,6 +34,7 @@ from gift_manager.secret_santa.service import ExchangeError
 if TYPE_CHECKING:
     from collections.abc import Callable
     from collections.abc import Iterable
+    from datetime import date
     from datetime import datetime
 
     from django.core.mail.backends.base import BaseEmailBackend
@@ -113,12 +116,15 @@ def _language(participant: ExchangeParticipant) -> str:
 
 ASSIGNMENT = "assignment"
 INVITATION = "invitation"
+WISHES_CHANGED = "wishes_changed"
 
 
 def _subject(kind: str, exchange: Exchange, participant: ExchangeParticipant) -> str:
     values = {"exchange": exchange.name, "participant": participant.name}
     if kind == INVITATION:
         return gettext('Secret Santa "%(exchange)s": your page, %(participant)s') % values
+    if kind == WISHES_CHANGED:
+        return gettext('Secret Santa "%(exchange)s": new wishes to see, %(participant)s') % values
     return gettext('Secret Santa "%(exchange)s": your link, %(participant)s') % values
 
 
@@ -134,7 +140,7 @@ def _build_message(
     with translation.override(_language(participant)):
         context = {
             "participant_name": participant.name,
-            "exchange_name": exchange.name,
+            "exchange": exchange,
             "organizer_name": organizer_name(exchange),
             "personal_url": personal_url,
             "stop_url": stop_url,
@@ -268,6 +274,70 @@ def _send(
     )
     for participant in report.sent:
         participant.last_emailed_at = now
+    return report
+
+
+def _claim_update(santa: ExchangeParticipant, today: date) -> bool:
+    """Record that ``santa`` is told today; False when there is nothing to tell any more."""
+    claimed = (
+        ExchangeParticipant.objects.filter(
+            # A redraw may have given them another Santa since the run started. Not a join: it
+            # would put the other conditions in a subquery, and two runs could both claim.
+            Exists(ExchangeParticipant.objects.filter(pk=santa.pk, gives_to=OuterRef("pk"))),
+            pk=santa.gives_to_id,
+            santa_to_tell=True,
+        )
+        .exclude(santa_told_on=today)
+        .update(santa_to_tell=False, santa_told_on=today)
+    )
+    return bool(claimed)
+
+
+def send_wish_updates(
+    build_absolute_uri: Callable[[str], str], *, dry_run: bool = False
+) -> SendReport:
+    """Tell each Santa, at most once a day, that their recipient changed their wishes or note.
+
+    Meant for a daily run, so that several changes make one email. ``last_emailed_at`` is left
+    alone: the organizer sees its effects, and could guess from them who drew whom.
+    """
+    today = timezone.localdate()
+    changed = ExchangeParticipant.objects.filter(
+        santa_to_tell=True,
+        exchange__status=Exchange.Status.DRAWN,
+        exchange__exchange_date__gte=today,
+        exchange__organizer__is_active=True,
+    ).exclude(santa_told_on=today)
+    santas = (
+        ExchangeParticipant.objects.filter(gives_to__in=changed, emails_stopped=False)
+        .select_related("exchange__organizer__profile", "linked_account__profile")
+        .defer("note_for_santa")
+    )
+    report = SendReport()
+    for santa in santas:
+        address = santa.email
+        if not address:
+            continue
+        if dry_run:
+            report.sent.append(santa)
+            continue
+        if not _claim_update(santa, today):
+            continue
+        try:
+            if _reserve_quota(santa.exchange):
+                _build_message(santa, address, build_absolute_uri, WISHES_CHANGED).send()
+                report.sent.append(santa)
+                continue
+            logger.warning("Email quota used up: no Secret Santa update to %s", santa.pk)
+            report.over_limit.append(santa)
+        except Exception:
+            # One broken recipient must not stop the emails of the others
+            logger.exception("Could not send the Secret Santa update to %s", santa.pk)
+            report.failed.append(santa)
+        # Not told after all: the next run tries again
+        ExchangeParticipant.objects.filter(pk=santa.gives_to_id).update(
+            santa_to_tell=True, santa_told_on=None
+        )
     return report
 
 

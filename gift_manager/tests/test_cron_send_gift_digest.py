@@ -5,16 +5,22 @@ from unittest import mock
 
 import pytest
 from django.core import mail
+from django.core.mail import EmailMultiAlternatives
 from django.urls import reverse
 from django.utils import timezone
 
 from gift_manager.models import Profile
+from gift_manager.secret_santa import service
+from gift_manager.secret_santa.participation import save_note
 from gift_manager.statuses import RelationStatus
+from gift_manager.tests.factories import ExchangeFactory
+from gift_manager.tests.factories import ExchangeParticipantFactory
 from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import UserFactory
 
 SECRET = "a-long-enough-cron-secret"
 BASE_URL = "https://gifts.example.com"
+NO_WISH_UPDATE = {"wish_updates_sent": 0, "wish_updates_failed": 0}
 
 
 @pytest.fixture(autouse=True)
@@ -51,7 +57,13 @@ class TestAuthorization:
         response = call(client)
 
         assert response.status_code == 200
-        assert response.json() == {"sent": 1, "skipped": 0, "already_sent": 0, "failed": 0}
+        assert response.json() == {
+            "sent": 1,
+            "skipped": 0,
+            "already_sent": 0,
+            "failed": 0,
+            **NO_WISH_UPDATE,
+        }
         assert len(mail.outbox) == 1
         assert response["Cache-Control"] == "no-store"
 
@@ -113,7 +125,7 @@ class TestBehaviour:
         second = call(client).json()
 
         assert first["sent"] == 1
-        assert second == {"sent": 0, "skipped": 0, "already_sent": 1, "failed": 0}
+        assert second == {"sent": 0, "skipped": 0, "already_sent": 1, "failed": 0, **NO_WISH_UPDATE}
         assert len(mail.outbox) == 1
 
     def test_nothing_to_report_sends_nothing(self, client):
@@ -121,7 +133,13 @@ class TestBehaviour:
 
         response = call(client)
 
-        assert response.json() == {"sent": 0, "skipped": 1, "already_sent": 0, "failed": 0}
+        assert response.json() == {
+            "sent": 0,
+            "skipped": 1,
+            "already_sent": 0,
+            "failed": 0,
+            **NO_WISH_UPDATE,
+        }
         assert mail.outbox == []
 
     def test_a_failing_recipient_gives_a_500_and_the_others_are_still_sent(self, client):
@@ -162,3 +180,28 @@ class TestBehaviour:
 
         assert user.username not in body
         assert user.profile.email not in body
+
+
+@pytest.mark.django_db
+class TestSecretSantaUpdates:
+    @pytest.fixture(autouse=True)
+    def changed_note(self):
+        exchange = ExchangeFactory()
+        people = [ExchangeParticipantFactory(exchange=exchange) for _ in range(3)]
+        service.run_draw(exchange)
+        people[0].exchange.refresh_from_db()
+        save_note(people[0], "No wool")
+
+    def test_the_santa_is_told(self, client):
+        response = call(client)
+
+        assert response.status_code == 200
+        assert response.json()["wish_updates_sent"] == 1
+        assert len(mail.outbox) == 1
+
+    def test_a_failure_is_reported(self, client):
+        with mock.patch.object(EmailMultiAlternatives, "send", side_effect=OSError):
+            response = call(client)
+
+        assert response.status_code == 500
+        assert response.json()["wish_updates_failed"] == 1

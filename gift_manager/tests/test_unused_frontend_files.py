@@ -8,6 +8,7 @@ import allauth
 from gift_manager.help_topics import HELP_TOPICS
 from gift_manager.secret_santa.emails import ASSIGNMENT
 from gift_manager.secret_santa.emails import INVITATION
+from gift_manager.secret_santa.emails import WISHES_CHANGED
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 APP_ROOT = PROJECT_ROOT / "gift_manager"
@@ -19,7 +20,7 @@ ALLAUTH_TEMPLATES = Path(allauth.__file__).parent / "templates"
 HELP_TEMPLATES = {topic.template for topic in HELP_TOPICS}
 EMAIL_TEMPLATES = {
     f"gift_manager/email/secret_santa_{kind}.{extension}"
-    for kind in (ASSIGNMENT, INVITATION)
+    for kind in (ASSIGNMENT, INVITATION, WISHES_CHANGED)
     for extension in ("html", "txt")
 }
 # Django renders it for an address that leads nowhere
@@ -49,7 +50,8 @@ def application_sources() -> dict[Path, str]:
         path: path.read_text(encoding="utf-8")
         for root in (APP_ROOT, PROJECT_ROOT / "GiftManager")
         for path in root.rglob("*")
-        if path.suffix in {".py", ".html", ".js", ".css"} and not path.is_relative_to(TESTS_ROOT)
+        if path.suffix in {".py", ".html", ".txt", ".js", ".css"}
+        and not path.is_relative_to(TESTS_ROOT)
     }
 
 

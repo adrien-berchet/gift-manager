@@ -31,6 +31,7 @@ from gift_manager.models import Profile
 from gift_manager.models import Relation
 from gift_manager.models import Wish
 from gift_manager.received_gifts import linkable_giver_ids
+from gift_manager.secret_santa.participation import tell_santas_of_wish
 from gift_manager.services import PermissionService
 from gift_manager.statuses import is_given_status
 from gift_manager.views.base import HTMXResponseMixin
@@ -177,6 +178,11 @@ class WishUpdateView(LoginRequiredMixin, HTMXResponseMixin, UpdateView):
             self.object.wisher_updated_at = timezone.now()
             fields_to_update = set(form.changed_data) | {"wisher_updated_at"}
             self.object.save(update_fields=fields_to_update)
+            if (
+                form.has_changed()
+                and wishlist.active_wishes(self.request.user).filter(pk=self.object.pk).exists()
+            ):
+                tell_santas_of_wish(self.object)
 
         success_message = self.get_success_message()
 
@@ -225,6 +231,7 @@ class WishArchiveView(LoginRequiredMixin, View):
             )
             wish.is_archived = not wish.is_archived
             wish.save(update_fields=["is_archived"])
+            tell_santas_of_wish(wish)
 
         msg = gettext("Wish archived.") if wish.is_archived else gettext("Wish unarchived.")
 
@@ -251,7 +258,11 @@ class WishDeleteView(LoginRequiredMixin, View):
             Wish.objects.for_wisher(request.user),
             wish_id=wish_id,
         )
-        wishlist.delete_wish(wish, request.user)
+        with transaction.atomic():
+            # Before the deletion, which takes the wish out of what each Santa sees
+            if wishlist.active_wishes(request.user).filter(pk=wish.pk).exists():
+                tell_santas_of_wish(wish)
+            wishlist.delete_wish(wish, request.user)
         msg = gettext("Wish removed.")
 
         if request.headers.get("HX-Request") == "true":

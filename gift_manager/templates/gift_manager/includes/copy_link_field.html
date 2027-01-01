@@ -1,0 +1,11 @@
+{% load i18n %}
+{# A link to hand out, with "Copy link" and, on devices that can, "Share" (js/copy-link.js). Needs id, url and label. #}
+<input type="text" class="form-control mb-2" id="{{ id }}" value="{{ url }}" readonly aria-label="{{ label }}">
+<div class="d-flex flex-wrap gap-2">
+  <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-target="{{ id }}" data-copied-label="{% trans 'Copied' %}">
+    <i class="fas fa-copy me-1" aria-hidden="true"></i><span data-copy-label>{% trans "Copy link" %}</span>
+  </button>
+  <button type="button" class="btn btn-sm btn-outline-secondary" data-share-target="{{ id }}" hidden>
+    <i class="fas fa-share-nodes me-1" aria-hidden="true"></i>{% trans "Share" %}
+  </button>
+</div>

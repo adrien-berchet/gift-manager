@@ -93,7 +93,8 @@ feature ships or a pass finds a gap.
   someone else's participation returns 404.
 - **After the draw** (alice): a repair that breaks an exclusion is refused; a valid removal
   emails only the Santa; a latecomer changes two pairings and emails three people; "Send
-  again" respects the cooldown; a new link kills the old one.
+  again" respects the cooldown; a new link kills the old one. After a participant changes their
+  wishes or note, `send_gift_digest` emails only their Santa, without naming anyone, once a day.
 - **Close and copy** (alice): close with reveal, then personal pages are read-only and POSTs
   fail; copy with "no repeat", invite, decline from a personal page, draw: no 2026 pair comes
   back and the decliner is left out.

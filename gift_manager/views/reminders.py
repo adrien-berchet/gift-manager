@@ -28,7 +28,9 @@ from gift_manager.digest_sending import send_digests
 from gift_manager.forms import ReminderPreferencesForm
 from gift_manager.mixins.notifications import settings_form_response
 from gift_manager.models import Profile
+from gift_manager.reminders import absolute_url
 from gift_manager.reminders import read_unsubscribe_token
+from gift_manager.secret_santa.emails import send_wish_updates
 
 logger = logging.getLogger(__name__)
 
@@ -163,13 +165,13 @@ def _has_valid_cron_secret(request) -> bool:
 
 @require_GET
 def cron_send_gift_digest(request):
-    """Send the due reminder digests; called by Vercel Cron, which cannot run commands.
+    """Do the work of ``send_gift_digest``; called by Vercel Cron, which cannot run commands.
 
     The endpoint is disabled (404) until a ``CRON_SECRET`` of a sensible length is configured,
     and answers 401 to any request without it. Vercel does not follow redirects, so the URL lives
-    outside the language prefix. The response only holds counts, and is a 500 when a digest
+    outside the language prefix. The response only holds counts, and is a 500 when an email
     failed or the site is not configured, so the failure shows in the Vercel logs. Running it
-    again is safe: users who already got today's digest are skipped.
+    again is safe: users who already got today's email are skipped.
     """
     if len(settings.CRON_SECRET) < settings.MIN_CRON_SECRET_LENGTH:
         raise Http404
@@ -178,6 +180,7 @@ def cron_send_gift_digest(request):
 
     try:
         run = send_digests()
+        updates = send_wish_updates(absolute_url)
     except ImproperlyConfigured:
         logger.exception("The gift digest cron endpoint is not configured")
         return JsonResponse({"error": "SITE_BASE_URL is not configured"}, status=500)
@@ -188,8 +191,10 @@ def cron_send_gift_digest(request):
             "skipped": run.skipped,
             "already_sent": run.already_sent,
             "failed": run.failed,
+            "wish_updates_sent": len(updates.sent),
+            "wish_updates_failed": len(updates.failed),
         },
-        status=500 if run.failed else 200,
+        status=500 if run.failed or updates.failed else 200,
     )
     response["Cache-Control"] = "no-store"
     return response

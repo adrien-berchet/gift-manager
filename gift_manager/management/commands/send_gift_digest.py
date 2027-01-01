@@ -1,4 +1,4 @@
-"""Send the reminder digest email to every user who opted in.
+"""Send the emails of the day: the reminder digests, then the Secret Santa wish updates.
 
 Designed to run from a plain scheduler (cron, systemd timer), once a day::
 
@@ -7,7 +7,8 @@ Designed to run from a plain scheduler (cron, systemd timer), once a day::
 On Vercel, where no command can be scheduled, the same work is triggered by the cron endpoint
 ``/cron/send-gift-digest/`` (see ``docs/operations/reminders.md``). The rules (weekly digests on
 Mondays with a catch-up, at most one email per user and per day, links built from
-``SITE_BASE_URL``) live in ``gift_manager.digest_sending``.
+``SITE_BASE_URL``) live in ``gift_manager.digest_sending``, and those of the updates in
+``gift_manager.secret_santa.emails``.
 """
 
 from django.contrib.auth.models import User
@@ -16,10 +17,15 @@ from django.core.management.base import BaseCommand
 from django.core.management.base import CommandError
 
 from gift_manager.digest_sending import send_digests
+from gift_manager.reminders import absolute_url
+from gift_manager.secret_santa.emails import send_wish_updates
 
 
 class Command(BaseCommand):
-    help = "Send the gift reminder digest email to the users who opted in."
+    help = (
+        "Send the gift reminder digest to the users who opted in, and tell each Secret Santa "
+        "whose recipient changed their wishes."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -35,7 +41,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--user",
             metavar="USERNAME",
-            help="Only consider this user.",
+            help="Only send the digest of this user, and no Secret Santa email.",
         )
 
     def handle(self, *args, **options):
@@ -58,6 +64,11 @@ class Command(BaseCommand):
             f"{verb} {run.sent} digest(s); {run.skipped} skipped (nothing to report); "
             f"{run.already_sent} already sent today."
         )
-        if run.failed:
-            msg = f"{run.failed} digest(s) could not be sent (see the log)."
+        failed = run.failed
+        if not username:
+            updates = send_wish_updates(absolute_url, dry_run=run.dry_run)
+            self.stdout.write(f"{verb} {len(updates.sent)} Secret Santa wish update(s).")
+            failed += len(updates.failed)
+        if failed:
+            msg = f"{failed} email(s) could not be sent (see the log)."
             raise CommandError(msg)

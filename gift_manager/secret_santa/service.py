@@ -505,6 +505,8 @@ def run_draw(exchange: Exchange, *, rng: random.Random | None = None) -> list[Ex
             participant.last_emailed_at = None
         ExchangeParticipant.objects.bulk_update(participants, ["gives_to", "last_emailed_at"])
         locked.participants.filter(declined=True).update(gives_to=None)
+        # Every new Santa is emailed now: what was changed before is not news to them
+        locked.participants.update(santa_to_tell=False)
         locked.status = Exchange.Status.DRAWN
         locked.drawn_at = timezone.now()
         locked.save(update_fields=["status", "drawn_at"])
@@ -571,6 +573,10 @@ def _save_repair(assignment: dict[int, int], changed: set[int]) -> list[Exchange
         participant.gives_to_id = assignment[participant.pk]
         participant.last_emailed_at = None
     ExchangeParticipant.objects.bulk_update(participants, ["gives_to", "last_emailed_at"])
+    # Their new Santas are emailed now: what was changed before is not news to them
+    ExchangeParticipant.objects.filter(
+        pk__in=[participant.gives_to_id for participant in participants]
+    ).update(santa_to_tell=False)
     return participants
 
 
