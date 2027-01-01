@@ -102,7 +102,8 @@
                         .filter(Boolean)
                 );
                 recentComments = new Map(results.map((result) => [itemId(result), result.comment]));
-                if (!searchInput.value.trim()) {
+                // Rendering again would lose the item selected with the keyboard
+                if (!searchInput.value.trim() && selectedIndex < 0) {
                     setResultsHtml(renderEmptyState());
                 }
             } catch (error) {

@@ -156,11 +156,16 @@ def test_global_search_refreshes_its_recent_items(page: Page, live_server, seed_
 
     plan.comment = "In the cellar"
     plan.save()
+    plan.gift.name = "Quokka lamp, large"
+    plan.gift.save()
     open_page(page, home_url)
     page.keyboard.press("Control+k")
     expect(recent.locator(".search-result-comment")).to_have_text("In the cellar")
+    expect(recent.locator(".search-result-title")).to_have_text("Quokka lamp, large")
+    saved = page.evaluate("JSON.stringify(localStorage)")
+    assert "Quokka lamp, large" in saved
     # The comment stays on the server: a shared device must not keep it
-    assert "cellar" not in page.evaluate("JSON.stringify(localStorage)")
+    assert "cellar" not in saved
 
     plan.shared_with.remove(alice)
     open_page(page, home_url)
