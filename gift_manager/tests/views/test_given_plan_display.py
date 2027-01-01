@@ -138,6 +138,7 @@ def test_dashboard_reaction_card_shows_given_on_in_the_status_badge(client, user
 )
 def test_claim_is_only_offered_while_the_plan_is_in_progress(user, status_name, expected):
     relation = _plan(user, status_name)
+    create_or_update_permission(UserFactory(), relation)
     assert plan_coordination.coordination_context(relation, user)["can_claim"] is expected
 
 

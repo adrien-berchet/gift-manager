@@ -12,11 +12,14 @@ from django.db.models import Q
 from django.db.models import QuerySet
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from gift_manager.metadata_visibility import VisibleMetadata
+from gift_manager.models import Event
 from gift_manager.models import Gift
 from gift_manager.models import GiftSuggestion
+from gift_manager.models import GiftSuggestionGeneration
 from gift_manager.models import GiftTag
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
@@ -38,6 +41,7 @@ from gift_manager.suggestions.quota import daily_limit_reached
 from gift_manager.suggestions.quota import reserve_generation
 from gift_manager.suggestions.types import SuggestionCandidate
 from gift_manager.suggestions.types import SuggestionContext
+from gift_manager.templatetags.custom_filters import CURRENCY_SYMBOLS
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +49,14 @@ CATALOGUE_PAGE_SIZE = 5
 CATALOGUE_FIRST_PAGE_WITH_AI = 3
 AI_BATCH_SIZE = 2
 AI_MAX_VISIBLE = 6
+
+
+def budget_label(budget: str, user) -> str:
+    """Return a budget of the AI ideas in the currency of the user, such as "30-75€"."""
+    symbol = CURRENCY_SYMBOLS[user.profile.currency]
+    # Letter codes such as "CHF" need a space after the amount, symbols do not
+    separator = "\u00a0" if symbol.isalpha() else ""
+    return f"{GiftSuggestionGeneration.Budget(budget).label}{separator}{symbol}"
 
 
 def normalize_dismiss_input(reason: str = "", comment: str = "") -> tuple[str, str]:
@@ -255,14 +267,20 @@ class GiftSuggestionService:
         occasion: str = "",
         budget: str = "",
         hint: str = "",
+        event: Event | None = None,
     ) -> AIBlock:
-        """Generate another batch of AI ideas, subject to the daily limit."""
+        """Generate another batch of AI ideas, subject to the daily limit.
+
+        ``occasion`` is the name sent to the provider, and ``event`` the one of the future plans.
+        """
         if not self.ai_enabled:
             return AIBlock(ideas=[], notice=None, can_request_more=False)
 
         count = max(1, min(count, 5))
         rec_filter = self._recipient_filter()
-        generation = reserve_generation(self.user, self.ai_client, PROMPT_VERSION, **rec_filter)
+        generation = reserve_generation(
+            self.user, self.ai_client, PROMPT_VERSION, event=event, budget=budget, **rec_filter
+        )
         if generation is None:
             ideas = self._get_pending_ai_ideas()
             return AIBlock(ideas=ideas, notice="limit", can_request_more=False)
@@ -283,7 +301,7 @@ class GiftSuggestionService:
                 self.recipient.pk,
             )
             ideas = self._get_pending_ai_ideas()
-            return AIBlock(ideas=ideas, notice="unavailable", can_request_more=False)
+            return AIBlock(ideas=ideas, notice="unavailable", can_request_more=True)
 
         with transaction.atomic():
             get_user_model().objects.select_for_update().get(pk=self.user.pk)
@@ -477,7 +495,11 @@ class GiftSuggestionService:
                 plan = self._get_existing_plan(suggestion.gift)
                 if plan is not None:
                     return plan
-                return self._create_idea_plan(suggestion.gift, record_catalogue_acceptance=False)
+                return self._create_idea_plan(
+                    suggestion.gift,
+                    record_catalogue_acceptance=False,
+                    generation=suggestion.generation,
+                )
 
             existing_gift = self._reconcile_existing_gift(suggestion.name)
             if existing_gift is not None:
@@ -497,7 +519,9 @@ class GiftSuggestionService:
                     self.user, gift, permission_level=PermissionLevel.OWNER, object_attr="gift"
                 )
 
-            plan = self._create_idea_plan(gift, record_catalogue_acceptance=False)
+            plan = self._create_idea_plan(
+                gift, record_catalogue_acceptance=False, generation=suggestion.generation
+            )
 
             suggestion.state = GiftSuggestion.State.ACCEPTED
             suggestion.gift = gift
@@ -546,8 +570,32 @@ class GiftSuggestionService:
                 return plan
         return existing_plans.first()
 
+    def _requested_plan_values(self, generation: GiftSuggestionGeneration | None) -> dict:
+        """Return the occasion and the budget that the ideas of this run were asked for."""
+        if generation is None:
+            return {}
+        values = {}
+        event = Event.objects.accessible_by(self.user).filter(pk=generation.event_id).first()
+        if event is not None:
+            person = self.recipient if isinstance(self.recipient, Person) else None
+            occasion = event.next_occasion(person, timezone.localdate(generation.created_at))
+            # An idea can be accepted after the occasion it was asked for: the plan must not move
+            # to the one of the next year
+            if occasion is not None and occasion >= timezone.localdate():
+                values["event"] = event
+        if generation.budget:
+            # Not in the price: a range says nothing of what this gift costs
+            values["comment"] = _("Budget: %(budget)s") % {
+                "budget": budget_label(generation.budget, self.user)
+            }
+        return values
+
     def _create_idea_plan(
-        self, gift: Gift, *, record_catalogue_acceptance: bool = True
+        self,
+        gift: Gift,
+        *,
+        record_catalogue_acceptance: bool = True,
+        generation: GiftSuggestionGeneration | None = None,
     ) -> Relation:
         with transaction.atomic():
             if isinstance(self.recipient, Person):
@@ -571,6 +619,7 @@ class GiftSuggestionService:
                 status=RelationStatus.IDEA,
                 is_surprise=default_surprise_for(self.recipient, self.user),
                 **create_kwargs,
+                **self._requested_plan_values(generation),
             )
             PermissionService.create_or_update_permission(
                 self.user, plan, permission_level=PermissionLevel.OWNER, object_attr="relation"

@@ -109,6 +109,8 @@
             <span>
                 {% if group_gift.is_fully_paid %}
                 <span class="badge bg-success"><i class="fas fa-check-circle me-1" aria-hidden="true"></i>{% trans "Fully funded" %}</span>
+                {% elif group_gift.buyer and not group_gift.has_other_contributors %}
+                <small class="text-muted">{% trans "Nobody else shares the cost yet." %}</small>
                 {% elif group_gift.buyer %}
                 <small class="text-muted">
                     {% blocktrans trimmed with owed=group_gift.owed_to_buyer|format_price:group_gift.currency buyer=group_gift.buyer.username %}
@@ -213,7 +215,7 @@
                         {% if row.paid_at and not row.is_buyer %}
                         <small class="text-muted ms-1">{{ row.paid_at|date:"DATE_FORMAT" }}</small>
                         {% endif %}
-                        {% else %}
+                        {% elif not row.is_buyer %}
                         <span class="badge bg-warning text-dark">
                             <i class="fas fa-clock me-1" aria-hidden="true"></i>{% trans "Unpaid" %}
                         </span>

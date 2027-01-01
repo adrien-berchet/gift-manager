@@ -222,15 +222,25 @@ def coordination_context(relation: Relation, user: User) -> dict:
     level = PermissionService.get_effective_permission(relation, user)
     is_owner = level >= PermissionLevel.OWNER
     claimed_by = relation.claimed_by if relation.is_claimed else None
+    comments = list(relation.comments.select_related("author"))
+    has_collaborators = (
+        relation.shared_with.exclude(pk=user.pk)
+        .exclude(pk__in=hidden_recipient_ids(relation))
+        .exists()
+    )
     return {
         "claimed_by": claimed_by,
         "claimed_at": relation.claimed_at if claimed_by else None,
-        # Nothing is left to buy or give once the plan is given or abandoned
-        "can_claim": claimed_by is None and not is_terminal_status(relation.status),
+        # Nothing is left to buy or give once the plan is given or abandoned. Alone on a plan,
+        # taking it only matters for a group gift, whose contributors pay back the buyer.
+        "can_claim": claimed_by is None
+        and not is_terminal_status(relation.status)
+        and (has_collaborators or relation.is_group_gift),
+        "can_comment": has_collaborators or bool(comments),
         "can_release": claimed_by is not None and (claimed_by.pk == user.pk or is_owner),
         "comments": [
             {"obj": comment, "can_delete": comment.author_id == user.pk or is_owner}
-            for comment in relation.comments.select_related("author")
+            for comment in comments
         ],
     }
 

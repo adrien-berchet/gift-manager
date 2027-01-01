@@ -131,9 +131,7 @@ def test_enable_disable_group_gift_htmx_and_redirect(client, relation, editor):
     # Enable via HTMX
     res = client.post(toggle_url, data={"action": "enable"}, **HX)
     assert res.status_code == 200
-    content = res.content.decode()
-    assert 'id="relation-group-gift"' in content
-    assert "<html" not in content
+    assert res["HX-Trigger"] == "list:update"
     relation.refresh_from_db()
     assert relation.is_group_gift is True
 

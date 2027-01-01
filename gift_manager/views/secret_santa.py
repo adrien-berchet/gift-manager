@@ -88,6 +88,9 @@ def _private(response: HttpResponse, *, referrer_policy: str = "no-referrer") ->
 
 ATTACH_SESSION_KEY = "secret_santa_attach"
 
+# Set on the address of the personal page after the note is saved, to confirm it there
+NOTE_SAVED_PARAM = "note_saved"
+
 
 def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
@@ -184,6 +187,7 @@ def _render_page(
                 "own_wishes": list(participant.exchange_wishes.all()),
                 "wish_form": wish_form or ExchangeWishForm(),
                 "note_form": note_form or NoteForm(initial={"note": participant.note_for_santa}),
+                "note_saved": NOTE_SAVED_PARAM in request.GET,
                 "max_wishes": MAX_EXCHANGE_WISHES,
             }
         )
@@ -241,7 +245,7 @@ def secret_santa_note(request, participant):
     if not form.is_valid():
         return _render_page(request, participant, status=400, note_form=form)
     participation.save_note(participant, form.cleaned_data["note"])
-    return None
+    return _see_other(f"{_page_url(participant)}?{NOTE_SAVED_PARAM}=1#your-note")
 
 
 @_participant_action

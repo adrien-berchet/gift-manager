@@ -2261,6 +2261,12 @@ class GiftSuggestionGeneration(models.Model):
     It looks for ideas for a recipient, or drafts the tastes of the user when it has none.
     """
 
+    class Budget(models.TextChoices):
+        # The labels come without the currency, which depends on the user
+        UNDER_30 = "under_30", "< 30"
+        FROM_30_TO_75 = "30_75", "30-75"
+        OVER_75 = "over_75", "> 75"
+
     user = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="gift_suggestion_generations"
     )
@@ -2270,6 +2276,11 @@ class GiftSuggestionGeneration(models.Model):
     group = models.ForeignKey(
         PersonGroup, on_delete=models.CASCADE, null=True, blank=True, related_name="+"
     )
+    # What the user asked for: a plan made from one of the ideas takes it over
+    event = models.ForeignKey(
+        "Event", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    budget = models.CharField(max_length=10, choices=Budget.choices, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     succeeded = models.BooleanField(default=False)
     idea_count = models.PositiveSmallIntegerField(default=0)

@@ -50,14 +50,19 @@ def _respond(
     )
 
 
-def _respond_to_claim_change(request, relation) -> HttpResponse | HttpResponseRedirect:
-    """Refresh the whole plan (what its claimer can do changes too) and the lists behind it.
+def plan_refresh_response() -> HttpResponse:
+    """Make HTMX refresh the whole plan, and the lists behind it.
 
-    The fragment is not sent as well: the refresh would erase a comment started in it meanwhile.
+    The fragment is not sent as well: the refresh would erase a text started in it meanwhile.
     """
+    return HttpResponse("", headers={"HX-Reswap": "none", "HX-Trigger": "list:update"})
+
+
+def _respond_to_claim_change(request, relation) -> HttpResponse | HttpResponseRedirect:
+    """Refresh the whole plan, as what its claimer can do changes too."""
     if request.headers.get("HX-Request") != "true":
         return redirect(relation.get_absolute_url())
-    return HttpResponse("", headers={"HX-Reswap": "none", "HX-Trigger": "list:update"})
+    return plan_refresh_response()
 
 
 @login_required

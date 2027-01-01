@@ -327,6 +327,27 @@ def test_note_is_saved_and_too_long_refused(client, exchange):
     assert me.note_for_santa == "Size M"
 
 
+def test_saving_the_note_is_confirmed_next_to_it(client, exchange):
+    me = exchange.participants.get(name="Bob")
+    assert "Your note is saved." not in text(client.get(page(me.token)))
+
+    response = client.post(action("note", me), {"note": "Size M"}, follow=True)
+
+    assert "Your note is saved." in text(response)
+
+
+def test_the_page_tells_when_my_santa_sees_what_i_write(client, exchange):
+    me = exchange.participants.get(name="Bob")
+    once_drawn = "once the draw is done"
+    assert once_drawn in text(client.get(page(me.token)))
+
+    service.run_draw(exchange, rng=seeded(1))
+
+    content = text(client.get(page(me.token)))
+    assert once_drawn not in content
+    assert "Your Santa sees these wishes and this note." in content
+
+
 def test_my_santa_sees_my_wishes_and_note_after_the_draw(client, exchange):
     me = exchange.participants.get(name="Bob")
     client.post(action("wish_add", me), {"title": "Puzzle"})

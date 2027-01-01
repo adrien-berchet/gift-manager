@@ -20,7 +20,9 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET
 from django.views.decorators.http import require_POST
 
+from gift_manager.metadata_visibility import are_notes_hidden
 from gift_manager.models import GiftSuggestion
+from gift_manager.models import GiftSuggestionGeneration
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
@@ -33,6 +35,7 @@ from gift_manager.suggestions.catalogue import describe_reason
 from gift_manager.suggestions.occasions import get_upcoming_occasions
 from gift_manager.suggestions.service import AI_BATCH_SIZE
 from gift_manager.suggestions.service import GiftSuggestionService
+from gift_manager.suggestions.service import budget_label
 from gift_manager.suggestions.service import normalize_dismiss_input
 from gift_manager.views.base import HTMXResponseMixin
 from gift_manager.wishlist import get_available_wishes
@@ -208,9 +211,6 @@ def _ai_block_context(
     valid_occasion_names = {occ["name"] for occ in upcoming_occasions}
     selected_occasion = occasion if occasion in valid_occasion_names else ""
 
-    currency_code = getattr(getattr(request.user, "profile", None), "currency", "EUR") or "EUR"
-    currency_symbol = {"EUR": "€", "USD": "$", "GBP": "£"}.get(currency_code, currency_code)
-
     return {
         "recipient": recipient,
         "is_person": isinstance(recipient, Person),
@@ -221,7 +221,16 @@ def _ai_block_context(
         "selected_occasion": selected_occasion,
         "selected_budget": budget,
         "current_hint": hint,
-        "currency_symbol": currency_symbol,
+        "budgets": [
+            (value, budget_label(value, request.user))
+            for value in GiftSuggestionGeneration.Budget.values
+        ],
+        "has_unused_notes": (
+            isinstance(recipient, Person)
+            and bool(recipient.notes)
+            and not are_notes_hidden(recipient, request.user)
+            and not request.user.profile.ai_share_person_notes
+        ),
         "can_promote_to_profile": promotion_target(request.user, recipient) is not None,
     }
 
@@ -261,9 +270,9 @@ def recipient_suggestion_ideas(request, pk: uuid.UUID, *, is_person: bool) -> Ht
         hint = (request.POST.get("hint") or "").strip()[:120]
 
         upcoming_occasions = get_upcoming_occasions(request.user, recipient)
-        valid_occasion_names = {occ["name"] for occ in upcoming_occasions}
-        occasion = occasion_raw if occasion_raw in valid_occasion_names else ""
-        budget = budget_raw if budget_raw in {"under_30", "30_75", "over_75"} else ""
+        events = {occ["name"]: occ["event"] for occ in upcoming_occasions}
+        occasion = occasion_raw if occasion_raw in events else ""
+        budget = budget_raw if budget_raw in GiftSuggestionGeneration.Budget.values else ""
 
         count = AI_BATCH_SIZE
         if count_raw is not None:
@@ -271,7 +280,13 @@ def recipient_suggestion_ideas(request, pk: uuid.UUID, *, is_person: bool) -> Ht
                 count = max(1, min(int(count_raw), 5))
             except (ValueError, TypeError):
                 count = AI_BATCH_SIZE
-        block = service.request_more_ideas(count=count, occasion=occasion, budget=budget, hint=hint)
+        block = service.request_more_ideas(
+            count=count,
+            occasion=occasion,
+            budget=budget,
+            hint=hint,
+            event=events.get(occasion),
+        )
         return _render_ai_block(
             request,
             recipient,

@@ -83,7 +83,7 @@ class TestPlanCoordination:
         surprise_url = f"{live_server.url}{surprise.get_absolute_url()}"
 
         open_page(page, surprise_url)
-        expect(page.locator("#relation-coordination")).to_contain_text("Coordination")
+        expect(page.get_by_text("Hidden Surprise Gift").first).to_be_visible()
 
         login_as(page, live_server.url, "bob")
         response = page.goto(surprise_url, wait_until="domcontentloaded")
