@@ -19,11 +19,14 @@
       {% include "gift_manager/includes/forms/field.html" with field=form.event_date %}
       {% include "gift_manager/includes/forms/field.html" with field=form.welcome_text %}
       {% include "gift_manager/includes/forms/field.html" with field=form.delivery_address %}
-      <div class="form-check mb-3">
-        {{ form.surprise }}
-        <label class="form-check-label" for="{{ form.surprise.id_for_label }}">{{ form.surprise.label }}</label>
-        <div class="form-text" id="{{ form.surprise.auto_id }}_helptext">{{ form.surprise.help_text }}</div>
-      </div>
+      <fieldset class="mb-3">
+        <legend class="h5">{% trans "Contributions of the guests" %}</legend>
+        <p class="form-text mt-0">{% trans "Fill in an account, a payment link or both, then choose the gifts that take contributions. The money goes straight to you: Gift Manager only shows these details to the guests who confirmed their email address." %}</p>
+        {% include "gift_manager/includes/forms/field.html" with field=form.iban %}
+        {% include "gift_manager/includes/forms/field.html" with field=form.account_holder %}
+        {% include "gift_manager/includes/forms/field.html" with field=form.payment_url %}
+      </fieldset>
+      {% include "gift_manager/includes/forms/checkbox.html" with field=form.surprise %}
       {% include "gift_manager/includes/forms/field.html" with field=form.surprise_until %}
     </div>
 

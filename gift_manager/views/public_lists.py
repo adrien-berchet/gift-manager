@@ -31,6 +31,7 @@ from django.views.decorators.http import require_safe
 from gift_manager.invitations import best_email_for_account
 from gift_manager.public_lists import emails
 from gift_manager.public_lists import service
+from gift_manager.public_lists.forms import AmountForm
 from gift_manager.public_lists.forms import GuestNameForm
 from gift_manager.public_lists.forms import PublicListForm
 from gift_manager.public_lists.forms import PublicListItemForm
@@ -127,7 +128,7 @@ def public_list_detail(request, list_id):
         items = items.filter(removed=False)
     else:
         # A removed gift only matters to those who reserved it
-        items = items.exclude(removed=True, taken=0).prefetch_related(
+        items = items.exclude(removed=True, taken=0, promised=0).prefetch_related(
             Prefetch(
                 "reservations",
                 queryset=PublicListReservation.objects.holding().select_related("guest"),
@@ -141,6 +142,8 @@ def public_list_detail(request, list_id):
             "public_list": public_list,
             "items": items,
             "hides_reservations": hides_reservations,
+            "needs_payment_details": not public_list.has_payment_details
+            and public_list.items.filter(removed=False, accepts_contributions=True).exists(),
             "shared_url": request.build_absolute_uri(_shared_url(public_list)),
         },
     )
@@ -236,6 +239,50 @@ def public_list_item_remove(request, list_id, item_id):
     return _to_detail(public_list)
 
 
+def _promise_action(action: Callable) -> Callable:
+    """Wrap a POST of the organizer on a contribution, which they must be allowed to see."""
+
+    @wraps(action)
+    @login_required
+    @require_POST
+    def view(request, list_id, reservation_id) -> HttpResponse:
+        public_list = _get_list(request, list_id)
+        if public_list.hides_reservations:
+            raise Http404
+        promise = get_object_or_404(
+            PublicListReservation.objects.select_related("item", "guest__public_list"),
+            item__public_list=public_list,
+            reservation_id=reservation_id,
+            amount__isnull=False,
+            confirmed_at__isnull=False,
+        )
+        try:
+            action(request, promise)
+        except PublicListReservation.DoesNotExist:  # cancelled meanwhile by the guest
+            raise Http404 from None
+        except PublicListError as error:
+            messages.error(request, error.message)
+        return _to_detail(public_list)
+
+    return view
+
+
+@_promise_action
+def public_list_mark_received(request, promise):
+    PublicListReservation.objects.filter(pk=promise.pk).update(
+        received=request.POST.get("received") == "1"
+    )
+
+
+@_promise_action
+def public_list_cancel_promise(request, promise):
+    service.cancel_promise(promise)
+    if emails.tell_promise_cancelled(promise, request.build_absolute_uri):
+        messages.success(request, gettext("Contribution cancelled. The guest was told by email."))
+    else:
+        messages.success(request, gettext("Contribution cancelled. The guest was not told."))
+
+
 # ---------------------------------------------------------------------------
 # Page of a list, for its guests (no login)
 # ---------------------------------------------------------------------------
@@ -304,21 +351,21 @@ def public_list_shared(request, token):
     """Show what the list holds and what is left. The organizer gets a preview."""
     public_list = _shared_list(request, token)
     is_organizer = request.user == public_list.organizer
+    items = public_list.items.filter(removed=False).for_display()
+    requests = _own_requests(request, public_list)
+    for item in items:
+        own = requests.get(item.pk)
+        # Once lapsed, the gift can be reserved again like any other
+        item.own_request = own if own and own.is_held else None
     return _render_guest_page(
         request,
         "gift_manager/public_lists/shared_list.html",
         {
             "public_list": public_list,
-            "items": public_list.items.filter(removed=False).for_display(),
+            "items": items,
             "is_organizer": is_organizer,
             "hides_reservations": is_organizer and public_list.hides_reservations,
             "guest": _known_guest(request, public_list)[0],
-            # Once lapsed, the gift can be reserved again like any other
-            "requested_item_ids": {
-                item_id
-                for item_id, reservation in _own_requests(request, public_list).items()
-                if reservation.is_held
-            },
             "check_email": CHECK_EMAIL_PARAM in request.GET,
         },
     )
@@ -340,7 +387,8 @@ def _reserve(request, item, guest, form, account_email, replaces) -> PublicListG
         reservation = service.reserve(
             item,
             guest,
-            quantity=data["quantity"],
+            quantity=data.get("quantity", 0),
+            amount=data.get("amount"),
             message=data["message"],
             confirmed=confirmed,
             replaces=replaces,
@@ -350,7 +398,7 @@ def _reserve(request, item, guest, form, account_email, replaces) -> PublicListG
         # The address set by the web server: a visitor can choose the other forwarded addresses
         visitor = request.headers.get("X-Real-IP") or request.META["REMOTE_ADDR"]
         emails.count_email(guest, visitor)
-    if not emails.send_confirmation(guest, item, request.build_absolute_uri):
+    if not emails.send_confirmation(reservation, request.build_absolute_uri):
         reservation.delete()
         raise PublicListError(gettext("The email could not be sent. Try again later."))
     requests = request.session.get(REQUESTS_SESSION_KEY, {})
@@ -362,22 +410,26 @@ def _reserve(request, item, guest, form, account_email, replaces) -> PublicListG
 
 
 @require_http_methods(["GET", "POST"])
-def public_list_reserve(request, token, item_id):
-    """Reserve a gift of the list."""
+def public_list_reserve(request, token, item_id, *, contributes=False):
+    """Reserve a gift of the list, or contribute to it."""
     public_list = _shared_list(request, token)
-    if request.user == public_list.organizer:
+    if request.user == public_list.organizer or (
+        contributes and not public_list.has_payment_details
+    ):
         return see_other(_shared_url(public_list))
     item = get_object_or_404(public_list.items.filter(removed=False).for_display(), item_id=item_id)
     guest, account_email = _known_guest(request, public_list)
-    if guest and guest.reservations.filter(item=item, confirmed_at__isnull=False).exists():
+    if guest and guest.reservations.ongoing().filter(item=item).exists():
         return see_other(_guest_url(guest))
     replaces = _own_requests(request, public_list).get(item.pk)
     if replaces and replaces.is_held:
         # Their own request does not keep the gift from them
         item.taken -= replaces.quantity
+        item.promised -= replaces.amount or 0
     form = ReservationForm(
         request.POST or None,
         item=item,
+        contributes=contributes,
         asks_name=guest is None,
         asks_email=guest is None and not account_email,
         initial={"name": request.user.get_full_name() if account_email else ""},
@@ -401,6 +453,8 @@ def public_list_reserve(request, token, item_id):
             "public_list": public_list,
             "item": item,
             "form": form,
+            "contributes": contributes,
+            "is_available": item.can_be_funded if contributes else item.can_be_bought,
             "guest": guest,
             # An account is known by its login, not by what the browser remembers
             "can_forget_guest": guest is not None and not account_email,
@@ -432,9 +486,13 @@ def _render_personal_page(
     reservations = list(guest.reservations.select_related("item"))
     confirmed = [r for r in reservations if r.confirmed_at]
     for reservation in confirmed:
-        form = QuantityForm(
-            initial={"quantity": reservation.quantity}, auto_id=f"%s-{reservation.reservation_id}"
-        )
+        auto_id = f"%s-{reservation.reservation_id}"
+        if reservation.is_contribution:
+            reservation.amount_form = AmountForm(
+                initial={"amount": reservation.amount}, auto_id=auto_id
+            )
+            continue
+        form = QuantityForm(initial={"quantity": reservation.quantity}, auto_id=auto_id)
         # The gift may have been reduced below what this guest already offers
         form.fields["quantity"].widget.attrs["max"] = max(
             reservation.item.quantity, reservation.quantity
@@ -447,6 +505,7 @@ def _render_personal_page(
             "guest": guest,
             "public_list": guest.public_list,
             "reservations": confirmed,
+            "to_pay": [r for r in confirmed if r.is_contribution and not r.is_paid],
             "pending": [r for r in reservations if not r.confirmed_at],
             "name_form": None
             if guest.confirmed_at
@@ -516,20 +575,27 @@ def public_list_confirm(request, guest):
 
 
 @_guest_action
-def public_list_change_quantity(request, guest, reservation):  # noqa: ARG001
-    form = QuantityForm(request.POST)
+def public_list_change_offer(request, guest, reservation):  # noqa: ARG001
+    """Change the quantity or the amount that a guest offers."""
+    form_class = AmountForm if reservation.is_contribution else QuantityForm
+    form = form_class(request.POST)
     if not form.is_valid():
-        raise PublicListError(form.errors["quantity"][0])
+        [errors] = form.errors.values()
+        raise PublicListError(errors[0])
     if reservation.confirmed_at is None:
         raise Http404
-    service.change_quantity(reservation, form.cleaned_data["quantity"])
+    [value] = form.cleaned_data.values()
+    service.change_offer(reservation, value)
 
 
 @_guest_action
 def public_list_cancel(request, guest, reservation):  # noqa: ARG001
-    reservation.delete()
+    service.cancel(reservation)
 
 
 @_guest_action
 def public_list_mark_bought(request, guest, reservation):
-    guest.reservations.filter(pk=reservation.pk).update(bought=request.POST.get("bought") == "1")
+    # Once the organizer has the money, there is nothing left to say
+    guest.reservations.filter(pk=reservation.pk, received=False).update(
+        bought=request.POST.get("bought") == "1"
+    )

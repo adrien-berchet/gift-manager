@@ -1,6 +1,6 @@
 {% extends "gift_manager/base.html" %}
 
-{% load i18n static %}
+{% load i18n static custom_filters %}
 
 {% block title %}Gift Manager - {{ public_list.title }}{% endblock %}
 
@@ -67,9 +67,16 @@
 </div>
 {% endif %}
 
+{% if needs_payment_details %}
+<div class="alert alert-warning" role="status">
+  {% trans "Some gifts take contributions, but the list has no account nor payment link: guests cannot contribute yet." %}
+  <a href="{% url 'gift_manager:public_list_edit' public_list.list_id %}">{% trans "Add them" %}</a>
+</div>
+{% endif %}
+
 {% for item in items %}
 {% ifchanged item.section %}{% if item.section %}<h2 class="h5 mt-4 text-break">{{ item.section }}</h2>{% endif %}{% endifchanged %}
-<article class="gift-plan-card h-auto mb-3 {% if not hides_reservations and item.remaining == 0 %}gift-plan-card--completed{% else %}gift-plan-card--ideas{% endif %}">
+<article class="gift-plan-card h-auto mb-3 {% if not hides_reservations and item.is_complete %}gift-plan-card--completed{% else %}gift-plan-card--ideas{% endif %}">
   {% if hides_reservations %}
   {% blocktrans asvar count_label with quantity=item.quantity %}Quantity: {{ quantity }}{% endblocktrans %}
   {% else %}
@@ -78,14 +85,27 @@
   {% include "gift_manager/public_lists/item_summary.html" %}
   {% if item.removed %}<p class="small text-muted mb-0">{% trans "Removed from the list" %}</p>{% endif %}
   {% if not hides_reservations %}
+  {% include "gift_manager/public_lists/funding.html" %}
   {% for reservation in item.held_reservations %}
   <div class="py-2 border-top">
     <div class="fw-semibold text-break">{{ reservation.guest.name }}</div>
     <div class="small text-muted">
-      {{ reservation.quantity }} ·
-      {% if not reservation.confirmed_at %}{% trans "waiting for the guest to confirm" %}{% elif reservation.bought %}{% trans "bought" %}{% else %}{% trans "reserved" %}{% endif %}
+      {% if reservation.is_contribution %}{{ reservation.amount|format_price:public_list.currency }} · {{ reservation.reference }}{% else %}{{ reservation.quantity }}{% endif %} ·
+      {% if not reservation.confirmed_at %}{% trans "waiting for the guest to confirm" %}{% elif reservation.received %}{% trans "received" %}{% elif reservation.is_contribution and reservation.bought %}{% trans "sent, according to the guest" %}{% elif reservation.is_contribution %}{% trans "promised" %}{% elif reservation.bought %}{% trans "bought" %}{% else %}{% trans "reserved" %}{% endif %}
     </div>
     {% if reservation.message and reservation.confirmed_at %}<p class="gift-plan-note mb-0 mt-1 text-break">{{ reservation.message|linebreaksbr }}</p>{% endif %}
+    {% if reservation.is_contribution and reservation.confirmed_at %}
+    <div class="gift-plan-card-actions flex-wrap">
+      <form method="post" action="{% url 'gift_manager:public_list_mark_received' public_list.list_id reservation.reservation_id %}">
+        {% csrf_token %}
+        <input type="hidden" name="received" value="{% if reservation.received %}0{% else %}1{% endif %}">
+        <button type="submit" class="btn btn-sm btn-outline-secondary">{% if reservation.received %}{% trans "Not received yet" %}{% else %}<i class="fas fa-check me-1" aria-hidden="true"></i>{% trans "I received it" %}{% endif %}<span class="visually-hidden">: {{ reservation.guest.name }}</span></button>
+      </form>
+      {% if not reservation.received %}
+      <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancel-{{ reservation.reservation_id }}">{% trans "Cancel the contribution" %}<span class="visually-hidden">: {{ reservation.guest.name }}</span></button>
+      {% endif %}
+    </div>
+    {% endif %}
   </div>
   {% endfor %}
   {% endif %}
@@ -111,7 +131,19 @@
 {% block modals %}
 {{ block.super }}
 {% trans "Remove the gift" as remove_title %}
+{% trans "Cancel the contribution" as cancel_title %}
 {% for item in items %}
+{% if not hides_reservations %}
+{% for reservation in item.held_reservations %}
+{% if reservation.is_contribution and reservation.confirmed_at and not reservation.received %}
+{% url 'gift_manager:public_list_cancel_promise' public_list.list_id reservation.reservation_id as cancel_url %}
+{% blocktrans asvar cancel_text with name=reservation.guest.name amount=reservation.amount|format_price:public_list.currency %}Cancel it if the {{ amount }} of {{ name }} never arrived: they can be funded again, and the guest is told by email.{% endblocktrans %}
+{% with reservation_id=reservation.reservation_id|stringformat:"s" %}
+{% include "gift_manager/public_lists/confirm_modal.html" with id="cancel-"|add:reservation_id url=cancel_url title=cancel_title text=cancel_text button_class="btn-danger" %}
+{% endwith %}
+{% endif %}
+{% endfor %}
+{% endif %}
 {% if not item.removed %}
 {% url 'gift_manager:public_list_item_remove' public_list.list_id item.item_id as remove_url %}
 {% blocktrans asvar remove_text with gift=item.title %}"{{ gift }}" leaves the list. Any guest who reserved it is told by email.{% endblocktrans %}

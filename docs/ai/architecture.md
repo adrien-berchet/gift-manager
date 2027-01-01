@@ -161,7 +161,10 @@
   no account; two kinds of secret links open standalone pages (`views.public_lists`): the list,
   which says what is taken but never by whom, and the personal page of a guest. What is left of an
   item is computed from its reservations (`PublicListReservation.objects.holding()`: confirmed, or
-  held for 24 hours), never stored, and every reservation change locks the item row. Only a POST
+  held for 24 hours), never stored, and every reservation change locks the item row. A contribution
+  is a reservation with an `amount` and a quantity of 0; an item is bought or funded, never both.
+  The payment details of the organizer are stored encoded and only shown on the personal page of a
+  guest who contributes; the application never handles the money. Only a POST
   confirms, since mail scanners open links. A browser is trusted for a list once it used the
   personal link of a confirmed guest, never because someone typed an address there. With the
   surprise on (`PublicList.hides_reservations`), no organizer page or message may tell that a gift

@@ -11,6 +11,7 @@ from playwright.sync_api import Browser
 from playwright.sync_api import Page
 from playwright.sync_api import expect
 
+from gift_manager.public_lists.models import PublicListReservation
 from gift_manager.tests.e2e.test_secret_santa_e2e import login_as
 from gift_manager.tests.e2e.test_secret_santa_e2e import open_page
 
@@ -27,11 +28,13 @@ def check_layout(page: Page, name: str) -> None:
     )
 
 
-def add_gift(page: Page, title: str, **fields: str) -> None:
+def add_gift(page: Page, title: str, *, contributions: bool = False, **fields: str) -> None:
     page.get_by_role("link", name="Add a gift").first.click()
     page.fill('input[name="title"]', title)
     for name, value in fields.items():
         page.fill(f'[name="{name}"]', value)
+    page.get_by_label("Guests can contribute an amount").set_checked(contributions)
+    check_layout(page, "gift-form")
     page.get_by_role("button", name="Add to the list").click()
     expect(page.get_by_role("heading", name=title)).to_be_visible()
 
@@ -128,6 +131,82 @@ def test_create_share_reserve_and_confirm(
         page.get_by_role("dialog").get_by_role("button", name="Remove the gift").click()
         expect(page.get_by_text("Removed from the list", exact=True)).to_be_visible()
         assert len(mail.outbox) == 2
+    finally:
+        organizer_context.close()
+        phone_context.close()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_contribute_by_bank_transfer(
+    browser: Browser, browser_context_args, live_server, seed_data_e2e
+):
+    organizer_context = browser.new_context(**browser_context_args)
+    phone_context = browser.new_context(
+        **{
+            **browser_context_args,
+            "viewport": {"width": 360, "height": 780},
+            "permissions": ["clipboard-read", "clipboard-write"],
+        }
+    )
+    try:
+        page = organizer_context.new_page()
+        login_as(page, live_server.url, "alice")
+        open_page(page, f"{live_server.url}{reverse('gift_manager:public_list_create')}")
+        page.fill('input[name="title"]', "Baby Zoe")
+        page.fill('input[name="iban"]', "GB82 WEST 1234 5698 7654 32")
+        page.fill('input[name="account_holder"]', "Alice Martin")
+        page.fill('input[name="payment_url"]', "https://pay.example.com/alice")
+        check_layout(page, "contribution-list-form")
+        page.get_by_role("button", name="Create").click()
+        add_gift(page, "Pram", price="450", contributions=True)
+        add_gift(page, "Honeymoon", contributions=True)
+        page.get_by_role("button", name="Open the list").click()
+        shared_url = page.get_by_label("Link of the list").input_value()
+
+        # A guest promises an amount and confirms from the email
+        guest = phone_context.new_page()
+        guest.goto(shared_url, wait_until="domcontentloaded")
+        check_layout(guest, "contribution-shared-list")
+        guest.get_by_role("link", name=re.compile("Contribute.*Pram")).click()
+        guest.fill('input[name="amount"]', "50")
+        guest.fill('input[name="name"]', "Grandma Jeanne")
+        guest.fill('input[name="email"]', "jeanne@example.com")
+        check_layout(guest, "contribute")
+        guest.get_by_role("button", name="Contribute").click()
+        expect(guest.get_by_text("One last step")).to_be_visible()
+        [link] = re.findall(r"http\S+/public-lists/g/\S+", mail.outbox[0].body)
+        guest.goto(link, wait_until="domcontentloaded")
+        guest.get_by_role("button", name="Yes, I confirm").click()
+
+        # The page shows the groups of the IBAN, and copies it without the spaces
+        iban = guest.get_by_text("GB82 WEST 1234 5698 7654 32")
+        expect(iban).to_be_visible()
+        guest.wait_for_load_state()
+        guest.get_by_role("button", name="Copy").first.click()
+        expect(guest.get_by_role("button", name="Copied")).to_be_visible()
+        assert guest.evaluate("navigator.clipboard.readText()") == "GB82WEST12345698765432"
+        check_layout(guest, "contribution-guest-page")
+        reference = PublicListReservation.objects.get().reference
+        expect(guest.get_by_text(reference, exact=True)).to_be_visible()
+        guest.get_by_role("button", name="I sent the money").click()
+        expect(guest.get_by_text("You sent the money. Thank you!")).to_be_visible()
+        expect(iban).to_have_count(0)
+
+        # The organizer finds the reference and says that the money arrived
+        page.reload(wait_until="domcontentloaded")
+        expect(page.get_by_text(reference)).to_be_visible()
+        page.get_by_role("button", name="Cancel the contribution").click()
+        page.get_by_role("dialog").get_by_role("button", name="Cancel", exact=True).click()
+        expect(page.get_by_role("dialog")).to_have_count(0)
+        check_layout(page, "contribution-organizer")
+        page.set_viewport_size({"width": 360, "height": 780})
+        check_layout(page, "contribution-organizer-phone")
+        page.get_by_role("button", name="I received it").click()
+        expect(page.get_by_text("€50.00 promised, of which €50.00 received")).to_be_visible()
+        guest.reload(wait_until="domcontentloaded")
+        expect(guest.get_by_text("The organizer received it. Thank you!")).to_be_visible()
     finally:
         organizer_context.close()
         phone_context.close()

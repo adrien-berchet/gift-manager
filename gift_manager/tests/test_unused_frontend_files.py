@@ -8,6 +8,7 @@ import allauth
 from gift_manager.help_topics import HELP_TOPICS
 from gift_manager.public_lists.emails import CONFIRM
 from gift_manager.public_lists.emails import ITEM_CHANGED
+from gift_manager.public_lists.emails import PROMISE_CANCELLED
 from gift_manager.secret_santa.emails import ASSIGNMENT
 from gift_manager.secret_santa.emails import INVITATION
 from gift_manager.secret_santa.emails import WISHES_CHANGED
@@ -24,7 +25,7 @@ EMAIL_TEMPLATES = {
     f"gift_manager/email/{kind}.{extension}"
     for kind in (
         *(f"secret_santa_{kind}" for kind in (ASSIGNMENT, INVITATION, WISHES_CHANGED)),
-        *(f"public_list_{kind}" for kind in (CONFIRM, ITEM_CHANGED)),
+        *(f"public_list_{kind}" for kind in (CONFIRM, ITEM_CHANGED, PROMISE_CANCELLED)),
     )
     for extension in ("html", "txt")
 }

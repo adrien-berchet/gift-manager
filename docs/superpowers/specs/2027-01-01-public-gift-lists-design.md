@@ -19,7 +19,7 @@ gift, and a guest must never have to create an account.
 
 ## Non-goals
 
-- Collecting money. Later slices only show the payment details of the organizer.
+- Collecting money. The pages only show the payment details of the organizer.
 - Protecting the surprise from an organizer who opens their own link in a private window.
 - Email to the organizer about reservations.
 
@@ -34,7 +34,7 @@ gift, and a guest must never have to create an account.
 ## Slices
 
 1. **Reserve** (described below).
-2. **Contribute**: bank details or a payment link, promised and received amounts.
+2. **Contribute** (described below): bank details or a payment link, promised and received amounts.
 3. **Connect**: a list managed by two people, received gifts and thank-yous, copied wishes, quick
    capture, gift plans of guests who have an account.
 4. **Complete**: photos, QR code, one reminder to the guests who did not buy yet.
@@ -87,3 +87,37 @@ was reserved.
 - The email addresses are erased six months after the list is closed, by the daily run.
 - The emails are limited per list, per address and per visitor, counted in the database because the
   cache may be local to each process.
+
+## Slice 2
+
+### Data
+
+- `PublicList`: encoded IBAN, account holder and payment link. An IBAN needs its holder, because
+  banks compare both before a transfer.
+- `PublicListItem`: whether it accepts contributions (off by default, for a quantity of 1 only).
+  Without a price it is a pot: any amount, nothing to buy.
+- `PublicListReservation`: a contribution is a reservation with an amount and a quantity of 0, so
+  holds, confirmations and personal pages work the same way. `bought` then means that the guest sent
+  the money, and `received` that the organizer got it.
+
+### Contributing
+
+- A guest promises an amount, confirms their email address, then sees the payment details and a
+  reference to copy into the transfer. Gift Manager never handles the money.
+- Nobody can contribute while the list has no payment details; the organizer sees a warning.
+- A gift is either bought whole or funded. The first promise closes the purchase, and the other way
+  around.
+- Promises count as soon as they are held, like quantities, so that guests never promise more than
+  the price together. Unconfirmed ones lapse after 24 hours.
+- The guest can change or cancel a promise until the money is sent. They can then promise again.
+- The organizer says what they received, and cancels a promise that was never paid: its guest gets
+  an email. Nothing received can be cancelled.
+- A price change keeps the promises as they are. So does a gift that stops taking contributions: it
+  says so, and takes neither a purchase nor a contribution until the organizer allows them again.
+
+### What is shown
+
+- Guests and organizer see the promised sum, the received sum and what is left to fund.
+- With the surprise on, the organizer sees and does nothing about contributions. Guests only see the
+  promised sum.
+- The payment details stay on the page of a guest who still has to pay after the list is closed.

@@ -12,7 +12,7 @@
 {% if check_email %}
 <div class="alert alert-success" role="status">
     <strong>{% trans "One last step: confirm from the email we sent you." %}</strong>
-    {% trans "The gift is kept for you for 24 hours. If the email does not arrive, look in your spam folder, or ask again with the button of the gift." %}
+    {% trans "What you chose is kept for you for 24 hours. If the email does not arrive, look in your spam folder, or ask again with the button of the gift." %}
 </div>
 {% endif %}
 
@@ -34,23 +34,31 @@
 {% if not public_list.is_closed or is_organizer %}
 {% for item in items %}
 {% ifchanged item.section %}{% if item.section %}<h2 class="h5 mt-4 text-break">{{ item.section }}</h2>{% endif %}{% endifchanged %}
-<article class="gift-plan-card h-auto mb-3 {% if item.remaining == 0 and not hides_reservations %}gift-plan-card--completed{% else %}gift-plan-card--ideas{% endif %}">
+<article class="gift-plan-card h-auto mb-3 {% if item.is_complete and not hides_reservations %}gift-plan-card--completed{% else %}gift-plan-card--ideas{% endif %}">
     {% if hides_reservations %}
     {% blocktrans asvar count_label with quantity=item.quantity %}Quantity: {{ quantity }}{% endblocktrans %}
     {% else %}
     {% blocktrans asvar count_label with remaining=item.remaining quantity=item.quantity %}{{ remaining }} left out of {{ quantity }}{% endblocktrans %}
     {% endif %}
     {% include "gift_manager/public_lists/item_summary.html" %}
-    {% if item.pk in requested_item_ids %}
+    {% if not hides_reservations %}{% include "gift_manager/public_lists/funding.html" %}{% endif %}
+    {% if item.own_request %}
     <p class="mb-0 text-warning-emphasis"><i class="fas fa-envelope me-1" aria-hidden="true"></i>{% trans "Waiting for you to confirm from the email" %}</p>
-    {% elif item.remaining == 0 and not hides_reservations %}
-    <p class="mb-0 text-success-emphasis"><i class="fas fa-check-circle me-1" aria-hidden="true"></i>{% trans "Already reserved" %}</p>
+    {% elif item.is_complete and not hides_reservations %}
+    <p class="mb-0 text-success-emphasis"><i class="fas fa-check-circle me-1" aria-hidden="true"></i>{% if item.promised %}{% trans "Fully funded" %}{% else %}{% trans "Already reserved" %}{% endif %}</p>
+    {% elif not item.can_be_bought and not item.can_be_funded and not hides_reservations %}
+    <p class="mb-0 text-muted">{% trans "This gift does not take contributions any more." %}</p>
     {% endif %}
     <div class="gift-plan-card-actions flex-wrap">
-        {% if item.pk in requested_item_ids %}
-        <a class="btn btn-sm btn-outline-secondary" href="{% url 'gift_manager:public_list_reserve' public_list.token item.item_id %}">{% trans "No email? Ask again" %}<span class="visually-hidden">: {{ item.title }}</span></a>
-        {% elif item.remaining and not is_organizer %}
+        {% if item.own_request %}
+        <a class="btn btn-sm btn-outline-secondary" href="{% if item.own_request.is_contribution %}{% url 'gift_manager:public_list_contribute' public_list.token item.item_id %}{% else %}{% url 'gift_manager:public_list_reserve' public_list.token item.item_id %}{% endif %}">{% trans "No email? Ask again" %}<span class="visually-hidden">: {{ item.title }}</span></a>
+        {% elif not is_organizer %}
+        {% if item.can_be_bought %}
         <a class="btn btn-sm btn-primary" href="{% url 'gift_manager:public_list_reserve' public_list.token item.item_id %}"><i class="fas fa-gift me-1" aria-hidden="true"></i>{% trans "I take care of it" %}<span class="visually-hidden">: {{ item.title }}</span></a>
+        {% endif %}
+        {% if item.can_be_funded %}
+        <a class="btn btn-sm {% if item.can_be_bought %}btn-outline-primary{% else %}btn-primary{% endif %}" href="{% url 'gift_manager:public_list_contribute' public_list.token item.item_id %}"><i class="fas fa-coins me-1" aria-hidden="true"></i>{% trans "Contribute" %}<span class="visually-hidden">: {{ item.title }}</span></a>
+        {% endif %}
         {% endif %}
         {% include "gift_manager/public_lists/shop_link.html" %}
     </div>

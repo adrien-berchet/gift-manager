@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from django import forms
 from django.utils.translation import gettext_lazy
 
@@ -10,6 +12,9 @@ from gift_manager.public_lists.models import MAX_MESSAGE_LENGTH
 from gift_manager.public_lists.models import MAX_NAME_LENGTH
 from gift_manager.public_lists.models import PublicList
 from gift_manager.public_lists.models import PublicListItem
+from gift_manager.public_lists.models import PublicListReservation
+from gift_manager.validators import validate_http_url
+from gift_manager.validators import validate_iban
 
 
 def _text_input() -> forms.TextInput:
@@ -24,6 +29,12 @@ def _textarea(rows: int = 3) -> forms.Textarea:
     return forms.Textarea(attrs={"class": "form-control", "rows": rows})
 
 
+def _amount_input() -> forms.NumberInput:
+    return forms.NumberInput(
+        attrs={"class": "form-control", "step": "0.01", "min": "0", "inputmode": "decimal"}
+    )
+
+
 class QuantityInput(forms.NumberInput):
     """A number with buttons to change it by one, easier than the keyboard on a phone."""
 
@@ -36,6 +47,9 @@ class QuantityInput(forms.NumberInput):
 class PublicListForm(forms.ModelForm):
     """Create or edit a list."""
 
+    # Stored encoded: the model only gives them as properties
+    ENCODED_FIELDS = ("delivery_address", "iban", "account_holder", "payment_url")
+
     delivery_address = forms.CharField(
         label=gettext_lazy("Delivery address"),
         required=False,
@@ -44,6 +58,26 @@ class PublicListForm(forms.ModelForm):
         help_text=gettext_lazy(
             "Shown only to the guests who confirmed their email address, on their own page."
         ),
+    )
+    iban = forms.CharField(
+        label=gettext_lazy("IBAN"), required=False, max_length=50, widget=_text_input()
+    )
+    account_holder = forms.CharField(
+        label=gettext_lazy("Account holder"),
+        required=False,
+        max_length=MAX_NAME_LENGTH,
+        widget=_text_input(),
+        help_text=gettext_lazy(
+            "The exact name on the account: banks compare it with the IBAN before a transfer."
+        ),
+    )
+    payment_url = forms.URLField(
+        label=gettext_lazy("Payment link"),
+        required=False,
+        max_length=500,
+        validators=[validate_http_url],
+        widget=forms.URLInput(attrs={"class": "form-control", "autocomplete": "off"}),
+        help_text=gettext_lazy("A link to your own page on PayPal or another service."),
     )
 
     class Meta:
@@ -70,16 +104,28 @@ class PublicListForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["delivery_address"].initial = self.instance.delivery_address
+        for name in self.ENCODED_FIELDS:
+            self.fields[name].initial = getattr(self.instance, name)
+
+    def clean_iban(self):
+        iban = "".join(self.cleaned_data["iban"].split()).upper()
+        if iban:
+            validate_iban(iban)
+        return iban
 
     def clean(self):
         cleaned = super().clean()
         if not cleaned.get("surprise"):
             cleaned["surprise_until"] = None
+        if cleaned.get("iban") and not cleaned.get("account_holder"):
+            self.add_error(
+                "account_holder", gettext_lazy("Give the name of the holder of this account.")
+            )
         return cleaned
 
     def save(self, commit=True):  # noqa: FBT002 - the signature of ModelForm
-        self.instance.delivery_address = self.cleaned_data["delivery_address"]
+        for name in self.ENCODED_FIELDS:
+            setattr(self.instance, name, self.cleaned_data[name])
         return super().save(commit=commit)
 
 
@@ -107,6 +153,7 @@ class PublicListItemForm(forms.ModelForm):
             "link_is_example",
             "quantity",
             "price",
+            "accepts_contributions",
             "section",
             "priority",
         )
@@ -115,13 +162,18 @@ class PublicListItemForm(forms.ModelForm):
             "description": _textarea(),
             "url": forms.URLInput(attrs={"class": "form-control", "autocomplete": "off"}),
             "quantity": QuantityInput(),
-            "price": forms.NumberInput(attrs={"class": "form-control", "step": "0.01", "min": "0"}),
+            "price": _amount_input(),
+            "accepts_contributions": forms.CheckboxInput(attrs={"class": "form-check-input"}),
             "section": _text_input(),
             "priority": forms.Select(attrs={"class": "form-select"}),
         }
         help_texts = {
             "url": gettext_lazy("Without a link, the gift is a general idea."),
             "quantity": gettext_lazy("How many you would like. Guests share them out."),
+            "accepts_contributions": gettext_lazy(
+                "Several guests share the price, for a quantity of 1. Without a price, the gift "
+                "is a pot: everyone gives what they want."
+            ),
             "section": gettext_lazy('Groups the gifts of a long list, such as "Bedroom".'),
         }
 
@@ -129,6 +181,19 @@ class PublicListItemForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         # The limits of the database column are wider than the ones of the model
         self.fields["quantity"].widget.attrs.update(min=1, max=MAX_ITEM_QUANTITY)
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("accepts_contributions"):
+            if cleaned.get("quantity", 1) > 1:
+                self.add_error(
+                    "quantity", gettext_lazy("Guests can only contribute to a quantity of 1.")
+                )
+            if cleaned.get("price") == 0:
+                self.add_error(
+                    "price", gettext_lazy("Leave the price empty to let guests give any amount.")
+                )
+        return cleaned
 
 
 class GuestNameForm(forms.Form):
@@ -141,10 +206,21 @@ class GuestNameForm(forms.Form):
     )
 
 
-class ReservationForm(GuestNameForm):
-    """Reserve an item of a list, without an account."""
+def _amount_field() -> forms.DecimalField:
+    amount = PublicListReservation._meta.get_field("amount")  # noqa: SLF001
+    return forms.DecimalField(
+        label=gettext_lazy("Your contribution"),
+        min_value=Decimal("0.01"),
+        max_digits=amount.max_digits,
+        decimal_places=amount.decimal_places,
+        widget=_amount_input(),
+    )
 
-    field_order = ("quantity", "name", "email", "message")
+
+class ReservationForm(GuestNameForm):
+    """Reserve an item of a list or contribute to it, without an account."""
+
+    field_order = ("quantity", "amount", "name", "email", "message")
 
     quantity = forms.IntegerField(
         label=gettext_lazy("How many do you offer?"),
@@ -153,6 +229,7 @@ class ReservationForm(GuestNameForm):
         initial=1,
         widget=QuantityInput(),
     )
+    amount = _amount_field()
     email = forms.EmailField(
         label=gettext_lazy("Your email"),
         widget=forms.EmailInput(attrs={"class": "form-control", "autocomplete": "email"}),
@@ -167,9 +244,13 @@ class ReservationForm(GuestNameForm):
         widget=_textarea(rows=2),
     )
 
-    def __init__(self, *args, item, asks_name: bool, asks_email: bool, **kwargs):
+    def __init__(self, *args, item, contributes: bool, asks_name: bool, asks_email: bool, **kwargs):
         super().__init__(*args, **kwargs)
-        if item.quantity == 1:
+        del self.fields["quantity" if contributes else "amount"]
+        if contributes:
+            if item.price is not None:
+                self.fields["amount"].widget.attrs["max"] = item.left_to_fund
+        elif item.quantity == 1:
             self.fields["quantity"].widget = forms.HiddenInput()
         else:
             self.fields["quantity"].widget.attrs["max"] = item.remaining
@@ -188,3 +269,9 @@ class QuantityForm(forms.Form):
         max_value=MAX_ITEM_QUANTITY,
         widget=QuantityInput(),
     )
+
+
+class AmountForm(forms.Form):
+    """Change how much a guest contributes."""
+
+    amount = _amount_field()

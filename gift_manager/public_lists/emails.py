@@ -28,11 +28,13 @@ if TYPE_CHECKING:
 
     from gift_manager.public_lists.models import PublicListGuest
     from gift_manager.public_lists.models import PublicListItem
+    from gift_manager.public_lists.models import PublicListReservation
 
 logger = logging.getLogger(__name__)
 
 CONFIRM = "confirm"
 ITEM_CHANGED = "item_changed"
+PROMISE_CANCELLED = "promise_cancelled"
 
 
 def count_email(guest: PublicListGuest, visitor: str) -> None:
@@ -54,16 +56,21 @@ def count_email(guest: PublicListGuest, visitor: str) -> None:
 
 
 def _send(
-    guest: PublicListGuest,
+    reservation: PublicListReservation,
     kind: str,
     subject: str,
     build_absolute_uri: Callable[[str], str],
-    **context,
 ) -> bool:
-    """Send one email, in the active language; return whether it left."""
-    context |= {
+    """Send one email about a reservation, in the active language; return whether it left.
+
+    ``subject`` takes the title of the list as ``%(list)s``.
+    """
+    guest = reservation.guest
+    context = {
         **layout_context(build_absolute_uri),
         "public_list": guest.public_list,
+        "reservation": reservation,
+        "item": reservation.item,
         "personal_url": build_absolute_uri(
             reverse("gift_manager:public_list_guest", args=[guest.token])
         ),
@@ -71,7 +78,7 @@ def _send(
     template = f"gift_manager/email/public_list_{kind}"
     message = EmailMultiAlternatives(
         # Titles are typed on one line, but a header must never hold a line break
-        subject=" ".join(subject.split()),
+        subject=" ".join((subject % {"list": guest.public_list.title}).split()),
         body=render_to_string(f"{template}.txt", context),
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=[guest.email],
@@ -86,16 +93,14 @@ def _send(
 
 
 def send_confirmation(
-    guest: PublicListGuest, item: PublicListItem, build_absolute_uri: Callable[[str], str]
+    reservation: PublicListReservation, build_absolute_uri: Callable[[str], str]
 ) -> bool:
     """Email the link that confirms a reservation; return whether it left."""
-    return _send(
-        guest,
-        CONFIRM,
-        gettext('"%(list)s": confirm your reservation') % {"list": guest.public_list.title},
-        build_absolute_uri,
-        item=item,
-    )
+    if reservation.is_contribution:
+        subject = gettext('"%(list)s": confirm your contribution')
+    else:
+        subject = gettext('"%(list)s": confirm your reservation')
+    return _send(reservation, CONFIRM, subject, build_absolute_uri)
 
 
 def tell_item_changed(item: PublicListItem, build_absolute_uri: Callable[[str], str]) -> int:
@@ -107,18 +112,29 @@ def tell_item_changed(item: PublicListItem, build_absolute_uri: Callable[[str], 
     reservations = item.reservations.filter(confirmed_at__isnull=False).exclude(
         guest__email_address=""
     )
-    guests = {
-        reservation.guest_id: reservation.guest
-        for reservation in reservations.select_related("guest__public_list")
+    # One email for each guest, even if they contributed twice
+    by_guest = {
+        reservation.guest_id: reservation
+        for reservation in reservations.select_related("guest__public_list", "item")
     }
     return sum(
         _send(
-            guest,
+            reservation,
             ITEM_CHANGED,
-            gettext('"%(list)s": a gift you reserved has changed')
-            % {"list": guest.public_list.title},
+            gettext('"%(list)s": a gift you reserved has changed'),
             build_absolute_uri,
-            item=item,
         )
-        for guest in guests.values()
+        for reservation in by_guest.values()
+    )
+
+
+def tell_promise_cancelled(
+    reservation: PublicListReservation, build_absolute_uri: Callable[[str], str]
+) -> bool:
+    """Tell a guest that the organizer cancelled their contribution; return whether it left."""
+    return bool(reservation.guest.email_address) and _send(
+        reservation,
+        PROMISE_CANCELLED,
+        gettext('"%(list)s": your contribution was cancelled'),
+        build_absolute_uri,
     )

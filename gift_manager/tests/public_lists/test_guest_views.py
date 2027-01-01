@@ -527,7 +527,7 @@ class TestPersonalPage:
         assert "1 Main Street" not in html(client.get(guest_url(waiting)))
 
     def change(self, client, reservation, quantity):
-        url = guest_url(reservation.guest, "change_quantity", reservation.reservation_id)
+        url = guest_url(reservation.guest, "change_offer", reservation.reservation_id)
         response = client.post(url, {"quantity": quantity})
         reservation.refresh_from_db()
         return response
@@ -572,7 +572,7 @@ class TestPersonalPage:
         reservation = PublicListReservationFactory()
         other = PublicListGuestFactory(public_list=reservation.item.public_list)
 
-        for action in ("cancel", "mark_bought", "change_quantity"):
+        for action in ("cancel", "mark_bought", "change_offer"):
             url = guest_url(other, action, reservation.reservation_id)
             assert client.post(url, {"quantity": 1, "bought": "1"}).status_code == 404
         reservation.refresh_from_db()
