@@ -14,6 +14,7 @@ from gift_manager.email_encoding import decode_email
 from gift_manager.metadata_visibility import are_notes_hidden
 from gift_manager.models import TASTES_MAX_LENGTH
 from gift_manager.models import GiftSuggestion
+from gift_manager.models import GiftSuggestionGeneration
 from gift_manager.models import GiftTag
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
@@ -466,11 +467,11 @@ def resolve_budget_info(
 ) -> dict[str, Any] | None:
     """Resolve target budget from explicit steering or retrospective history."""
     currency = getattr(getattr(viewer, "profile", None), "currency", "EUR") or "EUR"
-    if budget_selection == "under_30":
+    if budget_selection == GiftSuggestionGeneration.Budget.UNDER_30:
         return {"currency": currency, "max": 30}
-    if budget_selection == "30_75":
+    if budget_selection == GiftSuggestionGeneration.Budget.FROM_30_TO_75:
         return {"currency": currency, "min": 30, "max": 75}
-    if budget_selection == "over_75":
+    if budget_selection == GiftSuggestionGeneration.Budget.OVER_75:
         return {"currency": currency, "min": 75}
     return _build_budget_info(history_items, viewer)
 

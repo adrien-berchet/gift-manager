@@ -7,7 +7,7 @@
     </div>
 
     {% if block.notice == "unavailable" %}
-        <p class="text-muted small" data-suggestion-notice>{% trans "New ideas are unavailable right now." %}</p>
+        <p class="text-muted small" data-suggestion-notice>{% trans "The ideas could not be generated. Your choices are kept: you can try again." %}</p>
     {% elif block.notice == "limit" %}
         <p class="text-muted small" data-suggestion-notice>{% trans "Daily limit for new ideas reached." %}</p>
     {% endif %}
@@ -89,38 +89,18 @@
                         {% trans "Any" %}
                     </label>
 
-                    <input type="radio"
-                           class="btn-check"
-                           name="budget"
-                           id="ai_budget_{{ recipient.pk }}_under_30"
-                           value="under_30"
-                           autocomplete="off"
-                           {% if selected_budget == "under_30" %}checked{% endif %}>
-                    <label class="btn btn-outline-primary btn-sm py-0 px-2" for="ai_budget_{{ recipient.pk }}_under_30">
-                        &lt; 30{{ currency_symbol }}
-                    </label>
-
-                    <input type="radio"
-                           class="btn-check"
-                           name="budget"
-                           id="ai_budget_{{ recipient.pk }}_30_75"
-                           value="30_75"
-                           autocomplete="off"
-                           {% if selected_budget == "30_75" %}checked{% endif %}>
-                    <label class="btn btn-outline-primary btn-sm py-0 px-2" for="ai_budget_{{ recipient.pk }}_30_75">
-                        30-75{{ currency_symbol }}
-                    </label>
-
-                    <input type="radio"
-                           class="btn-check"
-                           name="budget"
-                           id="ai_budget_{{ recipient.pk }}_over_75"
-                           value="over_75"
-                           autocomplete="off"
-                           {% if selected_budget == "over_75" %}checked{% endif %}>
-                    <label class="btn btn-outline-primary btn-sm py-0 px-2" for="ai_budget_{{ recipient.pk }}_over_75">
-                        &gt; 75{{ currency_symbol }}
-                    </label>
+                    {% for value, label in budgets %}
+                        <input type="radio"
+                               class="btn-check"
+                               name="budget"
+                               id="ai_budget_{{ recipient.pk }}_{{ value }}"
+                               value="{{ value }}"
+                               autocomplete="off"
+                               {% if selected_budget == value %}checked{% endif %}>
+                        <label class="btn btn-outline-primary btn-sm py-0 px-2" for="ai_budget_{{ recipient.pk }}_{{ value }}">
+                            {{ label }}
+                        </label>
+                    {% endfor %}
                 </div>
 
                 <div class="input-group input-group-sm">
@@ -135,6 +115,13 @@
                            placeholder="{% trans "Optional hint: e.g. loves Japanese cooking, compact…" %}"
                            aria-label="{% trans "Optional suggestion hint" %}">
                 </div>
+
+                {% if has_unused_notes %}
+                    <p class="small text-muted mt-2 mb-0" data-unused-notes>
+                        <i class="fas fa-lock me-1" aria-hidden="true"></i>{% trans "Your notes about this person are not used for these ideas." %}
+                        <a href="{% url 'gift_manager:profile_preferences' %}#id_ai_share_person_notes">{% trans "Change this in your preferences" %}</a>
+                    </p>
+                {% endif %}
             </div>
 
             <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">

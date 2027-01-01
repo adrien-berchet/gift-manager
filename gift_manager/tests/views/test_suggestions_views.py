@@ -1,15 +1,21 @@
+import re
 import uuid
+from datetime import timedelta
 
 import pytest
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 
+from gift_manager.models import Event
 from gift_manager.models import GiftSuggestion
 from gift_manager.models import GiftSuggestionGeneration
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.statuses import RelationStatus
+from gift_manager.suggestions.service import budget_label
+from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import GiftTagFactory
 from gift_manager.tests.factories import PersonFactory
@@ -501,11 +507,170 @@ def test_ai_failure_shows_notice_and_status_200(client, user, monkeypatch):
     monkeypatch.setattr("gift_manager.suggestions.service.get_ai_client", lambda: fake)
 
     ideas_url = reverse("gift_manager:person_suggestion_ideas", kwargs={"pk": person.person_id})
-    res = client.post(ideas_url)
+    res = client.post(ideas_url, data={"budget": "30_75", "hint": "loves tea"})
     assert res.status_code == 200
     content = res.content.decode()
     assert "data-suggestion-notice" in content
-    assert "New ideas are unavailable right now." in content
+
+    # The form is still there, with the choices made
+    form = re.search(r"<form[^>]*data-ai-generate-form.*?</form>", content, re.DOTALL).group()
+    assert re.search(r'value="30_75"[^>]*checked', form)
+    assert 'value="loves tea"' in form
+
+
+@pytest.mark.parametrize(
+    ("notes", "shared_with_ai", "is_shown"),
+    [("Allergic to wool", False, True), ("Allergic to wool", True, False), ("", False, False)],
+)
+def test_ideas_say_when_the_notes_are_not_used(
+    client, user, monkeypatch, notes, shared_with_ai, is_shown
+):
+    person = PersonFactory(notes=notes)
+    _share(user, person)
+    user.profile.ai_share_person_notes = shared_with_ai
+    user.profile.save()
+    monkeypatch.setattr("gift_manager.suggestions.service.get_ai_client", FakeAIClient)
+
+    content = client.get(
+        reverse("gift_manager:person_suggestion_ideas", kwargs={"pk": person.person_id})
+    ).content.decode()
+
+    assert ("data-unused-notes" in content) is is_shown
+
+
+def test_the_unused_notes_are_not_revealed_to_the_person_they_describe(client, user, monkeypatch):
+    person = PersonFactory(notes="Hard to please", account=user)
+    _share(user, person)
+    monkeypatch.setattr("gift_manager.suggestions.service.get_ai_client", FakeAIClient)
+
+    response = client.get(
+        reverse("gift_manager:person_suggestion_ideas", kwargs={"pk": person.person_id})
+    )
+
+    assert "data-unused-notes" not in response.content.decode()
+
+
+def _accept_an_idea_asked_for(client, user, person, monkeypatch, *, before_accepting=None, **asked):
+    """Ask for an idea, accept it and return the new plan."""
+    idea = {"name": "Santoku Knife", "description": "Sharp", "reason": "Cooks", "tags": []}
+    fake = FakeAIClient(canned_responses=[{"ideas": [idea]}])
+    monkeypatch.setattr("gift_manager.suggestions.service.get_ai_client", lambda: fake)
+    urls = {"pk": person.person_id}
+    client.post(reverse("gift_manager:person_suggestion_ideas", kwargs=urls), data=asked)
+    if before_accepting:
+        before_accepting()
+    suggestion = GiftSuggestion.objects.get(user=user, name="Santoku Knife")
+    client.post(
+        reverse("gift_manager:person_suggestion_accept", kwargs=urls),
+        data={"suggestion": suggestion.suggestion_id},
+    )
+    return Relation.objects.get(gift__name="Santoku Knife")
+
+
+def test_an_accepted_idea_keeps_the_birthday_and_the_budget(client, user, monkeypatch):
+    birthday = timezone.localdate() + timedelta(days=20)
+    person = PersonFactory(birthday_day=birthday.day, birthday_month=birthday.month)
+    _share(user, person)
+
+    plan = _accept_an_idea_asked_for(
+        client, user, person, monkeypatch, occasion="Birthday", budget="30_75"
+    )
+
+    assert plan.event.is_birthday
+    assert (plan.occasion_date, plan.gift_date) == (birthday, birthday)
+    assert plan.comment == "Budget: 30-75€"
+    assert plan.price is None
+
+
+def test_an_idea_asked_for_without_details_makes_a_bare_plan(client, user, monkeypatch):
+    person = PersonFactory()
+    _share(user, person)
+
+    plan = _accept_an_idea_asked_for(client, user, person, monkeypatch)
+
+    assert (plan.event, plan.gift_date, plan.comment) == (None, None, None)
+
+
+def test_an_idea_accepted_after_its_event_does_not_take_it(client, user, monkeypatch):
+    person = PersonFactory()
+    _share(user, person)
+    event = EventFactory(
+        name="Housewarming",
+        schedule_type=Event.ScheduleType.ONE_TIME,
+        date=timezone.localdate() + timedelta(days=5),
+    )
+    _share(user, event)
+
+    def let_the_event_pass():
+        Event.objects.filter(pk=event.pk).update(date=timezone.localdate() - timedelta(days=1))
+
+    plan = _accept_an_idea_asked_for(
+        client,
+        user,
+        person,
+        monkeypatch,
+        before_accepting=let_the_event_pass,
+        occasion="Housewarming",
+    )
+
+    assert GiftSuggestionGeneration.objects.get(user=user).event == event
+    assert (plan.event, plan.gift_date) == (None, None)
+
+
+def test_an_idea_accepted_after_the_birthday_is_not_for_the_next_one(client, user, monkeypatch):
+    birthday = timezone.localdate() - timedelta(days=1)
+    person = PersonFactory(birthday_day=birthday.day, birthday_month=birthday.month)
+    _share(user, person)
+
+    def let_the_birthday_pass():
+        GiftSuggestionGeneration.objects.filter(user=user).update(
+            event=Event.objects.get_birthday_event(),
+            created_at=timezone.now() - timedelta(days=3),
+        )
+
+    plan = _accept_an_idea_asked_for(
+        client,
+        user,
+        person,
+        monkeypatch,
+        before_accepting=let_the_birthday_pass,
+    )
+
+    assert (plan.event, plan.gift_date) == (None, None)
+
+
+def test_an_idea_accepted_once_its_event_is_no_longer_shared_does_not_take_it(
+    client, user, monkeypatch
+):
+    person = PersonFactory()
+    _share(user, person)
+    event = EventFactory(
+        name="Housewarming",
+        schedule_type=Event.ScheduleType.ONE_TIME,
+        date=timezone.localdate() + timedelta(days=5),
+    )
+    _share(user, event)
+
+    plan = _accept_an_idea_asked_for(
+        client,
+        user,
+        person,
+        monkeypatch,
+        before_accepting=lambda: event.shared_with.remove(user),
+        occasion="Housewarming",
+    )
+
+    assert GiftSuggestionGeneration.objects.get(user=user).event == event
+    assert (plan.event, plan.gift_date) == (None, None)
+
+
+@pytest.mark.parametrize(
+    ("currency", "label"), [("EUR", "30-75€"), ("CAD", "30-75CA$"), ("CHF", "30-75\u00a0CHF")]
+)
+def test_the_budgets_are_in_the_currency_of_the_user(user, currency, label):
+    user.profile.currency = currency
+
+    assert budget_label(GiftSuggestionGeneration.Budget.FROM_30_TO_75, user) == label
 
 
 def test_ai_idea_html_is_escaped(client, user, monkeypatch):

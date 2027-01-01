@@ -30,7 +30,7 @@ def daily_limit_reached(user) -> bool:
 
 
 def reserve_generation(
-    user, client: AIClient, prompt_version: int, **recipient
+    user, client: AIClient, prompt_version: int, **request
 ) -> GiftSuggestionGeneration | None:
     """Record a run that is about to start, or return None when the daily limit is reached."""
     with transaction.atomic():
@@ -42,5 +42,5 @@ def reserve_generation(
             user=user,
             prompt_version=prompt_version,
             model=getattr(client, "model", ""),
-            **recipient,
+            **request,
         )

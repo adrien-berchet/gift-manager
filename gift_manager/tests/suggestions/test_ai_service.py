@@ -210,7 +210,7 @@ def test_ai_error_falls_back_with_notice(user, share):
     block = service.request_more_ideas()
     assert block.notice == "unavailable"
     assert len(block.ideas) == 0
-    assert block.can_request_more is False
+    assert block.can_request_more is True
 
     failed_gens = GiftSuggestionGeneration.objects.filter(user=user, person=person)
     assert failed_gens.count() == 1
