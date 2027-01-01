@@ -799,6 +799,44 @@ class TestGlobalSearchView:
         # Act / Assert
         assert self._search_comment("telescope", "gift_plan") == "Needs a tripod"
 
+    def test_recent_items_are_returned_in_their_current_version(self):
+        """Recent gifts and plans come back up to date, without the ones that are not shared."""
+        # Arrange
+        gift = GiftFactory(name="Telescope", comment="Needs a tripod", shared_with=[self.user])
+        plan = RelationFactory(
+            gift=gift,
+            person=PersonFactory(first_name="Ada", family_name="Lovelace"),
+            comment="Hidden in the attic",
+            event=None,
+            shared_with=[self.user],
+        )
+        private = RelationFactory(comment="Private")
+        ids = [gift.gift_id, plan.relation_id, private.relation_id, private.gift.gift_id]
+
+        # Act
+        response = self.client.get(reverse("gift_manager:recent_search_items"), {"id": ids})
+
+        # Assert
+        assert [
+            (r["type"], r["title"], r["subtitle"], r["comment"], r["url"])
+            for r in response.json()["results"]
+        ] == [
+            (
+                "gift_plan",
+                "Telescope",
+                "Ada Lovelace",
+                "Hidden in the attic",
+                plan.get_absolute_url(),
+            ),
+            ("gift", "Telescope", "", "Needs a tripod", gift.get_absolute_url()),
+        ]
+
+    def test_recent_items_reject_an_invalid_id(self):
+        """A malformed id is a bad request, not a server error."""
+        response = self.client.get(reverse("gift_manager:recent_search_items"), {"id": "x"})
+
+        assert response.status_code == 400
+
     def test_search_returns_multiple_types(self):
         """Test that search can return results from multiple types."""
         # Arrange

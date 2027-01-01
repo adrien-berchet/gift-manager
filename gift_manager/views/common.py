@@ -1,5 +1,6 @@
 """Common utilities and type definitions for views."""
 
+import uuid
 from datetime import date
 from datetime import datetime
 
@@ -171,6 +172,51 @@ def _search_comment(query: str, *comments: str | None) -> str:
     return ("…" if start else "") + text[start:end].rstrip() + ("…" if end < len(text) else "")
 
 
+def _gift_plan_result(plan: Relation, query: str = "", *thread: str) -> dict:
+    return {
+        "type": "gift_plan",
+        "icon": "fa-hand-holding-heart",
+        "title": plan.gift.name,
+        "subtitle": " · ".join(
+            part for part in (plan.recipient_name, plan.event.name if plan.event else "") if part
+        ),
+        "comment": _search_comment(query, plan.comment, plan.gift.comment, *thread),
+        "url": plan.get_absolute_url(),
+    }
+
+
+def _gift_result(gift: Gift, query: str = "") -> dict:
+    return {
+        "type": "gift",
+        "icon": "fa-gift",
+        "title": gift.name,
+        "subtitle": "",
+        "comment": _search_comment(query, gift.comment),
+        "url": gift.get_absolute_url(),
+    }
+
+
+@login_required
+@require_GET
+def recent_search_items(request):
+    """Return the current version of gifts and gift plans that the user opened from the search.
+
+    The browser only remembers which ones they are. Those that were deleted, or that the user
+    can no longer see, are left out.
+    """
+    try:
+        ids = [uuid.UUID(value) for value in request.GET.getlist("id")]
+    except ValueError:
+        return HttpResponseBadRequest()
+    plans = (
+        Relation.objects.accessible_by(request.user)
+        .with_related_objects()
+        .filter(relation_id__in=ids)
+    )
+    gifts = Gift.objects.accessible_by(request.user).filter(gift_id__in=ids)
+    return JsonResponse({"results": [*map(_gift_plan_result, plans), *map(_gift_result, gifts)]})
+
+
 @login_required
 @require_GET
 def global_search(request):
@@ -206,23 +252,7 @@ def global_search(request):
         .order_by_plan_date()[:max_per_category]
     )
     results = [
-        {
-            "type": "gift_plan",
-            "icon": "fa-hand-holding-heart",
-            "title": plan.gift.name,
-            "subtitle": " · ".join(
-                part
-                for part in (plan.recipient_name, plan.event.name if plan.event else "")
-                if part
-            ),
-            "comment": _search_comment(
-                query,
-                plan.comment,
-                plan.gift.comment,
-                *(comment.text for comment in plan.matching_comments),
-            ),
-            "url": reverse("gift_manager:relation_detail", kwargs={"pk": plan.relation_id}),
-        }
+        _gift_plan_result(plan, query, *(comment.text for comment in plan.matching_comments))
         for plan in gift_plans
     ]
 
@@ -232,17 +262,7 @@ def global_search(request):
         .filter(Q(name__icontains=query) | Q(comment__icontains=query))
         .order_by("-creation_date")[:max_per_category]
     )
-    results.extend(
-        {
-            "type": "gift",
-            "icon": "fa-gift",
-            "title": gift.name,
-            "subtitle": "",
-            "comment": _search_comment(query, gift.comment),
-            "url": reverse("gift_manager:gift_detail", kwargs={"pk": gift.gift_id}),
-        }
-        for gift in gifts
-    )
+    results.extend(_gift_result(gift, query) for gift in gifts)
 
     # Search Persons
     persons = (

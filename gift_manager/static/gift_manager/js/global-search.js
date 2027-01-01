@@ -31,6 +31,9 @@
             // Storage can be unavailable; recent items are optional.
         }
         const MAX_RECENT_ITEMS = 5;
+        // Recent items whose current version comes from the server each time the search opens
+        const REFRESHED_TYPES = ['gift', 'gift_plan'];
+        let recentComments = new Map();
         const typeLabels = {
             gift_plan: i18n.giftPlans,
             gift: i18n.gifts,
@@ -51,25 +54,64 @@
             }
         }
 
-        function rememberItem(result) {
-            if (!RECENT_STORAGE_KEY) return;
+        // Without the comment of gifts and plans: once deleted or unshared, it must not stay here
+        function saveRecentItems(items) {
             try {
-                const entry = {
-                    type: result.type,
-                    icon: result.icon,
-                    title: result.title,
-                    subtitle: result.subtitle || '',
-                    url: result.url
-                };
-                const items = loadRecentItems().filter((item) => item.url !== entry.url);
-                items.unshift(entry);
-                localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(items.slice(0, MAX_RECENT_ITEMS)));
+                const entries = items.slice(0, MAX_RECENT_ITEMS).map((item) => ({
+                    type: item.type,
+                    icon: item.icon,
+                    title: item.title,
+                    subtitle: item.subtitle || '',
+                    url: item.url
+                }));
+                localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(entries));
             } catch (error) {
                 // Storage can be unavailable (private mode, quota); recent items are optional.
             }
         }
 
+        function rememberItem(result) {
+            if (!RECENT_STORAGE_KEY) return;
+            saveRecentItems([result, ...loadRecentItems().filter((item) => item.url !== result.url)]);
+        }
+
+        // The id, unlike the URL, does not depend on the language
+        function itemId(item) {
+            return item.url.match(/[0-9a-f-]{36}/)?.[0];
+        }
+
+        async function refreshRecentItems() {
+            const ids = loadRecentItems()
+                .filter((item) => REFRESHED_TYPES.includes(item.type))
+                .map(itemId)
+                .filter(Boolean);
+            if (ids.length === 0) return;
+
+            try {
+                const params = new URLSearchParams(ids.map((id) => ['id', id]));
+                const response = await fetch(`${config.urls.recentSearchItems}?${params}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!response.ok) return;
+
+                const { results } = await response.json();
+                const current = new Map(results.map((result) => [itemId(result), result]));
+                saveRecentItems(
+                    loadRecentItems()
+                        .map((item) => ids.includes(itemId(item)) ? current.get(itemId(item)) : item)
+                        .filter(Boolean)
+                );
+                recentComments = new Map(results.map((result) => [itemId(result), result.comment]));
+                if (!searchInput.value.trim()) {
+                    setResultsHtml(renderEmptyState());
+                }
+            } catch (error) {
+                // Offline or signed out: the saved items are still useful links
+            }
+        }
+
         function highlightMatches(text, query) {
+            if (!query) return escapeHtml(text);
             const pattern = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
             // Splitting on a captured pattern puts the matches at the odd positions
             return text.split(new RegExp(`(${pattern})`, 'gi'))
@@ -77,7 +119,7 @@
                 .join('');
         }
 
-        function renderResultItem(result, index, query) {
+        function renderResultItem(result, index, query = '') {
             return `
                 <a href="${safeSearchUrl(result.url)}" class="search-result-item" role="option" aria-selected="false" data-result-index="${index}">
                     <div class="search-result-icon"><i class="fas ${safeIconClass(result.icon)}" aria-hidden="true"></i></div>
@@ -97,7 +139,9 @@
                 return quickLinksHTML;
             }
             const recentHtml = `<div class="search-category">${escapeHtml(i18n.recentItems)}</div>`
-                + recent.map(renderResultItem).join('');
+                + recent.map((item, index) => renderResultItem(
+                    { ...item, comment: recentComments.get(itemId(item)) }, index
+                )).join('');
             return recentHtml + quickLinksHTML;
         }
 
@@ -153,6 +197,7 @@
             if (!searchInput.value.trim()) {
                 setResultsHtml(renderEmptyState());
             }
+            refreshRecentItems();
             // The input only takes focus once the backdrop and the modal have faded in:
             // until then, keep the characters typed right after opening the search
             document.addEventListener('keydown', bufferEarlyKey, true);

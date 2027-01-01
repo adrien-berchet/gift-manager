@@ -140,6 +140,37 @@ def test_global_search_shows_recent_items_to_their_user_only(
 
 @pytest.mark.frontend
 @pytest.mark.e2e
+def test_global_search_refreshes_its_recent_items(page: Page, live_server, seed_data_e2e):
+    alice = seed_data_e2e.alice
+    plan = RelationFactory(
+        gift=GiftFactory(name="Quokka lamp"), comment="In the attic", shared_with=[alice]
+    )
+    home_url = f"{live_server.url}{reverse('gift_manager:home')}"
+    recent = page.locator("#searchModal .search-result-item", has_text="Quokka lamp")
+    login_as(page, live_server.url, "alice")
+    open_page(page, home_url)
+    page.keyboard.press("Control+k")
+    page.locator("#globalSearchInput").fill("quokka")
+    recent.click()
+    page.wait_for_url(f"**{plan.get_absolute_url()}")
+
+    plan.comment = "In the cellar"
+    plan.save()
+    open_page(page, home_url)
+    page.keyboard.press("Control+k")
+    expect(recent.locator(".search-result-comment")).to_have_text("In the cellar")
+    # The comment stays on the server: a shared device must not keep it
+    assert "cellar" not in page.evaluate("JSON.stringify(localStorage)")
+
+    plan.shared_with.remove(alice)
+    open_page(page, home_url)
+    page.keyboard.press("Control+k")
+    expect(page.locator("#globalSearchInput")).to_be_focused()
+    expect(recent).to_have_count(0)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
 def test_global_search_without_result_offers_to_create_it(page: Page, live_server, seed_data_e2e):
     login_as(page, live_server.url, "alice")
     open_page(page, f"{live_server.url}{reverse('gift_manager:home')}")

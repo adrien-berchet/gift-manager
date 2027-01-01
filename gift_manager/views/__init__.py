@@ -22,6 +22,7 @@ from .capture import CaptureView
 from .common import global_search
 from .common import home
 from .common import news_seen
+from .common import recent_search_items
 
 # Contact import views
 from .contact_import import ContactImportPreviewView
@@ -344,6 +345,7 @@ __all__ = [
     "person_gift_history",
     "person_group_gift_history",
     "purge_url_for",
+    "recent_search_items",
     "recipient_suggestion_accept",
     "recipient_suggestion_dismiss",
     "recipient_suggestion_ideas",

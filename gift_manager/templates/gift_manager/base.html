@@ -493,6 +493,7 @@
             userId: {% if user.is_authenticated %}{{ user.pk }}{% else %}null{% endif %},
             urls: {
                 {% if user.is_authenticated %}globalSearch: '{% url "gift_manager:global_search" %}',
+                recentSearchItems: '{% url "gift_manager:recent_search_items" %}',
                 giftCreate: '{% url "gift_manager:gift_create" %}',
                 personCreate: '{% url "gift_manager:person_create" %}',
                 eventCreate: '{% url "gift_manager:event_create" %}'{% endif %}
