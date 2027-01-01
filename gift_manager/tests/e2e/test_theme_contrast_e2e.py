@@ -16,6 +16,7 @@ from gift_manager.tests.e2e.base_test import BaseE2ETest
 from gift_manager.tests.e2e.test_qa_second_pass_e2e import _contrast
 from gift_manager.tests.e2e.test_received_gift_e2e import login_as
 from gift_manager.tests.e2e.test_received_gift_e2e import open_page
+from gift_manager.tests.factories import PersonFactory
 
 MIN_CONTRAST = 4.5
 MIN_ICON_CONTRAST = 3
@@ -387,3 +388,57 @@ def test_bottom_navigation_create_icon_is_visible(page: Page, live_server, seed_
         _wait_for_transitions(page, icon)
         fg, bg, _ = page.locator(icon).evaluate(OWN_COLORS_JS)
         assert _contrast(fg, bg) >= MIN_ICON_CONTRAST, (theme, fg, bg)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_unlink_in_the_friends_list_is_readable(page: Page, live_server, seed_data_e2e):
+    alice, bob = seed_data_e2e.alice, seed_data_e2e.bob
+    alice.profile.friends.add(bob.profile)
+    PermissionService.create_or_update_permission(
+        alice, PersonFactory(account=bob), permission_level=PermissionLevel.OWNER
+    )
+    login_as(page, live_server.url, "alice")
+    url = f"{live_server.url}{reverse('gift_manager:profile_friends')}"
+    _assert_readable(page, url, ["main .btn-link"])
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+@pytest.mark.parametrize("selector", ["main .form-select", "main .form-switch .form-check-input"])
+def test_list_arrows_and_switch_knobs_are_visible_in_the_dark_theme(
+    page: Page, live_server, seed_data_e2e, selector
+):
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{reverse('gift_manager:profile_preferences')}")
+    page.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
+    _wait_for_transitions(page, selector)
+    image, background = page.locator(selector).first.evaluate(
+        "el => [getComputedStyle(el).backgroundImage, getComputedStyle(el).backgroundColor]"
+    )
+    # Bootstrap draws both as an SVG image in the address of the background
+    [drawn] = re.findall(r"(?:stroke|fill)='%23([0-9a-f]{6})'", image)
+    color = f"rgb{tuple(bytes.fromhex(drawn))}"
+    assert _contrast(color, background) >= MIN_ICON_CONTRAST, (color, background)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_inner_boxes_have_the_colours_of_the_dark_theme(page: Page, live_server, seed_data_e2e):
+    plan = Relation.objects.accessible_by(seed_data_e2e.alice).filter(event__isnull=False).first()
+    login_as(page, live_server.url, "alice")
+    open_page(page, f"{live_server.url}{plan.get_absolute_url()}")
+    page.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
+    boxes = (".event-info", ".gift-info", ".group-gift-box")
+    for selector in boxes:
+        _wait_for_transitions(page, selector)
+    colors = """el => {
+        const style = getComputedStyle(el);
+        return [style.backgroundColor, style.borderTopColor];
+    }"""
+    page_background = page.locator("body").evaluate(colors)[0]
+    for selector in boxes:
+        background, border = page.locator(selector).first.evaluate(colors)
+        assert background == page_background, selector
+        # A thin line, not the bright one that Bootstrap draws on white pages
+        assert _contrast(border, background) < MIN_CONTRAST, (selector, border)
