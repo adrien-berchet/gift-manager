@@ -64,7 +64,12 @@ file must include encryption and upload settings for production backups.
 ## Before Migrations
 
 Production migrations must be a controlled release step, not part of image
-builds or long-running web startup. Before running migrations:
+builds or long-running web startup.
+
+### Docker Compose
+
+These commands migrate the Compose `db` service only, never the database that
+Vercel uses. Before running migrations:
 
 ```bash
 BACKUP_REASON=pre-migration scripts/pre_migration_snapshot.sh
@@ -73,6 +78,49 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d web nginx
 ```
 
 Keep the generated manifest and migration plan with the release notes.
+
+### Vercel
+
+Vercel builds every push to `main` but does not migrate the database. The
+`.github/workflows/migrate-production.yml` workflow does it:
+
+1. "Check pending migrations" writes the migration plan in the run summary.
+2. "Approve migrations" waits for a reviewer, only when migrations are pending.
+   Take a backup or a snapshot with the database provider before approving.
+3. "Migrate production database" applies them. Vercel publishes the new code only
+   after this job succeeds.
+
+A run that waits for approval also holds back the newer ones: approve or reject it
+to let them start.
+
+The previous release keeps running on the migrated schema until Vercel publishes
+the new one. Do not drop or rename a column that it uses, and give a `db_default`
+to new required columns.
+
+One-time setup. Do steps 1 and 2 in this order, before the workflow reaches `main`:
+
+1. In the GitHub repository settings, create the `production-migrations`
+   environment with yourself as a required reviewer. Without a reviewer, migrations
+   are applied without waiting.
+2. Create the `production-database` environment, allow only the `main` branch to
+   use it, and add these environment secrets with the values used by Vercel:
+   `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` and
+   `EMAIL_ENCRYPTION_KEY`.
+3. After the first run of the workflow, open the Vercel project settings, Build and
+   Deployment, Deployment Checks, and add the GitHub check
+   `Migrate production database`. Vercel does not hold any release before this step.
+   Renaming the job requires updating this check.
+
+If a migration fails, Vercel keeps serving the previous release. The logs are public,
+so they hide the error. To read it, run the migration again from a trusted computer,
+on a clean checkout of the commit that failed, with a file that holds the production
+settings. This applies the migrations if the cause of the failure is gone:
+
+```bash
+DJANGO_ENV=production uv run --env-file .env_prod python manage.py migrate --noinput
+```
+
+Then fix the migration in a new pull request, or re-run the failed jobs.
 
 ## Restore Drill
 

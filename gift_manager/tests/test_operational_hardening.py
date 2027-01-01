@@ -18,6 +18,21 @@ def test_build_script_does_not_mutate_database_state():
     assert "manage.py migrate" not in build_script
 
 
+def test_production_migrations_are_approved_and_block_the_vercel_release():
+    """Vercel finds the migration job by name, so the runbook must give its exact name."""
+    workflow = (PROJECT_ROOT / ".github/workflows/migrate-production.yml").read_text()
+    runbook = (PROJECT_ROOT / "docs/operations/backup-restore.md").read_text()
+
+    assert "manage.py migrate --noinput" in workflow
+    assert "if: always()" in workflow
+    assert "needs.approve.result != 'success'" in workflow
+    for environment in ("production-migrations", "production-database"):
+        assert f"environment: {environment}\n" in workflow
+        assert f"`{environment}`" in runbook
+    assert "name: Migrate production database\n" in workflow
+    assert "`Migrate production database`" in runbook
+
+
 def test_ci_security_scans_are_blocking_and_locked():
     """Security jobs should fail CI on high-severity findings or vulnerable deps."""
     ci = (PROJECT_ROOT / ".github/workflows/ci.yml").read_text()

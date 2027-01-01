@@ -1,0 +1,113 @@
+name: Migrate Production
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One release at a time, in order. A running migration must never be interrupted.
+concurrency:
+  group: migrate-production
+  cancel-in-progress: false
+
+env:
+  DJANGO_ENV: production
+  # Required by the production settings, but not used by migrations.
+  DJANGO_SECRET_KEY: not-used-by-migrations
+  ALLOWED_HOSTS: gift.example.com
+  CSRF_TRUSTED_ORIGINS: https://gift.example.com
+  EMAIL_HOST: smtp.example.com
+  DEFAULT_FROM_EMAIL: noreply@example.com
+
+# The logs of a public repository are public, and the output of Django can contain user data or
+# connection details. The steps that use the database hide it.
+jobs:
+  check:
+    name: Check pending migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production-database
+    outputs:
+      pending: ${{ steps.plan.outputs.pending }}
+
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+
+      - &setup-python
+        name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - &install
+        name: Install dependencies
+        run: |
+          pip install uv==0.13.12
+          uv sync --frozen --no-dev --no-install-project
+
+      - name: Plan migrations
+        id: plan
+        env: &database-env
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          # Data migrations can read and write encrypted fields.
+          EMAIL_ENCRYPTION_KEY: ${{ secrets.EMAIL_ENCRYPTION_KEY }}
+        run: |
+          if ! plan="$(uv run --no-sync python manage.py migrate --plan 2> /dev/null)"; then
+            echo "::error::Could not read the migrations of the database: check the secrets of the production-database environment."
+            exit 1
+          fi
+          printf '```\n%s\n```\n' "$plan" | tee -a "$GITHUB_STEP_SUMMARY"
+          if grep -q "No planned migration operations" <<< "$plan"; then
+            echo "pending=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  approve:
+    name: Approve migrations
+    needs: check
+    if: needs.check.outputs.pending == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The required reviewers of this environment are what makes the release wait.
+    environment: production-migrations
+    steps:
+      - run: echo "Migrations approved."
+
+  # Vercel finds this job by its name and publishes a release only after it succeeds, so it
+  # always runs and reports a result, even when there is nothing to migrate.
+  migrate:
+    name: Migrate production database
+    needs: [check, approve]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production-database
+
+    steps:
+      - name: Stop unless the migrations were approved
+        if: >-
+          needs.check.result != 'success' ||
+          (needs.check.outputs.pending == 'true' && needs.approve.result != 'success')
+        run: |
+          echo "::error::The migrations were not checked or not approved."
+          exit 1
+
+      - *checkout
+      - *setup-python
+      - *install
+
+      - name: Apply migrations
+        env: *database-env
+        run: |
+          if ! uv run --no-sync python manage.py migrate --noinput &> /dev/null; then
+            echo "::error::The migration failed. To read the error, see docs/operations/backup-restore.md."
+            exit 1
+          fi
