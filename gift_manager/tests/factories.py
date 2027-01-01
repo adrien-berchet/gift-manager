@@ -40,6 +40,11 @@ from gift_manager.models import Relation
 from gift_manager.models import RelationContribution
 from gift_manager.models import Wish
 from gift_manager.models import WishPriority
+from gift_manager.public_lists.models import PublicList
+from gift_manager.public_lists.models import PublicListGuest
+from gift_manager.public_lists.models import PublicListItem
+from gift_manager.public_lists.models import PublicListReservation
+from gift_manager.public_lists.models import private_digest
 from gift_manager.secret_santa.models import Exchange
 from gift_manager.secret_santa.models import ExchangeParticipant
 from gift_manager.secret_santa.models import ExchangeWish
@@ -403,3 +408,55 @@ class ExchangeWishFactory(DjangoModelFactory):
     title = factory.Sequence(lambda n: f"Exchange wish {n}")
     url = "https://example.com/wish"
     price = Decimal("20.00")
+
+
+class PublicListFactory(DjangoModelFactory):
+    """Factory for creating open public gift lists."""
+
+    class Meta:
+        model = PublicList
+
+    organizer = factory.SubFactory(UserFactory)
+    title = factory.Sequence(lambda n: f"Public list {n}")
+    currency = "EUR"
+    status = PublicList.Status.OPEN
+
+
+class PublicListItemFactory(DjangoModelFactory):
+    """Factory for creating gifts of public lists."""
+
+    class Meta:
+        model = PublicListItem
+
+    public_list = factory.SubFactory(PublicListFactory)
+    title = factory.Sequence(lambda n: f"Listed gift {n}")
+
+
+class PublicListGuestFactory(DjangoModelFactory):
+    """Factory for creating guests of public lists who confirmed their email address."""
+
+    class Meta:
+        model = PublicListGuest
+        exclude = ("email",)
+
+    public_list = factory.SubFactory(PublicListFactory)
+    name = factory.Sequence(lambda n: f"Guest {n}")
+    email = factory.Sequence(lambda n: f"guest{n}@example.com")
+    # Email is stored encoded for privacy
+    email_address = factory.LazyAttribute(lambda obj: encode_email(obj.email))
+    email_digest = factory.LazyAttribute(lambda obj: private_digest(obj.email))
+    confirmed_at = factory.LazyFunction(timezone.now)
+
+
+class PublicListReservationFactory(DjangoModelFactory):
+    """Factory for creating confirmed reservations."""
+
+    class Meta:
+        model = PublicListReservation
+
+    item = factory.SubFactory(PublicListItemFactory)
+    guest = factory.SubFactory(
+        PublicListGuestFactory, public_list=factory.SelfAttribute("..item.public_list")
+    )
+    held_until = factory.LazyFunction(lambda: timezone.now() + timedelta(hours=24))
+    confirmed_at = factory.LazyFunction(timezone.now)

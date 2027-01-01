@@ -114,6 +114,27 @@ from .profile import UpdateAppPreferencesView
 from .profile import UpdateProfilePreferencesView
 from .profile import WriteTastesDraftView
 
+# Public gift list views
+from .public_lists import public_list_cancel
+from .public_lists import public_list_change_quantity
+from .public_lists import public_list_close
+from .public_lists import public_list_confirm
+from .public_lists import public_list_create
+from .public_lists import public_list_delete
+from .public_lists import public_list_detail
+from .public_lists import public_list_edit
+from .public_lists import public_list_forget_guest
+from .public_lists import public_list_guest
+from .public_lists import public_list_item_add
+from .public_lists import public_list_item_edit
+from .public_lists import public_list_item_remove
+from .public_lists import public_list_mark_bought
+from .public_lists import public_list_open
+from .public_lists import public_list_regenerate_link
+from .public_lists import public_list_reserve
+from .public_lists import public_list_shared
+from .public_lists import public_lists
+
 # Received gift views
 from .received_gift import ReceivedGiftCreateView
 from .received_gift import ReceivedGiftDeleteView
@@ -344,6 +365,25 @@ __all__ = [
     "news_seen",
     "person_gift_history",
     "person_group_gift_history",
+    "public_list_cancel",
+    "public_list_change_quantity",
+    "public_list_close",
+    "public_list_confirm",
+    "public_list_create",
+    "public_list_delete",
+    "public_list_detail",
+    "public_list_edit",
+    "public_list_forget_guest",
+    "public_list_guest",
+    "public_list_item_add",
+    "public_list_item_edit",
+    "public_list_item_remove",
+    "public_list_mark_bought",
+    "public_list_open",
+    "public_list_regenerate_link",
+    "public_list_reserve",
+    "public_list_shared",
+    "public_lists",
     "purge_url_for",
     "recent_search_items",
     "recipient_suggestion_accept",

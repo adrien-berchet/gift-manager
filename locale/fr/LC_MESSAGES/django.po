@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 02:10+0100\n"
+"POT-Creation-Date: 2027-01-01 19:33+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -489,6 +489,7 @@ msgid "Status"
 msgstr "Statut"
 
 #: gift_manager/forms.py gift_manager/models.py
+#: gift_manager/public_lists/models.py
 #: gift_manager/templates/gift_manager/includes/forms/received_gift_fields.html
 #: gift_manager/templates/gift_manager/includes/gift_suggestions_ai_block.html
 #: gift_manager/templates/gift_manager/includes/received_gift_detail_partial.html
@@ -549,7 +550,7 @@ msgstr "Ajouter ce parent créerait un cycle dans la hiérarchie des tags."
 msgid "Schedule"
 msgstr "Planification"
 
-#: gift_manager/forms.py
+#: gift_manager/forms.py gift_manager/public_lists/models.py
 #: gift_manager/templates/gift_manager/secret_santa/participant_page.html
 msgid "Date"
 msgstr "Date"
@@ -697,7 +698,7 @@ msgstr "Quelqu'un d'autre"
 msgid "Givers"
 msgstr "Donateurs"
 
-#: gift_manager/forms.py
+#: gift_manager/forms.py gift_manager/public_lists/models.py
 msgid "Other occasion"
 msgstr "Autre occasion"
 
@@ -1389,6 +1390,19 @@ msgstr "Père Noël secret"
 msgid "Draw who gives a gift to whom, with or without an account."
 msgstr "Tirez au sort qui offre un cadeau à qui, avec ou sans compte."
 
+#: gift_manager/help_topics.py gift_manager/public_lists/models.py
+#: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/public_lists/list_index.html
+msgid "Public lists"
+msgstr "Listes publiques"
+
+#: gift_manager/help_topics.py
+#: gift_manager/templates/gift_manager/public_lists/list_index.html
+msgid "Share a birth or wedding list with guests who have no account."
+msgstr ""
+"Partagez une liste de naissance ou de mariage avec des invités qui n'ont pas "
+"de compte."
+
 #: gift_manager/help_topics.py
 msgid "Received gifts"
 msgstr "Cadeaux reçus"
@@ -1634,8 +1648,8 @@ msgstr "Groupe de personnes"
 msgid "Person groups"
 msgstr "Groupe de personnes"
 
-#: gift_manager/models.py gift_manager/secret_santa/forms.py
-#: gift_manager/secret_santa/models.py
+#: gift_manager/models.py gift_manager/public_lists/models.py
+#: gift_manager/secret_santa/forms.py gift_manager/secret_santa/models.py
 #: gift_manager/templates/gift_manager/friend_link_person.html
 #: gift_manager/templates/gift_manager/includes/forms/link_price_section.html
 #: gift_manager/templates/gift_manager/includes/friend_link_form_partial.html
@@ -1657,7 +1671,8 @@ msgstr "Prix estimé"
 msgid "Gifts"
 msgstr "Cadeaux"
 
-#: gift_manager/models.py gift_manager/suggestions/occasions.py
+#: gift_manager/models.py gift_manager/public_lists/models.py
+#: gift_manager/suggestions/occasions.py
 #: gift_manager/templates/gift_manager/contact_import_preview.html
 #: gift_manager/templates/gift_manager/includes/forms/birthday_fields.html
 #: gift_manager/templates/gift_manager/includes/person_detail_partial.html
@@ -1755,7 +1770,8 @@ msgstr "J'aimerais beaucoup"
 msgid "Must have"
 msgstr "Indispensable"
 
-#: gift_manager/models.py gift_manager/secret_santa/models.py
+#: gift_manager/models.py gift_manager/public_lists/models.py
+#: gift_manager/secret_santa/models.py
 #: gift_manager/templates/gift_manager/includes/received_gift_detail_partial.html
 msgid "Title"
 msgstr "Titre"
@@ -1772,7 +1788,7 @@ msgstr "Prix attendu ou indicatif dans la devise de votre profil."
 msgid "Sizes, colors, specifications."
 msgstr "Tailles, couleurs, précisions."
 
-#: gift_manager/models.py
+#: gift_manager/models.py gift_manager/public_lists/models.py
 msgid "Priority"
 msgstr "Priorité"
 
@@ -1980,7 +1996,7 @@ msgstr "Suggestion de cadeau"
 msgid "Gift suggestions"
 msgstr "Suggestions de cadeaux"
 
-#: gift_manager/models.py
+#: gift_manager/models.py gift_manager/public_lists/models.py
 #: gift_manager/templates/gift_manager/includes/received_gift_detail_partial.html
 msgid "Description"
 msgstr "Description"
@@ -2122,6 +2138,209 @@ msgstr[1] ""
 "%(names)s ne pourront pas voir le projet de cadeau « %(gift)s » : c'est une "
 "surprise pour ces personnes."
 
+#: gift_manager/public_lists/emails.py
+msgid "Too many emails were sent today. Try again tomorrow."
+msgstr "Trop d'emails ont été envoyés aujourd'hui. Réessayez demain."
+
+#: gift_manager/public_lists/emails.py
+#, python-format
+msgid "\"%(list)s\": confirm your reservation"
+msgstr "« %(list)s » : confirmez votre réservation"
+
+#: gift_manager/public_lists/emails.py
+#, python-format
+msgid "\"%(list)s\": a gift you reserved has changed"
+msgstr "« %(list)s » : un cadeau que vous avez réservé a changé"
+
+#: gift_manager/public_lists/forms.py
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "Delivery address"
+msgstr "Adresse de livraison"
+
+#: gift_manager/public_lists/forms.py
+msgid ""
+"Shown only to the guests who confirmed their email address, on their own "
+"page."
+msgstr ""
+"Montrée seulement aux invités qui ont confirmé leur adresse email, sur leur "
+"page personnelle."
+
+#: gift_manager/public_lists/forms.py
+msgid "Shown to the guests at the top of the list."
+msgstr "Montré aux invités en haut de la liste."
+
+#: gift_manager/public_lists/forms.py
+msgid ""
+"You do not see what is reserved, nor by whom. This only avoids seeing it by "
+"accident: the page of the guests shows what is taken."
+msgstr ""
+"Vous ne voyez pas ce qui est réservé, ni par qui. Cela évite seulement de le "
+"voir par accident : la page des invités montre ce qui est pris."
+
+#: gift_manager/public_lists/forms.py
+msgid "Without a date, you see the reservations once you close the list."
+msgstr "Sans date, vous voyez les réservations quand vous fermez la liste."
+
+#: gift_manager/public_lists/forms.py gift_manager/public_lists/models.py
+msgid "The link shows"
+msgstr "Le lien montre"
+
+#: gift_manager/public_lists/forms.py
+#: gift_manager/templates/gift_manager/public_lists/item_summary.html
+msgid "Exactly this product"
+msgstr "Exactement ce modèle"
+
+#: gift_manager/public_lists/forms.py
+#: gift_manager/templates/gift_manager/public_lists/item_summary.html
+msgid "An example"
+msgstr "Un exemple"
+
+#: gift_manager/public_lists/forms.py
+msgid "Without a link, the gift is a general idea."
+msgstr "Sans lien, le cadeau est une idée générale."
+
+#: gift_manager/public_lists/forms.py
+msgid "How many you would like. Guests share them out."
+msgstr "Combien vous en souhaitez. Les invités se les répartissent."
+
+#: gift_manager/public_lists/forms.py
+msgid "Groups the gifts of a long list, such as \"Bedroom\"."
+msgstr "Regroupe les cadeaux d'une longue liste, par exemple « Chambre »."
+
+#: gift_manager/public_lists/forms.py gift_manager/public_lists/models.py
+msgid "Your name"
+msgstr "Votre nom"
+
+#: gift_manager/public_lists/forms.py
+msgid "How many do you offer?"
+msgstr "Combien en offrez-vous ?"
+
+#: gift_manager/public_lists/forms.py
+msgid "Your email"
+msgstr "Votre email"
+
+#: gift_manager/public_lists/forms.py
+msgid ""
+"To confirm your reservation and find it again. The organizer does not see it."
+msgstr ""
+"Pour confirmer votre réservation et la retrouver. L'organisateur ne le voit "
+"pas."
+
+#: gift_manager/public_lists/forms.py
+msgid "A message for the organizer"
+msgstr "Un mot pour l'organisateur"
+
+#: gift_manager/public_lists/models.py
+msgid "Birth"
+msgstr "Naissance"
+
+#: gift_manager/public_lists/models.py
+msgid "Wedding"
+msgstr "Mariage"
+
+#: gift_manager/public_lists/models.py
+msgid "Housewarming"
+msgstr "Crémaillère"
+
+#: gift_manager/public_lists/models.py gift_manager/secret_santa/models.py
+msgid "Draft"
+msgstr "Brouillon"
+
+#: gift_manager/public_lists/models.py
+msgctxt "status of a public list"
+msgid "Open"
+msgstr "Ouverte"
+
+#: gift_manager/public_lists/models.py
+msgctxt "status of a public list"
+msgid "Closed"
+msgstr "Fermée"
+
+#: gift_manager/public_lists/models.py
+msgid "Welcome text"
+msgstr "Mot d'accueil"
+
+#: gift_manager/public_lists/models.py
+msgid "Hide the reservations from me"
+msgstr "Me cacher les réservations"
+
+#: gift_manager/public_lists/models.py
+msgid "Show me the reservations from"
+msgstr "Me montrer les réservations à partir du"
+
+#: gift_manager/public_lists/models.py
+msgid "Public list"
+msgstr "Liste publique"
+
+#: gift_manager/public_lists/models.py
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "Quantity"
+msgstr "Quantité"
+
+#: gift_manager/public_lists/models.py
+msgid "Approximate price"
+msgstr "Prix indicatif"
+
+#: gift_manager/public_lists/models.py
+msgid "Section"
+msgstr "Rubrique"
+
+#: gift_manager/public_lists/models.py
+msgid "Public list gift"
+msgstr "Cadeau de liste publique"
+
+#: gift_manager/public_lists/models.py
+msgid "Public list gifts"
+msgstr "Cadeaux de liste publique"
+
+#: gift_manager/public_lists/models.py
+msgid "Public list guest"
+msgstr "Invité de liste publique"
+
+#: gift_manager/public_lists/models.py
+msgid "Public list guests"
+msgstr "Invités de liste publique"
+
+#: gift_manager/public_lists/models.py
+msgid "Public list reservation"
+msgstr "Réservation de liste publique"
+
+#: gift_manager/public_lists/models.py
+msgid "Public list reservations"
+msgstr "Réservations de liste publique"
+
+#: gift_manager/public_lists/models.py
+msgid "Public list email"
+msgstr "Email de liste publique"
+
+#: gift_manager/public_lists/models.py
+msgid "Public list emails"
+msgstr "Emails de liste publique"
+
+#: gift_manager/public_lists/service.py
+msgid "This list is closed."
+msgstr "Cette liste est fermée."
+
+#: gift_manager/public_lists/service.py
+msgid "This gift is no longer in the list."
+msgstr "Ce cadeau n'est plus dans la liste."
+
+#: gift_manager/public_lists/service.py
+#: gift_manager/templates/gift_manager/public_lists/reserve.html
+msgid ""
+"Someone already takes care of this gift. If it is you, look for the email we "
+"sent you."
+msgstr ""
+"Quelqu'un s'occupe déjà de ce cadeau. Si c'est vous, cherchez l'email que "
+"nous vous avons envoyé."
+
+#: gift_manager/public_lists/service.py
+#, python-format
+msgid "Only %(count)d is left."
+msgid_plural "Only %(count)d are left."
+msgstr[0] "Il n'en reste que %(count)d."
+msgstr[1] "Il n'en reste que %(count)d."
+
 #: gift_manager/received_gifts.py
 #, python-format
 msgid "and %(count)d other"
@@ -2144,36 +2363,9 @@ msgstr "Père Noël secret « %(exchange)s » : votre page, %(participant)s"
 #: gift_manager/secret_santa/emails.py
 #, python-format
 msgid "Secret Santa \"%(exchange)s\": new wishes to see, %(participant)s"
-msgstr "Père Noël secret « %(exchange)s » : de nouvelles envies à voir, %(participant)s"
-
-#: gift_manager/secret_santa/planning.py
-#, python-format
-msgid "Secret Santa \"%(exchange)s\""
-msgstr "Père Noël secret « %(exchange)s »"
-
-#: gift_manager/secret_santa/planning.py gift_manager/suggestions/service.py
-#: gift_manager/templates/gift_manager/email/secret_santa_base.html
-#: gift_manager/templates/gift_manager/email/secret_santa_base.txt
-#, python-format
-msgid "Budget: %(budget)s"
-msgstr "Budget : %(budget)s"
-
-#: gift_manager/templates/gift_manager/email/secret_santa_base.html
-#: gift_manager/templates/gift_manager/email/secret_santa_base.txt
-#, python-format
-msgid "Date: %(date)s"
-msgstr "Date : %(date)s"
-
-#: gift_manager/templates/gift_manager/email/secret_santa_wishes_changed.html
-#: gift_manager/templates/gift_manager/email/secret_santa_wishes_changed.txt
-#, python-format
-msgid ""
-"In the Secret Santa \"%(exchange)s\", the person you give a gift to has "
-"changed their wishes or their note. Your personal page shows them:"
 msgstr ""
-"Pour le Père Noël secret « %(exchange)s », la personne à qui vous offrez un "
-"cadeau a modifié ses envies ou son message. Votre page personnelle vous les "
-"montre :"
+"Père Noël secret « %(exchange)s » : de nouvelles envies à voir, "
+"%(participant)s"
 
 #: gift_manager/secret_santa/emails.py
 #, python-format
@@ -2281,10 +2473,6 @@ msgid "Enter a name."
 msgstr "Saisissez un nom."
 
 #: gift_manager/secret_santa/models.py
-msgid "Draft"
-msgstr "Brouillon"
-
-#: gift_manager/secret_santa/models.py
 msgid "Drawn"
 msgstr "Tiré au sort"
 
@@ -2357,6 +2545,18 @@ msgstr "Votre compte est déjà lié à un autre participant de cet échange."
 #: gift_manager/secret_santa/participation.py
 msgid "This participation is not linked to your account."
 msgstr "Cette participation n'est pas liée à votre compte."
+
+#: gift_manager/secret_santa/planning.py
+#, python-format
+msgid "Secret Santa \"%(exchange)s\""
+msgstr "Père Noël secret « %(exchange)s »"
+
+#: gift_manager/secret_santa/planning.py gift_manager/suggestions/service.py
+#: gift_manager/templates/gift_manager/email/secret_santa_base.html
+#: gift_manager/templates/gift_manager/email/secret_santa_base.txt
+#, python-format
+msgid "Budget: %(budget)s"
+msgstr "Budget : %(budget)s"
 
 #: gift_manager/secret_santa/service.py
 #, python-format
@@ -2500,6 +2700,7 @@ msgstr ""
 
 #: gift_manager/statuses.py
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html
+#: gift_manager/templates/gift_manager/public_lists/item_summary.html
 msgid "Idea"
 msgstr "Idée"
 
@@ -2614,6 +2815,9 @@ msgstr "Réactiver le compte"
 #: gift_manager/templates/gift_manager/includes/relation_reaction_partial.html
 #: gift_manager/templates/gift_manager/person_group_remove_person_confirm.html
 #: gift_manager/templates/gift_manager/profile/friends.html
+#: gift_manager/templates/gift_manager/public_lists/confirm_modal.html
+#: gift_manager/templates/gift_manager/public_lists/item_form.html
+#: gift_manager/templates/gift_manager/public_lists/list_form.html
 #: gift_manager/templates/gift_manager/received_gift_confirm_delete.html
 #: gift_manager/templates/gift_manager/secret_santa/attach_confirm.html
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
@@ -2655,9 +2859,119 @@ msgstr ""
 msgid "Delete my user account"
 msgstr "Supprimer mon compte utilisateur"
 
+#: gift_manager/templates/account/email/account_already_exists_message.html
+msgid "You already have an account"
+msgstr "Vous avez déjà un compte"
+
+#: gift_manager/templates/account/email/account_already_exists_message.html
+#: gift_manager/templates/account/email/account_already_exists_message.txt
+#, python-format
+msgid ""
+"Someone tried to create a Gift Manager account with %(email)s, but this "
+"address already has one. If you forgot your password, you can choose a new "
+"one."
+msgstr ""
+"Quelqu'un a essayé de créer un compte Gift Manager avec %(email)s, mais "
+"cette adresse en a déjà un. Si vous avez oublié votre mot de passe, vous "
+"pouvez en choisir un nouveau."
+
+#: gift_manager/templates/account/email/account_already_exists_message.html
+msgid "Reset my password"
+msgstr "Réinitialiser mon mot de passe"
+
+#: gift_manager/templates/account/email/account_already_exists_message.html
+#: gift_manager/templates/account/email/account_already_exists_message.txt
+#: gift_manager/templates/account/email/email_confirmation_message.html
+#: gift_manager/templates/account/email/email_confirmation_message.txt
+#: gift_manager/templates/account/email/unknown_account_message.html
+#: gift_manager/templates/account/email/unknown_account_message.txt
+msgid "If you did not ask for this, you can ignore this email."
+msgstr ""
+"Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet "
+"email."
+
+#: gift_manager/templates/account/email/account_already_exists_message.txt
+#: gift_manager/templates/account/email/email_confirmation_message.txt
+#: gift_manager/templates/account/email/password_reset_key_message.txt
+#: gift_manager/templates/account/email/unknown_account_message.txt
+#: gift_manager/templates/gift_manager/email/friend_invitation.html
+#: gift_manager/templates/gift_manager/email/friend_invitation.txt
+msgid "Hello,"
+msgstr "Bonjour,"
+
+#: gift_manager/templates/account/email/account_already_exists_message.txt
+#: gift_manager/templates/account/email/email_confirmation_message.txt
+#: gift_manager/templates/account/email/password_reset_key_message.txt
+#: gift_manager/templates/account/email/unknown_account_message.txt
+msgid "Open this link to continue:"
+msgstr "Ouvrez ce lien pour continuer :"
+
+#: gift_manager/templates/account/email/email_confirmation_message.html
 #: gift_manager/templates/account/email_confirm.html
 msgid "Confirm your email address"
 msgstr "Confirmer votre adresse email"
+
+#: gift_manager/templates/account/email/email_confirmation_message.html
+#: gift_manager/templates/account/email/email_confirmation_message.txt
+#, python-format
+msgid ""
+"This address was given for the Gift Manager account “%(username)s”. Confirm "
+"that it is yours."
+msgstr ""
+"Cette adresse a été indiquée pour le compte Gift Manager « %(username)s ». "
+"Confirmez qu'il s'agit bien de la vôtre."
+
+#: gift_manager/templates/account/email/email_confirmation_message.html
+msgid "Confirm my address"
+msgstr "Confirmer mon adresse"
+
+#: gift_manager/templates/account/email/password_reset_key_message.html
+msgid "Choose a new password"
+msgstr "Choisir un nouveau mot de passe"
+
+#: gift_manager/templates/account/email/password_reset_key_message.html
+#: gift_manager/templates/account/email/password_reset_key_message.txt
+msgid ""
+"We received a request to reset the password of your Gift Manager account."
+msgstr ""
+"Nous avons reçu une demande de réinitialisation du mot de passe de votre "
+"compte Gift Manager."
+
+#: gift_manager/templates/account/email/password_reset_key_message.html
+#: gift_manager/templates/account/email/password_reset_key_message.txt
+#, python-format
+msgid "Your username is “%(username)s”."
+msgstr "Votre nom d'utilisateur est « %(username)s »."
+
+#: gift_manager/templates/account/email/password_reset_key_message.html
+#: gift_manager/templates/account/email/password_reset_key_message.txt
+msgid ""
+"If you did not ask for this, you can ignore this email: your password stays "
+"the same."
+msgstr ""
+"Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet "
+"email : votre mot de passe ne change pas."
+
+#: gift_manager/templates/account/email/unknown_account_message.html
+msgid "No account with this address"
+msgstr "Aucun compte avec cette adresse"
+
+#: gift_manager/templates/account/email/unknown_account_message.html
+#: gift_manager/templates/account/email/unknown_account_message.txt
+#, python-format
+msgid ""
+"Someone asked to reset the password of %(email)s, but no Gift Manager "
+"account uses this address. You can create one, or try again with another "
+"address."
+msgstr ""
+"Quelqu'un a demandé à réinitialiser le mot de passe de %(email)s, mais aucun "
+"compte Gift Manager n'utilise cette adresse. Vous pouvez en créer un, ou "
+"réessayer avec une autre adresse."
+
+#: gift_manager/templates/account/email/unknown_account_message.html
+#: gift_manager/templates/account/signup.html
+msgid "Create an account"
+msgstr "Créer un compte"
 
 #: gift_manager/templates/account/email_confirm.html
 #, python-format
@@ -2711,10 +3025,6 @@ msgstr "Se connecter avec une clé d'accès"
 #: gift_manager/templates/account/login.html
 msgid "Send me a sign-in code"
 msgstr "M'envoyer un code de connexion"
-
-#: gift_manager/templates/account/signup.html
-msgid "Create an account"
-msgstr "Créer un compte"
 
 #: gift_manager/templates/account/signup.html
 #, python-format
@@ -2923,6 +3233,7 @@ msgid "My Wishlist"
 msgstr "Ma liste de souhaits"
 
 #: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/includes/copy_link_field.html
 #: gift_manager/templates/gift_manager/includes/detail_partial.html
 #: gift_manager/templates/gift_manager/includes/forms/share_object_actions.html
 #: gift_manager/templates/gift_manager/includes/grid-translations.html
@@ -2962,6 +3273,7 @@ msgid "Sign Out"
 msgstr "Déconnexion"
 
 #: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/public_lists/list_form.html
 #: gift_manager/templates/gift_manager/secret_santa/exchange_form.html
 msgid "Create"
 msgstr "Créer"
@@ -2976,6 +3288,7 @@ msgstr "Créer"
 #: gift_manager/templates/gift_manager/includes/reminder_offer.html
 #: gift_manager/templates/gift_manager/includes/unsaved_changes_translations.html
 #: gift_manager/templates/gift_manager/profile/friends.html
+#: gift_manager/templates/gift_manager/public_lists/confirm_modal.html
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
 msgid "Close"
 msgstr "Fermer"
@@ -3142,6 +3455,7 @@ msgstr "Double-cliquez pour modifier"
 #: gift_manager/templates/gift_manager/includes/secret_santa_participants.html
 #: gift_manager/templates/gift_manager/person_group_explorer.html
 #: gift_manager/templates/gift_manager/profile/account.html
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
 #: gift_manager/tests/e2e/test_dashboard_layout.py
 msgid "Edit"
@@ -3154,6 +3468,7 @@ msgstr "Modifier"
 #: gift_manager/templates/gift_manager/includes/forms/actions.html
 #: gift_manager/templates/gift_manager/includes/grid-translations.html
 #: gift_manager/templates/gift_manager/includes/person_group_action_buttons.html
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
 #: gift_manager/templates/gift_manager/received_gift_confirm_delete.html
 #: gift_manager/templates/gift_manager/secret_santa/exchange_detail.html
 msgid "Delete"
@@ -3175,6 +3490,8 @@ msgstr "Ajouter"
 #: gift_manager/templates/gift_manager/includes/relation_reaction_partial.html
 #: gift_manager/templates/gift_manager/includes/secret_santa_participants.html
 #: gift_manager/templates/gift_manager/includes/unsaved_changes_translations.html
+#: gift_manager/templates/gift_manager/public_lists/item_form.html
+#: gift_manager/templates/gift_manager/public_lists/list_form.html
 #: gift_manager/templates/gift_manager/secret_santa/exchange_form.html
 msgid "Save"
 msgstr "Sauvegarder"
@@ -3567,11 +3884,6 @@ msgstr "Pour ne plus recevoir ces emails, ouvrez ce lien :"
 
 #: gift_manager/templates/gift_manager/email/friend_invitation.html
 #: gift_manager/templates/gift_manager/email/friend_invitation.txt
-msgid "Hello,"
-msgstr "Bonjour,"
-
-#: gift_manager/templates/gift_manager/email/friend_invitation.html
-#: gift_manager/templates/gift_manager/email/friend_invitation.txt
 #, python-format
 msgid ""
 "%(sender_name)s invites you to be their friend on Gift Manager, an app to "
@@ -3597,85 +3909,61 @@ msgstr "Le lien est valable jusqu'au %(date)s."
 msgid "If you do not know %(sender_name)s, ignore this email."
 msgstr "Si vous ne connaissez pas %(sender_name)s, ignorez cet email."
 
-#: gift_manager/templates/account/email/email_confirmation_message.html
-#: gift_manager/templates/account/email/email_confirmation_message.txt
-#, python-format
-msgid "This address was given for the Gift Manager account “%(username)s”. Confirm that it is yours."
-msgstr "Cette adresse a été indiquée pour le compte Gift Manager « %(username)s ». Confirmez qu'il s'agit bien de la vôtre."
-
-#: gift_manager/templates/account/email/email_confirmation_message.html
-msgid "Confirm my address"
-msgstr "Confirmer mon adresse"
-
-#: gift_manager/templates/account/email/account_already_exists_message.html
-#: gift_manager/templates/account/email/account_already_exists_message.txt
-#: gift_manager/templates/account/email/email_confirmation_message.html
-#: gift_manager/templates/account/email/email_confirmation_message.txt
-#: gift_manager/templates/account/email/unknown_account_message.html
-#: gift_manager/templates/account/email/unknown_account_message.txt
-msgid "If you did not ask for this, you can ignore this email."
-msgstr "Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet email."
-
-#: gift_manager/templates/account/email/account_already_exists_message.txt
-#: gift_manager/templates/account/email/email_confirmation_message.txt
-#: gift_manager/templates/account/email/password_reset_key_message.txt
-#: gift_manager/templates/account/email/unknown_account_message.txt
-msgid "Open this link to continue:"
-msgstr "Ouvrez ce lien pour continuer :"
-
-#: gift_manager/templates/account/email/password_reset_key_message.html
-msgid "Choose a new password"
-msgstr "Choisir un nouveau mot de passe"
-
-#: gift_manager/templates/account/email/password_reset_key_message.html
-#: gift_manager/templates/account/email/password_reset_key_message.txt
-msgid "We received a request to reset the password of your Gift Manager account."
-msgstr "Nous avons reçu une demande de réinitialisation du mot de passe de votre compte Gift Manager."
-
-#: gift_manager/templates/account/email/password_reset_key_message.html
-#: gift_manager/templates/account/email/password_reset_key_message.txt
-#, python-format
-msgid "Your username is “%(username)s”."
-msgstr "Votre nom d'utilisateur est « %(username)s »."
-
-#: gift_manager/templates/account/email/password_reset_key_message.html
-#: gift_manager/templates/account/email/password_reset_key_message.txt
-msgid "If you did not ask for this, you can ignore this email: your password stays the same."
-msgstr "Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet email : votre mot de passe ne change pas."
-
-#: gift_manager/templates/account/email/account_already_exists_message.html
-msgid "You already have an account"
-msgstr "Vous avez déjà un compte"
-
-#: gift_manager/templates/account/email/account_already_exists_message.html
-#: gift_manager/templates/account/email/account_already_exists_message.txt
-#, python-format
-msgid "Someone tried to create a Gift Manager account with %(email)s, but this address already has one. If you forgot your password, you can choose a new one."
-msgstr "Quelqu'un a essayé de créer un compte Gift Manager avec %(email)s, mais cette adresse en a déjà un. Si vous avez oublié votre mot de passe, vous pouvez en choisir un nouveau."
-
-#: gift_manager/templates/account/email/account_already_exists_message.html
-msgid "Reset my password"
-msgstr "Réinitialiser mon mot de passe"
-
-#: gift_manager/templates/account/email/unknown_account_message.html
-msgid "No account with this address"
-msgstr "Aucun compte avec cette adresse"
-
-#: gift_manager/templates/account/email/unknown_account_message.html
-#: gift_manager/templates/account/email/unknown_account_message.txt
-#, python-format
-msgid "Someone asked to reset the password of %(email)s, but no Gift Manager account uses this address. You can create one, or try again with another address."
-msgstr "Quelqu'un a demandé à réinitialiser le mot de passe de %(email)s, mais aucun compte Gift Manager n'utilise cette adresse. Vous pouvez en créer un, ou réessayer avec une autre adresse."
-
 #: gift_manager/templates/gift_manager/email/friend_invitation.txt
 msgid "To accept the invitation, open this link:"
 msgstr "Pour accepter l'invitation, ouvrez ce lien :"
 
+#: gift_manager/templates/gift_manager/email/public_list_base.html
+#: gift_manager/templates/gift_manager/email/secret_santa_base.html
+msgid "Open my personal page"
+msgstr "Ouvrir ma page personnelle"
+
+#: gift_manager/templates/gift_manager/email/public_list_base.html
+#: gift_manager/templates/gift_manager/email/public_list_base.txt
 #: gift_manager/templates/gift_manager/email/secret_santa_base.html
 #: gift_manager/templates/gift_manager/email/secret_santa_base.txt
+msgid "This link is yours alone: do not share it."
+msgstr "Ce lien n'est qu'à vous : ne le partagez pas."
+
+#: gift_manager/templates/gift_manager/email/public_list_confirm.html
+#: gift_manager/templates/gift_manager/email/public_list_confirm.txt
 #, python-format
-msgid "Hello %(name)s,"
-msgstr "Bonjour %(name)s,"
+msgid ""
+"You want to take care of \"%(gift)s\". Open your personal page and confirm: "
+"the gift is kept for you for 24 hours."
+msgstr ""
+"Vous voulez vous occuper de « %(gift)s ». Ouvrez votre page personnelle et "
+"confirmez : le cadeau vous est gardé pendant 24 heures."
+
+#: gift_manager/templates/gift_manager/email/public_list_confirm.html
+#: gift_manager/templates/gift_manager/email/public_list_confirm.txt
+msgid ""
+"If you did not ask for this, ignore this email: nothing will be reserved."
+msgstr "Si vous n'avez rien demandé, ignorez cet email : rien ne sera réservé."
+
+#: gift_manager/templates/gift_manager/email/public_list_item_changed.html
+#: gift_manager/templates/gift_manager/email/public_list_item_changed.txt
+#, python-format
+msgid ""
+"\"%(gift)s\", which you reserved, is no longer in the list. Your reservation "
+"is kept. If you did not buy the gift yet, you can cancel on your personal "
+"page."
+msgstr ""
+"« %(gift)s », que vous avez réservé, n'est plus dans la liste. Votre "
+"réservation est gardée. Si vous n'avez pas encore acheté le cadeau, vous "
+"pouvez annuler sur votre page personnelle."
+
+#: gift_manager/templates/gift_manager/email/public_list_item_changed.html
+#: gift_manager/templates/gift_manager/email/public_list_item_changed.txt
+#, python-format
+msgid ""
+"Fewer are now wanted of \"%(gift)s\", which you reserved: %(quantity)s in "
+"all. Your reservation is kept. If you did not buy the gift yet, you can "
+"change it on your personal page."
+msgstr ""
+"La quantité souhaitée pour « %(gift)s », que vous avez réservé, a baissé : "
+"%(quantity)s au total. Votre réservation est gardée. Si vous n'avez pas "
+"encore acheté le cadeau, vous pouvez la modifier sur votre page personnelle."
 
 #: gift_manager/templates/gift_manager/email/secret_santa_assignment.html
 #: gift_manager/templates/gift_manager/email/secret_santa_assignment.txt
@@ -3688,13 +3976,16 @@ msgstr ""
 "personnelle vous indique à qui vous offrez un cadeau :"
 
 #: gift_manager/templates/gift_manager/email/secret_santa_base.html
-msgid "Open my personal page"
-msgstr "Ouvrir ma page personnelle"
+#: gift_manager/templates/gift_manager/email/secret_santa_base.txt
+#, python-format
+msgid "Hello %(name)s,"
+msgstr "Bonjour %(name)s,"
 
 #: gift_manager/templates/gift_manager/email/secret_santa_base.html
 #: gift_manager/templates/gift_manager/email/secret_santa_base.txt
-msgid "This link is yours alone: do not share it."
-msgstr "Ce lien n'est qu'à vous : ne le partagez pas."
+#, python-format
+msgid "Date: %(date)s"
+msgstr "Date : %(date)s"
 
 #: gift_manager/templates/gift_manager/email/secret_santa_base.html
 #: gift_manager/templates/gift_manager/secret_santa/stop_emails.html
@@ -3717,6 +4008,17 @@ msgstr ""
 "page personnelle, dites à votre Père Noël ce qui vous ferait plaisir, ou "
 "indiquez que vous ne pouvez pas participer. Le tirage au sort aura lieu plus "
 "tard."
+
+#: gift_manager/templates/gift_manager/email/secret_santa_wishes_changed.html
+#: gift_manager/templates/gift_manager/email/secret_santa_wishes_changed.txt
+#, python-format
+msgid ""
+"In the Secret Santa \"%(exchange)s\", the person you give a gift to has "
+"changed their wishes or their note. Your personal page shows them:"
+msgstr ""
+"Pour le Père Noël secret « %(exchange)s », la personne à qui vous offrez un "
+"cadeau a modifié ses envies ou son message. Votre page personnelle vous les "
+"montre :"
 
 #: gift_manager/templates/gift_manager/event_detail.html
 msgid "Event details"
@@ -3952,6 +4254,7 @@ msgstr "Autres sujets"
 
 #: gift_manager/templates/gift_manager/help/topics/event-recipients.html
 #: gift_manager/templates/gift_manager/help/topics/friends-and-sharing.html
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
 #: gift_manager/templates/gift_manager/help/topics/quick-capture.html
 #: gift_manager/templates/gift_manager/help/topics/received-gifts.html
 #: gift_manager/templates/gift_manager/help/topics/reminders.html
@@ -3972,6 +4275,7 @@ msgstr ""
 
 #: gift_manager/templates/gift_manager/help/topics/event-recipients.html
 #: gift_manager/templates/gift_manager/help/topics/friends-and-sharing.html
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
 #: gift_manager/templates/gift_manager/help/topics/quick-capture.html
 #: gift_manager/templates/gift_manager/help/topics/received-gifts.html
 #: gift_manager/templates/gift_manager/help/topics/reminders.html
@@ -4026,6 +4330,7 @@ msgstr ""
 
 #: gift_manager/templates/gift_manager/help/topics/event-recipients.html
 #: gift_manager/templates/gift_manager/help/topics/friends-and-sharing.html
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
 #: gift_manager/templates/gift_manager/help/topics/quick-capture.html
 #: gift_manager/templates/gift_manager/help/topics/received-gifts.html
 #: gift_manager/templates/gift_manager/help/topics/reminders.html
@@ -4311,6 +4616,93 @@ msgid ""
 msgstr ""
 "Après l'occasion, marquez-le comme Offert. Le projet rejoint l'historique "
 "des cadeaux du destinataire, pour ne pas offrir deux fois la même chose."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"A public list shows what you would like for a birth, a wedding or another "
+"occasion. Your guests open its link, see what is left and say what they take "
+"care of, without an account."
+msgstr ""
+"Une liste publique montre ce que vous aimeriez pour une naissance, un "
+"mariage ou une autre occasion. Vos invités ouvrent son lien, voient ce qui "
+"reste et disent de quoi ils s'occupent, sans compte."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"Describe a general idea, or add a link to an exact product or to an example."
+msgstr ""
+"Décrivez une idée générale, ou ajoutez un lien vers un modèle précis ou vers "
+"un exemple."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"Set a quantity to let several guests share a gift, such as five bodysuits."
+msgstr ""
+"Indiquez une quantité pour que plusieurs invités se partagent un cadeau, par "
+"exemple cinq bodies."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"Keep the surprise: hide the reservations from yourself until a date or until "
+"you close the list."
+msgstr ""
+"Gardez la surprise : cachez-vous les réservations jusqu'à une date ou "
+"jusqu'à la fermeture de la liste."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"To share your wishes with your friends all year round, use your wishlist "
+"instead."
+msgstr ""
+"Pour partager vos souhaits avec vos amis toute l'année, utilisez plutôt "
+"votre liste de souhaits."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid "How guests reserve"
+msgstr "Comment les invités réservent"
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"A guest gives a name and an email address. The gift is kept for them for 24 "
+"hours, until they confirm from the email they get."
+msgstr ""
+"Un invité donne un nom et une adresse email. Le cadeau lui est gardé pendant "
+"24 heures, le temps de confirmer depuis l'email reçu."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"Once confirmed, they reserve other gifts from the same browser without "
+"another email."
+msgstr ""
+"Une fois son adresse confirmée, il réserve d'autres cadeaux depuis le même "
+"navigateur sans nouvel email."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"On their own page they can change the quantity, cancel, or say that the gift "
+"is bought."
+msgstr ""
+"Sur sa page personnelle, il peut changer la quantité, annuler, ou indiquer "
+"que le cadeau est acheté."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"You see their name and message, never their email address. The other guests "
+"only see what is taken."
+msgstr ""
+"Vous voyez son nom et son message, jamais son adresse email. Les autres "
+"invités voient seulement ce qui est pris."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid "Create a list, add the gifts, then open it and share its link."
+msgstr ""
+"Créez une liste, ajoutez les cadeaux, puis ouvrez-la et partagez son lien."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+#: gift_manager/templates/gift_manager/public_lists/list_form.html
+#: gift_manager/templates/gift_manager/public_lists/list_index.html
+msgid "New list"
+msgstr "Nouvelle liste"
 
 #: gift_manager/templates/gift_manager/help/topics/quick-capture.html
 msgid ""
@@ -4881,6 +5273,14 @@ msgstr "Les projets restent pour la même occasion."
 #: gift_manager/templates/gift_manager/includes/relation_reaction_partial.html
 msgid "Saving..."
 msgstr "Enregistrement..."
+
+#: gift_manager/templates/gift_manager/includes/copy_link_field.html
+msgid "Copied"
+msgstr "Copié"
+
+#: gift_manager/templates/gift_manager/includes/copy_link_field.html
+msgid "Copy link"
+msgstr "Copier le lien"
 
 #: gift_manager/templates/gift_manager/includes/dashboard_group_count.html
 msgid "View all"
@@ -5614,7 +6014,9 @@ msgstr "Nouvelles idées"
 #: gift_manager/templates/gift_manager/includes/gift_suggestions_ai_block.html
 msgid ""
 "The ideas could not be generated. Your choices are kept: you can try again."
-msgstr "Les idées n'ont pas pu être générées. Vos choix sont conservés : vous pouvez réessayer."
+msgstr ""
+"Les idées n'ont pas pu être générées. Vos choix sont conservés : vous pouvez "
+"réessayer."
 
 #: gift_manager/templates/gift_manager/includes/gift_suggestions_ai_block.html
 msgid "Daily limit for new ideas reached."
@@ -6595,6 +6997,7 @@ msgstr "Total collecté :"
 msgid "Fully funded"
 msgstr "Entièrement financé"
 
+#: gift_manager/templates/gift_manager/includes/relation_group_gift_partial.html
 msgid "Nobody else shares the cost yet."
 msgstr "Personne d'autre ne partage encore le coût."
 
@@ -6915,6 +7318,7 @@ msgid "Create a new link"
 msgstr "Créer un nouveau lien"
 
 #: gift_manager/templates/gift_manager/includes/secret_santa_participants.html
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
 msgid "Remove"
 msgstr "Retirer"
 
@@ -7544,6 +7948,330 @@ msgstr ""
 "fournisseur d'IA. Les noms des personnes présentes dans l'application sont "
 "d'abord retirés."
 
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+#: gift_manager/templates/gift_manager/secret_santa/participant_page.html
+#, python-format
+msgid "Personal page of %(name)s"
+msgstr "Page personnelle de %(name)s"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "It is confirmed. Thank you!"
+msgstr "C'est confirmé. Merci !"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "Do you confirm?"
+msgstr "Confirmez-vous ?"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "I no longer offer it"
+msgstr "Je ne l'offre plus"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "Yes, I confirm"
+msgstr "Oui, je confirme"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+#: gift_manager/templates/gift_manager/public_lists/reserve.html
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+msgid "This list is closed: nothing can be reserved any more."
+msgstr "Cette liste est fermée : plus rien ne peut être réservé."
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "What you offer"
+msgstr "Ce que vous offrez"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+#, python-format
+msgid "You offer %(quantity)s"
+msgstr "Vous en offrez %(quantity)s"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid ""
+"This gift is no longer in the list. If you did not buy it yet, you can "
+"cancel."
+msgstr ""
+"Ce cadeau n'est plus dans la liste. Si vous ne l'avez pas encore acheté, "
+"vous pouvez annuler."
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "You bought it. Thank you!"
+msgstr "Vous l'avez acheté. Merci !"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "Change"
+msgstr "Modifier"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "Not bought yet"
+msgstr "Pas encore acheté"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "I bought it"
+msgstr "C'est acheté"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "You have no reservation in this list."
+msgstr "Vous n'avez aucune réservation dans cette liste."
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+#: gift_manager/templates/gift_manager/public_lists/reserve.html
+msgid "Back to the list"
+msgstr "Retour à la liste"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+#: gift_manager/templates/gift_manager/secret_santa/participant_page.html
+msgid "This page is yours alone: do not share its address."
+msgstr "Cette page n'est qu'à vous : ne partagez pas son adresse."
+
+#: gift_manager/templates/gift_manager/public_lists/item_form.html
+msgid "Edit the gift"
+msgstr "Modifier le cadeau"
+
+#: gift_manager/templates/gift_manager/public_lists/item_form.html
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Add a gift"
+msgstr "Ajouter un cadeau"
+
+#: gift_manager/templates/gift_manager/public_lists/item_form.html
+msgid "Add to the list"
+msgstr "Ajouter à la liste"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Share the list"
+msgstr "Partager la liste"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Anyone who has this link sees the list and can reserve a gift."
+msgstr "Toute personne qui a ce lien voit la liste et peut réserver un cadeau."
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Link of the list"
+msgstr "Lien de la liste"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid ""
+"The list is closed: nobody can reserve any more. The guests keep their own "
+"page."
+msgstr ""
+"La liste est fermée : plus personne ne peut réserver. Les invités gardent "
+"leur page personnelle."
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Only you can see the list for now. Open it once the gifts are ready."
+msgstr ""
+"Vous êtes seul à voir la liste pour l'instant. Ouvrez-la quand les cadeaux "
+"sont prêts."
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Open the list again"
+msgstr "Rouvrir la liste"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Open the list"
+msgstr "Ouvrir la liste"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "See the page of the guests"
+msgstr "Voir la page des invités"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Change the link"
+msgstr "Changer le lien"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Close the list"
+msgstr "Fermer la liste"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+#, python-format
+msgid "The reservations stay hidden until %(date)s."
+msgstr "Les réservations restent cachées jusqu'au %(date)s."
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "The reservations stay hidden until you close the list."
+msgstr "Les réservations restent cachées jusqu'à ce que vous fermiez la liste."
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+#, python-format
+msgid "Quantity: %(quantity)s"
+msgstr "Quantité : %(quantity)s"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+#, python-format
+msgid "%(taken)s reserved out of %(quantity)s"
+msgstr "Réservés : %(taken)s sur %(quantity)s"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Removed from the list"
+msgstr "Retiré de la liste"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "waiting for the guest to confirm"
+msgstr "en attente de confirmation par l'invité"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "bought"
+msgstr "acheté"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "reserved"
+msgstr "réservé"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+msgid "No gift in this list yet."
+msgstr "Aucun cadeau dans cette liste pour l'instant."
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Remove the gift"
+msgstr "Retirer le cadeau"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+#, python-format
+msgid ""
+"\"%(gift)s\" leaves the list. Any guest who reserved it is told by email."
+msgstr ""
+"« %(gift)s » quitte la liste. Les invités qui l'auraient réservé sont "
+"prévenus par email."
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Delete the list"
+msgstr "Supprimer la liste"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid ""
+"The gifts, the reservations and the pages of the guests are deleted, and the "
+"guests are not told. To only stop the reservations, close the list instead."
+msgstr ""
+"Les cadeaux, les réservations et les pages des invités sont supprimés, et "
+"les invités ne sont pas prévenus. Pour arrêter seulement les réservations, "
+"fermez plutôt la liste."
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid ""
+"The link you already shared stops working. The guests who reserved a gift "
+"keep their own page, which leads to the list."
+msgstr ""
+"Le lien que vous avez déjà partagé ne marchera plus. Les invités qui ont "
+"réservé un cadeau gardent leur page personnelle, qui mène à la liste."
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid ""
+"Nobody can reserve any more, and you see who offers what. You can open the "
+"list again later."
+msgstr ""
+"Plus personne ne pourra réserver, et vous verrez qui offre quoi. Vous "
+"pourrez rouvrir la liste plus tard."
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Nobody can reserve any more. You can open the list again later."
+msgstr ""
+"Plus personne ne pourra réserver. Vous pourrez rouvrir la liste plus tard."
+
+#: gift_manager/templates/gift_manager/public_lists/list_form.html
+msgid "Edit the list"
+msgstr "Modifier la liste"
+
+#: gift_manager/templates/gift_manager/public_lists/list_index.html
+#, python-format
+msgid "%(counter)s gift"
+msgid_plural "%(counter)s gifts"
+msgstr[0] "%(counter)s cadeau"
+msgstr[1] "%(counter)s cadeaux"
+
+#: gift_manager/templates/gift_manager/public_lists/list_index.html
+msgid "No public list yet."
+msgstr "Aucune liste publique pour l'instant."
+
+#: gift_manager/templates/gift_manager/public_lists/reserve.html
+#, python-format
+msgid "You reserve as %(name)s."
+msgstr "Vous réservez en tant que %(name)s."
+
+#: gift_manager/templates/gift_manager/public_lists/reserve.html
+msgid "It is not me"
+msgstr "Ce n'est pas moi"
+
+#: gift_manager/templates/gift_manager/public_lists/reserve.html
+#, python-format
+msgid "%(counter)s is left."
+msgid_plural "%(counter)s are left."
+msgstr[0] "Il en reste %(counter)s."
+msgstr[1] "Il en reste %(counter)s."
+
+#: gift_manager/templates/gift_manager/public_lists/reserve.html
+msgid "Reserve"
+msgstr "Réserver"
+
+#: gift_manager/templates/gift_manager/public_lists/reserve.html
+msgid ""
+"You will get an email to confirm. The gift is kept for you for 24 hours "
+"meanwhile."
+msgstr ""
+"Vous recevrez un email pour confirmer. Le cadeau vous est gardé pendant 24 "
+"heures en attendant."
+
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+msgid "This is what your guests see."
+msgstr "Voici ce que voient vos invités."
+
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+msgid "What is taken is hidden from you, for the surprise."
+msgstr "Ce qui est pris vous est caché, pour la surprise."
+
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+msgid "Back to my list"
+msgstr "Retour à ma liste"
+
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+msgid "One last step: confirm from the email we sent you."
+msgstr "Dernière étape : confirmez depuis l'email que nous vous avons envoyé."
+
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+msgid ""
+"The gift is kept for you for 24 hours. If the email does not arrive, look in "
+"your spam folder, or ask again with the button of the gift."
+msgstr ""
+"Le cadeau vous est gardé pendant 24 heures. Si l'email n'arrive pas, "
+"regardez dans vos courriers indésirables, ou redemandez-le avec le bouton du "
+"cadeau."
+
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+msgid "My reservations"
+msgstr "Mes réservations"
+
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+msgid ""
+"Did you already reserve a gift? Open the link in the email we sent you to "
+"find it again."
+msgstr "Vous avez déjà réservé un cadeau ? Ouvrez le lien de l'email que nous vous avons envoyé pour le retrouver."
+
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+#, python-format
+msgid "%(remaining)s left out of %(quantity)s"
+msgstr "Disponibles : %(remaining)s sur %(quantity)s"
+
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+msgid "Waiting for you to confirm from the email"
+msgstr "En attente de votre confirmation, depuis l'email"
+
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+msgid "Already reserved"
+msgstr "Déjà réservé"
+
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+msgid "No email? Ask again"
+msgstr "Pas d'email ? Redemander"
+
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+msgid "I take care of it"
+msgstr "Je m'en occupe"
+
+#: gift_manager/templates/gift_manager/public_lists/shop_link.html
+msgid "See the shop"
+msgstr "Voir la boutique"
+
 #: gift_manager/templates/gift_manager/received_gift_confirm_delete.html
 msgid "Delete Received Gift"
 msgstr "Supprimer le cadeau reçu"
@@ -7985,11 +8713,6 @@ msgstr "Votre liste de souhaits n'a aucun souhait actif."
 
 #: gift_manager/templates/gift_manager/secret_santa/participant_page.html
 #, python-format
-msgid "Personal page of %(name)s"
-msgstr "Page personnelle de %(name)s"
-
-#: gift_manager/templates/gift_manager/secret_santa/participant_page.html
-#, python-format
 msgid "Organized by %(organizer)s"
 msgstr "Organisé par %(organizer)s"
 
@@ -8026,6 +8749,7 @@ msgstr ""
 "Votre Père Noël verra ces souhaits et cette note une fois le tirage au sort "
 "fait."
 
+#: gift_manager/templates/gift_manager/secret_santa/participant_page.html
 msgid "Your Santa sees these wishes and this note."
 msgstr "Votre Père Noël voit ces souhaits et cette note."
 
@@ -8050,6 +8774,7 @@ msgstr "Votre note"
 msgid "Save the note"
 msgstr "Enregistrer la note"
 
+#: gift_manager/templates/gift_manager/secret_santa/participant_page.html
 msgid "Your note is saved."
 msgstr "Votre note est enregistrée."
 
@@ -8090,10 +8815,6 @@ msgstr "Confirmer que je ne peux pas participer"
 #: gift_manager/templates/gift_manager/secret_santa/participant_page.html
 msgid "Unlink my account from this participation"
 msgstr "Délier mon compte de cette participation"
-
-#: gift_manager/templates/gift_manager/secret_santa/participant_page.html
-msgid "This page is yours alone: do not share its address."
-msgstr "Cette page n'est qu'à vous : ne partagez pas son adresse."
 
 #: gift_manager/templates/gift_manager/secret_santa/recipient_wishes.html
 #, python-format
@@ -8288,14 +9009,6 @@ msgid ""
 msgstr ""
 "Toute personne disposant de ce lien peut voir vos souhaits actifs sans "
 "compte, et rien d'autre."
-
-#: gift_manager/templates/gift_manager/wishlist_list.html
-msgid "Copied"
-msgstr "Copié"
-
-#: gift_manager/templates/gift_manager/wishlist_list.html
-msgid "Copy link"
-msgstr "Copier le lien"
 
 #: gift_manager/templates/gift_manager/wishlist_list.html
 msgid "Enable share link"
@@ -8884,6 +9597,30 @@ msgstr ""
 msgid "{username} was removed from your friends."
 msgstr "{username} a été retiré de vos amis."
 
+#: gift_manager/views/public_lists.py
+msgid "List deleted."
+msgstr "Liste supprimée."
+
+#: gift_manager/views/public_lists.py
+#, python-format
+msgid "%(count)d guest who reserved this gift was told by email."
+msgid_plural "%(count)d guests who reserved this gift were told by email."
+msgstr[0] "%(count)d invité qui avait réservé ce cadeau a été prévenu par email."
+msgstr[1] "%(count)d invités qui avaient réservé ce cadeau ont été prévenus par email."
+
+#: gift_manager/views/public_lists.py
+msgid "Gift removed from the list."
+msgstr "Cadeau retiré de la liste."
+
+#: gift_manager/views/public_lists.py
+msgid "The email could not be sent. Try again later."
+msgstr "L'email n'a pas pu être envoyé. Réessayez plus tard."
+
+#: gift_manager/views/public_lists.py
+#, python-format
+msgid "No longer available: %(gifts)s."
+msgstr "Plus disponible : %(gifts)s."
+
 #: gift_manager/views/received_gift.py
 msgid "Friends"
 msgstr "Amis"
@@ -9416,6 +10153,9 @@ msgstr "Réservé par un ami"
 msgid "Only the wisher can delete this wish."
 msgstr "Seul l'auteur du souhait peut le supprimer."
 
+#~ msgid "Open"
+#~ msgstr "Ouvrir"
+
 #~ msgid ""
 #~ "On a shared gift plan, a friend can claim the gift so that nobody buys it "
 #~ "twice."
@@ -9483,9 +10223,6 @@ msgstr "Seul l'auteur du souhait peut le supprimer."
 
 #~ msgid "Create group"
 #~ msgstr "Créer un groupe"
-
-#~ msgid "Open"
-#~ msgstr "Ouvrir"
 
 #~ msgid "Create new gift plan"
 #~ msgstr "Créer un nouveau projet de cadeau"

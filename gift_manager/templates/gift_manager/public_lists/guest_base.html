@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+{% load i18n static %}
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
+{# Standalone pages of the guests, who have no account: only a minimal navbar and its scripts. #}
+<head>
+    <meta charset="UTF-8">
+    {# Before any other resource: the address of these pages is a secret, only the origin is sent #}
+    <meta name="referrer" content="strict-origin">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ public_list.title }} - Gift Manager</title>
+    <link rel="icon" type="image/png" href="{% static 'gift_manager/images/gift.png' %}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'gift_manager/css/theme.css' %}">
+    <link rel="stylesheet" href="{% static 'gift_manager/css/main.css' %}">
+    <link rel="stylesheet" href="{% static 'gift_manager/css/gift-plan-workspace.css' %}">
+    <link rel="stylesheet" href="{% static 'gift_manager/css/secret-santa.css' %}">
+    {% include "gift_manager/includes/theme_init_script.html" %}
+</head>
+<body class="fa-width-auto">
+{% include "gift_manager/includes/standalone_navbar.html" %}
+<main class="container py-4 secret-santa-narrow" id="main-content">
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+    {% block content %}{% endblock %}
+</main>
+<script src="{% static 'gift_manager/js/theme-toggle.js' %}"></script>
+</body>
+</html>

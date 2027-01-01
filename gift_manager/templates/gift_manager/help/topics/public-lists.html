@@ -1,0 +1,31 @@
+{% load i18n %}
+<section>
+  <h2>{% trans "What it's for" %}</h2>
+  <p>{% trans "A public list shows what you would like for a birth, a wedding or another occasion. Your guests open its link, see what is left and say what they take care of, without an account." %}</p>
+</section>
+
+<section>
+  <h2>{% trans "When to use it" %}</h2>
+  <ul>
+    <li>{% trans "Describe a general idea, or add a link to an exact product or to an example." %}</li>
+    <li>{% trans "Set a quantity to let several guests share a gift, such as five bodysuits." %}</li>
+    <li>{% trans "Keep the surprise: hide the reservations from yourself until a date or until you close the list." %}</li>
+  </ul>
+  <p>{% trans "To share your wishes with your friends all year round, use your wishlist instead." %}</p>
+</section>
+
+<section>
+  <h2>{% trans "How guests reserve" %}</h2>
+  <ul>
+    <li>{% trans "A guest gives a name and an email address. The gift is kept for them for 24 hours, until they confirm from the email they get." %}</li>
+    <li>{% trans "Once confirmed, they reserve other gifts from the same browser without another email." %}</li>
+    <li>{% trans "On their own page they can change the quantity, cancel, or say that the gift is bought." %}</li>
+    <li>{% trans "You see their name and message, never their email address. The other guests only see what is taken." %}</li>
+  </ul>
+</section>
+
+<section>
+  <h2>{% trans "How to start" %}</h2>
+  <p>{% trans "Create a list, add the gifts, then open it and share its link." %}</p>
+  <p><a href="{% url 'gift_manager:public_list_create' %}">{% trans "New list" %}</a></p>
+</section>

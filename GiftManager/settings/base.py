@@ -165,6 +165,11 @@ INVITATION_SEND_WINDOW_SECONDS = 3600
 SECRET_SANTA_EMAIL_LIMIT = 300
 SECRET_SANTA_EMAIL_WINDOW_SECONDS = 86400
 SECRET_SANTA_RESEND_COOLDOWN_SECONDS = 300
+# Public gift lists: emails that leave in a day for one list, to one address and on the request
+# of one visitor, who may be a whole family behind the same connection
+PUBLIC_LIST_EMAILS_PER_LIST = 200
+PUBLIC_LIST_EMAILS_PER_ADDRESS = 10
+PUBLIC_LIST_EMAILS_PER_VISITOR = 30
 
 # Email encryption key for privacy
 # Generate with:

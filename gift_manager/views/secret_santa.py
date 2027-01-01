@@ -24,7 +24,6 @@ from django.db.models import Prefetch
 from django.http import Http404
 from django.http import HttpResponse
 from django.http import HttpResponseBadRequest
-from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
@@ -62,23 +61,12 @@ from gift_manager.secret_santa.models import ExchangeParticipant
 from gift_manager.secret_santa.models import ExchangeWish
 from gift_manager.secret_santa.models import ExclusionSet
 from gift_manager.secret_santa.service import ExchangeError
+from gift_manager.views.private_pages import PERSONAL_PAGE_REFERRER_POLICY
+from gift_manager.views.private_pages import private
+from gift_manager.views.private_pages import see_other
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-
-
-# The personal page holds forms: with "no-referrer", browsers send "Origin: null" on their POST
-# and the CSRF check refuses them. "strict-origin" never sends the path (where the secret token
-# is) to anyone, only the site's origin, so the token does not leak either.
-PERSONAL_PAGE_REFERRER_POLICY = "strict-origin"
-
-
-def _private(response: HttpResponse, *, referrer_policy: str = "no-referrer") -> HttpResponse:
-    """Mark a response as private: no cache, no referrer path, no indexing."""
-    response["Cache-Control"] = "private, no-store"
-    response["Referrer-Policy"] = referrer_policy
-    response["X-Robots-Tag"] = "noindex, nofollow"
-    return response
 
 
 # ---------------------------------------------------------------------------
@@ -111,13 +99,6 @@ def _participant_by_token(token: str) -> ExchangeParticipant:
 
 def _page_url(participant: ExchangeParticipant) -> str:
     return reverse("gift_manager:secret_santa_participant", args=[participant.token])
-
-
-def _see_other(url: str) -> HttpResponse:
-    """Redirect after a POST of the personal page, without leaking it anywhere."""
-    response = HttpResponseRedirect(url)
-    response.status_code = 303
-    return _private(response)
 
 
 def _chosen_language(request) -> str | None:
@@ -175,7 +156,7 @@ def _render_page(
             response = render(
                 request, "gift_manager/secret_santa/participant_page.html", context, status=status
             )
-            return _private(response, referrer_policy=PERSONAL_PAGE_REFERRER_POLICY)
+            return private(response, referrer_policy=PERSONAL_PAGE_REFERRER_POLICY)
         context.update(
             {
                 "names": list(
@@ -197,7 +178,7 @@ def _render_page(
         response = render(
             request, "gift_manager/secret_santa/participant_page.html", context, status=status
         )
-    return _private(response, referrer_policy=PERSONAL_PAGE_REFERRER_POLICY)
+    return private(response, referrer_policy=PERSONAL_PAGE_REFERRER_POLICY)
 
 
 @require_safe
@@ -217,7 +198,7 @@ def _participant_action(action: Callable) -> Callable:
             result = action(request, participant, *args, **kwargs)
         except ExchangeError as error:
             return _render_page(request, participant, status=400, error=error.message)
-        return result or _see_other(_page_url(participant))
+        return result or see_other(_page_url(participant))
 
     return view
 
@@ -245,7 +226,7 @@ def secret_santa_note(request, participant):
     if not form.is_valid():
         return _render_page(request, participant, status=400, note_form=form)
     participation.save_note(participant, form.cleaned_data["note"])
-    return _see_other(f"{_page_url(participant)}?{NOTE_SAVED_PARAM}=1#your-note")
+    return see_other(f"{_page_url(participant)}?{NOTE_SAVED_PARAM}=1#your-note")
 
 
 @_participant_action
@@ -272,8 +253,8 @@ def secret_santa_attach_start(request, participant):
     }
     target = reverse("gift_manager:secret_santa_attach_confirm")
     if request.user.is_authenticated:
-        return _private(redirect(target))
-    return _private(redirect_to_login(target))
+        return private(redirect(target))
+    return private(redirect_to_login(target))
 
 
 @_participant_action
@@ -322,7 +303,7 @@ def secret_santa_attach_confirm(request):
     participant = _pending_attachment(request)
     if participant is None:
         request.session.pop(ATTACH_SESSION_KEY, None)
-        return _private(
+        return private(
             render(request, template, {"expired": True}, status=400),
             referrer_policy=PERSONAL_PAGE_REFERRER_POLICY,
         )
@@ -331,7 +312,7 @@ def secret_santa_attach_confirm(request):
             participation.attach_account(participant, request.user)
         except ExchangeError as error:
             request.session.pop(ATTACH_SESSION_KEY, None)
-            return _private(
+            return private(
                 render(
                     request,
                     template,
@@ -341,17 +322,17 @@ def secret_santa_attach_confirm(request):
                 referrer_policy=PERSONAL_PAGE_REFERRER_POLICY,
             )
         request.session.pop(ATTACH_SESSION_KEY, None)
-        return _see_other(_page_url(participant))
+        return see_other(_page_url(participant))
     refusal = participation.attach_refusal(participant, request.user)
     if refusal:
         # Say it before asking for a confirmation that could only fail
         request.session.pop(ATTACH_SESSION_KEY, None)
-        return _private(
+        return private(
             render(request, template, {"participant": participant, "error": refusal}),
             referrer_policy=PERSONAL_PAGE_REFERRER_POLICY,
         )
     # The form of this page posts: see PERSONAL_PAGE_REFERRER_POLICY
-    return _private(
+    return private(
         render(request, template, {"participant": participant}),
         referrer_policy=PERSONAL_PAGE_REFERRER_POLICY,
     )
@@ -387,9 +368,9 @@ class SecretSantaStopEmailsView(View):
         }
         status = 200 if participant else 400
         if participant is None:
-            return _private(render(request, self.template_name, context, status=status))
+            return private(render(request, self.template_name, context, status=status))
         with translation.override(participant.exchange.organizer.profile.language):
-            return _private(render(request, self.template_name, context, status=status))
+            return private(render(request, self.template_name, context, status=status))
 
     def get(self, request, token, *args, **kwargs):
         return self._render(request, self._participant(token), done=False)

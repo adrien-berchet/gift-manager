@@ -1,0 +1,48 @@
+{% extends "gift_manager/base.html" %}
+
+{% load i18n static %}
+
+{% block title %}Gift Manager - {% trans "Public lists" %}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'gift_manager/css/gift-plan-workspace.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{% trans "Public lists" %}</h1>
+  <div class="page-header-actions">
+    <a href="{% url 'gift_manager:public_list_create' %}" class="btn btn-primary">
+      <i class="fas fa-plus me-2" aria-hidden="true"></i>{% trans "New list" %}
+    </a>
+  </div>
+</div>
+
+{% if lists %}
+<div class="list-group">
+  {% for public_list in lists %}
+  <a href="{% url 'gift_manager:public_list_detail' public_list.list_id %}" class="list-group-item list-group-item-action d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>
+      <span class="fw-semibold text-break">{{ public_list.title }}</span>
+      <span class="text-muted small d-block">
+        {{ public_list.get_kind_display }}
+        {% if public_list.event_date %}· {{ public_list.event_date|date:"DATE_FORMAT" }}{% endif %}
+        · {% blocktrans count counter=public_list.item_count %}{{ counter }} gift{% plural %}{{ counter }} gifts{% endblocktrans %}
+      </span>
+    </span>
+    {% include "gift_manager/public_lists/status_badge.html" %}
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="gift-plan-empty-state">
+  <i class="fas fa-clipboard-list" aria-hidden="true"></i>
+  <h3>{% trans "No public list yet." %}</h3>
+  <p class="text-muted small mb-0">{% trans "Share a birth or wedding list with guests who have no account." %}</p>
+  <a href="{% url 'gift_manager:public_list_create' %}" class="btn btn-primary">
+    <i class="fas fa-plus me-2" aria-hidden="true"></i>{% trans "New list" %}
+  </a>
+  {% include "gift_manager/includes/help_learn_more.html" with topic="public-lists" %}
+</div>
+{% endif %}
+{% endblock %}

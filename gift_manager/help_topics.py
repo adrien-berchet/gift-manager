@@ -63,6 +63,13 @@ HELP_TOPICS: tuple[HelpTopic, ...] = (
         template=_template("secret-santa"),
     ),
     HelpTopic(
+        slug="public-lists",
+        title=_("Public lists"),
+        summary=_("Share a birth or wedding list with guests who have no account."),
+        icon="fas fa-clipboard-list",
+        template=_template("public-lists"),
+    ),
+    HelpTopic(
         slug="received-gifts",
         title=_("Received gifts"),
         summary=_("Remember what you received, from whom, and who you still need to thank."),

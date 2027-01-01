@@ -1,0 +1,62 @@
+{% extends "gift_manager/public_lists/guest_base.html" %}
+{% load i18n %}
+{# Secrecy: this page says what is taken, never by whom. #}
+{% block content %}
+{% if is_organizer %}
+<div class="alert alert-info" role="status">
+    {% trans "This is what your guests see." %}
+    {% if hides_reservations %}{% trans "What is taken is hidden from you, for the surprise." %}{% endif %}
+    <a href="{% url 'gift_manager:public_list_detail' public_list.list_id %}">{% trans "Back to my list" %}</a>
+</div>
+{% endif %}
+{% if check_email %}
+<div class="alert alert-success" role="status">
+    <strong>{% trans "One last step: confirm from the email we sent you." %}</strong>
+    {% trans "The gift is kept for you for 24 hours. If the email does not arrive, look in your spam folder, or ask again with the button of the gift." %}
+</div>
+{% endif %}
+
+<h1 class="h3 mb-1 text-break">{{ public_list.title }}</h1>
+<p class="text-muted">
+    {{ public_list.get_kind_display }}
+    {% if public_list.event_date %}· {{ public_list.event_date|date:"DATE_FORMAT" }}{% endif %}
+</p>
+{% if guest %}
+<p><a href="{% url 'gift_manager:public_list_guest' guest.token %}"><i class="fas fa-user me-1" aria-hidden="true"></i>{% trans "My reservations" %}</a></p>
+{% elif not is_organizer and not check_email %}
+<p class="small text-muted">{% trans "Did you already reserve a gift? Open the link in the email we sent you to find it again." %}</p>
+{% endif %}
+{% if public_list.is_closed %}
+<div class="alert alert-secondary" role="status">{% trans "This list is closed: nothing can be reserved any more." %}</div>
+{% endif %}
+{% if public_list.welcome_text %}<p class="mb-4 text-break">{{ public_list.welcome_text|linebreaksbr }}</p>{% endif %}
+
+{% if not public_list.is_closed or is_organizer %}
+{% for item in items %}
+{% ifchanged item.section %}{% if item.section %}<h2 class="h5 mt-4 text-break">{{ item.section }}</h2>{% endif %}{% endifchanged %}
+<article class="gift-plan-card h-auto mb-3 {% if item.remaining == 0 and not hides_reservations %}gift-plan-card--completed{% else %}gift-plan-card--ideas{% endif %}">
+    {% if hides_reservations %}
+    {% blocktrans asvar count_label with quantity=item.quantity %}Quantity: {{ quantity }}{% endblocktrans %}
+    {% else %}
+    {% blocktrans asvar count_label with remaining=item.remaining quantity=item.quantity %}{{ remaining }} left out of {{ quantity }}{% endblocktrans %}
+    {% endif %}
+    {% include "gift_manager/public_lists/item_summary.html" %}
+    {% if item.pk in requested_item_ids %}
+    <p class="mb-0 text-warning-emphasis"><i class="fas fa-envelope me-1" aria-hidden="true"></i>{% trans "Waiting for you to confirm from the email" %}</p>
+    {% elif item.remaining == 0 and not hides_reservations %}
+    <p class="mb-0 text-success-emphasis"><i class="fas fa-check-circle me-1" aria-hidden="true"></i>{% trans "Already reserved" %}</p>
+    {% endif %}
+    <div class="gift-plan-card-actions flex-wrap">
+        {% if item.pk in requested_item_ids %}
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'gift_manager:public_list_reserve' public_list.token item.item_id %}">{% trans "No email? Ask again" %}<span class="visually-hidden">: {{ item.title }}</span></a>
+        {% elif item.remaining and not is_organizer %}
+        <a class="btn btn-sm btn-primary" href="{% url 'gift_manager:public_list_reserve' public_list.token item.item_id %}"><i class="fas fa-gift me-1" aria-hidden="true"></i>{% trans "I take care of it" %}<span class="visually-hidden">: {{ item.title }}</span></a>
+        {% endif %}
+        {% include "gift_manager/public_lists/shop_link.html" %}
+    </div>
+</article>
+{% empty %}
+<p class="text-muted">{% trans "No gift in this list yet." %}</p>
+{% endfor %}
+{% endif %}
+{% endblock %}

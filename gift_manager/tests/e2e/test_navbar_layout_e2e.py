@@ -107,7 +107,7 @@ def open_account_menu(page):
 
 @pytest.mark.parametrize(
     ("toggle", "count"),
-    [("#navbarMoreDropdown", 7), ("main .dropdown-toggle-split", 4)],
+    [("#navbarMoreDropdown", 8), ("main .dropdown-toggle-split", 4)],
     ids=["more", "new-item"],
 )
 def test_menu_texts_start_at_the_same_position(navbar_page, live_server, toggle, count):

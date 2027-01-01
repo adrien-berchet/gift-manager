@@ -1,0 +1,40 @@
+{% extends "gift_manager/base.html" %}
+
+{% load i18n %}
+
+{% block title %}Gift Manager - {% if public_list %}{% trans "Edit the list" %}{% else %}{% trans "New list" %}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container form-page-container">
+  <div class="form-page-header mb-4">
+    <h1>{% if public_list %}{% trans "Edit the list" %}{% else %}{% trans "New list" %}{% endif %}</h1>
+  </div>
+
+  <form method="post" id="main-form" class="page-form" novalidate>
+    {% csrf_token %}
+    <div class="form-fields">
+      {% include "gift_manager/includes/forms/errors.html" %}
+      {% include "gift_manager/includes/forms/field.html" with field=form.kind %}
+      {% include "gift_manager/includes/forms/field.html" with field=form.title %}
+      {% include "gift_manager/includes/forms/field.html" with field=form.event_date %}
+      {% include "gift_manager/includes/forms/field.html" with field=form.welcome_text %}
+      {% include "gift_manager/includes/forms/field.html" with field=form.delivery_address %}
+      <div class="form-check mb-3">
+        {{ form.surprise }}
+        <label class="form-check-label" for="{{ form.surprise.id_for_label }}">{{ form.surprise.label }}</label>
+        <div class="form-text" id="{{ form.surprise.auto_id }}_helptext">{{ form.surprise.help_text }}</div>
+      </div>
+      {% include "gift_manager/includes/forms/field.html" with field=form.surprise_until %}
+    </div>
+
+    <div class="page-form-actions" data-unsaved-static>
+      <a href="{% if public_list %}{% url 'gift_manager:public_list_detail' public_list.list_id %}{% else %}{% url 'gift_manager:public_lists' %}{% endif %}" class="btn btn-secondary">
+        <i class="fas fa-times me-1" aria-hidden="true"></i>{% trans "Cancel" %}
+      </a>
+      <button type="submit" class="btn btn-primary">
+        <i class="fas fa-save me-1" aria-hidden="true"></i>{% if public_list %}{% trans "Save" %}{% else %}{% trans "Create" %}{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

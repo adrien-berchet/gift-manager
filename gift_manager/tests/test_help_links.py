@@ -31,6 +31,7 @@ class TestHelpLinks:
             ("wishlist_list", "wishlist", None),
             ("received_gift_list", "received-gifts", None),
             ("secret_santa_list", "secret-santa", None),
+            ("public_lists", "public-lists", None),
             ("share_objects", "friends-and-sharing", None),
             ("profile_preferences", "quick-capture", None),
         ],
