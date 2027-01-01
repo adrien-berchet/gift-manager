@@ -3619,8 +3619,8 @@ msgstr "Choisir un nouveau mot de passe"
 
 #: gift_manager/templates/account/email/password_reset_key_message.html
 #: gift_manager/templates/account/email/password_reset_key_message.txt
-msgid "You asked to reset the password of your Gift Manager account."
-msgstr "Vous avez demandé à réinitialiser le mot de passe de votre compte Gift Manager."
+msgid "We received a request to reset the password of your Gift Manager account."
+msgstr "Nous avons reçu une demande de réinitialisation du mot de passe de votre compte Gift Manager."
 
 #: gift_manager/templates/account/email/password_reset_key_message.html
 #: gift_manager/templates/account/email/password_reset_key_message.txt
