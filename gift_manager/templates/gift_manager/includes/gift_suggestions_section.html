@@ -4,8 +4,20 @@
      hx-get="{{ suggestions_url }}?refresh=1{% if surface %}&surface={{ surface }}{% endif %}"
      hx-trigger="suggestions:refresh from:body"
      hx-swap="outerHTML">
-    {% if wishes %}
-        {% include "gift_manager/includes/gift_suggestions_wishes_block.html" %}
+    {% if is_person %}
+        {% comment %}
+          Refreshed alone: replacing the whole section would lose the AI ideas being generated and
+          the hint being typed. Present even when empty, so that a released wish can come back.
+        {% endcomment %}
+        <div data-suggested-wishes
+             hx-get="{{ suggestions_url }}"
+             hx-trigger="wishes:refresh from:body"
+             hx-select="[data-suggested-wishes] > *"
+             hx-swap="innerHTML">
+            {% if wishes %}
+                {% include "gift_manager/includes/gift_suggestions_wishes_block.html" %}
+            {% endif %}
+        </div>
     {% endif %}
     <div class="gift-suggestions-catalogue-block mb-4">
         <h6 class="small text-uppercase text-muted fw-bold mb-2">

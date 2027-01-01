@@ -13,21 +13,13 @@
                 <div class="me-sm-3 flex-grow-1 text-break">
                     {% include "gift_manager/includes/wish_headline_partial.html" with wish=wish currency=recipient.account.profile.currency only %}
                     {% if wish.notes %}
-                        <p class="small text-body-secondary gift-suggestion-description mb-0">{{ wish.notes }}</p>
+                        <p class="small text-body-secondary mb-0" style="white-space: pre-line;">{{ wish.notes }}</p>
                     {% endif %}
                 </div>
                 {% if can_plan_wishes %}
-                    {% url 'gift_manager:wish_plan' person_id=recipient.person_id wish_id=wish.wish_id as plan_url %}
-                    <form method="post"
-                          action="{{ plan_url }}"
-                          hx-post="{{ plan_url }}"
-                          hx-disabled-elt="this"
-                          class="flex-shrink-0 gift-suggestion-actions">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-sm btn-outline-primary w-100 text-nowrap">
-                            <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "Plan this gift" %}
-                        </button>
-                    </form>
+                    <div class="flex-shrink-0 gift-suggestion-actions">
+                        {% include "gift_manager/includes/wish_plan_form_partial.html" with wish=wish person=recipient button_class="btn-outline-primary w-100 text-nowrap" csrf_token=csrf_token only %}
+                    </div>
                 {% endif %}
             </div>
         {% endfor %}

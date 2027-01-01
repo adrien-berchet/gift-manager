@@ -79,14 +79,7 @@
                 {% if is_editor and not wish.is_fulfilled and not wish.is_archived %}
                     {% if not wish.claimed_by_id or wish.is_claimed_by_viewer %}
                     <!-- Plan button -->
-                    <form method="post" action="{% url 'gift_manager:wish_plan' person_id=person.person_id wish_id=wish.wish_id %}"
-                          hx-post="{% url 'gift_manager:wish_plan' person_id=person.person_id wish_id=wish.wish_id %}"
-                          class="d-inline">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-sm btn-primary">
-                            <i class="fas fa-magic me-1" aria-hidden="true"></i>{% trans "Plan this gift" %}
-                        </button>
-                    </form>
+                    {% include "gift_manager/includes/wish_plan_form_partial.html" with wish=wish person=person button_class="btn-primary" csrf_token=csrf_token only %}
                     {% endif %}
                 {% endif %}
             {% endif %}

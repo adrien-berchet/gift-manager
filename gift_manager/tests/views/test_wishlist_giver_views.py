@@ -425,7 +425,7 @@ def test_suggestions_start_with_the_available_wishes(
     client.force_login(giver)
     content = _suggestions(client, linked_person)
 
-    assert content.count("data-suggested-wish") == 2
+    assert content.count("Plan this gift") == 2
     positions = [
         content.index(text)
         for text in (
@@ -473,7 +473,7 @@ def test_suggested_wishes_can_only_be_planned_with_edit_rights(
     assert _plan_url(linked_person, wish) not in content
 
 
-def test_claiming_a_wish_refreshes_the_suggestions(client, giver, wisher, linked_person):
+def test_claiming_a_wish_refreshes_the_suggested_wishes(client, giver, wisher, linked_person):
     wish = WishFactory(wisher=wisher)
     client.force_login(giver)
     response = client.post(
@@ -483,4 +483,4 @@ def test_claiming_a_wish_refreshes_the_suggestions(client, giver, wisher, linked
         ),
         HTTP_HX_REQUEST="true",
     )
-    assert "suggestions:refresh" in response["HX-Trigger"]
+    assert "wishes:refresh" in response["HX-Trigger"]

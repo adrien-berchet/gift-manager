@@ -1727,17 +1727,17 @@ msgid "Choose a date."
 msgstr "Choisissez une date."
 
 #: gift_manager/models.py
-#: gift_manager/templates/gift_manager/includes/person_wish_item_partial.html
+#: gift_manager/templates/gift_manager/includes/wish_headline_partial.html
 msgid "Nice to have"
 msgstr "Optionnel"
 
 #: gift_manager/models.py
-#: gift_manager/templates/gift_manager/includes/person_wish_item_partial.html
+#: gift_manager/templates/gift_manager/includes/wish_headline_partial.html
 msgid "Would love"
 msgstr "J'aimerais beaucoup"
 
 #: gift_manager/models.py
-#: gift_manager/templates/gift_manager/includes/person_wish_item_partial.html
+#: gift_manager/templates/gift_manager/includes/wish_headline_partial.html
 msgid "Must have"
 msgstr "Indispensable"
 
@@ -6080,8 +6080,7 @@ msgstr "Annuler la réservation"
 msgid "Claim"
 msgstr "Réserver"
 
-#: gift_manager/templates/gift_manager/includes/person_wish_item_partial.html
-#: gift_manager/templates/gift_manager/includes/gift_suggestions_wishes_block.html
+#: gift_manager/templates/gift_manager/includes/wish_plan_form_partial.html
 msgid "Plan this gift"
 msgstr "Planifier ce cadeau"
 

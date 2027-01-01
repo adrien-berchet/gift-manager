@@ -380,7 +380,7 @@ class WishClaimToggleView(LoginRequiredMixin, View):
                 {
                     "showNotification": {"message": str(trigger_msg), "type": trigger_type},
                     # The suggestions of the same page only list the wishes still available
-                    "suggestions:refresh": {},
+                    "wishes:refresh": {},
                 }
             )
             return response

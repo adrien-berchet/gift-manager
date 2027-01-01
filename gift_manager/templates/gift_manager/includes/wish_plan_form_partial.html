@@ -1,0 +1,9 @@
+{% load i18n %}
+{% comment %} Button that plans a wish for its wisher. Required context: wish, person, button_class, csrf_token. {% endcomment %}
+{% url 'gift_manager:wish_plan' person_id=person.person_id wish_id=wish.wish_id as plan_url %}
+<form method="post" action="{{ plan_url }}" hx-post="{{ plan_url }}" class="d-inline">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-sm {{ button_class }}">
+        <i class="fas fa-magic me-1" aria-hidden="true"></i>{% trans "Plan this gift" %}
+    </button>
+</form>
