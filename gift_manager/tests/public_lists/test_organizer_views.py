@@ -7,6 +7,7 @@ from django.core import mail
 from django.urls import reverse
 from django.utils import timezone
 
+from gift_manager.public_lists.models import MAX_ITEM_QUANTITY
 from gift_manager.public_lists.models import PublicList
 from gift_manager.public_lists.models import PublicListItem
 from gift_manager.tests.factories import PublicListFactory
@@ -169,6 +170,11 @@ class TestItems:
         reservation = reserved_item.reservations.get()
         guest_page = reverse("gift_manager:public_list_guest", args=[reservation.guest.token])
         assert "Bodysuits" in html(client.get(guest_page))
+
+    def test_quantity_field_has_the_limits_of_the_gift(self, authenticated_client, public_list):
+        response = authenticated_client.get(url("item_add", public_list))
+
+        assert f'min="1" max="{MAX_ITEM_QUANTITY}"' in html(response)
 
     def test_removing_a_free_gift_deletes_it(self, authenticated_client, public_list):
         item = PublicListItemFactory(public_list=public_list)

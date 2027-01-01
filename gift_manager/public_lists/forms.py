@@ -24,8 +24,13 @@ def _textarea(rows: int = 3) -> forms.Textarea:
     return forms.Textarea(attrs={"class": "form-control", "rows": rows})
 
 
-def _quantity_input() -> forms.NumberInput:
-    return forms.NumberInput(attrs={"class": "form-control", "min": 1, "inputmode": "numeric"})
+class QuantityInput(forms.NumberInput):
+    """A number with buttons to change it by one, easier than the keyboard on a phone."""
+
+    template_name = "gift_manager/widgets/quantity_input.html"
+
+    def __init__(self):
+        super().__init__(attrs={"class": "form-control", "inputmode": "numeric"})
 
 
 class PublicListForm(forms.ModelForm):
@@ -109,7 +114,7 @@ class PublicListItemForm(forms.ModelForm):
             "title": _text_input(),
             "description": _textarea(),
             "url": forms.URLInput(attrs={"class": "form-control", "autocomplete": "off"}),
-            "quantity": _quantity_input(),
+            "quantity": QuantityInput(),
             "price": forms.NumberInput(attrs={"class": "form-control", "step": "0.01", "min": "0"}),
             "section": _text_input(),
             "priority": forms.Select(attrs={"class": "form-select"}),
@@ -119,6 +124,11 @@ class PublicListItemForm(forms.ModelForm):
             "quantity": gettext_lazy("How many you would like. Guests share them out."),
             "section": gettext_lazy('Groups the gifts of a long list, such as "Bedroom".'),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The limits of the database column are wider than the ones of the model
+        self.fields["quantity"].widget.attrs.update(min=1, max=MAX_ITEM_QUANTITY)
 
 
 class GuestNameForm(forms.Form):
@@ -141,7 +151,7 @@ class ReservationForm(GuestNameForm):
         min_value=1,
         max_value=MAX_ITEM_QUANTITY,
         initial=1,
-        widget=_quantity_input(),
+        widget=QuantityInput(),
     )
     email = forms.EmailField(
         label=gettext_lazy("Your email"),
@@ -161,6 +171,8 @@ class ReservationForm(GuestNameForm):
         super().__init__(*args, **kwargs)
         if item.quantity == 1:
             self.fields["quantity"].widget = forms.HiddenInput()
+        else:
+            self.fields["quantity"].widget.attrs["max"] = item.remaining
         if not asks_name:
             del self.fields["name"]
         if not asks_email:
@@ -174,5 +186,5 @@ class QuantityForm(forms.Form):
         label=gettext_lazy("How many do you offer?"),
         min_value=1,
         max_value=MAX_ITEM_QUANTITY,
-        widget=_quantity_input(),
+        widget=QuantityInput(),
     )

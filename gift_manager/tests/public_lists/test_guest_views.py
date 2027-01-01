@@ -186,6 +186,14 @@ class TestReserve:
         assert "I take care of it" in content
         assert "Waiting for you to confirm" not in content
 
+    def test_quantity_stops_at_what_is_left(self, client, public_list):
+        """What this browser asked for does not count: asking again replaces it."""
+        item = PublicListItemFactory(public_list=public_list, quantity=5)
+        reserve(client, item, quantity=2)
+
+        assert 'max="5"' in html(client.get(reserve_url(item)))
+        assert 'max="3"' in html(Client().get(reserve_url(item)))
+
     def test_guest_who_mistyped_their_address_asks_again(self, client, public_list):
         item = PublicListItemFactory(public_list=public_list)
         reserve(client, item, email="typo@example.com")

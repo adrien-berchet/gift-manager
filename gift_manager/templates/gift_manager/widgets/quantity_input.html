@@ -1,0 +1,7 @@
+{% load i18n %}
+{# The buttons work with quantity-stepper.js only #}
+<div class="input-group quantity-stepper">
+  <button type="button" class="btn btn-outline-secondary" data-quantity-step="down" aria-label="{% trans 'Decrease the quantity' %}" hidden><i class="fas fa-minus" aria-hidden="true"></i></button>
+  {% include "django/forms/widgets/number.html" %}
+  <button type="button" class="btn btn-outline-secondary" data-quantity-step="up" aria-label="{% trans 'Increase the quantity' %}" hidden><i class="fas fa-plus" aria-hidden="true"></i></button>
+</div>

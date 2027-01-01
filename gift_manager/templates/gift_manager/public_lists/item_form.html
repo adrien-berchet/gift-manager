@@ -1,6 +1,6 @@
 {% extends "gift_manager/base.html" %}
 
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}Gift Manager - {% if item %}{% trans "Edit the gift" %}{% else %}{% trans "Add a gift" %}{% endif %}{% endblock %}
 
@@ -35,4 +35,8 @@
     </div>
   </form>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'gift_manager/js/quantity-stepper.js' %}"></script>
 {% endblock %}

@@ -522,3 +522,33 @@
     filter: brightness(0.92);
     text-decoration: underline;
 }
+
+/* A quantity with its buttons (widgets/quantity_input.html) */
+.quantity-stepper {
+    flex-wrap: nowrap;
+    max-width: 12rem;
+}
+
+.quantity-stepper .btn {
+    /* Quick taps must not zoom the page */
+    touch-action: manipulation;
+}
+
+.quantity-stepper .form-control {
+    text-align: center;
+}
+
+/* Once shown by the script, the buttons replace the small arrows of the browser */
+.quantity-stepper .btn:not([hidden]) ~ .form-control {
+    appearance: textfield;
+}
+
+.quantity-stepper .btn:not([hidden]) ~ .form-control::-webkit-inner-spin-button {
+    appearance: none;
+    margin: 0;
+}
+
+/* In a card, the button next to the field sets the height of the row */
+.gift-plan-card .quantity-stepper > * {
+    padding-block: 0;
+}
