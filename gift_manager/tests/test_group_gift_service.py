@@ -319,6 +319,25 @@ class TestGroupGiftSummary:
         assert summary.is_overfunded is False
         assert summary.total_unallocated == Decimal("0.00")
 
+    def test_a_buyer_alone_has_not_funded_the_group_gift(self):
+        relation = RelationFactory(price=Decimal("90.00"))
+        buyer = UserFactory()
+        _share(relation, buyer, PermissionLevel.OWNER)
+        plan_coordination.claim(relation, buyer)
+        enable_group_gift(relation, buyer)
+
+        alone = get_group_gift_summary(relation, buyer)
+
+        assert alone.total_collected == Decimal("0.00")
+        assert alone.is_fully_paid is False
+        assert alone.rows[0].is_paid is False
+
+        RelationContributionFactory(relation=relation, user=None, name="Dave")
+        shared = get_group_gift_summary(relation, buyer)
+
+        assert shared.total_collected == Decimal("45.00")
+        assert shared.rows[0].is_paid is True
+
     def test_get_group_gift_summary_custom_mode(self):
         owner = UserFactory()
         relation = RelationFactory(

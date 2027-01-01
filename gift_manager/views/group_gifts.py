@@ -21,6 +21,7 @@ from gift_manager.models import Relation
 from gift_manager.models import RelationContribution
 from gift_manager.models import SplitMode
 from gift_manager.plan_coordination import is_recipient_of_plan
+from gift_manager.views.plan_coordination import plan_refresh_response
 
 GROUP_GIFT_PARTIAL = "gift_manager/includes/relation_group_gift_partial.html"
 
@@ -84,6 +85,9 @@ def relation_group_gift_toggle(request, pk):
         return _render_group_gift_response(
             request, relation, status=422, error=" ".join(exc.messages)
         )
+    if request.headers.get("HX-Request") == "true":
+        # Whether the plan can be taken depends on it too
+        return plan_refresh_response()
     return _render_group_gift_response(request, relation)
 
 

@@ -6460,6 +6460,9 @@ msgstr "Total collecté :"
 msgid "Fully funded"
 msgstr "Entièrement financé"
 
+msgid "Nobody else shares the cost yet."
+msgstr "Personne d'autre ne partage encore le coût."
+
 #: gift_manager/templates/gift_manager/includes/relation_group_gift_partial.html
 #, python-format
 msgid "Owed to %(buyer)s: <strong>%(owed)s</strong>"
@@ -7874,6 +7877,9 @@ msgstr ""
 "Votre Père Noël verra ces souhaits et cette note une fois le tirage au sort "
 "fait."
 
+msgid "Your Santa sees these wishes and this note."
+msgstr "Votre Père Noël voit ces souhaits et cette note."
+
 #: gift_manager/templates/gift_manager/secret_santa/participant_page.html
 msgid "Your wishes"
 msgstr "Vos souhaits"
@@ -7894,6 +7900,9 @@ msgstr "Votre note"
 #: gift_manager/templates/gift_manager/secret_santa/participant_page.html
 msgid "Save the note"
 msgstr "Enregistrer la note"
+
+msgid "Your note is saved."
+msgstr "Votre note est enregistrée."
 
 #: gift_manager/templates/gift_manager/secret_santa/participant_page.html
 msgid "The exchange"

@@ -91,7 +91,7 @@
     <section class="card mb-4 secret-santa-tell" aria-labelledby="tell-title">
         <div class="card-body">
             <h2 class="h5 card-title" id="tell-title">{% trans "Tell your Santa" %}</h2>
-            <p class="card-text text-muted small">{% trans "Your Santa sees these wishes and this note once the draw is done." %}</p>
+            <p class="card-text text-muted small">{% if exchange.is_draft %}{% trans "Your Santa sees these wishes and this note once the draw is done." %}{% else %}{% trans "Your Santa sees these wishes and this note." %}{% endif %}</p>
 
             <div class="secret-santa-subsection secret-santa-wishes-part">
                 <h3 class="h6 secret-santa-subsection-title">
@@ -138,7 +138,7 @@
                 {% endif %}
             </div>
 
-            <div class="secret-santa-subsection secret-santa-note-part">
+            <div class="secret-santa-subsection secret-santa-note-part" id="your-note">
                 <h3 class="h6 secret-santa-subsection-title">
                     <i class="fas fa-comment-dots me-2" aria-hidden="true"></i>{% trans "Your note" %}
                 </h3>
@@ -148,6 +148,7 @@
                     {{ note_form.note }}
                     {% for error in note_form.note.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                     <button type="submit" class="btn btn-outline-primary mt-2">{% trans "Save the note" %}</button>
+                    {% if note_saved %}<span class="text-success-emphasis small ms-2 secret-santa-note-saved" role="status"><i class="fas fa-check me-1" aria-hidden="true"></i>{% trans "Your note is saved." %}</span>{% endif %}
                 </form>
             </div>
         </div>

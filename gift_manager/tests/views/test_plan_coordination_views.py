@@ -308,7 +308,7 @@ def test_detail_page_offers_release_to_the_claimer_and_deletion_to_owners(
     assert as_owner["comments"][0]["can_delete"] is True
 
 
-def test_detail_page_shows_a_free_plan_as_claimable(client, relation, viewer):
+def test_detail_page_shows_a_free_plan_as_claimable(client, relation, viewer, owner):
     client.force_login(viewer)
 
     coordination = client.get(_url("relation_detail", relation)).context["coordination"]
@@ -316,6 +316,37 @@ def test_detail_page_shows_a_free_plan_as_claimable(client, relation, viewer):
     assert coordination["claimed_by"] is None
     assert coordination["can_claim"] is True
     assert coordination["can_release"] is False
+
+
+def test_an_unshared_plan_has_no_coordination(client, relation, owner):
+    client.force_login(owner)
+    url = _url("relation_detail", relation)
+    assert 'id="relation-coordination"' not in client.get(url).content.decode()
+
+    # Its contributors pay back whoever takes a group gift, but nobody reads the comments
+    Relation.objects.filter(pk=relation.pk).update(is_group_gift=True)
+    content = client.get(url).content.decode()
+    assert _url("relation_claim", relation) in content
+    assert _url("relation_comment_add", relation) not in content
+
+
+def test_a_surprise_shared_only_with_its_recipient_has_no_coordination(client, owner):
+    recipient = UserFactory()
+    plan = RelationFactory(person=PersonFactory(account=recipient), is_surprise=True)
+    _share(plan, owner, PermissionLevel.OWNER)
+    _share(plan, recipient, PermissionLevel.VIEWER)
+    client.force_login(owner)
+
+    content = client.get(_url("relation_detail", plan)).content.decode()
+
+    assert 'id="relation-coordination"' not in content
+
+
+def test_comments_stay_visible_once_the_plan_is_no_longer_shared(client, relation, owner):
+    plan_coordination.add_comment(relation, owner, "Ordered in blue")
+    client.force_login(owner)
+
+    assert "Ordered in blue" in client.get(_url("relation_detail", relation)).content.decode()
 
 
 def test_person_detail_cards_show_who_claimed_without_extra_queries(client, viewer):

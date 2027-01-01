@@ -126,6 +126,11 @@ class GroupGiftSummary:
     has_unsettled_funds: bool = False
 
     @property
+    def has_other_contributors(self) -> bool:
+        """Return whether someone else than the buyer shares the cost."""
+        return any(not row.is_buyer for row in self.rows)
+
+    @property
     def percent_collected(self) -> int:
         """Percentage of total price collected, capped between 0 and 100."""
         if not self.total_price or self.total_price <= Decimal("0.00"):
@@ -183,6 +188,7 @@ def get_group_gift_summary(relation: Relation, viewer: User) -> GroupGiftSummary
             share_map[c.pk] = c.amount
 
     check_recipient = _make_recipient_checker(relation)
+    has_other_contributors = any(not _is_buyer(relation, c) for c in contributions)
 
     rows: list[ContributorRow] = []
     for c in contributions:
@@ -195,7 +201,8 @@ def get_group_gift_summary(relation: Relation, viewer: User) -> GroupGiftSummary
             display_name = c.display_name
             is_buyer_row = _is_buyer(relation, c)
 
-        is_paid = bool(is_buyer_row or c.is_paid)
+        # The buyer advances the price, which settles their share of a cost that others share too
+        is_paid = has_other_contributors if is_buyer_row else c.is_paid
         can_toggle_paid = (not is_buyer_row) and (
             can_manage or (buyer is not None and viewer.pk == buyer.pk)
         )
