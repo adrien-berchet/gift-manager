@@ -121,8 +121,20 @@ class PublicListItemForm(forms.ModelForm):
         }
 
 
-class ReservationForm(forms.Form):
+class GuestNameForm(forms.Form):
+    """Say who the guest is for the organizer."""
+
+    name = forms.CharField(
+        label=gettext_lazy("Your name"),
+        max_length=MAX_NAME_LENGTH,
+        widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "name"}),
+    )
+
+
+class ReservationForm(GuestNameForm):
     """Reserve an item of a list, without an account."""
+
+    field_order = ("quantity", "name", "email", "message")
 
     quantity = forms.IntegerField(
         label=gettext_lazy("How many do you offer?"),
@@ -130,11 +142,6 @@ class ReservationForm(forms.Form):
         max_value=MAX_ITEM_QUANTITY,
         initial=1,
         widget=_quantity_input(),
-    )
-    name = forms.CharField(
-        label=gettext_lazy("Your name"),
-        max_length=MAX_NAME_LENGTH,
-        widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "name"}),
     )
     email = forms.EmailField(
         label=gettext_lazy("Your email"),

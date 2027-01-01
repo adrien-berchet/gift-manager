@@ -62,7 +62,7 @@ def test_confirming_uses_what_the_reservation_became(monkeypatch):
 
     monkeypatch.setattr(service, "_lock_item", lock_after_a_cancellation)
 
-    assert service.confirm(waiting.guest) == []
+    assert service.confirm(waiting.guest, name="Jeanne") == []
     assert not waiting.guest.reservations.exists()
 
 

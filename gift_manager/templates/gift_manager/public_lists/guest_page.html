@@ -4,6 +4,10 @@
 <h1 class="h3 mb-1 text-break">{{ public_list.title }}</h1>
 <p class="text-muted text-break">{% blocktrans with name=guest.name %}Personal page of {{ name }}{% endblocktrans %}</p>
 
+{% if just_confirmed %}
+<div class="alert alert-success" role="status">{% trans "It is confirmed. Thank you!" %}</div>
+{% endif %}
+
 {% if pending %}
 <section class="card mb-4" aria-labelledby="pending-title">
     <div class="card-body">
@@ -17,7 +21,7 @@
                 </span>
                 <form method="post" action="{% url 'gift_manager:public_list_cancel' guest.token reservation.reservation_id %}">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-sm btn-outline-danger">{% trans "Cancel" %}<span class="visually-hidden">: {{ reservation.item.title }}</span></button>
+                    <button type="submit" class="btn btn-sm btn-outline-danger">{% trans "I no longer offer it" %}<span class="visually-hidden">: {{ reservation.item.title }}</span></button>
                 </form>
             </li>
             {% endfor %}
@@ -25,6 +29,7 @@
         {% if public_list.is_open %}
         <form method="post" action="{% url 'gift_manager:public_list_confirm' guest.token %}">
             {% csrf_token %}
+            {% if name_form %}{% include "gift_manager/includes/forms/field.html" with field=name_form.name %}{% endif %}
             <button type="submit" class="btn btn-primary w-100"><i class="fas fa-check me-1" aria-hidden="true"></i>{% trans "Yes, I confirm" %}</button>
         </form>
         {% else %}
@@ -66,7 +71,7 @@
         {% include "gift_manager/public_lists/shop_link.html" %}
         <form method="post" action="{% url 'gift_manager:public_list_cancel' guest.token reservation.reservation_id %}">
             {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-outline-danger">{% trans "Cancel" %}<span class="visually-hidden">: {{ item.title }}</span></button>
+            <button type="submit" class="btn btn-sm btn-outline-danger">{% trans "I no longer offer it" %}<span class="visually-hidden">: {{ item.title }}</span></button>
         </form>
     </div>
 </article>

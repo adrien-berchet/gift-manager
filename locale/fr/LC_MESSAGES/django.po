@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 19:24+0100\n"
+"POT-Creation-Date: 2027-01-01 19:31+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -2207,13 +2207,13 @@ msgstr "Combien vous en souhaitez. Les invités se les répartissent."
 msgid "Groups the gifts of a long list, such as \"Bedroom\"."
 msgstr "Regroupe les cadeaux d'une longue liste, par exemple « Chambre »."
 
-#: gift_manager/public_lists/forms.py
-msgid "How many do you offer?"
-msgstr "Combien en offrez-vous ?"
-
 #: gift_manager/public_lists/forms.py gift_manager/public_lists/models.py
 msgid "Your name"
 msgstr "Votre nom"
+
+#: gift_manager/public_lists/forms.py
+msgid "How many do you offer?"
+msgstr "Combien en offrez-vous ?"
 
 #: gift_manager/public_lists/forms.py
 msgid "Your email"
@@ -2327,8 +2327,12 @@ msgstr "Ce cadeau n'est plus dans la liste."
 
 #: gift_manager/public_lists/service.py
 #: gift_manager/templates/gift_manager/public_lists/reserve.html
-msgid "Someone already takes care of this gift."
-msgstr "Quelqu'un s'occupe déjà de ce cadeau."
+msgid ""
+"Someone already takes care of this gift. If it is you, look for the email we "
+"sent you."
+msgstr ""
+"Quelqu'un s'occupe déjà de ce cadeau. Si c'est vous, cherchez l'email que "
+"nous vous avons envoyé."
 
 #: gift_manager/public_lists/service.py
 #, python-format
@@ -2812,7 +2816,6 @@ msgstr "Réactiver le compte"
 #: gift_manager/templates/gift_manager/person_group_remove_person_confirm.html
 #: gift_manager/templates/gift_manager/profile/friends.html
 #: gift_manager/templates/gift_manager/public_lists/confirm_modal.html
-#: gift_manager/templates/gift_manager/public_lists/guest_page.html
 #: gift_manager/templates/gift_manager/public_lists/item_form.html
 #: gift_manager/templates/gift_manager/public_lists/list_form.html
 #: gift_manager/templates/gift_manager/received_gift_confirm_delete.html
@@ -4668,11 +4671,11 @@ msgstr ""
 
 #: gift_manager/templates/gift_manager/help/topics/public-lists.html
 msgid ""
-"Once confirmed, they reserve other gifts from the same device without "
+"Once confirmed, they reserve other gifts from the same browser without "
 "another email."
 msgstr ""
 "Une fois son adresse confirmée, il réserve d'autres cadeaux depuis le même "
-"appareil sans nouvel email."
+"navigateur sans nouvel email."
 
 #: gift_manager/templates/gift_manager/help/topics/public-lists.html
 msgid ""
@@ -7952,8 +7955,16 @@ msgid "Personal page of %(name)s"
 msgstr "Page personnelle de %(name)s"
 
 #: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "It is confirmed. Thank you!"
+msgstr "C'est confirmé. Merci !"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
 msgid "Do you confirm?"
 msgstr "Confirmez-vous ?"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "I no longer offer it"
+msgstr "Je ne l'offre plus"
 
 #: gift_manager/templates/gift_manager/public_lists/guest_page.html
 msgid "Yes, I confirm"
@@ -8221,7 +8232,10 @@ msgstr "Dernière étape : confirmez depuis l'email que nous vous avons envoyé.
 msgid ""
 "The gift is kept for you for 24 hours. If the email does not arrive, look in "
 "your spam folder, or ask again with the button of the gift."
-msgstr "Le cadeau vous est gardé pendant 24 heures. Si l'email n'arrive pas, regardez dans vos courriers indésirables, ou redemandez-le avec le bouton du cadeau."
+msgstr ""
+"Le cadeau vous est gardé pendant 24 heures. Si l'email n'arrive pas, "
+"regardez dans vos courriers indésirables, ou redemandez-le avec le bouton du "
+"cadeau."
 
 #: gift_manager/templates/gift_manager/public_lists/shared_list.html
 msgid "My reservations"
@@ -9585,8 +9599,10 @@ msgstr "Liste supprimée."
 #, python-format
 msgid "%(count)d guest who reserved this gift was told by email."
 msgid_plural "%(count)d guests who reserved this gift were told by email."
-msgstr[0] "%(count)d invité qui avait réservé ce cadeau a été prévenu par email."
-msgstr[1] "%(count)d invités qui avaient réservé ce cadeau ont été prévenus par email."
+msgstr[0] ""
+"%(count)d invité qui avait réservé ce cadeau a été prévenu par email."
+msgstr[1] ""
+"%(count)d invités qui avaient réservé ce cadeau ont été prévenus par email."
 
 #: gift_manager/views/public_lists.py
 msgid "Gift removed from the list."

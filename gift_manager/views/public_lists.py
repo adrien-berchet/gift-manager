@@ -32,6 +32,7 @@ from django.views.decorators.http import require_safe
 from gift_manager.invitations import best_email_for_account
 from gift_manager.public_lists import emails
 from gift_manager.public_lists import service
+from gift_manager.public_lists.forms import GuestNameForm
 from gift_manager.public_lists.forms import PublicListForm
 from gift_manager.public_lists.forms import PublicListItemForm
 from gift_manager.public_lists.forms import QuantityForm
@@ -54,6 +55,8 @@ GUESTS_SESSION_KEY = "public_list_guests"
 REQUESTS_SESSION_KEY = "public_list_requests"
 # Set on the address of the list once a reservation waits for its confirmation
 CHECK_EMAIL_PARAM = "check_email"
+# Set on the address of the personal page once the guest confirmed
+CONFIRMED_PARAM = "confirmed"
 
 
 # ---------------------------------------------------------------------------
@@ -289,10 +292,16 @@ def _known_guest(request, public_list: PublicList) -> tuple[PublicListGuest | No
 
 
 def _own_requests(request, public_list: PublicList) -> dict[int, PublicListReservation]:
-    """Return what this browser asked for and did not confirm yet, by gift."""
+    """Return what this browser asked for and did not confirm yet, by gift.
+
+    Without the lapsed ones: the gift can be reserved again as if they never existed.
+    """
     asked = request.session.get(REQUESTS_SESSION_KEY, {}).values()
     reservations = PublicListReservation.objects.filter(
-        reservation_id__in=asked, item__public_list=public_list, confirmed_at__isnull=True
+        reservation_id__in=asked,
+        item__public_list=public_list,
+        confirmed_at__isnull=True,
+        held_until__gt=timezone.now(),
     )
     return {reservation.item_id: reservation for reservation in reservations}
 
@@ -365,7 +374,7 @@ def public_list_reserve(request, token, item_id):
     if guest and guest.reservations.filter(item=item, confirmed_at__isnull=False).exists():
         return see_other(_guest_url(guest))
     replaces = _own_requests(request, public_list).get(item.pk)
-    if replaces and replaces.held_until > timezone.now():
+    if replaces:
         # Their own request does not keep the gift from them
         item.taken -= replaces.quantity
     form = ReservationForm(
@@ -431,6 +440,10 @@ def _render_personal_page(
             "public_list": guest.public_list,
             "reservations": [r for r in reservations if r.confirmed_at],
             "pending": [r for r in reservations if not r.confirmed_at],
+            "name_form": None
+            if guest.confirmed_at
+            else GuestNameForm(initial={"name": guest.name}),
+            "just_confirmed": CONFIRMED_PARAM in request.GET,
             "error": error,
         },
         status=status,
@@ -467,25 +480,31 @@ def _guest_action(action: Callable) -> Callable:
                 reservation_id=kwargs.pop("reservation_id"),
             )
         try:
-            action(request, guest, **kwargs)
+            return action(request, guest, **kwargs) or see_other(_guest_url(guest))
         except PublicListReservation.DoesNotExist:  # cancelled meanwhile in another tab
             raise Http404 from None
         except PublicListError as error:
             return _render_personal_page(request, guest, status=400, error=error.message)
-        return see_other(_guest_url(guest))
 
     return view
 
 
 @_guest_action
 def public_list_confirm(request, guest):
-    gone = service.confirm(guest)
+    name = guest.name
+    if guest.confirmed_at is None:
+        form = GuestNameForm(request.POST)
+        if not form.is_valid():
+            raise PublicListError(form.errors["name"][0])
+        name = form.cleaned_data["name"]
+    gone = service.confirm(guest, name=name)
     _remember_guest(request, guest)
     if gone:
         raise PublicListError(
             gettext("No longer available: %(gifts)s.")
             % {"gifts": ", ".join(item.title for item in gone)}
         )
+    return see_other(f"{_guest_url(guest)}?{CONFIRMED_PARAM}=1")
 
 
 @_guest_action

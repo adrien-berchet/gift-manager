@@ -9,7 +9,7 @@
 {% if public_list.is_closed %}
 <p>{% trans "This list is closed: nothing can be reserved any more." %}</p>
 {% elif not item.remaining and not form.is_bound %}
-<p>{% trans "Someone already takes care of this gift." %}</p>
+<p>{% trans "Someone already takes care of this gift. If it is you, look for the email we sent you." %}</p>
 {% else %}
 <div class="card">
     <div class="card-body">

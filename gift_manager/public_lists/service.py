@@ -105,11 +105,15 @@ def _check_open(public_list: PublicList) -> None:
 
 def _lock_item(item: PublicListItem) -> PublicListItem:
     """Lock the item for the current transaction and return its fresh state and list."""
-    return (
+    locked = (
         PublicListItem.objects.select_for_update(of=("self",))
         .select_related("public_list")
-        .get(pk=item.pk)
+        .filter(pk=item.pk)
+        .first()
     )
+    if locked is None:
+        raise PublicListError(gettext("This gift is no longer in the list."))
+    return locked
 
 
 def _available(item: PublicListItem, *, besides: PublicListReservation | None = None) -> int:
@@ -131,7 +135,14 @@ def _check_available(
     if quantity <= available:
         return
     if available == 0:
-        raise PublicListError(gettext("Someone already takes care of this gift."))
+        # The hint is for a guest who comes back from another browser. Everyone gets it: who
+        # reserved stays private
+        raise PublicListError(
+            gettext(
+                "Someone already takes care of this gift. If it is you, look for the email we "
+                "sent you."
+            )
+        )
     raise PublicListError(
         ngettext(
             "Only %(count)d is left.",
@@ -194,9 +205,12 @@ def reserve(
             done = guest.reservations.filter(item=item, confirmed_at__isnull=False).first()
             if done is not None:
                 return done
+        if replaces is not None:
+            # It may have been confirmed while this waited for the item
+            replaces = item.reservations.filter(pk=replaces.pk, confirmed_at__isnull=True).first()
         _check_available(item, quantity, besides=replaces)
         if replaces is not None:
-            item.reservations.filter(pk=replaces.pk, confirmed_at__isnull=True).delete()
+            replaces.delete()
         return PublicListReservation.objects.create(
             guest=guest,
             item=item,
@@ -207,33 +221,43 @@ def reserve(
         )
 
 
-def confirm(guest: PublicListGuest) -> list[PublicListItem]:
-    """Confirm the guest and what they reserved; return the items they can no longer have."""
+def confirm(guest: PublicListGuest, *, name: str) -> list[PublicListItem]:
+    """Confirm the guest and what they reserved; return the items they can no longer have.
+
+    ``name`` is kept the first time only: until then, anyone may have typed the address and another
+    name.
+    """
     _check_open(guest.public_list)
     gone = []
+    asked = set()
     with transaction.atomic():
         # A second click waits for the first one. Without a key lock, which would block a
         # reservation that holds the item and needs the guest
         PublicListGuest.objects.select_for_update(no_key=True).get(pk=guest.pk)
         # Always in the same order, so that two guests never wait for each other
         pending = guest.reservations.filter(confirmed_at__isnull=True)
-        for waiting in pending.select_related("item").order_by("item_id"):
+        for waiting in pending.select_related("item").order_by("item_id", "-pk"):
             item = _lock_item(waiting.item)
             # It may have been cancelled or replaced while this waited for the item
-            reservation = pending.filter(pk=waiting.pk).first()
+            reservation = pending.select_for_update().filter(pk=waiting.pk).first()
             if reservation is None:
                 continue
-            now = timezone.now()
-            still_held = reservation.held_until > now and not item.removed
-            if still_held or reservation.quantity <= _available(item, besides=reservation):
-                reservation.confirmed_at = now
+            # The same request twice comes from a guest who asked again from another browser
+            request = (item.pk, reservation.quantity)
+            if request in asked:
+                reservation.delete()
+                continue
+            asked.add(request)
+            if reservation.quantity <= _available(item, besides=reservation):
+                reservation.confirmed_at = timezone.now()
                 reservation.save(update_fields=["confirmed_at"])
             else:
                 gone.append(item)
                 reservation.delete()
         if guest.confirmed_at is None:
+            guest.name = name
             guest.confirmed_at = timezone.now()
-            guest.save(update_fields=["confirmed_at"])
+            guest.save(update_fields=["name", "confirmed_at"])
     return gone
 
 
@@ -242,7 +266,9 @@ def change_quantity(reservation: PublicListReservation, quantity: int) -> None:
     with transaction.atomic():
         item = _lock_item(reservation.item)
         _check_open(item.public_list)
-        reservation.refresh_from_db(fields=["quantity"])
+        reservation.refresh_from_db(
+            fields=["quantity"], from_queryset=PublicListReservation.objects.select_for_update()
+        )
         if quantity > reservation.quantity:
             _check_available(item, quantity, besides=reservation)
         reservation.quantity = quantity

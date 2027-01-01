@@ -42,6 +42,10 @@ def guest_url(guest, action="guest", *args):
     return reverse(f"gift_manager:public_list_{action}", args=[guest.token, *args])
 
 
+def confirm(client, guest, name=None):
+    return client.post(guest_url(guest, "confirm"), {"name": name or guest.name})
+
+
 def reserve(client, item, **data):
     return client.post(
         reserve_url(item), {"quantity": 1, "name": "Jeanne", "email": ADDRESS, **data}
@@ -171,7 +175,16 @@ class TestReserve:
         response = reserve(client, item)
 
         assert response.status_code == 400
-        assert "Someone already takes care of this gift." in html(response)
+        assert "Someone already takes care of this gift. If it is you" in html(response)
+
+    def test_lapsed_request_can_be_made_again_as_new(self, client, public_list):
+        reserve(client, PublicListItemFactory(public_list=public_list))
+        PublicListReservation.objects.update(held_until=timezone.now() - timedelta(hours=1))
+
+        content = html(client.get(shared_url(public_list)))
+
+        assert "I take care of it" in content
+        assert "Waiting for you to confirm" not in content
 
     def test_guest_who_mistyped_their_address_asks_again(self, client, public_list):
         item = PublicListItemFactory(public_list=public_list)
@@ -191,7 +204,7 @@ class TestReserve:
 
         response = reserve(Client(), item)
 
-        assert "Someone already takes care of this gift." in html(response)
+        assert "Someone already takes care of this gift. If it is you" in html(response)
         assert len(mail.outbox) == 1
 
     def test_stranger_does_not_change_the_request_of_a_guest(self, client, public_list):
@@ -311,7 +324,7 @@ class TestConfirm:
             reserve(client, PublicListItemFactory(public_list=public_list))
         guest = PublicListGuest.objects.get()
 
-        response = client.post(guest_url(guest, "confirm"))
+        response = confirm(client, guest)
 
         assert response.status_code == 303
         guest.refresh_from_db()
@@ -324,7 +337,7 @@ class TestConfirm:
         reservation = PublicListReservation.objects.get()
         expire(reservation)
 
-        client.post(guest_url(reservation.guest, "confirm"))
+        confirm(client, reservation.guest)
 
         reservation.refresh_from_db()
         assert reservation.confirmed_at
@@ -336,22 +349,52 @@ class TestConfirm:
         expire(reservation)
         PublicListReservationFactory(item=item)
 
-        response = client.post(guest_url(reservation.guest, "confirm"))
+        response = confirm(client, reservation.guest)
 
         assert "No longer available: Pram." in html(response)
         assert not reservation.guest.reservations.exists()
+
+    def test_guest_corrects_the_name_typed_with_their_address(self, client, public_list):
+        reserve(Client(), PublicListItemFactory(public_list=public_list), name="Rude name")
+        guest = PublicListGuest.objects.get()
+        assert 'value="Rude name"' in html(client.get(guest_url(guest)))
+
+        confirm(client, guest, name="Jeanne")
+
+        guest.refresh_from_db()
+        assert guest.name == "Jeanne"
+
+    def test_request_repeated_from_another_browser_counts_once(self, client, public_list):
+        reserve(client, PublicListItemFactory(public_list=public_list))
+        PublicListReservation.objects.update(held_until=timezone.now() - timedelta(hours=1))
+        reserve(Client(), PublicListItem.objects.get())
+
+        response = confirm(client, PublicListGuest.objects.get())
+
+        assert "It is confirmed" in html(client.get(response.url))
+        assert PublicListReservation.objects.get().confirmed_at
+
+    def test_quantity_reduced_before_the_confirmation(self, client, public_list):
+        item = PublicListItemFactory(public_list=public_list, title="Pram", quantity=3)
+        reserve(client, item, quantity=3)
+        PublicListItem.objects.update(quantity=1)
+
+        response = confirm(client, PublicListGuest.objects.get())
+
+        assert "No longer available: Pram." in html(response)
+        assert not PublicListReservation.objects.exists()
 
     def test_gift_removed_before_the_confirmation(self, client, public_list):
         reserve(client, PublicListItemFactory(public_list=public_list, title="Pram"))
         PublicListItem.objects.update(removed=True)
         guest = PublicListGuest.objects.get()
 
-        assert "No longer available: Pram." in html(client.post(guest_url(guest, "confirm")))
+        assert "No longer available: Pram." in html(confirm(client, guest))
 
     def test_same_browser_then_reserves_without_an_email(self, client, public_list):
         reserve(client, PublicListItemFactory(public_list=public_list))
         guest = PublicListGuest.objects.get()
-        client.post(guest_url(guest, "confirm"))
+        confirm(client, guest)
         mail.outbox.clear()
         item = PublicListItemFactory(public_list=public_list)
 
@@ -375,7 +418,7 @@ class TestConfirm:
     def test_browser_that_only_typed_the_address_is_not_trusted(self, client, public_list):
         """The guest confirms elsewhere: the browser that asked still has to confirm by email."""
         reserve(client, PublicListItemFactory(public_list=public_list))
-        Client().post(guest_url(PublicListGuest.objects.get(), "confirm"))
+        confirm(Client(), PublicListGuest.objects.get())
 
         page = html(client.get(reserve_url(PublicListItemFactory(public_list=public_list))))
 

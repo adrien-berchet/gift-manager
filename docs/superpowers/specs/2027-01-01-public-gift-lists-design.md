@@ -67,7 +67,8 @@ a list.
 - A browser that used the personal page of a confirmed guest stays known for the list, so its next
   reservations need no email. A logged-in user with a verified address needs none either.
 - A guest who did not get the email, or mistyped their address, asks again from the same browser:
-  the new request replaces the first one.
+  the new request replaces the first one. From another browser, the same request counts once.
+- Anyone may type the address of someone else, so the guest checks their name when they confirm.
 - An address that is already known to the list gets the same answer as a new one, and its
   reservation waits for a confirmation like any other.
 - On their page, guests change a quantity, cancel, say that a gift is bought, and read the delivery
