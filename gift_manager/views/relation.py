@@ -701,6 +701,8 @@ class RelationCreateView(RevealOfferMixin, QueryStringPrefillMixin, BaseCreateVi
             "new_gift-name",
             "new_gift-url",
             "new_gift-price",
+            "gift_date",
+            "comment",
         )
     }
 

@@ -48,39 +48,65 @@ def recipient(santa):
     return ExchangeParticipant.objects.get(pk=santa.gives_to_id)
 
 
-def test_editable_source_person_is_used(santa, recipient, santa_user):
+def share(person, user, level):
+    create_or_update_permission(user, person, permission_level=level)
+
+
+def chosen(santa, user):
+    return planning.plan_prefill(santa, user).get("recipient")
+
+
+@pytest.mark.parametrize("level", [PermissionLevel.VIEWER, PermissionLevel.EDITOR])
+def test_imported_person_shared_with_the_santa_is_used(santa, recipient, santa_user, level):
     person = PersonFactory()
-    create_or_update_permission(santa_user, person, permission_level=PermissionLevel.EDITOR)
+    share(person, santa_user, level)
     ExchangeParticipant.objects.filter(pk=recipient.pk).update(source_person=person)
 
-    assert planning.plan_prefill(santa, santa_user) == {"recipient": f"person:{person.person_id}"}
+    prefill = planning.plan_prefill(santa, santa_user)
+
+    assert prefill["recipient"] == f"person:{person.person_id}"
+    assert "new_person-first_name" not in prefill
 
 
-def test_viewer_only_source_person_is_not_used(santa, recipient, santa_user):
-    person = PersonFactory()
-    create_or_update_permission(santa_user, person, permission_level=PermissionLevel.VIEWER)
-    ExchangeParticipant.objects.filter(pk=recipient.pk).update(source_person=person)
-
-    assert "recipient" not in planning.plan_prefill(santa, santa_user)
-
-
-def test_owned_person_linked_to_the_account(santa, recipient, santa_user):
+def test_persons_the_santa_cannot_see_are_not_used(santa, recipient, santa_user):
     account = UserFactory()
-    ExchangeParticipant.objects.filter(pk=recipient.pk).update(linked_account=account)
-    PersonFactory(account=account)  # someone else's record of that account
+    PersonFactory(account=account)
+    ExchangeParticipant.objects.filter(pk=recipient.pk).update(
+        source_person=PersonFactory(), linked_account=account
+    )
+
+    assert chosen(santa, santa_user) is None
+
+
+def test_persons_without_account_do_not_match_a_recipient_without_account(santa, santa_user):
+    PersonFactory(owner=santa_user)
+
+    assert chosen(santa, santa_user) is None
+
+
+def test_person_of_the_santa_comes_before_a_shared_one(santa, recipient, santa_user):
+    account = UserFactory()
+    imported = PersonFactory(account=account)
+    share(imported, santa_user, PermissionLevel.VIEWER)
+    ExchangeParticipant.objects.filter(pk=recipient.pk).update(
+        source_person=imported, linked_account=account
+    )
+    assert chosen(santa, santa_user) == f"person:{imported.person_id}"
+
     mine = PersonFactory(account=account, owner=santa_user)
 
-    assert planning.plan_prefill(santa, santa_user) == {"recipient": f"person:{mine.person_id}"}
+    assert chosen(santa, santa_user) == f"person:{mine.person_id}"
 
 
 def test_new_person_names(santa, recipient, santa_user):
+    def names():
+        prefill = planning.plan_prefill(santa, santa_user)
+        return prefill["new_person-first_name"], prefill.get("new_person-family_name")
+
     ExchangeParticipant.objects.filter(pk=recipient.pk).update(name="Chloe Anne Martin")
-    assert planning.plan_prefill(santa, santa_user) == {
-        "new_person-first_name": "Chloe",
-        "new_person-family_name": "Anne Martin",
-    }
+    assert names() == ("Chloe", "Anne Martin")
     ExchangeParticipant.objects.filter(pk=recipient.pk).update(name="Zed")
-    assert planning.plan_prefill(santa, santa_user) == {"new_person-first_name": "Zed"}
+    assert names() == ("Zed", None)
 
 
 def test_plan_gift_view_opens_a_new_gift_plan(santa, santa_user):
@@ -95,6 +121,25 @@ def test_plan_gift_view_opens_a_new_gift_plan(santa, santa_user):
     target = urlparse(response["Location"])
     assert target.path == reverse("gift_manager:relation_create")
     assert "new_person-first_name" in parse_qs(target.query)
+
+
+def test_new_plan_starts_with_the_date_and_budget_of_the_exchange(santa, exchange, santa_user):
+    exchange.name = "Family 2026"
+    exchange.budget = 30
+    exchange.currency = "EUR"
+    exchange.save()
+    client = Client()
+    client.force_login(santa_user)
+
+    response = client.get(
+        reverse("gift_manager:secret_santa_plan_gift", args=[santa.participant_id]), follow=True
+    )
+
+    form = response.context["form"]
+    assert form["gift_date"].value() == exchange.exchange_date.isoformat()
+    assert form["comment"].value() == 'Secret Santa "Family 2026"\nBudget: €30.00'
+    # The budget is not the price of the gift
+    assert not form["price"].value()
 
 
 def test_plan_gift_view_scoping(santa, exchange, santa_user):

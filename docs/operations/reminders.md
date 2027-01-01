@@ -45,6 +45,14 @@ Nothing is recorded for `--dry-run` or when there was nothing to report. The wee
 uses the same date: on a day other than Monday, a weekly user is due when their last digest is dated
 before that week's Monday.
 
+## Secret Santa Updates
+
+The same run tells each Secret Santa when the person they drew changed their wishes or their note
+after the draw (`gift_manager.secret_santa.emails.send_wish_updates`). It groups the changes of the
+day in one email, until the day of the exchange, and needs no opt-in: each email has a link that
+stops the emails of that exchange. A failed email is tried again by the next run. `--dry-run` counts
+them, and `--user` leaves them out.
+
 ## Required Settings
 
 - `SITE_BASE_URL`: public base URL without trailing slash, for example
@@ -94,7 +102,8 @@ Then deploy to production and check, in the Vercel dashboard:
 1. Settings > Cron Jobs lists `/cron/send-gift-digest/`. If the deployment fails on the `crons`
    entry, the configuration is not accepted: report it rather than working around it.
 2. Run it once from that page ("Run") and open "View Logs". A 200 with the counts
-   (`sent`, `skipped`, `already_sent`, `failed`) is success. The response never contains user data.
+   (`sent`, `skipped`, `already_sent`, `failed`, `wish_updates_sent`, `wish_updates_failed`) is
+   success. The response never contains user data.
    If you get a 400 `DisallowedHost`, add the host Vercel used (shown in the log) to `ALLOWED_HOSTS`.
 3. To trigger it yourself, for example to test with an opted-in account:
    `curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/cron/send-gift-digest/`.

@@ -453,3 +453,52 @@ def test_guest_page_offers_only_what_works_without_javascript(
         expect(page.locator("#theme-toggle")).to_be_hidden()
     finally:
         context.close()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.frontend
+@pytest.mark.e2e
+@pytest.mark.parametrize("can_share", [True, False])
+def test_organizer_hands_out_a_personal_link(
+    browser: Browser, browser_context_args, live_server, seed_data_e2e, can_share
+):
+    exchange = service.create_exchange(
+        seed_data_e2e.alice, name="Office 2026", exchange_date=timezone.localdate()
+    )
+    guest = service.add_participant(exchange, name="Ann")
+    context = browser.new_context(
+        **{**browser_context_args, "viewport": {"width": 390, "height": 844}}
+    )
+    # Neither the share sheet nor the clipboard of the device can be read by a test
+    share = "data => { window.handedOut = data.url; return Promise.resolve(); }"
+    context.add_init_script(
+        f"""
+        Object.defineProperty(navigator, "share", {{ value: {share if can_share else "undefined"} }});
+        Object.defineProperty(navigator, "clipboard", {{
+            value: {{ writeText: text => {{ window.handedOut = text; return Promise.resolve(); }} }},
+        }});
+        """
+    )
+    try:
+        page = context.new_page()
+        login_as(page, live_server.url, "alice")
+        detail = reverse("gift_manager:secret_santa_detail", args=[exchange.exchange_id])
+        open_page(page, f"{live_server.url}{detail}")
+        page.locator(".secret-santa-show-link > summary").click()
+        page.locator(".secret-santa-show-link-confirm").click()
+        link = page.locator(".secret-santa-revealed-link")
+        copy = link.get_by_role("button", name="Copy link")
+        copy.click()
+        expect(link.get_by_role("button", name="Copied")).to_be_visible()
+        assert page.evaluate("window.handedOut").endswith(f"/secret-santa/p/{guest.token}/")
+
+        share_button = link.get_by_role("button", name="Share")
+        if can_share:
+            page.evaluate("window.handedOut = null")
+            share_button.click()
+            assert page.evaluate("window.handedOut") == link.locator("input").input_value()
+        else:
+            expect(share_button).to_be_hidden()
+        screenshot(page, f"personal-link-share-{can_share}")
+    finally:
+        context.close()

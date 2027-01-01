@@ -1376,8 +1376,7 @@ msgstr ""
 "destinataires, cadeaux et projets de cadeaux."
 
 #: gift_manager/help_topics.py gift_manager/templates/gift_manager/base.html
-#: gift_manager/templates/gift_manager/email/secret_santa_assignment.html
-#: gift_manager/templates/gift_manager/email/secret_santa_invitation.html
+#: gift_manager/templates/gift_manager/email/secret_santa_base.html
 #: gift_manager/templates/gift_manager/home.html
 #: gift_manager/templates/gift_manager/includes/secret_santa_dashboard.html
 #: gift_manager/templates/gift_manager/secret_santa/attach_confirm.html
@@ -2144,6 +2143,40 @@ msgstr "Père Noël secret « %(exchange)s » : votre page, %(participant)s"
 
 #: gift_manager/secret_santa/emails.py
 #, python-format
+msgid "Secret Santa \"%(exchange)s\": new wishes to see, %(participant)s"
+msgstr "Père Noël secret « %(exchange)s » : de nouvelles envies à voir, %(participant)s"
+
+#: gift_manager/secret_santa/planning.py
+#, python-format
+msgid "Secret Santa \"%(exchange)s\""
+msgstr "Père Noël secret « %(exchange)s »"
+
+#: gift_manager/secret_santa/planning.py gift_manager/suggestions/service.py
+#: gift_manager/templates/gift_manager/email/secret_santa_base.html
+#: gift_manager/templates/gift_manager/email/secret_santa_base.txt
+#, python-format
+msgid "Budget: %(budget)s"
+msgstr "Budget : %(budget)s"
+
+#: gift_manager/templates/gift_manager/email/secret_santa_base.html
+#: gift_manager/templates/gift_manager/email/secret_santa_base.txt
+#, python-format
+msgid "Date: %(date)s"
+msgstr "Date : %(date)s"
+
+#: gift_manager/templates/gift_manager/email/secret_santa_wishes_changed.html
+#: gift_manager/templates/gift_manager/email/secret_santa_wishes_changed.txt
+#, python-format
+msgid ""
+"In the Secret Santa \"%(exchange)s\", the person you give a gift to has "
+"changed their wishes or their note. Your personal page shows them:"
+msgstr ""
+"Pour le Père Noël secret « %(exchange)s », la personne à qui vous offrez un "
+"cadeau a modifié ses envies ou son message. Votre page personnelle vous les "
+"montre :"
+
+#: gift_manager/secret_santa/emails.py
+#, python-format
 msgid "Secret Santa \"%(exchange)s\": your link, %(participant)s"
 msgstr "Père Noël secret « %(exchange)s » : votre lien, %(participant)s"
 
@@ -2516,11 +2549,6 @@ msgstr "Noté %(rating)s/5 en moyenne"
 #: gift_manager/suggestions/service.py
 msgid "Suggestion not found."
 msgstr "Suggestion introuvable."
-
-#: gift_manager/suggestions/service.py
-#, python-format
-msgid "Budget: %(budget)s"
-msgstr "Budget : %(budget)s"
 
 #: gift_manager/suggestions/tastes.py
 msgid "Tick at least one line to share."
@@ -3563,10 +3591,8 @@ msgstr "Si vous ne connaissez pas %(sender_name)s, ignorez cet email."
 msgid "To accept the invitation, open this link:"
 msgstr "Pour accepter l'invitation, ouvrez ce lien :"
 
-#: gift_manager/templates/gift_manager/email/secret_santa_assignment.html
-#: gift_manager/templates/gift_manager/email/secret_santa_assignment.txt
-#: gift_manager/templates/gift_manager/email/secret_santa_invitation.html
-#: gift_manager/templates/gift_manager/email/secret_santa_invitation.txt
+#: gift_manager/templates/gift_manager/email/secret_santa_base.html
+#: gift_manager/templates/gift_manager/email/secret_santa_base.txt
 #, python-format
 msgid "Hello %(name)s,"
 msgstr "Bonjour %(name)s,"
@@ -3581,26 +3607,21 @@ msgstr ""
 "%(organizer)s organise le Père Noël secret « %(exchange)s ». Votre page "
 "personnelle vous indique à qui vous offrez un cadeau :"
 
-#: gift_manager/templates/gift_manager/email/secret_santa_assignment.html
-#: gift_manager/templates/gift_manager/email/secret_santa_invitation.html
+#: gift_manager/templates/gift_manager/email/secret_santa_base.html
 msgid "Open my personal page"
 msgstr "Ouvrir ma page personnelle"
 
-#: gift_manager/templates/gift_manager/email/secret_santa_assignment.html
-#: gift_manager/templates/gift_manager/email/secret_santa_assignment.txt
-#: gift_manager/templates/gift_manager/email/secret_santa_invitation.html
-#: gift_manager/templates/gift_manager/email/secret_santa_invitation.txt
+#: gift_manager/templates/gift_manager/email/secret_santa_base.html
+#: gift_manager/templates/gift_manager/email/secret_santa_base.txt
 msgid "This link is yours alone: do not share it."
 msgstr "Ce lien n'est qu'à vous : ne le partagez pas."
 
-#: gift_manager/templates/gift_manager/email/secret_santa_assignment.html
-#: gift_manager/templates/gift_manager/email/secret_santa_invitation.html
+#: gift_manager/templates/gift_manager/email/secret_santa_base.html
 #: gift_manager/templates/gift_manager/secret_santa/stop_emails.html
 msgid "Stop emails for this exchange"
 msgstr "Ne plus recevoir d'emails pour cet échange"
 
-#: gift_manager/templates/gift_manager/email/secret_santa_assignment.txt
-#: gift_manager/templates/gift_manager/email/secret_santa_invitation.txt
+#: gift_manager/templates/gift_manager/email/secret_santa_base.txt
 msgid "To stop receiving emails for this exchange, open this link:"
 msgstr "Pour ne plus recevoir d'emails pour cet échange, ouvrez ce lien :"
 
@@ -4366,6 +4387,14 @@ msgstr ""
 msgid "Before the draw, participants can say what they would like to receive."
 msgstr ""
 "Avant le tirage, les participants peuvent dire ce qu'ils aimeraient recevoir."
+
+#: gift_manager/templates/gift_manager/help/topics/secret-santa.html
+msgid ""
+"When someone changes their wishes or their note after the draw, their Santa "
+"gets an email, at most once a day."
+msgstr ""
+"Quand quelqu'un modifie ses envies ou son message après le tirage, son Père "
+"Noël reçoit un email, au plus une fois par jour."
 
 #: gift_manager/templates/gift_manager/help/topics/secret-santa.html
 msgid "Create an exchange, add the participants, then draw."

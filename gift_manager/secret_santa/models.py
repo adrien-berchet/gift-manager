@@ -154,6 +154,10 @@ class ExchangeParticipant(models.Model):
     # The linked account confirmed which real wishes its Santa may see
     wishlist_confirmed = models.BooleanField(default=False)
     shared_wishes = models.ManyToManyField("gift_manager.Wish", blank=True, related_name="+")
+    # Changed after the draw what their Santa sees, and that Santa was not emailed about it yet
+    santa_to_tell = models.BooleanField(default=False)
+    # The last day their Santa was emailed about such a change, at most once a day
+    santa_told_on = models.DateField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

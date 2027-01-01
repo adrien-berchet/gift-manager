@@ -2,6 +2,7 @@
 
 import random
 import re
+from datetime import date
 from datetime import timedelta
 
 import pytest
@@ -86,6 +87,23 @@ def test_email_names_the_participant_and_holds_the_personal_and_stop_links(excha
     assert message.extra_headers["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
     html = message.alternatives[0][0]
     assert me.token in html
+
+
+@pytest.mark.parametrize("kind", [emails.ASSIGNMENT, emails.INVITATION, emails.WISHES_CHANGED])
+def test_every_email_gives_the_date_and_the_budget(exchange, kind):
+    exchange.exchange_date = date(2026, 12, 24)
+    exchange.budget = 30
+    exchange.currency = "EUR"
+    me = ExchangeParticipantFactory(exchange=exchange)
+
+    message = emails._build_message(me, me.email, build, kind)
+    for content in (message.body, message.alternatives[0][0]):
+        assert "Date: Dec. 24, 2026" in content
+        assert "Budget: €30.00" in content
+
+    exchange.budget = None
+    message = emails._build_message(me, me.email, build, kind)
+    assert "Budget" not in message.body + message.alternatives[0][0]
 
 
 def test_email_never_contains_the_guidelines_nor_the_recipient_name(exchange):

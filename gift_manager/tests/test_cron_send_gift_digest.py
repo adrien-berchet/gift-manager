@@ -15,6 +15,7 @@ from gift_manager.tests.factories import UserFactory
 
 SECRET = "a-long-enough-cron-secret"
 BASE_URL = "https://gifts.example.com"
+NO_WISH_UPDATE = {"wish_updates_sent": 0, "wish_updates_failed": 0}
 
 
 @pytest.fixture(autouse=True)
@@ -51,7 +52,13 @@ class TestAuthorization:
         response = call(client)
 
         assert response.status_code == 200
-        assert response.json() == {"sent": 1, "skipped": 0, "already_sent": 0, "failed": 0}
+        assert response.json() == {
+            "sent": 1,
+            "skipped": 0,
+            "already_sent": 0,
+            "failed": 0,
+            **NO_WISH_UPDATE,
+        }
         assert len(mail.outbox) == 1
         assert response["Cache-Control"] == "no-store"
 
@@ -113,7 +120,7 @@ class TestBehaviour:
         second = call(client).json()
 
         assert first["sent"] == 1
-        assert second == {"sent": 0, "skipped": 0, "already_sent": 1, "failed": 0}
+        assert second == {"sent": 0, "skipped": 0, "already_sent": 1, "failed": 0, **NO_WISH_UPDATE}
         assert len(mail.outbox) == 1
 
     def test_nothing_to_report_sends_nothing(self, client):
@@ -121,7 +128,13 @@ class TestBehaviour:
 
         response = call(client)
 
-        assert response.json() == {"sent": 0, "skipped": 1, "already_sent": 0, "failed": 0}
+        assert response.json() == {
+            "sent": 0,
+            "skipped": 1,
+            "already_sent": 0,
+            "failed": 0,
+            **NO_WISH_UPDATE,
+        }
         assert mail.outbox == []
 
     def test_a_failing_recipient_gives_a_500_and_the_others_are_still_sent(self, client):

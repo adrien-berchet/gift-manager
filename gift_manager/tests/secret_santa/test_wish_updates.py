@@ -1,0 +1,217 @@
+"""Tests of the email telling a Santa that their recipient changed their wishes or note."""
+
+import random
+from datetime import timedelta
+
+import pytest
+from django.core import mail
+from django.core.cache import cache
+from django.core.mail import EmailMultiAlternatives
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.utils import timezone
+
+from gift_manager.secret_santa import emails
+from gift_manager.secret_santa import participation
+from gift_manager.secret_santa import service
+from gift_manager.secret_santa.models import Exchange
+from gift_manager.secret_santa.models import ExchangeParticipant
+from gift_manager.tests.factories import ExchangeFactory
+from gift_manager.tests.factories import ExchangeParticipantFactory
+from gift_manager.tests.factories import UserFactory
+from gift_manager.tests.factories import WishFactory
+
+pytestmark = pytest.mark.django_db
+
+
+def build(path):
+    return f"https://gifts.example.com{path}"
+
+
+def send():
+    """Run the daily sending and return the emails it sent."""
+    before = len(mail.outbox)
+    emails.send_wish_updates(build)
+    return mail.outbox[before:]
+
+
+def next_day():
+    """Make what was sent today look like it was sent yesterday."""
+    ExchangeParticipant.objects.filter(santa_told_on__isnull=False).update(
+        santa_told_on=timezone.localdate() - timedelta(days=1)
+    )
+
+
+@pytest.fixture(autouse=True)
+def _settings(settings):
+    settings.SITE_BASE_URL = "https://gifts.example.com"
+    cache.clear()
+    yield
+    cache.clear()
+
+
+@pytest.fixture
+def exchange():
+    exchange = ExchangeFactory(name="Family", budget=30, currency="EUR")
+    for name in ("Anna", "Bruno", "Chloe", "David"):
+        ExchangeParticipantFactory(exchange=exchange, name=name)
+    service.run_draw(exchange, rng=random.Random(1))  # noqa: S311 - reproducible test
+    return exchange
+
+
+@pytest.fixture
+def anna(exchange):
+    return ExchangeParticipant.objects.select_related("exchange").get(
+        exchange=exchange, name="Anna"
+    )
+
+
+@pytest.fixture
+def santa(anna):
+    return ExchangeParticipant.objects.get(gives_to=anna)
+
+
+def test_changes_of_the_day_make_one_email_to_the_santa_only(anna, santa):
+    participation.add_exchange_wish(anna, title="Blue scarf")
+    participation.add_exchange_wish(anna, title="Green tea")
+    participation.save_note(anna, "No wool")
+
+    (message,) = send()
+
+    assert message.to == [santa.email]
+    assert f"/secret-santa/p/{santa.token}/" in message.body
+    content = message.subject + message.body + message.alternatives[0][0]
+    # Whoever reads this email must not learn who was drawn, nor what they want
+    for secret in ("Anna", "Blue scarf", "Green tea", "No wool"):
+        assert secret not in content
+    assert send() == []
+
+
+def test_a_second_change_of_the_day_waits_for_the_next_day(anna, santa):
+    participation.save_note(anna, "No wool")
+    assert len(send()) == 1
+
+    participation.save_note(anna, "No wool, no silk")
+    assert send() == []
+
+    next_day()
+    assert [message.to for message in send()] == [[santa.email]]
+
+
+def test_removing_a_wish_is_a_change(anna):
+    wish = participation.add_exchange_wish(anna, title="Blue scarf")
+    send()
+    next_day()
+
+    participation.delete_exchange_wish(anna, wish.wish_id)
+
+    assert len(send()) == 1
+
+
+def test_sharing_other_wishes_of_the_account_is_a_change(anna):
+    account = UserFactory()
+    wish = WishFactory(wisher=account)
+    participation.attach_account(anna, account)
+    assert send() == []
+
+    participation.save_shared_wishes(anna, account, [wish.wish_id])
+    assert len(send()) == 1
+
+    next_day()
+    participation.save_shared_wishes(anna, account, [wish.wish_id])
+    assert send() == []
+
+    participation.detach_account(anna, account)
+    assert len(send()) == 1
+
+
+def test_saving_the_same_note_is_not_a_change(anna):
+    participation.save_note(anna, "No wool")
+    send()
+    next_day()
+
+    participation.save_note(anna, " No wool ")
+
+    assert send() == []
+
+
+def test_changes_made_before_the_draw_are_not_news():
+    exchange = ExchangeFactory()
+    people = [ExchangeParticipantFactory(exchange=exchange) for _ in range(3)]
+    participation.save_note(people[0], "No wool")
+    service.run_draw(exchange)
+
+    assert send() == []
+
+
+def test_a_new_santa_is_not_told_about_earlier_changes(anna, exchange, santa):
+    participation.save_note(anna, "No wool")
+    service.run_draw(exchange)
+    assert send() == []
+
+    participation.save_note(anna, "No silk")
+    santa = ExchangeParticipant.objects.select_related("exchange").get(gives_to=anna)
+    service.remove_and_repair(santa)
+    assert send() == []
+
+
+@pytest.mark.parametrize("change", [{"emails_stopped": True}, {"email_address": None}])
+def test_santa_without_emails_gets_nothing(anna, santa, change):
+    ExchangeParticipant.objects.filter(pk=santa.pk).update(**change)
+    participation.save_note(anna, "No wool")
+
+    assert send() == []
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"status": Exchange.Status.CLOSED},
+        {"exchange_date": timezone.localdate() - timedelta(days=1)},
+    ],
+)
+def test_nothing_is_sent_once_the_exchange_is_over(anna, exchange, change):
+    participation.save_note(anna, "No wool")
+    Exchange.objects.filter(pk=exchange.pk).update(**change)
+
+    assert send() == []
+
+
+def test_organizer_cannot_see_that_a_santa_was_told(anna, santa):
+    participation.save_note(anna, "No wool")
+    send()
+
+    santa.refresh_from_db()
+    assert santa.last_emailed_at is None
+
+
+def test_failed_or_refused_email_is_sent_by_the_next_run(anna, monkeypatch, settings):
+    participation.save_note(anna, "No wool")
+
+    def fail(self, *args, **kwargs):
+        raise OSError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(EmailMultiAlternatives, "send", fail)
+        with pytest.raises(CommandError, match="1 email"):
+            call_command("send_gift_digest")
+
+    limit = settings.SECRET_SANTA_EMAIL_LIMIT
+    settings.SECRET_SANTA_EMAIL_LIMIT = 0
+    assert send() == []
+
+    settings.SECRET_SANTA_EMAIL_LIMIT = limit
+    assert len(send()) == 1
+
+
+def test_daily_command_sends_the_updates(anna, capsys):
+    participation.save_note(anna, "No wool")
+
+    call_command("send_gift_digest", dry_run=True)
+    assert "Would send 1 Secret Santa wish update" in capsys.readouterr().out
+    call_command("send_gift_digest", user=UserFactory().username)
+    assert mail.outbox == []
+
+    call_command("send_gift_digest")
+    assert "Sent 1 Secret Santa wish update" in capsys.readouterr().out
+    assert len(mail.outbox) == 1

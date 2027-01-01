@@ -185,7 +185,7 @@ class TestSelection:
 
         with (
             mock.patch.object(mail.EmailMultiAlternatives, "send", flaky_send),
-            pytest.raises(CommandError, match="1 digest"),
+            pytest.raises(CommandError, match="1 email"),
         ):
             run()
 

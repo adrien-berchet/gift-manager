@@ -38,11 +38,9 @@
     {% trans "Anyone with this link can see your active wishes without an account, and nothing else." %}
   </p>
   {% if wishlist_share_url %}
-    <div class="input-group mb-3">
-      <input type="text" class="form-control" id="wishlist-share-url" value="{{ wishlist_share_url }}" readonly aria-label="{% trans 'Share link' %}">
-      <button type="button" class="btn btn-outline-secondary" data-copy-target="wishlist-share-url" data-copied-label="{% trans 'Copied' %}">
-        <i class="fas fa-copy me-1" aria-hidden="true"></i><span data-copy-label>{% trans "Copy link" %}</span>
-      </button>
+    <div class="mb-3">
+      {% trans "Share link" as share_link_label %}
+      {% include "gift_manager/includes/copy_link_field.html" with id="wishlist-share-url" url=wishlist_share_url label=share_link_label only %}
     </div>
     <div class="d-flex gap-2 flex-wrap">
       <form method="post" action="{% url 'gift_manager:wishlist_share_regenerate' %}">
