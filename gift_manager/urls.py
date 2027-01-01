@@ -200,6 +200,16 @@ urlpatterns = [
         views.public_list_item_remove,
         name="public_list_item_remove",
     ),
+    path(
+        "public-lists/<uuid:list_id>/contributions/<uuid:reservation_id>/received/",
+        views.public_list_mark_received,
+        name="public_list_mark_received",
+    ),
+    path(
+        "public-lists/<uuid:list_id>/contributions/<uuid:reservation_id>/cancel/",
+        views.public_list_cancel_promise,
+        name="public_list_cancel_promise",
+    ),
     # Public gift lists: pages of the guests, by secret token and without login
     path(
         "public-lists/l/<str:token>/",
@@ -217,6 +227,12 @@ urlpatterns = [
         name="public_list_reserve",
     ),
     path(
+        "public-lists/l/<str:token>/<uuid:item_id>/contribute/",
+        views.public_list_reserve,
+        {"contributes": True},
+        name="public_list_contribute",
+    ),
+    path(
         "public-lists/g/<str:token>/",
         views.public_list_guest,
         name="public_list_guest",
@@ -227,9 +243,9 @@ urlpatterns = [
         name="public_list_confirm",
     ),
     path(
-        "public-lists/g/<str:token>/<uuid:reservation_id>/quantity/",
-        views.public_list_change_quantity,
-        name="public_list_change_quantity",
+        "public-lists/g/<str:token>/<uuid:reservation_id>/change/",
+        views.public_list_change_offer,
+        name="public_list_change_offer",
     ),
     path(
         "public-lists/g/<str:token>/<uuid:reservation_id>/cancel/",

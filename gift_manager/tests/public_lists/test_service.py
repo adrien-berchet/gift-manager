@@ -68,16 +68,31 @@ def test_confirming_uses_what_the_reservation_became(monkeypatch):
 
 @pytest.mark.skipif(connection.vendor != "postgresql", reason="Row locks need PostgreSQL")
 @pytest.mark.django_db(transaction=True)
-def test_two_guests_never_take_the_last_one():
+@pytest.mark.parametrize(
+    ("fields", "offer"),
+    [
+        ({"quantity": 3}, {"quantity": 1}),
+        (
+            {
+                "price": 35,
+                "accepts_contributions": True,
+                "public_list__payment_url": "https://pay.example.com/",
+            },
+            {"amount": 10},
+        ),
+    ],
+    ids=["quantity", "contribution"],
+)
+def test_guests_together_never_offer_more_than_wanted(fields, offer):
     """Reservations that start together are served one after the other."""
-    item = PublicListItemFactory(quantity=3)
+    item = PublicListItemFactory(**fields)
     guests = [PublicListGuestFactory(public_list=item.public_list) for _ in range(8)]
     start = Barrier(len(guests))
 
     def reserve(guest):
         try:
             start.wait(timeout=10)
-            service.reserve(item, guest, quantity=1, confirmed=True)
+            service.reserve(item, guest, **offer, confirmed=True)
         except service.PublicListError:
             return False
         finally:

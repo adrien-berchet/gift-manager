@@ -1,0 +1,5 @@
+{% load i18n %}
+{# Copies an input or a text of the page (js/copy-link.js). Needs its id and the label of the button; ``what`` tells several buttons apart. #}
+<button type="button" class="btn btn-sm btn-outline-secondary" data-copy-target="{{ id }}" data-copied-label="{% trans 'Copied' %}">
+  <i class="fas fa-copy me-1" aria-hidden="true"></i><span data-copy-label>{{ label }}</span>{% if what %}<span class="visually-hidden">: {{ what }}</span>{% endif %}
+</button>

@@ -4,22 +4,24 @@
  */
 (function () {
     const CHECK_INTERVAL_MS = 100;
-    // A refreshed list can still render or sort its rows shortly after its request ended
-    const QUIET_MS = 300;
+    // A refreshed list can still render or sort its rows shortly after its request ended. Counted in
+    // checks, not in time: time also passes while the page is too busy rendering to check
+    const QUIET_CHECKS = 4;
     const MAX_WAIT_MS = 5000;
     const HIGHLIGHT_MS = 2000;
-    // The lists being refreshed after the creation, and the form panel still closing over them
-    const UNSETTLED = '.htmx-request, .htmx-settling, [aria-busy="true"], .offcanvas-backdrop';
+    // The lists being refreshed after the creation, the bar that covers a grid while it renders, and
+    // the form panel still closing over them
+    const UNSETTLED = '.htmx-request, .htmx-settling, [aria-busy="true"], .gridjs-loading-bar, ' +
+        '.offcanvas-backdrop';
     const ITEM = 'tr, li, article, .explorer-nav-link, .recipient-row, .relation-item, ' +
         '.member-item, .gift-item';
 
     function whenPageSettled(callback) {
         const startedAt = Date.now();
-        let quietSince = startedAt;
+        let quietChecks = 0;
         const timer = setInterval(function () {
-            const now = Date.now();
-            if (document.querySelector(UNSETTLED)) quietSince = now;
-            if (now - quietSince < QUIET_MS && now - startedAt < MAX_WAIT_MS) return;
+            quietChecks = document.querySelector(UNSETTLED) ? 0 : quietChecks + 1;
+            if (quietChecks < QUIET_CHECKS && Date.now() - startedAt < MAX_WAIT_MS) return;
             clearInterval(timer);
             callback();
         }, CHECK_INTERVAL_MS);

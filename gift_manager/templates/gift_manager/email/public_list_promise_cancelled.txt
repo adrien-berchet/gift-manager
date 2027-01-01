@@ -1,0 +1,3 @@
+{% extends "gift_manager/email/public_list_base.txt" %}
+{% load i18n custom_filters %}
+{% block message %}{% blocktrans with gift=item.title amount=reservation.amount|format_price:public_list.currency %}The organizer cancelled your contribution of {{ amount }} to "{{ gift }}", because the money did not arrive. If you did send it, contact the organizer.{% endblocktrans %}{% endblock %}

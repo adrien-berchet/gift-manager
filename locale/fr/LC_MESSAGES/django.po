@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 21:16+0100\n"
+"POT-Creation-Date: 2027-01-01 21:59+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -2144,6 +2144,11 @@ msgstr "Trop d'emails ont été envoyés aujourd'hui. Réessayez demain."
 
 #: gift_manager/public_lists/emails.py
 #, python-format
+msgid "\"%(list)s\": confirm your contribution"
+msgstr "« %(list)s » : confirmez votre participation"
+
+#: gift_manager/public_lists/emails.py
+#, python-format
 msgid "\"%(list)s\": confirm your reservation"
 msgstr "« %(list)s » : confirmez votre réservation"
 
@@ -2151,6 +2156,11 @@ msgstr "« %(list)s » : confirmez votre réservation"
 #, python-format
 msgid "\"%(list)s\": a gift you reserved has changed"
 msgstr "« %(list)s » : un cadeau que vous avez réservé a changé"
+
+#: gift_manager/public_lists/emails.py
+#, python-format
+msgid "\"%(list)s\": your contribution was cancelled"
+msgstr "« %(list)s » : votre participation a été annulée"
 
 #: gift_manager/public_lists/forms.py
 #: gift_manager/templates/gift_manager/public_lists/guest_page.html
@@ -2164,6 +2174,31 @@ msgid ""
 msgstr ""
 "Montrée seulement aux invités qui ont confirmé leur adresse email, sur leur "
 "page personnelle."
+
+#: gift_manager/public_lists/forms.py
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "IBAN"
+msgstr "IBAN"
+
+#: gift_manager/public_lists/forms.py
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "Account holder"
+msgstr "Titulaire du compte"
+
+#: gift_manager/public_lists/forms.py
+msgid ""
+"The exact name on the account: banks compare it with the IBAN before a "
+"transfer."
+msgstr ""
+"Le nom exact du compte : les banques le comparent à l'IBAN avant un virement."
+
+#: gift_manager/public_lists/forms.py
+msgid "Payment link"
+msgstr "Lien de paiement"
+
+#: gift_manager/public_lists/forms.py
+msgid "A link to your own page on PayPal or another service."
+msgstr "Un lien vers votre page personnelle sur PayPal ou un autre service."
 
 #: gift_manager/public_lists/forms.py
 msgid "Shown to the guests at the top of the list."
@@ -2180,6 +2215,10 @@ msgstr ""
 #: gift_manager/public_lists/forms.py
 msgid "Without a date, you see the reservations once you close the list."
 msgstr "Sans date, vous voyez les réservations quand vous fermez la liste."
+
+#: gift_manager/public_lists/forms.py
+msgid "Give the name of the holder of this account."
+msgstr "Indiquez le nom du titulaire de ce compte."
 
 #: gift_manager/public_lists/forms.py gift_manager/public_lists/models.py
 msgid "The link shows"
@@ -2204,12 +2243,33 @@ msgid "How many you would like. Guests share them out."
 msgstr "Combien vous en souhaitez. Les invités se les répartissent."
 
 #: gift_manager/public_lists/forms.py
+msgid ""
+"Several guests share the price, for a quantity of 1. Without a price, the "
+"gift is a pot: everyone gives what they want."
+msgstr ""
+"Plusieurs invités se partagent le prix, pour une quantité de 1. Sans prix, "
+"le cadeau est une cagnotte : chacun donne ce qu'il veut."
+
+#: gift_manager/public_lists/forms.py
 msgid "Groups the gifts of a long list, such as \"Bedroom\"."
 msgstr "Regroupe les cadeaux d'une longue liste, par exemple « Chambre »."
+
+#: gift_manager/public_lists/forms.py
+msgid "Guests can only contribute to a quantity of 1."
+msgstr "Les invités ne peuvent participer que pour une quantité de 1."
+
+#: gift_manager/public_lists/forms.py
+msgid "Leave the price empty to let guests give any amount."
+msgstr ""
+"Laissez le prix vide pour que les invités donnent le montant de leur choix."
 
 #: gift_manager/public_lists/forms.py gift_manager/public_lists/models.py
 msgid "Your name"
 msgstr "Votre nom"
+
+#: gift_manager/public_lists/forms.py
+msgid "Your contribution"
+msgstr "Votre participation"
 
 #: gift_manager/public_lists/forms.py
 msgid "How many do you offer?"
@@ -2282,6 +2342,10 @@ msgid "Approximate price"
 msgstr "Prix indicatif"
 
 #: gift_manager/public_lists/models.py
+msgid "Guests can contribute an amount"
+msgstr "Les invités peuvent participer financièrement"
+
+#: gift_manager/public_lists/models.py
 msgid "Section"
 msgstr "Rubrique"
 
@@ -2318,6 +2382,10 @@ msgid "Public list emails"
 msgstr "Emails de liste publique"
 
 #: gift_manager/public_lists/service.py
+msgid "You already received this contribution."
+msgstr "Vous avez déjà reçu cette participation."
+
+#: gift_manager/public_lists/service.py
 msgid "This list is closed."
 msgstr "Cette liste est fermée."
 
@@ -2335,11 +2403,36 @@ msgstr ""
 "nous vous avons envoyé."
 
 #: gift_manager/public_lists/service.py
+#: gift_manager/templates/gift_manager/public_lists/reserve.html
+msgid "Guests contribute to this gift: it cannot be reserved."
+msgstr "Des invités participent à ce cadeau : il ne peut pas être réservé."
+
+#: gift_manager/public_lists/service.py
 #, python-format
 msgid "Only %(count)d is left."
 msgid_plural "Only %(count)d are left."
 msgstr[0] "Il n'en reste que %(count)d."
 msgstr[1] "Il n'en reste que %(count)d."
+
+#: gift_manager/public_lists/service.py
+#: gift_manager/templates/gift_manager/public_lists/reserve.html
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+msgid "Contributions to this gift are not possible for now."
+msgstr "Il n'est pas possible de participer à ce cadeau pour le moment."
+
+#: gift_manager/public_lists/service.py
+#: gift_manager/templates/gift_manager/public_lists/reserve.html
+msgid "This gift is already funded."
+msgstr "Ce cadeau est déjà financé."
+
+#: gift_manager/public_lists/service.py
+#, python-format
+msgid "Only %(amount)s is left to fund."
+msgstr "Il ne reste que %(amount)s à financer."
+
+#: gift_manager/public_lists/service.py
+msgid "This contribution is already paid."
+msgstr "Cette participation est déjà versée."
 
 #: gift_manager/received_gifts.py
 #, python-format
@@ -3518,6 +3611,7 @@ msgid "Print"
 msgstr "Imprimer"
 
 #: gift_manager/templates/gift_manager/base.html
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
 msgid "Copy"
 msgstr "Copier"
 
@@ -3929,6 +4023,16 @@ msgstr "Ce lien n'est qu'à vous : ne le partagez pas."
 #: gift_manager/templates/gift_manager/email/public_list_confirm.txt
 #, python-format
 msgid ""
+"You want to contribute to \"%(gift)s\". Open your personal page and confirm: "
+"your contribution is counted for 24 hours."
+msgstr ""
+"Vous souhaitez participer à « %(gift)s ». Ouvrez votre page personnelle et "
+"confirmez : votre participation est comptée pendant 24 heures."
+
+#: gift_manager/templates/gift_manager/email/public_list_confirm.html
+#: gift_manager/templates/gift_manager/email/public_list_confirm.txt
+#, python-format
+msgid ""
 "You want to take care of \"%(gift)s\". Open your personal page and confirm: "
 "the gift is kept for you for 24 hours."
 msgstr ""
@@ -3940,6 +4044,18 @@ msgstr ""
 msgid ""
 "If you did not ask for this, ignore this email: nothing will be reserved."
 msgstr "Si vous n'avez rien demandé, ignorez cet email : rien ne sera réservé."
+
+#: gift_manager/templates/gift_manager/email/public_list_item_changed.html
+#: gift_manager/templates/gift_manager/email/public_list_item_changed.txt
+#, python-format
+msgid ""
+"\"%(gift)s\", to which you contribute, is no longer in the list. Your "
+"contribution is kept. If you did not send the money yet, you can cancel on "
+"your personal page."
+msgstr ""
+"« %(gift)s », auquel vous participez, n'est plus dans la liste. Votre "
+"participation est conservée. Si vous n'avez pas encore envoyé l'argent, vous "
+"pouvez annuler sur votre page personnelle."
 
 #: gift_manager/templates/gift_manager/email/public_list_item_changed.html
 #: gift_manager/templates/gift_manager/email/public_list_item_changed.txt
@@ -3964,6 +4080,17 @@ msgstr ""
 "La quantité souhaitée pour « %(gift)s », que vous avez réservé, a baissé : "
 "%(quantity)s au total. Votre réservation est gardée. Si vous n'avez pas "
 "encore acheté le cadeau, vous pouvez la modifier sur votre page personnelle."
+
+#: gift_manager/templates/gift_manager/email/public_list_promise_cancelled.html
+#: gift_manager/templates/gift_manager/email/public_list_promise_cancelled.txt
+#, python-format
+msgid ""
+"The organizer cancelled your contribution of %(amount)s to \"%(gift)s\", "
+"because the money did not arrive. If you did send it, contact the organizer."
+msgstr ""
+"L'organisateur a annulé votre participation de %(amount)s à « %(gift)s », "
+"car l'argent n'est pas arrivé. Si vous l'avez bien envoyé, contactez "
+"l'organisateur."
 
 #: gift_manager/templates/gift_manager/email/secret_santa_assignment.html
 #: gift_manager/templates/gift_manager/email/secret_santa_assignment.txt
@@ -4694,6 +4821,48 @@ msgstr ""
 "invités voient seulement ce qui est pris."
 
 #: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid "How guests contribute"
+msgstr "Comment les invités participent"
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"Add an IBAN or a payment link to the list, then tick the gifts that take "
+"contributions. Without a price, such a gift is a pot: everyone gives what "
+"they want."
+msgstr ""
+"Ajoutez un IBAN ou un lien de paiement à la liste, puis cochez les cadeaux "
+"qui acceptent les participations. Sans prix, un tel cadeau est une "
+"cagnotte : chacun donne ce qu'il veut."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"A guest promises an amount and confirms from the email. Their page then "
+"shows your payment details and a reference to copy into the transfer."
+msgstr ""
+"Un invité promet un montant et confirme depuis l'email. Sa page montre alors "
+"vos coordonnées de paiement et une référence à copier dans le virement."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"The money goes straight to you. Say what you received, and cancel a promise "
+"whose money never arrived."
+msgstr ""
+"L'argent vous arrive directement. Indiquez ce que vous avez reçu, et annulez "
+"une promesse dont l'argent n'est jamais arrivé."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid "Once a guest contributes to a gift, nobody can buy it whole any more."
+msgstr ""
+"Dès qu'un invité participe à un cadeau, plus personne ne peut l'acheter en "
+"entier."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"Hiding the reservations also hides the contributions, but not the money that "
+"arrives on your account."
+msgstr "Masquer les réservations masque aussi les participations, mais pas l'argent qui arrive sur votre compte."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
 msgid "Create a list, add the gifts, then open it and share its link."
 msgstr ""
 "Créez une liste, ajoutez les cadeaux, puis ouvrez-la et partagez son lien."
@@ -5274,7 +5443,7 @@ msgstr "Les projets restent pour la même occasion."
 msgid "Saving..."
 msgstr "Enregistrement..."
 
-#: gift_manager/templates/gift_manager/includes/copy_link_field.html
+#: gift_manager/templates/gift_manager/includes/copy_button.html
 msgid "Copied"
 msgstr "Copié"
 
@@ -6994,6 +7163,7 @@ msgid "Total Collected:"
 msgstr "Total collecté :"
 
 #: gift_manager/templates/gift_manager/includes/relation_group_gift_partial.html
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
 msgid "Fully funded"
 msgstr "Entièrement financé"
 
@@ -7948,6 +8118,22 @@ msgstr ""
 "fournisseur d'IA. Les noms des personnes présentes dans l'application sont "
 "d'abord retirés."
 
+#: gift_manager/templates/gift_manager/public_lists/funding.html
+#, python-format
+msgid "%(promised)s promised"
+msgstr "%(promised)s promis"
+
+#: gift_manager/templates/gift_manager/public_lists/funding.html
+#, python-format
+msgid "%(promised)s promised, of which %(received)s received"
+msgstr "%(promised)s promis, dont %(received)s reçus"
+
+#: gift_manager/templates/gift_manager/public_lists/funding.html
+#: gift_manager/templates/gift_manager/public_lists/reserve.html
+#, python-format
+msgid "%(left)s left to fund"
+msgstr "Reste %(left)s à financer"
+
 #: gift_manager/templates/gift_manager/public_lists/guest_page.html
 #: gift_manager/templates/gift_manager/secret_santa/participant_page.html
 #, python-format
@@ -7977,6 +8163,34 @@ msgid "This list is closed: nothing can be reserved any more."
 msgstr "Cette liste est fermée : plus rien ne peut être réservé."
 
 #: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "Send your contribution"
+msgstr "Envoyer votre participation"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid ""
+"Send the money yourself, with the reference so that the organizer recognizes "
+"it."
+msgstr ""
+"Envoyez l'argent vous-même, avec la référence pour que l'organisateur le "
+"reconnaisse."
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "Open the payment page"
+msgstr "Ouvrir la page de paiement"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid ""
+"The organizer removed the payment details: ask them how to send the money."
+msgstr ""
+"L'organisateur a retiré les coordonnées de paiement : demandez-lui comment "
+"envoyer l'argent."
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+#, python-format
+msgid "Reference for \"%(gift)s\": %(amount)s"
+msgstr "Référence pour « %(gift)s » : %(amount)s"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
 msgid "What you offer"
 msgstr "Ce que vous offrez"
 
@@ -7987,11 +8201,32 @@ msgstr "Vous en offrez %(quantity)s"
 
 #: gift_manager/templates/gift_manager/public_lists/guest_page.html
 msgid ""
+"This gift is no longer in the list. If you did not send the money yet, you "
+"can cancel."
+msgstr ""
+"Ce cadeau n'est plus dans la liste. Si vous n'avez pas encore envoyé "
+"l'argent, vous pouvez annuler."
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid ""
 "This gift is no longer in the list. If you did not buy it yet, you can "
 "cancel."
 msgstr ""
 "Ce cadeau n'est plus dans la liste. Si vous ne l'avez pas encore acheté, "
 "vous pouvez annuler."
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+#, python-format
+msgid "You contribute %(amount)s"
+msgstr "Vous participez à hauteur de %(amount)s"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "The organizer received it. Thank you!"
+msgstr "L'organisateur l'a reçue. Merci !"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "You sent the money. Thank you!"
+msgstr "Vous avez envoyé l'argent. Merci !"
 
 #: gift_manager/templates/gift_manager/public_lists/guest_page.html
 msgid "You bought it. Thank you!"
@@ -8002,8 +8237,16 @@ msgid "Change"
 msgstr "Modifier"
 
 #: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "Not sent yet"
+msgstr "Pas encore envoyé"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
 msgid "Not bought yet"
 msgstr "Pas encore acheté"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "I sent the money"
+msgstr "J'ai envoyé l'argent"
 
 #: gift_manager/templates/gift_manager/public_lists/guest_page.html
 msgid "I bought it"
@@ -8035,6 +8278,10 @@ msgstr "Ajouter un cadeau"
 #: gift_manager/templates/gift_manager/public_lists/item_form.html
 msgid "Add to the list"
 msgstr "Ajouter à la liste"
+
+#: gift_manager/templates/gift_manager/public_lists/item_summary.html
+msgid "Pot: any amount"
+msgstr "Cagnotte : montant libre"
 
 #: gift_manager/templates/gift_manager/public_lists/list_detail.html
 msgid "Share the list"
@@ -8092,6 +8339,18 @@ msgid "The reservations stay hidden until you close the list."
 msgstr "Les réservations restent cachées jusqu'à ce que vous fermiez la liste."
 
 #: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid ""
+"Some gifts take contributions, but the list has no account nor payment link: "
+"guests cannot contribute yet."
+msgstr ""
+"Des cadeaux acceptent les participations, mais la liste n'a ni compte ni "
+"lien de paiement : les invités ne peuvent pas encore participer."
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Add them"
+msgstr "Les ajouter"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
 #: gift_manager/templates/gift_manager/public_lists/shared_list.html
 #, python-format
 msgid "Quantity: %(quantity)s"
@@ -8111,12 +8370,36 @@ msgid "waiting for the guest to confirm"
 msgstr "en attente de confirmation par l'invité"
 
 #: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "received"
+msgstr "reçu"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "sent, according to the guest"
+msgstr "envoyé, selon l'invité"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "promised"
+msgstr "promis"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
 msgid "bought"
 msgstr "acheté"
 
 #: gift_manager/templates/gift_manager/public_lists/list_detail.html
 msgid "reserved"
 msgstr "réservé"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Not received yet"
+msgstr "Pas encore reçu"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "I received it"
+msgstr "Je l'ai reçu"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Cancel the contribution"
+msgstr "Annuler la participation"
 
 #: gift_manager/templates/gift_manager/public_lists/list_detail.html
 #: gift_manager/templates/gift_manager/public_lists/shared_list.html
@@ -8126,6 +8409,15 @@ msgstr "Aucun cadeau dans cette liste pour l'instant."
 #: gift_manager/templates/gift_manager/public_lists/list_detail.html
 msgid "Remove the gift"
 msgstr "Retirer le cadeau"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+#, python-format
+msgid ""
+"Cancel it if the %(amount)s of %(name)s never arrived: they can be funded "
+"again, and the guest is told by email."
+msgstr ""
+"Annulez-la si les %(amount)s de %(name)s ne sont jamais arrivés : ils sont "
+"de nouveau à financer, et l'invité est prévenu par email."
 
 #: gift_manager/templates/gift_manager/public_lists/list_detail.html
 #, python-format
@@ -8173,6 +8465,21 @@ msgstr ""
 msgid "Edit the list"
 msgstr "Modifier la liste"
 
+#: gift_manager/templates/gift_manager/public_lists/list_form.html
+msgid "Contributions of the guests"
+msgstr "Participations des invités"
+
+#: gift_manager/templates/gift_manager/public_lists/list_form.html
+msgid ""
+"Fill in an account, a payment link or both, then choose the gifts that take "
+"contributions. The money goes straight to you: Gift Manager only shows these "
+"details to the guests who confirmed their email address."
+msgstr ""
+"Indiquez un compte, un lien de paiement ou les deux, puis choisissez les "
+"cadeaux qui acceptent les participations. L'argent vous arrive directement : "
+"Gift Manager montre seulement ces coordonnées aux invités qui ont confirmé "
+"leur adresse email."
+
 #: gift_manager/templates/gift_manager/public_lists/list_index.html
 #, python-format
 msgid "%(counter)s gift"
@@ -8183,6 +8490,11 @@ msgstr[1] "%(counter)s cadeaux"
 #: gift_manager/templates/gift_manager/public_lists/list_index.html
 msgid "No public list yet."
 msgstr "Aucune liste publique pour l'instant."
+
+#: gift_manager/templates/gift_manager/public_lists/reserve.html
+#, python-format
+msgid "You contribute as %(name)s."
+msgstr "Vous participez en tant que %(name)s."
 
 #: gift_manager/templates/gift_manager/public_lists/reserve.html
 #, python-format
@@ -8201,8 +8513,29 @@ msgstr[0] "Il en reste %(counter)s."
 msgstr[1] "Il en reste %(counter)s."
 
 #: gift_manager/templates/gift_manager/public_lists/reserve.html
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
+msgid "Contribute"
+msgstr "Participer"
+
+#: gift_manager/templates/gift_manager/public_lists/reserve.html
 msgid "Reserve"
 msgstr "Réserver"
+
+#: gift_manager/templates/gift_manager/public_lists/reserve.html
+msgid ""
+"You do not pay here: you then see how to send the money yourself to the "
+"organizer."
+msgstr ""
+"Vous ne payez pas ici : vous verrez ensuite comment envoyer vous-même "
+"l'argent à l'organisateur."
+
+#: gift_manager/templates/gift_manager/public_lists/reserve.html
+msgid ""
+"You will get an email to confirm. Your contribution is counted for 24 hours "
+"meanwhile."
+msgstr ""
+"Vous recevrez un email pour confirmer. Votre participation est comptée "
+"pendant 24 heures en attendant."
 
 #: gift_manager/templates/gift_manager/public_lists/reserve.html
 msgid ""
@@ -8230,10 +8563,10 @@ msgstr "Dernière étape : confirmez depuis l'email que nous vous avons envoyé.
 
 #: gift_manager/templates/gift_manager/public_lists/shared_list.html
 msgid ""
-"The gift is kept for you for 24 hours. If the email does not arrive, look in "
-"your spam folder, or ask again with the button of the gift."
+"What you chose is kept for you for 24 hours. If the email does not arrive, "
+"look in your spam folder, or ask again with the button of the gift."
 msgstr ""
-"Le cadeau vous est gardé pendant 24 heures. Si l'email n'arrive pas, "
+"Votre choix est gardé pour vous pendant 24 heures. Si l'email n'arrive pas, "
 "regardez dans vos courriers indésirables, ou redemandez-le avec le bouton du "
 "cadeau."
 
@@ -9029,6 +9362,10 @@ msgid "Enter a valid http or https URL."
 msgstr "Saisissez une adresse http ou https valide."
 
 #: gift_manager/validators.py
+msgid "Enter a valid IBAN."
+msgstr "Saisissez un IBAN valide."
+
+#: gift_manager/validators.py
 #, python-format
 msgid "Enter a date between %(first)s and %(last)s."
 msgstr "Saisissez une date entre %(first)s et %(last)s."
@@ -9621,6 +9958,14 @@ msgstr[1] "%(count)d invités qui avaient réservé ce cadeau ont été prévenu
 #: gift_manager/views/public_lists.py
 msgid "Gift removed from the list."
 msgstr "Cadeau retiré de la liste."
+
+#: gift_manager/views/public_lists.py
+msgid "Contribution cancelled. The guest was told by email."
+msgstr "Participation annulée. L'invité a été prévenu par email."
+
+#: gift_manager/views/public_lists.py
+msgid "Contribution cancelled. The guest was not told."
+msgstr "Participation annulée. L'invité n'a pas été prévenu."
 
 #: gift_manager/views/public_lists.py
 msgid "The email could not be sent. Try again later."

@@ -50,6 +50,8 @@ class TestReminderOffer(BaseE2ETest):
         expect(offer).to_be_hidden()
         panel.locator("[data-bs-dismiss=offcanvas]").first.click()
         expect(offer).to_be_visible()
+        # The closed panel gives the focus back a little later, which must not happen after the answer
+        expect(page.locator("#getting-started a[href$='/gifts/create/']").first).to_be_focused()
 
         offer.get_by_role("button", name="Yes, turn on").click()
         confirmation = page.locator("#reminder-offer .toast")

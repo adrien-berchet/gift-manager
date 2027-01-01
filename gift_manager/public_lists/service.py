@@ -23,8 +23,11 @@ from gift_manager.public_lists.models import PublicListItem
 from gift_manager.public_lists.models import PublicListReservation
 from gift_manager.public_lists.models import new_token
 from gift_manager.public_lists.models import private_digest
+from gift_manager.templatetags.custom_filters import format_price
 
 if TYPE_CHECKING:
+    from decimal import Decimal
+
     from django.contrib.auth.models import User
     from django.db.models import QuerySet
 
@@ -93,6 +96,15 @@ def remove_item(item: PublicListItem) -> None:
             item.delete()
 
 
+def cancel_promise(reservation: PublicListReservation) -> None:
+    """Cancel a contribution whose money never arrived."""
+    with transaction.atomic():
+        reservation = PublicListReservation.objects.select_for_update().get(pk=reservation.pk)
+        if reservation.received:
+            raise PublicListError(gettext("You already received this contribution."))
+        reservation.delete()
+
+
 # ---------------------------------------------------------------------------
 # Guests
 # ---------------------------------------------------------------------------
@@ -116,41 +128,59 @@ def _lock_item(item: PublicListItem) -> PublicListItem:
     return locked
 
 
-def _available(item: PublicListItem, *, besides: PublicListReservation | None = None) -> int:
-    """Return how many of a locked item a guest can take, besides their own reservation."""
+def _refusal(
+    item: PublicListItem,
+    *,
+    quantity: int,
+    amount: Decimal | None,
+    besides: PublicListReservation | None = None,
+) -> str:
+    """Return why a guest cannot offer this of a locked item, or nothing when they can.
+
+    ``besides`` is the reservation of this guest, which must not count against them.
+    """
     if item.removed:
-        return 0
-    holding = item.reservations.holding()
+        return gettext("This gift is no longer in the list.")
+    others = item.reservations.holding()
     if besides is not None:
-        holding = holding.exclude(pk=besides.pk)
-    return max(item.quantity - holding.total(), 0)
-
-
-def _check_available(
-    item: PublicListItem, quantity: int, *, besides: PublicListReservation | None = None
-) -> None:
-    if item.removed:
-        raise PublicListError(gettext("This gift is no longer in the list."))
-    available = _available(item, besides=besides)
-    if quantity <= available:
-        return
-    if available == 0:
+        others = others.exclude(pk=besides.pk)
+    available = max(item.quantity - others.total(), 0)
+    # Never both bought and funded
+    if available == 0 or (amount is not None and others.total()):
         # The hint is for a guest who comes back from another browser. Everyone gets it: who
         # reserved stays private
-        raise PublicListError(
-            gettext(
-                "Someone already takes care of this gift. If it is you, look for the email we "
-                "sent you."
-            )
+        return gettext(
+            "Someone already takes care of this gift. If it is you, look for the email we sent you."
         )
-    raise PublicListError(
-        ngettext(
+    promised = others.promised()
+    if amount is not None:
+        return _amount_refusal(item, amount, promised)
+    if item.is_pot or promised:
+        return gettext("Guests contribute to this gift: it cannot be reserved.")
+    if quantity > available:
+        return ngettext(
             "Only %(count)d is left.",
             "Only %(count)d are left.",
             available,
-        )
-        % {"count": available}
-    )
+        ) % {"count": available}
+    return ""
+
+
+def _amount_refusal(item: PublicListItem, amount: Decimal, promised: Decimal) -> str:
+    if not (item.accepts_contributions and item.public_list.has_payment_details):
+        return gettext("Contributions to this gift are not possible for now.")
+    if item.price is None or promised + amount <= item.price:
+        return ""
+    if promised >= item.price:
+        return gettext("This gift is already funded.")
+    return gettext("Only %(amount)s is left to fund.") % {
+        "amount": format_price(item.price - promised, item.public_list.currency)
+    }
+
+
+def _check_available(item: PublicListItem, **offer) -> None:
+    if refusal := _refusal(item, **offer):
+        raise PublicListError(refusal)
 
 
 def find_guest(public_list: PublicList, email: str) -> PublicListGuest | None:
@@ -183,12 +213,13 @@ def reserve(
     item: PublicListItem,
     guest: PublicListGuest,
     *,
-    quantity: int,
+    quantity: int = 0,
+    amount: Decimal | None = None,
     message: str = "",
     confirmed: bool,
     replaces: PublicListReservation | None = None,
 ) -> PublicListReservation:
-    """Reserve an item, at once or until the guest confirms.
+    """Reserve a number of an item or contribute an amount, at once or until the guest confirms.
 
     ``replaces`` is a request of the same visitor that still waits for a confirmation: they can ask
     again with another address. The caller must know that it is theirs, and not rely on the address
@@ -202,19 +233,20 @@ def reserve(
         _check_open(item.public_list)
         now = timezone.now()
         if confirmed:
-            done = guest.reservations.filter(item=item, confirmed_at__isnull=False).first()
+            done = guest.reservations.ongoing().filter(item=item).first()
             if done is not None:
                 return done
         if replaces is not None:
             # It may have been confirmed while this waited for the item
             replaces = item.reservations.filter(pk=replaces.pk, confirmed_at__isnull=True).first()
-        _check_available(item, quantity, besides=replaces)
+        _check_available(item, quantity=quantity, amount=amount, besides=replaces)
         if replaces is not None:
             replaces.delete()
         return PublicListReservation.objects.create(
             guest=guest,
             item=item,
             quantity=quantity,
+            amount=amount,
             message=message,
             held_until=now + HOLD_DURATION,
             confirmed_at=now if confirmed else None,
@@ -243,10 +275,9 @@ def confirm(guest: PublicListGuest, *, name: str) -> list[PublicListItem]:
             if reservation is None:
                 continue
             # The same request twice comes from a guest who asked again from another browser
-            pending.filter(item=item, quantity=reservation.quantity).exclude(
-                pk=reservation.pk
-            ).delete()
-            if reservation.quantity <= _available(item, besides=reservation):
+            offer = {"quantity": reservation.quantity, "amount": reservation.amount}
+            pending.filter(item=item, **offer).exclude(pk=reservation.pk).delete()
+            if not _refusal(item, **offer, besides=reservation):
                 reservation.confirmed_at = timezone.now()
                 reservation.save(update_fields=["confirmed_at"])
                 confirmed_items.add(item.pk)
@@ -261,18 +292,32 @@ def confirm(guest: PublicListGuest, *, name: str) -> list[PublicListItem]:
     return gone
 
 
-def change_quantity(reservation: PublicListReservation, quantity: int) -> None:
-    """Change a confirmed reservation; taking fewer is possible even on a removed item."""
+def _lock_reservation(reservation: PublicListReservation) -> None:
+    """Lock and refresh a reservation that its guest changes; the money already sent is final."""
+    reservation.refresh_from_db(from_queryset=PublicListReservation.objects.select_for_update())
+    if reservation.is_paid:
+        raise PublicListError(gettext("This contribution is already paid."))
+
+
+def change_offer(reservation: PublicListReservation, value: int | Decimal) -> None:
+    """Change the quantity or the amount; offering less is possible even on a removed item."""
+    field = "amount" if reservation.is_contribution else "quantity"
     with transaction.atomic():
         item = _lock_item(reservation.item)
         _check_open(item.public_list)
-        reservation.refresh_from_db(
-            fields=["quantity"], from_queryset=PublicListReservation.objects.select_for_update()
-        )
-        if quantity > reservation.quantity:
-            _check_available(item, quantity, besides=reservation)
-        reservation.quantity = quantity
-        reservation.save(update_fields=["quantity"])
+        _lock_reservation(reservation)
+        offer = {"quantity": reservation.quantity, "amount": reservation.amount, field: value}
+        if value > getattr(reservation, field):
+            _check_available(item, **offer, besides=reservation)
+        setattr(reservation, field, value)
+        reservation.save(update_fields=[field])
+
+
+def cancel(reservation: PublicListReservation) -> None:
+    """Cancel what a guest offers, at their request."""
+    with transaction.atomic():
+        _lock_reservation(reservation)
+        reservation.delete()
 
 
 def erase_old_addresses() -> None:

@@ -1,5 +1,5 @@
 {% extends "gift_manager/public_lists/guest_base.html" %}
-{% load i18n %}
+{% load i18n custom_filters %}
 {% block content %}
 <p class="small"><a href="{% url 'gift_manager:public_list_shared' public_list.token %}"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i>{% trans "Back to the list" %}</a></p>
 <h1 class="h3 mb-1 text-break">{{ item.title }}</h1>
@@ -8,14 +8,14 @@
 
 {% if public_list.is_closed %}
 <p>{% trans "This list is closed: nothing can be reserved any more." %}</p>
-{% elif not item.remaining and not form.is_bound %}
-<p>{% trans "Someone already takes care of this gift. If it is you, look for the email we sent you." %}</p>
+{% elif not is_available and not form.is_bound %}
+<p>{% if not item.remaining or contributes and item.taken %}{% trans "Someone already takes care of this gift. If it is you, look for the email we sent you." %}{% elif not contributes %}{% trans "Guests contribute to this gift: it cannot be reserved." %}{% elif item.left_to_fund == 0 %}{% trans "This gift is already funded." %}{% else %}{% trans "Contributions to this gift are not possible for now." %}{% endif %}</p>
 {% else %}
 <div class="card">
     <div class="card-body">
         {% if guest %}
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <span class="text-break">{% blocktrans with name=guest.name %}You reserve as {{ name }}.{% endblocktrans %}</span>
+            <span class="text-break">{% if contributes %}{% blocktrans with name=guest.name %}You contribute as {{ name }}.{% endblocktrans %}{% else %}{% blocktrans with name=guest.name %}You reserve as {{ name }}.{% endblocktrans %}{% endif %}</span>
             {% if can_forget_guest %}
             <form method="post" action="{% url 'gift_manager:public_list_forget_guest' public_list.token %}">
                 {% csrf_token %}
@@ -26,14 +26,20 @@
         {% endif %}
         <form method="post" novalidate>
             {% csrf_token %}
+            {% if contributes %}
+            {% include "gift_manager/includes/forms/field.html" with field=form.amount suffix=public_list.currency %}
+            {% if item.left_to_fund is not None %}{% with left=item.left_to_fund|format_price:public_list.currency %}<p class="form-text mt-n2 mb-3">{% blocktrans %}{{ left }} left to fund{% endblocktrans %}</p>{% endwith %}{% endif %}
+            {% else %}
             {% include "gift_manager/includes/forms/field.html" with field=form.quantity %}
             {% if item.quantity > 1 %}<p class="form-text mt-n2 mb-3">{% blocktrans count counter=item.remaining %}{{ counter }} is left.{% plural %}{{ counter }} are left.{% endblocktrans %}</p>{% endif %}
+            {% endif %}
             {% if form.name %}{% include "gift_manager/includes/forms/field.html" with field=form.name %}{% endif %}
             {% if form.email %}{% include "gift_manager/includes/forms/field.html" with field=form.email %}{% endif %}
             {% include "gift_manager/includes/forms/field.html" with field=form.message %}
-            <button type="submit" class="btn btn-primary w-100"><i class="fas fa-gift me-1" aria-hidden="true"></i>{% trans "Reserve" %}</button>
+            <button type="submit" class="btn btn-primary w-100">{% if contributes %}<i class="fas fa-coins me-1" aria-hidden="true"></i>{% trans "Contribute" %}{% else %}<i class="fas fa-gift me-1" aria-hidden="true"></i>{% trans "Reserve" %}{% endif %}</button>
         </form>
-        {% if form.email %}<p class="small text-muted mt-3 mb-0">{% trans "You will get an email to confirm. The gift is kept for you for 24 hours meanwhile." %}</p>{% endif %}
+        {% if contributes %}<p class="small text-muted mt-3 mb-0">{% trans "You do not pay here: you then see how to send the money yourself to the organizer." %}</p>{% endif %}
+        {% if form.email %}<p class="small text-muted mt-3 mb-0">{% if contributes %}{% trans "You will get an email to confirm. Your contribution is counted for 24 hours meanwhile." %}{% else %}{% trans "You will get an email to confirm. The gift is kept for you for 24 hours meanwhile." %}{% endif %}</p>{% endif %}
     </div>
 </div>
 {% endif %}

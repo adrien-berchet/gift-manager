@@ -1,13 +1,16 @@
 """Public gift list models: a list, its items, its guests and their reservations.
 
 Guests have no account: a guest is a name, an email address and a secret token that opens their
-personal page. What is left of an item is always computed from its reservations.
+personal page. What is left of an item is always computed from its reservations: a guest takes a
+number of it, or contributes an amount to its price.
 """
 
 from __future__ import annotations
 
 import secrets
+import textwrap
 import uuid
+from decimal import Decimal
 
 from django.conf import settings
 from django.core.validators import MaxValueValidator
@@ -54,6 +57,18 @@ def private_digest(value: str) -> str:
     ).hexdigest()
 
 
+def _decoded(field: str) -> property:
+    """Give access in clear to a field that is stored encoded for privacy."""
+
+    def read(instance) -> str:
+        return decode_email(getattr(instance, field)) or ""
+
+    def write(instance, value: str) -> None:
+        setattr(instance, field, encode_email(value) or "")
+
+    return property(read, write)
+
+
 class PublicList(models.Model):
     """A list of gifts that an organizer shares through a secret link."""
 
@@ -81,8 +96,11 @@ class PublicList(models.Model):
         gettext_lazy("Date"), null=True, blank=True, validators=[validate_year]
     )
     welcome_text = models.TextField(gettext_lazy("Welcome text"), blank=True, max_length=2000)
-    # Stored encoded for privacy - use the delivery_address property for decoded access
+    # Stored encoded for privacy - use the properties below for decoded access
     encoded_delivery_address = models.TextField(blank=True, editable=False)
+    encoded_iban = models.TextField(blank=True, editable=False)
+    encoded_account_holder = models.TextField(blank=True, editable=False)
+    encoded_payment_url = models.TextField(blank=True, editable=False)
     # Copied from the organizer's profile at creation, so the prices keep their meaning
     currency = models.CharField(max_length=3, editable=False)
     token = models.CharField(max_length=64, unique=True, editable=False, default=new_token)
@@ -107,14 +125,19 @@ class PublicList(models.Model):
     def __str__(self) -> str:
         return str(self.title)
 
-    @property
-    def delivery_address(self) -> str:
-        """Get the decoded delivery address."""
-        return decode_email(self.encoded_delivery_address) or ""
+    delivery_address = _decoded("encoded_delivery_address")
+    iban = _decoded("encoded_iban")
+    account_holder = _decoded("encoded_account_holder")
+    payment_url = _decoded("encoded_payment_url")
 
-    @delivery_address.setter
-    def delivery_address(self, value: str) -> None:
-        self.encoded_delivery_address = encode_email(value) or ""
+    @property
+    def grouped_iban(self) -> str:
+        """Return the IBAN as banks print it, in groups of four characters."""
+        return " ".join(textwrap.wrap(self.iban, 4))
+
+    @property
+    def has_payment_details(self) -> bool:
+        return bool(self.encoded_iban or self.encoded_payment_url)
 
     @property
     def is_draft(self) -> bool:
@@ -152,14 +175,36 @@ class PublicListReservationQuerySet(models.QuerySet):
     def total(self) -> int:
         return self.aggregate(total=Coalesce(Sum("quantity"), 0))["total"]
 
+    def promised(self) -> Decimal:
+        return self.aggregate(total=Coalesce(Sum("amount"), Decimal(0)))["total"]
+
+    def ongoing(self) -> models.QuerySet:
+        """Return the confirmed ones that the guest changes instead of making another one.
+
+        Once its money is sent, a contribution stays as it is and the guest can add another one.
+        """
+        return self.filter(confirmed_at__isnull=False).filter(
+            Q(amount__isnull=True) | Q(bought=False, received=False)
+        )
+
 
 class PublicListItemQuerySet(models.QuerySet):
     """QuerySet of the items of public lists."""
 
     def for_display(self) -> models.QuerySet:
-        """Return the items in the order of the list, with the number already ``taken``."""
+        """Return the items in the order of the list, with what the guests offer.
+
+        That is the number already ``taken``, and the amounts ``promised`` and, of these, already
+        ``received_amount``.
+        """
         return self.annotate(
-            taken=Coalesce(Sum("reservations__quantity", filter=_holding("reservations__")), 0)
+            taken=Coalesce(Sum("reservations__quantity", filter=_holding("reservations__")), 0),
+            promised=Coalesce(
+                Sum("reservations__amount", filter=_holding("reservations__")), Decimal(0)
+            ),
+            received_amount=Coalesce(
+                Sum("reservations__amount", filter=Q(reservations__received=True)), Decimal(0)
+            ),
         ).order_by(
             by_name("section"),
             models.F("priority").desc(nulls_last=True),
@@ -192,6 +237,9 @@ class PublicListItem(models.Model):
         blank=True,
         validators=[MinValueValidator(0)],
     )
+    accepts_contributions = models.BooleanField(
+        gettext_lazy("Guests can contribute an amount"), default=False
+    )
     section = models.CharField(gettext_lazy("Section"), max_length=60, blank=True)
     priority = models.PositiveSmallIntegerField(
         gettext_lazy("Priority"), choices=WishPriority.choices, null=True, blank=True
@@ -214,6 +262,36 @@ class PublicListItem(models.Model):
     def remaining(self) -> int:
         """Return how many are left (needs ``for_display``); 0 if more are reserved than wanted."""
         return max(self.quantity - self.taken, 0)
+
+    @property
+    def is_pot(self) -> bool:
+        """Return whether guests give what they want: there is nothing to buy."""
+        return self.accepts_contributions and self.price is None
+
+    @property
+    def left_to_fund(self) -> Decimal | None:
+        """Return the amount still missing (needs ``for_display``); None without a price."""
+        return None if self.price is None else max(self.price - self.promised, Decimal(0))
+
+    @property
+    def can_be_bought(self) -> bool:
+        """Return whether a guest can offer it (needs ``for_display``): never bought and funded."""
+        return self.remaining > 0 and not self.promised and not self.is_pot
+
+    @property
+    def can_be_funded(self) -> bool:
+        """Return whether a guest can contribute (needs ``for_display``)."""
+        return (
+            self.accepts_contributions
+            and self.public_list.has_payment_details
+            and not self.taken
+            and self.left_to_fund != 0
+        )
+
+    @property
+    def is_complete(self) -> bool:
+        """Return whether nothing is left to offer (needs ``for_display``)."""
+        return self.remaining == 0 or (self.promised > 0 and self.left_to_fund == 0)
 
 
 class PublicListGuest(models.Model):
@@ -251,19 +329,24 @@ class PublicListGuest(models.Model):
 
 
 class PublicListReservation(models.Model):
-    """A number of an item that a guest takes care of."""
+    """A number of an item that a guest takes care of, or an amount they contribute to it."""
 
     reservation_id = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
     guest = models.ForeignKey(
         PublicListGuest, on_delete=models.CASCADE, related_name="reservations"
     )
     item = models.ForeignKey(PublicListItem, on_delete=models.CASCADE, related_name="reservations")
+    # 0 for a contribution
     quantity = models.PositiveSmallIntegerField(default=1)
+    amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     message = models.TextField(blank=True, max_length=MAX_MESSAGE_LENGTH)
     # Until then the gift is kept for a guest who did not confirm yet
     held_until = models.DateTimeField()
     confirmed_at = models.DateTimeField(null=True, blank=True)
+    # The guest says that the gift is bought, or that the money is sent
     bought = models.BooleanField(default=False)
+    # The organizer says that the money of a contribution arrived
+    received = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     objects = PublicListReservationQuerySet.as_manager()
@@ -272,6 +355,14 @@ class PublicListReservation(models.Model):
         ordering = ["created_at", "pk"]
         verbose_name = gettext_lazy("Public list reservation")
         verbose_name_plural = gettext_lazy("Public list reservations")
+        constraints = [
+            models.CheckConstraint(
+                # A check that is NULL passes, hence the explicit test of the amount
+                condition=Q(amount__isnull=True, quantity__gt=0)
+                | Q(amount__isnull=False, amount__gt=0, quantity=0),
+                name="public_list_reservation_quantity_or_amount",
+            )
+        ]
 
     def __str__(self) -> str:
         return f"{self.guest} - {self.item} x{self.quantity}"
@@ -279,6 +370,20 @@ class PublicListReservation(models.Model):
     @property
     def is_held(self) -> bool:
         return self.held_until > timezone.now()
+
+    @property
+    def is_contribution(self) -> bool:
+        return self.amount is not None
+
+    @property
+    def is_paid(self) -> bool:
+        """Return whether the money of a contribution is on its way, or arrived."""
+        return self.is_contribution and (self.bought or self.received)
+
+    @property
+    def reference(self) -> str:
+        """Return a short text that lets the organizer recognize a bank transfer."""
+        return f"GM-{self.reservation_id.hex[:8].upper()}"
 
 
 class PublicListEmail(models.Model):

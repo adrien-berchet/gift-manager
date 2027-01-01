@@ -1,0 +1,12 @@
+{% load i18n custom_filters %}
+{# What guests promised for an item, and what is left. What arrived is part of the surprise. #}
+{% if item.promised %}
+<p class="mb-0">
+    {% with promised=item.promised|format_price:public_list.currency received=item.received_amount|format_price:public_list.currency %}
+    <strong>{% if public_list.hides_reservations %}{% blocktrans %}{{ promised }} promised{% endblocktrans %}{% else %}{% blocktrans %}{{ promised }} promised, of which {{ received }} received{% endblocktrans %}{% endif %}</strong>
+    {% endwith %}
+    {% if item.left_to_fund %}
+    {% with left=item.left_to_fund|format_price:public_list.currency %}<span class="d-block small text-muted">{% blocktrans %}{{ left }} left to fund{% endblocktrans %}</span>{% endwith %}
+    {% endif %}
+</p>
+{% endif %}

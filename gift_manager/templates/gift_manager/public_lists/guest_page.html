@@ -1,5 +1,5 @@
 {% extends "gift_manager/public_lists/guest_base.html" %}
-{% load i18n %}
+{% load i18n custom_filters %}
 {% block content %}
 <h1 class="h3 mb-1 text-break">{{ public_list.title }}</h1>
 <p class="text-muted text-break">{% blocktrans with name=guest.name %}Personal page of {{ name }}{% endblocktrans %}</p>
@@ -16,7 +16,7 @@
             {% for reservation in pending %}
             <li class="d-flex justify-content-between align-items-center gap-2 py-2">
                 <span class="text-break">
-                    {{ reservation.item.title }}{% if reservation.quantity > 1 %} × {{ reservation.quantity }}{% endif %}
+                    {{ reservation.item.title }}{% if reservation.quantity > 1 %} × {{ reservation.quantity }}{% elif reservation.is_contribution %}: {{ reservation.amount|format_price:public_list.currency }}{% endif %}
                     {% if reservation.message %}<span class="d-block small text-muted">{{ reservation.message|linebreaksbr }}</span>{% endif %}
                 </span>
                 <form method="post" action="{% url 'gift_manager:public_list_cancel' guest.token reservation.reservation_id %}">
@@ -39,40 +39,77 @@
 </section>
 {% endif %}
 
+{% if to_pay %}
+<section class="card mb-4" aria-labelledby="payment-title">
+    <div class="card-body">
+        <h2 class="h5 card-title" id="payment-title">{% trans "Send your contribution" %}</h2>
+        {% trans "Copy" as copy_label %}
+        {% if public_list.has_payment_details %}
+        <p>{% trans "Send the money yourself, with the reference so that the organizer recognizes it." %}</p>
+        {% if public_list.iban %}
+        {% trans "IBAN" as iban_label %}
+        {% include "gift_manager/public_lists/copy_field.html" with id="payment-iban" label=iban_label value=public_list.grouped_iban copy_value=public_list.iban %}
+        {% trans "Account holder" as holder_label %}
+        {% include "gift_manager/public_lists/copy_field.html" with id="payment-holder" label=holder_label value=public_list.account_holder %}
+        {% endif %}
+        {% with link=public_list.payment_url|safe_http_url %}{% if link %}
+        <p><a class="btn btn-outline-primary" href="{{ link }}" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt me-1" aria-hidden="true"></i>{% trans "Open the payment page" %}</a></p>
+        {% endif %}{% endwith %}
+        {% else %}
+        <p>{% trans "The organizer removed the payment details: ask them how to send the money." %}</p>
+        {% endif %}
+        {% for reservation in to_pay %}
+        {% blocktrans asvar reference_label with gift=reservation.item.title amount=reservation.amount|format_price:public_list.currency %}Reference for "{{ gift }}": {{ amount }}{% endblocktrans %}
+        {% include "gift_manager/public_lists/copy_field.html" with id=reservation.reference label=reference_label value=reservation.reference %}
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
 {% if reservations %}
 <h2 class="h5">{% trans "What you offer" %}</h2>
 {% for reservation in reservations %}
 {% with item=reservation.item %}
-<article class="gift-plan-card h-auto mb-3 {% if reservation.bought %}gift-plan-card--completed{% else %}gift-plan-card--ideas{% endif %}">
-    {% blocktrans asvar count_label with quantity=reservation.quantity %}You offer {{ quantity }}{% endblocktrans %}
+<article class="gift-plan-card h-auto mb-3 {% if reservation.bought or reservation.received %}gift-plan-card--completed{% else %}gift-plan-card--ideas{% endif %}">
+    {% if not reservation.is_contribution %}{% blocktrans asvar count_label with quantity=reservation.quantity %}You offer {{ quantity }}{% endblocktrans %}{% endif %}
     {% include "gift_manager/public_lists/item_summary.html" %}
     {% if item.removed %}
-    <p class="mb-0 text-warning-emphasis">{% trans "This gift is no longer in the list. If you did not buy it yet, you can cancel." %}</p>
+    <p class="mb-0 text-warning-emphasis">{% if reservation.is_contribution %}{% trans "This gift is no longer in the list. If you did not send the money yet, you can cancel." %}{% else %}{% trans "This gift is no longer in the list. If you did not buy it yet, you can cancel." %}{% endif %}</p>
     {% endif %}
-    {% if reservation.bought %}
+    {% if reservation.is_contribution %}
+    <p class="mb-0">{% blocktrans with amount=reservation.amount|format_price:public_list.currency %}You contribute {{ amount }}{% endblocktrans %} <span class="text-muted">({{ reservation.reference }})</span></p>
+    {% if reservation.is_paid %}
+    <p class="mb-0 text-success-emphasis"><i class="fas fa-check-circle me-1" aria-hidden="true"></i>{% if reservation.received %}{% trans "The organizer received it. Thank you!" %}{% else %}{% trans "You sent the money. Thank you!" %}{% endif %}</p>
+    {% endif %}
+    {% elif reservation.bought %}
     <p class="mb-0 text-success-emphasis"><i class="fas fa-check-circle me-1" aria-hidden="true"></i>{% trans "You bought it. Thank you!" %}</p>
     {% endif %}
-    {% if public_list.is_open %}{% if item.quantity > 1 or reservation.quantity > 1 %}
-    <form method="post" action="{% url 'gift_manager:public_list_change_quantity' guest.token reservation.reservation_id %}">
+    {% if public_list.is_open and not reservation.is_paid %}{% if reservation.is_contribution or item.quantity > 1 or reservation.quantity > 1 %}
+    {% firstof reservation.amount_form.amount.id_for_label reservation.quantity_form.quantity.id_for_label as offer_id %}
+    <form method="post" action="{% url 'gift_manager:public_list_change_offer' guest.token reservation.reservation_id %}">
         {% csrf_token %}
-        <label class="form-label small mb-1" for="{{ reservation.quantity_form.quantity.id_for_label }}">{% trans "Quantity" %}</label>
+        <label class="form-label small mb-1" for="{{ offer_id }}">{% if reservation.is_contribution %}{{ reservation.amount_form.amount.label }}{% else %}{% trans "Quantity" %}{% endif %}</label>
         <div class="gift-plan-card-actions justify-content-start align-items-stretch">
-            {{ reservation.quantity_form.quantity }}
+            {{ reservation.amount_form.amount }}{{ reservation.quantity_form.quantity }}
             <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Change" %}</button>
         </div>
     </form>
     {% endif %}{% endif %}
     <div class="gift-plan-card-actions flex-wrap">
+        {% if not reservation.received %}
         <form method="post" action="{% url 'gift_manager:public_list_mark_bought' guest.token reservation.reservation_id %}">
             {% csrf_token %}
             <input type="hidden" name="bought" value="{% if reservation.bought %}0{% else %}1{% endif %}">
-            <button type="submit" class="btn btn-sm {% if reservation.bought %}btn-outline-secondary{% else %}btn-primary{% endif %}">{% if reservation.bought %}{% trans "Not bought yet" %}{% else %}<i class="fas fa-check me-1" aria-hidden="true"></i>{% trans "I bought it" %}{% endif %}</button>
+            <button type="submit" class="btn btn-sm {% if reservation.bought %}btn-outline-secondary{% else %}btn-primary{% endif %}">{% if reservation.bought %}{% if reservation.is_contribution %}{% trans "Not sent yet" %}{% else %}{% trans "Not bought yet" %}{% endif %}{% else %}<i class="fas fa-check me-1" aria-hidden="true"></i>{% if reservation.is_contribution %}{% trans "I sent the money" %}{% else %}{% trans "I bought it" %}{% endif %}{% endif %}</button>
         </form>
+        {% endif %}
         {% include "gift_manager/public_lists/shop_link.html" %}
+        {% if not reservation.is_paid %}
         <form method="post" action="{% url 'gift_manager:public_list_cancel' guest.token reservation.reservation_id %}">
             {% csrf_token %}
             <button type="submit" class="btn btn-sm btn-outline-danger">{% trans "I no longer offer it" %}<span class="visually-hidden">: {{ item.title }}</span></button>
         </form>
+        {% endif %}
     </div>
 </article>
 {% endwith %}

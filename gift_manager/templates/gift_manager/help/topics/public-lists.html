@@ -25,6 +25,17 @@
 </section>
 
 <section>
+  <h2>{% trans "How guests contribute" %}</h2>
+  <ul>
+    <li>{% trans "Add an IBAN or a payment link to the list, then tick the gifts that take contributions. Without a price, such a gift is a pot: everyone gives what they want." %}</li>
+    <li>{% trans "A guest promises an amount and confirms from the email. Their page then shows your payment details and a reference to copy into the transfer." %}</li>
+    <li>{% trans "The money goes straight to you. Say what you received, and cancel a promise whose money never arrived." %}</li>
+    <li>{% trans "Once a guest contributes to a gift, nobody can buy it whole any more." %}</li>
+    <li>{% trans "Hiding the reservations also hides the contributions, but not the money that arrives on your account." %}</li>
+  </ul>
+</section>
+
+<section>
   <h2>{% trans "How to start" %}</h2>
   <p>{% trans "Create a list, add the gifts, then open it and share its link." %}</p>
   <p><a href="{% url 'gift_manager:public_list_create' %}">{% trans "New list" %}</a></p>

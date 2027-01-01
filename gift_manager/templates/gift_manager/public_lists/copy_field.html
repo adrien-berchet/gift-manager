@@ -1,0 +1,9 @@
+{# A payment detail that guests copy into their bank. Needs id, label, value and copy_label. #}
+{# ``copy_value`` is what to copy when the value is written in groups. #}
+<div class="mb-3">
+    <div class="small text-muted">{{ label }}</div>
+    <div class="d-flex justify-content-between align-items-center gap-2">
+        <span class="fw-semibold text-break" id="{{ id }}"{% if copy_value %} data-copy-value="{{ copy_value }}"{% endif %}>{{ value }}</span>
+        {% include "gift_manager/includes/copy_button.html" with what=label label=copy_label %}
+    </div>
+</div>
