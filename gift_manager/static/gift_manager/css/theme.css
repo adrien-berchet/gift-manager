@@ -242,6 +242,10 @@
     --bs-body-bg: #0f172a;
     --bs-secondary-color: #94a3b8;
     --bs-tertiary-color: #cbd5e1;
+    --bs-border-color: var(--border-color);
+    --bs-border-color-translucent: var(--border-color);
+    --bs-link-color: #93c5fd;
+    --bs-link-hover-color: #bfdbfe;
 }
 
 /* Dark mode link colors - high contrast (exclude buttons and menu entries) */
@@ -388,6 +392,26 @@
     color: #cbd5e1;
     opacity: 1;
     cursor: not-allowed;
+}
+
+/* Bootstrap draws the arrow of a list and the knob of a switch as dark images */
+[data-theme="dark"] .form-select {
+    --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23e2e8f0' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+[data-theme="dark"] .form-switch .form-check-input:not(:checked, :focus) {
+    --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%2394a3b8'/%3e%3c/svg%3e");
+}
+
+/* The outline is all there is to see of an empty box. No added specificity: the borders of the
+   checked, focused and unsaved states win. */
+:where([data-theme="dark"]) .form-check-input {
+    border-color: var(--text-muted);
+}
+
+/* The tick and the knob of a checked field are white */
+[data-theme="dark"] .form-check-input:checked {
+    background-color: rgb(var(--bs-primary-rgb));
 }
 
 /* Dark mode input group addons (e.g. the currency next to a price) */

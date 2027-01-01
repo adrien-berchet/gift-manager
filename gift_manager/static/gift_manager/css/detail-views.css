@@ -351,17 +351,9 @@
 [data-theme="dark"] .relation-item,
 [data-theme="dark"] .event-info,
 [data-theme="dark"] .gift-info,
-[data-theme="dark"] .stat-card {
-    background-color: var(--bs-dark);
-    border-color: var(--bs-gray-700);
-}
-
-[data-theme="dark"] .relation-item:hover,
-[data-theme="dark"] .event-info:hover,
-[data-theme="dark"] .gift-info:hover,
-[data-theme="dark"] .stat-card:hover {
-    background-color: var(--bs-gray-800);
-    border-color: var(--bs-primary);
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .group-gift-box {
+    background-color: var(--surface-background);
 }
 
 /* Animation for Detail Content */
@@ -414,21 +406,6 @@
 /* Group Gift Box Styling & Dark Mode Contrast */
 .group-gift-box {
     background-color: var(--color-gray-50);
-}
-
-[data-theme="dark"] .group-gift-box {
-    background-color: var(--bs-gray-800);
-    border-color: var(--bs-gray-700) !important;
-    color: var(--bs-body-color);
-}
-
-[data-theme="dark"] .group-gift-box .text-muted,
-[data-theme="dark"] .group-gift-box .text-body-secondary {
-    color: #cbd5e1 !important;
-}
-
-[data-theme="dark"] .group-gift-box h6 {
-    color: var(--bs-body-color) !important;
 }
 
 [data-theme="dark"] #relation-group-gift .table {
