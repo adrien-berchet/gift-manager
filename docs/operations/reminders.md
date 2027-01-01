@@ -104,11 +104,10 @@ Then deploy to production and check, in the Vercel dashboard:
 1. Observability > Schedules lists `gift-digest`. If the deployment fails on the `schedules`
    entry, the configuration is not accepted: report it rather than working around it.
 2. Open it and click "Run Schedule": this sends the emails due today. The execution history shows
-   whether each run succeeded, and the runtime logs its response. A 200 with the counts
-   (`sent`, `skipped`, `already_sent`, `failed`, `wish_updates_sent`, `wish_updates_failed`) is
-   success. The response never contains user data.
+   whether the run succeeded (a 200).
    If you get a 400 `DisallowedHost`, add the host Vercel used (shown in the log) to `ALLOWED_HOSTS`.
-3. To trigger it yourself, for example to test with an opted-in account:
+3. To see the counts (`sent`, `skipped`, `already_sent`, `failed`, `wish_updates_sent`,
+   `wish_updates_failed`), call the endpoint yourself; the response never contains user data:
    `curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/cron/send-gift-digest/`.
 
 What to know:
