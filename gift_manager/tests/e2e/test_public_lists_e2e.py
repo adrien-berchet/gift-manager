@@ -69,7 +69,8 @@ def test_create_share_reserve_and_confirm(
         guest.goto(shared_url, wait_until="domcontentloaded")
         check_layout(guest, "shared-list")
         guest.get_by_role("link", name=re.compile("I take care of it.*Bodysuits")).click()
-        guest.fill('input[name="quantity"]', "2")
+        guest.get_by_role("button", name="Increase the quantity").click()
+        expect(guest.locator('input[name="quantity"]')).to_have_value("2")
         guest.fill('input[name="name"]', "Grandma Jeanne")
         guest.fill('input[name="email"]', "jeanne@example.com")
         guest.fill('textarea[name="message"]', "So happy for you!")
@@ -86,6 +87,24 @@ def test_create_share_reserve_and_confirm(
         guest.get_by_role("button", name="Yes, I confirm").click()
         expect(guest.get_by_text("1 Main Street")).to_be_visible()
 
+        # The field is as high as the buttons around it, and stops at the quantity of the gift
+        quantity = guest.locator('input[name="quantity"]')
+        change = guest.get_by_role("button", name="Change", exact=True)
+        bought = guest.get_by_role("button", name="I bought it")
+        phone = guest.viewport_size
+        for size in ({"width": 1280, "height": 800}, phone):
+            guest.set_viewport_size(size)
+            heights = {
+                round(element.bounding_box()["height"]) for element in (quantity, change, bought)
+            }
+            assert len(heights) == 1, (size, heights)
+        for _ in range(5):
+            guest.get_by_role("button", name="Increase the quantity").click()
+        expect(quantity).to_have_value("5")
+        guest.get_by_role("button", name="Decrease the quantity").click()
+        change.click()
+        expect(guest.get_by_text("You offer 4")).to_be_visible()
+
         # The second gift needs no email any more
         guest.get_by_role("link", name="Back to the list").click()
         guest.get_by_role("link", name=re.compile("I take care of it.*Pram")).click()
@@ -98,7 +117,7 @@ def test_create_share_reserve_and_confirm(
 
         # The organizer follows what is reserved
         page.reload(wait_until="domcontentloaded")
-        expect(page.get_by_text("2 reserved out of 5")).to_be_visible()
+        expect(page.get_by_text("4 reserved out of 5")).to_be_visible()
         expect(page.get_by_text("Grandma Jeanne")).to_have_count(2)
         check_layout(page, "organizer")
         page.set_viewport_size({"width": 360, "height": 780})

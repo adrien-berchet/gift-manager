@@ -430,13 +430,23 @@ def _render_personal_page(
     request, guest: PublicListGuest, *, status: int = 200, error: str = ""
 ) -> HttpResponse:
     reservations = list(guest.reservations.select_related("item"))
+    confirmed = [r for r in reservations if r.confirmed_at]
+    for reservation in confirmed:
+        form = QuantityForm(
+            initial={"quantity": reservation.quantity}, auto_id=f"%s-{reservation.reservation_id}"
+        )
+        # The gift may have been reduced below what this guest already offers
+        form.fields["quantity"].widget.attrs["max"] = max(
+            reservation.item.quantity, reservation.quantity
+        )
+        reservation.quantity_form = form
     return _render_guest_page(
         request,
         "gift_manager/public_lists/guest_page.html",
         {
             "guest": guest,
             "public_list": guest.public_list,
-            "reservations": [r for r in reservations if r.confirmed_at],
+            "reservations": confirmed,
             "pending": [r for r in reservations if not r.confirmed_at],
             "name_form": None
             if guest.confirmed_at

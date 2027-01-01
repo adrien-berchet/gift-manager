@@ -53,13 +53,13 @@
     <p class="mb-0 text-success-emphasis"><i class="fas fa-check-circle me-1" aria-hidden="true"></i>{% trans "You bought it. Thank you!" %}</p>
     {% endif %}
     {% if public_list.is_open %}{% if item.quantity > 1 or reservation.quantity > 1 %}
-    <form method="post" action="{% url 'gift_manager:public_list_change_quantity' guest.token reservation.reservation_id %}" class="d-flex gap-2 align-items-end">
+    <form method="post" action="{% url 'gift_manager:public_list_change_quantity' guest.token reservation.reservation_id %}">
         {% csrf_token %}
-        <div>
-            <label class="form-label small mb-1" for="quantity-{{ reservation.reservation_id }}">{% trans "Quantity" %}</label>
-            <input type="number" name="quantity" min="1" max="{% if item.quantity > reservation.quantity %}{{ item.quantity }}{% else %}{{ reservation.quantity }}{% endif %}" value="{{ reservation.quantity }}" required class="form-control form-control-sm" id="quantity-{{ reservation.reservation_id }}">
+        <label class="form-label small mb-1" for="{{ reservation.quantity_form.quantity.id_for_label }}">{% trans "Quantity" %}</label>
+        <div class="gift-plan-card-actions justify-content-start align-items-stretch">
+            {{ reservation.quantity_form.quantity }}
+            <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Change" %}</button>
         </div>
-        <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Change" %}</button>
     </form>
     {% endif %}{% endif %}
     <div class="gift-plan-card-actions flex-wrap">
