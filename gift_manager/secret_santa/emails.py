@@ -27,6 +27,7 @@ from django.utils import timezone
 from django.utils import translation
 from django.utils.translation import gettext
 
+from gift_manager.email_layout import layout_context
 from gift_manager.secret_santa.models import Exchange
 from gift_manager.secret_santa.models import ExchangeParticipant
 from gift_manager.secret_santa.service import ExchangeError
@@ -139,12 +140,12 @@ def _build_message(
     stop_url = build_absolute_uri(stop_path(participant))
     with translation.override(_language(participant)):
         context = {
+            **layout_context(build_absolute_uri),
             "participant_name": participant.name,
             "exchange": exchange,
             "organizer_name": organizer_name(exchange),
             "personal_url": personal_url,
             "stop_url": stop_url,
-            "LANGUAGE_CODE": translation.get_language(),
         }
         template = f"gift_manager/email/secret_santa_{kind}"
         message = EmailMultiAlternatives(

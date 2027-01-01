@@ -87,6 +87,7 @@ def test_email_names_the_participant_and_holds_the_personal_and_stop_links(excha
     assert message.extra_headers["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
     html = message.alternatives[0][0]
     assert me.token in html
+    assert 'src="https://gifts.example.com/static' in html
 
 
 @pytest.mark.parametrize("kind", [emails.ASSIGNMENT, emails.INVITATION, emails.WISHES_CHANGED])

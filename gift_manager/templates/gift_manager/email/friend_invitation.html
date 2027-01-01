@@ -1,11 +1,11 @@
-{% load i18n %}<!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE }}">
-<head><meta charset="utf-8"><title>Gift Manager</title></head>
-<body style="font-family: Arial, Helvetica, sans-serif; color: #212529; line-height: 1.5;">
-<p>{% trans "Hello," %}</p>
-<p>{% blocktrans %}{{ sender_name }} invites you to be their friend on Gift Manager, an app to plan gifts together and share wishlists.{% endblocktrans %}</p>
-<p><a href="{{ invitation_link }}" style="display: inline-block; padding: 0.5em 1em; background: #0d6efd; color: #ffffff; text-decoration: none; border-radius: 0.375em;">{% trans "Accept the invitation" %}</a></p>
-{% if expires_at %}<p>{% blocktrans with date=expires_at|date:"DATE_FORMAT" %}The link works until {{ date }}.{% endblocktrans %}</p>{% endif %}
-<p style="color: #6c757d; font-size: 0.875em;">{% blocktrans %}If you do not know {{ sender_name }}, ignore this email.{% endblocktrans %}</p>
-</body>
-</html>
+{% extends "gift_manager/email/base.html" %}
+{% load i18n %}
+{% block icon %}👋{% endblock %}
+{% block heading %}{% trans "Hello," %}{% endblock %}
+{% block content %}
+<p style="margin: 0;">{% blocktrans %}{{ sender_name }} invites you to be their friend on Gift Manager, an app to plan gifts together and share wishlists.{% endblocktrans %}</p>
+{% trans "Accept the invitation" as label %}
+{% include "gift_manager/email/button.html" with url=invitation_link label=label only %}
+{% if expires_at %}<p style="margin: 0;">{% blocktrans with date=expires_at|date:"DATE_FORMAT" %}The link works until {{ date }}.{% endblocktrans %}</p>{% endif %}
+{% endblock %}
+{% block footer %}{% blocktrans %}If you do not know {{ sender_name }}, ignore this email.{% endblocktrans %}{% endblock %}

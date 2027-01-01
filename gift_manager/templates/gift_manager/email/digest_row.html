@@ -1,0 +1,5 @@
+{# One line of the reminder email. Needs url and label; date, more_url and more_label are optional. #}
+<div style="padding: 8px 0; border-top: 1px solid #e5e7eb;">
+  <a href="{{ url }}" style="color: #4f46e5; font-weight: 600; text-decoration: none;">{{ label }}</a>
+  {% if date %}<div style="font-size: 14px; color: #6b7280;">{{ date|date:"DATE_FORMAT" }}{% if more_url %} · <a href="{{ more_url }}" style="color: #4f46e5;">{{ more_label }}</a>{% endif %}</div>{% endif %}
+</div>

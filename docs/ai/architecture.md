@@ -37,6 +37,9 @@
   by the Vercel Cron endpoint `/cron/send-gift-digest/`; see `docs/operations/reminders.md`.
   A view that saves a birthday, an event date or a gift day calls `reminders.offer_reminders`, which
   opens the one-time offer of these emails.
+- HTML emails extend `email/base.html` (logo, card, footer), whose values come from
+  `email_layout.layout_context`. They use inline styles and emoji: mail programs ignore CSS
+  variables and icon fonts.
 - Wishlist share link: `Profile.wishlist_share_token` is the secret of a read-only page
   (`views.wishlist.wishlist_guest`) open to anyone, like the calendar feed. The owner can open
   their own link, so the page must show nothing their wishlist page hides: read wishes through
