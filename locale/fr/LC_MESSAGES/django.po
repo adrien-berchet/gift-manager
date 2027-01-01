@@ -1727,17 +1727,17 @@ msgid "Choose a date."
 msgstr "Choisissez une date."
 
 #: gift_manager/models.py
-#: gift_manager/templates/gift_manager/includes/person_wish_item_partial.html
+#: gift_manager/templates/gift_manager/includes/wish_headline_partial.html
 msgid "Nice to have"
 msgstr "Optionnel"
 
 #: gift_manager/models.py
-#: gift_manager/templates/gift_manager/includes/person_wish_item_partial.html
+#: gift_manager/templates/gift_manager/includes/wish_headline_partial.html
 msgid "Would love"
 msgstr "J'aimerais beaucoup"
 
 #: gift_manager/models.py
-#: gift_manager/templates/gift_manager/includes/person_wish_item_partial.html
+#: gift_manager/templates/gift_manager/includes/wish_headline_partial.html
 msgid "Must have"
 msgstr "Indispensable"
 
@@ -4151,13 +4151,15 @@ msgstr "Suggestions"
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html
 msgid ""
-"Short of ideas? A recipient's page suggests gifts from your catalogue and, "
-"when AI is available, new ideas based on what you know about them. Accept a "
-"suggestion to turn it into a gift plan."
+"Short of ideas? A recipient's page suggests the wishes nobody has claimed yet "
+"when they are your friend, gifts from your catalogue and, when AI is "
+"available, new ideas based on what you know about them. Accept a suggestion "
+"to turn it into a gift plan."
 msgstr ""
-"En panne d'idées ? La page d'un destinataire propose des cadeaux de votre "
-"catalogue et, quand l'IA est disponible, de nouvelles idées d'après ce que "
-"vous savez de lui. Acceptez une suggestion pour en faire un projet de cadeau."
+"En panne d'idées ? La page d'un destinataire propose ses souhaits que "
+"personne n'a encore réservés s'il est votre ami, des cadeaux de votre catalogue et, quand "
+"l'IA est disponible, de nouvelles idées d'après ce que vous savez de lui. "
+"Acceptez une suggestion pour en faire un projet de cadeau."
 
 #: gift_manager/templates/gift_manager/help/topics/how-it-works.html
 msgid "A typical workflow"
@@ -6078,9 +6080,13 @@ msgstr "Annuler la réservation"
 msgid "Claim"
 msgstr "Réserver"
 
-#: gift_manager/templates/gift_manager/includes/person_wish_item_partial.html
+#: gift_manager/templates/gift_manager/includes/wish_plan_form_partial.html
 msgid "Plan this gift"
 msgstr "Planifier ce cadeau"
+
+#: gift_manager/templates/gift_manager/includes/gift_suggestions_wishes_block.html
+msgid "They asked for this"
+msgstr "Dans sa liste de souhaits"
 
 #: gift_manager/templates/gift_manager/includes/person_wishlist_tab_partial.html
 msgid "Wishlist & preferences"

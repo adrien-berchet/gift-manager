@@ -21,17 +21,21 @@ from django.views.decorators.http import require_GET
 from django.views.decorators.http import require_POST
 
 from gift_manager.models import GiftSuggestion
+from gift_manager.models import PermissionLevel
 from gift_manager.models import Person
 from gift_manager.models import PersonGroup
+from gift_manager.models import Wish
 from gift_manager.person_profile import append_person_provenance_note
 from gift_manager.person_profile import promote_tags_to_person_interests
 from gift_manager.person_profile import promotion_target
+from gift_manager.services import PermissionService
 from gift_manager.suggestions.catalogue import describe_reason
 from gift_manager.suggestions.occasions import get_upcoming_occasions
 from gift_manager.suggestions.service import AI_BATCH_SIZE
 from gift_manager.suggestions.service import GiftSuggestionService
 from gift_manager.suggestions.service import normalize_dismiss_input
 from gift_manager.views.base import HTMXResponseMixin
+from gift_manager.wishlist import get_available_wishes
 
 SUGGESTIONS_SECTION_TEMPLATE = "gift_manager/includes/gift_suggestions_section.html"
 CATALOGUE_ITEMS_TEMPLATE = "gift_manager/includes/gift_suggestions_catalogue_items.html"
@@ -118,6 +122,15 @@ def _redirect_to_recipient(recipient: Person | PersonGroup) -> HttpResponse:
     return redirect("gift_manager:person_group_detail", pk=recipient.group_id)
 
 
+def _wishes_to_suggest(user, recipient: Person | PersonGroup) -> list[Wish]:
+    """Return the wishes the user can still fulfil, when the recipient is a friend's record."""
+    if not isinstance(recipient, Person) or recipient.account is None:
+        return []
+    if not PermissionService.users_are_friends(user, recipient.account):
+        return []
+    return list(get_available_wishes(recipient.account, user))
+
+
 def _render_suggestions(
     request, recipient: Person | PersonGroup, *, with_ai_ideas: bool = False
 ) -> HttpResponse:
@@ -159,6 +172,11 @@ def _render_suggestions(
 
     if offset > 0:
         return render(request, CATALOGUE_ITEMS_TEMPLATE, context)
+    context["wishes"] = _wishes_to_suggest(request.user, recipient)
+    context["can_plan_wishes"] = bool(context["wishes"]) and (
+        PermissionService.get_effective_permission(recipient, request.user)
+        >= PermissionLevel.EDITOR
+    )
     if with_ai_ideas and service.ai_enabled:
         context.update(_ai_block_context(request, recipient, service.ai_block(), surface=surface))
         context["ai_ideas_inline"] = True

@@ -1,0 +1,27 @@
+{% load i18n %}
+<div class="mb-4">
+    <h6 class="small text-uppercase text-muted fw-bold mb-2">
+        <i class="fas fa-heart me-1" aria-hidden="true"></i>{% trans "They asked for this" %}
+    </h6>
+    <div class="gift-suggestions-scroll-container"
+         tabindex="0"
+         role="region"
+         aria-label="{% trans 'They asked for this' %}">
+        {% for wish in wishes %}
+            <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-start justify-content-between gap-2 py-2 border-bottom"
+                 data-suggested-wish>
+                <div class="me-sm-3 flex-grow-1 text-break">
+                    {% include "gift_manager/includes/wish_headline_partial.html" with wish=wish currency=recipient.account.profile.currency only %}
+                    {% if wish.notes %}
+                        <p class="small text-body-secondary mb-0" style="white-space: pre-line;">{{ wish.notes }}</p>
+                    {% endif %}
+                </div>
+                {% if can_plan_wishes %}
+                    <div class="flex-shrink-0 gift-suggestion-actions">
+                        {% include "gift_manager/includes/wish_plan_form_partial.html" with wish=wish person=recipient button_class="btn-outline-primary w-100 text-nowrap" csrf_token=csrf_token only %}
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+</div>

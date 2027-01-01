@@ -107,6 +107,13 @@ def get_friend_visible_wishes(wisher: User, friend: User) -> QuerySet[Wish]:
     return Wish.objects.visible_to_friend(friend, wisher)
 
 
+def get_available_wishes(wisher: User, friend: User) -> QuerySet[Wish]:
+    """Return the wishes of *wisher* that their confirmed *friend* can still fulfil."""
+    return get_friend_visible_wishes(wisher, friend).filter(
+        claimed_by__isnull=True, is_fulfilled=False, is_archived=False
+    )
+
+
 def claim_wish(wish: Wish, friend: User) -> Wish:
     """Reserve *wish* for *friend*; use the returned instance, it holds the fresh state."""
     with transaction.atomic():

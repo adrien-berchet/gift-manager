@@ -28,6 +28,7 @@ from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import WishFactory
+from gift_manager.tests.suggestions.conftest import FakeAIClient
 
 
 def login_as(page: Page, base_url: str, username: str) -> None:
@@ -118,8 +119,9 @@ class TestWishlistE2E:
     """Full lifecycle, collaboration and privacy verification across personas."""
 
     def test_wishlist_full_collaborative_journey_and_privacy(
-        self, browser: Browser, browser_context_args, live_server, seed_data_e2e
+        self, browser: Browser, browser_context_args, live_server, seed_data_e2e, monkeypatch
     ):
+        monkeypatch.setattr("gift_manager.suggestions.service.get_ai_client", FakeAIClient)
         alice = seed_data_e2e.alice
         bob = seed_data_e2e.bob
 
@@ -236,6 +238,12 @@ class TestWishlistE2E:
             expect(wish_item).to_contain_text(wish_title)
             expect(wish_item).to_contain_text("Available")
 
+            # The suggestions also offer it while nobody has claimed it
+            suggested_wish = bob_page.locator("[data-suggested-wish]", has_text=wish_title)
+            expect(suggested_wish).to_be_visible()
+            ai_hint = bob_page.locator("[data-ai-generate-form] input[name='hint']")
+            ai_hint.fill("for her desk")
+
             # ------------------------------------------------------------------
             # 5. Bob claims the wish via HTMX
             # ------------------------------------------------------------------
@@ -251,6 +259,14 @@ class TestWishlistE2E:
             # Badge updates to "Claimed by you", button becomes "Release claim"
             expect(wish_item.locator(".badge", has_text="Claimed by you")).to_be_visible()
             expect(claim_form.locator("button[type='submit']")).to_contain_text("Release claim")
+
+            # The suggestions follow each change of the claim and keep the hint being typed
+            expect(suggested_wish).to_have_count(0)
+            claim_button.click()
+            expect(suggested_wish).to_be_visible()
+            claim_button.click()
+            expect(suggested_wish).to_have_count(0)
+            expect(ai_hint).to_have_value("for her desk")
 
             created_wish.refresh_from_db()
             assert created_wish.claimed_by == bob

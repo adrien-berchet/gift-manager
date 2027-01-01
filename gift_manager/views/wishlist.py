@@ -377,7 +377,11 @@ class WishClaimToggleView(LoginRequiredMixin, View):
             trigger_msg = error_message or success_message
             trigger_type = "error" if error_message else "success"
             response["HX-Trigger"] = json.dumps(
-                {"showNotification": {"message": str(trigger_msg), "type": trigger_type}}
+                {
+                    "showNotification": {"message": str(trigger_msg), "type": trigger_type},
+                    # The suggestions of the same page only list the wishes still available
+                    "wishes:refresh": {},
+                }
             )
             return response
 

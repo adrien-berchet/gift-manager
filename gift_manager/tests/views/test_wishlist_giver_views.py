@@ -394,3 +394,93 @@ def test_person_wishlist_tab_csrf_token_present_and_valid(giver, wisher, linked_
     assert claim_response.status_code == 302
     wish.refresh_from_db()
     assert wish.claimed_by == giver
+
+
+def _suggestions(client, person):
+    url = reverse("gift_manager:person_suggestions", kwargs={"pk": person.person_id})
+    return client.get(url).content.decode()
+
+
+def _plan_url(person, wish):
+    return reverse(
+        "gift_manager:wish_plan",
+        kwargs={"person_id": person.person_id, "wish_id": wish.wish_id},
+    )
+
+
+def test_suggestions_start_with_the_available_wishes(
+    client, giver, other_friend, wisher, linked_person
+):
+    """The suggestions list first the wishes that the giver can still fulfil, wanted most first."""
+    high = WishFactory(wisher=wisher, title="Pruning shears", priority=WishPriority.HIGH)
+    low = WishFactory(wisher=wisher, title="Garden gnome", priority=WishPriority.LOW)
+    for title, state in (
+        ("Claimed by me", {"claimed_by": giver, "claimed_at": timezone.now()}),
+        ("Claimed by Carol", {"claimed_by": other_friend, "claimed_at": timezone.now()}),
+        ("Already given", {"is_fulfilled": True}),
+        ("Archived", {"is_archived": True}),
+    ):
+        WishFactory(wisher=wisher, title=title, **state)
+
+    client.force_login(giver)
+    content = _suggestions(client, linked_person)
+
+    assert content.count("Plan this gift") == 2
+    positions = [
+        content.index(text)
+        for text in (
+            "They asked for this",
+            high.title,
+            _plan_url(linked_person, high),
+            low.title,
+            "From your catalogue",
+        )
+    ]
+    assert positions == sorted(positions)
+
+
+def test_suggestions_without_available_wish_have_no_wish_block(client, giver, linked_person):
+    client.force_login(giver)
+    assert "They asked for this" not in _suggestions(client, linked_person)
+
+
+@pytest.mark.parametrize("viewer_name", ["stranger", "wisher"])
+def test_suggestions_show_wishes_to_confirmed_friends_only(
+    client, wisher, linked_person, viewer_name
+):
+    """Neither another user with access to the person nor the wisher sees the wishes there."""
+    WishFactory(wisher=wisher, title="Pruning shears")
+    viewer = wisher if viewer_name == "wisher" else UserFactory()
+    _own(viewer, linked_person)
+
+    client.force_login(viewer)
+    content = _suggestions(client, linked_person)
+
+    assert "From your catalogue" in content
+    assert "Pruning shears" not in content
+
+
+def test_suggested_wishes_can_only_be_planned_with_edit_rights(
+    client, other_friend, wisher, linked_person
+):
+    wish = WishFactory(wisher=wisher, title="Pruning shears")
+    _view_only(other_friend, linked_person)
+
+    client.force_login(other_friend)
+    content = _suggestions(client, linked_person)
+
+    assert "Pruning shears" in content
+    assert _plan_url(linked_person, wish) not in content
+
+
+def test_claiming_a_wish_refreshes_the_suggested_wishes(client, giver, wisher, linked_person):
+    wish = WishFactory(wisher=wisher)
+    client.force_login(giver)
+    response = client.post(
+        reverse(
+            "gift_manager:wish_claim_toggle",
+            kwargs={"person_id": linked_person.person_id, "wish_id": wish.wish_id},
+        ),
+        HTTP_HX_REQUEST="true",
+    )
+    assert "wishes:refresh" in response["HX-Trigger"]
