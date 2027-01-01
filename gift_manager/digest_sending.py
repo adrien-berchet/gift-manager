@@ -32,6 +32,7 @@ from gift_manager.reminders import Digest
 from gift_manager.reminders import absolute_url
 from gift_manager.reminders import build_digest
 from gift_manager.reminders import unsubscribe_url
+from gift_manager.unsubscribe_header import unsubscribe_headers
 
 logger = logging.getLogger(__name__)
 
@@ -110,10 +111,7 @@ def _build_message(user, digest: Digest, recipient: str) -> EmailMultiAlternativ
         body=render_to_string("gift_manager/email/digest.txt", context),
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=[recipient],
-        headers={
-            "List-Unsubscribe": f"<{link}>",
-            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-        },
+        headers=unsubscribe_headers(link),
     )
     message.attach_alternative(
         render_to_string("gift_manager/email/digest.html", context), "text/html"

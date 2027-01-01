@@ -1,5 +1,6 @@
 """Tests for the ``send_gift_digest`` management command."""
 
+import email.policy
 import re
 from datetime import date
 from datetime import timedelta
@@ -420,6 +421,18 @@ class TestContent:
         assert message.extra_headers["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
         assert link in message.body
         assert link in message.alternatives[0].content
+
+    def test_mail_programs_can_read_the_unsubscribe_header(self, user):
+        overdue_plan(user)
+        opt_in(user)
+
+        run()
+
+        message = mail.outbox[0]
+        link = message.extra_headers["List-Unsubscribe"]
+        # What the SMTP backend sends: the link must not be folded nor encoded
+        sent = message.message(policy=email.policy.SMTP).as_bytes()
+        assert f"\r\nList-Unsubscribe: {link}\r\n".encode() in sent
 
     def test_birthday_without_a_plan_links_to_plan_creation(self, user):
         soon = timezone.localdate() + timedelta(days=3)
