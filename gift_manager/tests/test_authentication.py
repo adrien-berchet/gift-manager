@@ -94,14 +94,19 @@ class TestPasswordManagers:
         assert f'autocomplete="{password_hint}"' in inputs[password]
 
     @pytest.mark.parametrize(
-        ("url_name", "username"), [("account_login", "login"), ("account_signup", "username")]
+        ("url_name", "field"),
+        [
+            ("account_login", "login"),
+            ("account_signup", "username"),
+            ("account_signup", "password1"),
+        ],
     )
-    def test_keyboard_does_not_change_the_username(self, client, url_name, username):
-        username_input = self.get_inputs(client, url_name)[username]
+    def test_keyboard_does_not_change_what_is_typed(self, client, url_name, field):
+        field_input = self.get_inputs(client, url_name)[field]
 
-        assert 'autocapitalize="none"' in username_input
-        assert 'autocorrect="off"' in username_input
-        assert 'spellcheck="false"' in username_input
+        assert 'autocapitalize="none"' in field_input
+        assert 'autocorrect="off"' in field_input
+        assert 'spellcheck="false"' in field_input
 
 
 @pytest.mark.django_db
