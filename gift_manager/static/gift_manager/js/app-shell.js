@@ -835,6 +835,16 @@
 
     })();
 
+    // Close the phone menu when the user taps or clicks outside it. On pointerup because iOS sends
+    // no click to the document for an element that is not interactive, and because a scroll that
+    // starts outside the menu ends with pointercancel instead. Bootstrap handles the menu button.
+    document.addEventListener('pointerup', function(e) {
+        if (e.target.closest('#navbarSupportedContent, .navbar-toggler')) return;
+        // Without its button the menu is the desktop bar, which stays open
+        if (!document.querySelector('.navbar-toggler').offsetParent) return;
+        bootstrap.Collapse.getInstance('#navbarSupportedContent')?.hide();
+    });
+
     // The edit panel title follows the form it shows ("New person", "Edit gift", ...). Forms
     // carry their title in data-panel-title; this covers every way content reaches the panel.
     (function setupEditPanelTitle() {

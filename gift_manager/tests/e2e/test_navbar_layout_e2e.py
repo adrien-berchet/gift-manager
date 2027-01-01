@@ -285,6 +285,46 @@ def test_account_menu_is_replaced_by_the_phone_menu(navbar_page, live_server):
     expect(menu.locator('a[href$="/logout/"]:visible')).to_have_count(1)
 
 
+def test_phone_menu_closes_on_a_click_outside(navbar_page, live_server):
+    page = navbar_page
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{live_server.url}/en/")
+    menu = page.locator("#navbarSupportedContent")
+    open_menu = page.locator("#navbarSupportedContent.show")
+    toggle = page.locator(".navbar-toggler:visible")
+
+    toggle.click()
+    expect(open_menu).to_be_visible()
+    menu.locator("#theme-toggle").click()
+    menu.click(position={"x": 3, "y": 3})  # its padding
+    expect(open_menu).to_be_visible()
+
+    box = menu.bounding_box()
+    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] + 20)
+    expect(menu).to_be_hidden()
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+
+    toggle.click()
+    expect(open_menu).to_be_visible()
+    toggle.click()
+    expect(menu).to_be_hidden()
+
+
+def test_open_phone_menu_does_not_collapse_in_the_desktop_bar(navbar_page, live_server):
+    """Turning a tablet with the menu open shows the whole bar, which is no longer a menu."""
+    page = navbar_page
+    page.set_viewport_size({"width": 768, "height": 1024})
+    page.goto(f"{live_server.url}/en/")
+    page.locator(".navbar-toggler:visible").click()
+    expect(page.locator("#navbarSupportedContent.show")).to_be_visible()
+
+    page.set_viewport_size({"width": 1024, "height": 768})
+    page.mouse.click(5, 700)
+
+    # Read at once: the class is only there during the animation
+    assert "collapsing" not in page.locator("#navbarSupportedContent").get_attribute("class")
+
+
 @pytest.mark.parametrize(
     ("path", "toggle"),
     [("profile", "#navbarAccountDropdown"), ("events", "#navbarMoreDropdown")],
