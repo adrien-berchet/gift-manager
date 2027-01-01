@@ -1,0 +1,11 @@
+{% extends "gift_manager/email/base.html" %}
+{% load i18n %}
+{% block title %}{{ public_list.title }}{% endblock %}
+{% block icon %}🎁{% endblock %}
+{% block heading %}{{ public_list.title }}{% endblock %}
+{% block content %}
+<p style="margin: 0;">{% block message %}{% endblock %}</p>
+{% trans "Open my personal page" as label %}
+{% include "gift_manager/email/button.html" with url=personal_url label=label only %}
+<p style="margin: 0; font-size: 14px; color: #4b5563;">{% block note %}{% trans "This link is yours alone: do not share it." %}{% endblock %}</p>
+{% endblock %}

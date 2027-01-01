@@ -1,0 +1,92 @@
+{% extends "gift_manager/public_lists/guest_base.html" %}
+{% load i18n %}
+{% block content %}
+<h1 class="h3 mb-1 text-break">{{ public_list.title }}</h1>
+<p class="text-muted text-break">{% blocktrans with name=guest.name %}Personal page of {{ name }}{% endblocktrans %}</p>
+
+{% if pending %}
+<section class="card mb-4" aria-labelledby="pending-title">
+    <div class="card-body">
+        <h2 class="h5 card-title" id="pending-title">{% trans "Do you confirm?" %}</h2>
+        <ul class="list-unstyled">
+            {% for reservation in pending %}
+            <li class="d-flex justify-content-between align-items-center gap-2 py-2">
+                <span class="text-break">
+                    {{ reservation.item.title }}{% if reservation.quantity > 1 %} × {{ reservation.quantity }}{% endif %}
+                    {% if reservation.message %}<span class="d-block small text-muted">{{ reservation.message|linebreaksbr }}</span>{% endif %}
+                </span>
+                <form method="post" action="{% url 'gift_manager:public_list_cancel' guest.token reservation.reservation_id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">{% trans "Cancel" %}<span class="visually-hidden">: {{ reservation.item.title }}</span></button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+        {% if public_list.is_open %}
+        <form method="post" action="{% url 'gift_manager:public_list_confirm' guest.token %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary w-100"><i class="fas fa-check me-1" aria-hidden="true"></i>{% trans "Yes, I confirm" %}</button>
+        </form>
+        {% else %}
+        <p class="mb-0">{% trans "This list is closed: nothing can be reserved any more." %}</p>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+
+{% if reservations %}
+<h2 class="h5">{% trans "What you offer" %}</h2>
+{% for reservation in reservations %}
+{% with item=reservation.item %}
+<article class="gift-plan-card h-auto mb-3 {% if reservation.bought %}gift-plan-card--completed{% else %}gift-plan-card--ideas{% endif %}">
+    {% blocktrans asvar count_label with quantity=reservation.quantity %}You offer {{ quantity }}{% endblocktrans %}
+    {% include "gift_manager/public_lists/item_summary.html" %}
+    {% if item.removed %}
+    <p class="mb-0 text-warning-emphasis">{% trans "This gift is no longer in the list. If you did not buy it yet, you can cancel." %}</p>
+    {% endif %}
+    {% if reservation.bought %}
+    <p class="mb-0 text-success-emphasis"><i class="fas fa-check-circle me-1" aria-hidden="true"></i>{% trans "You bought it. Thank you!" %}</p>
+    {% endif %}
+    {% if public_list.is_open %}{% if item.quantity > 1 or reservation.quantity > 1 %}
+    <form method="post" action="{% url 'gift_manager:public_list_change_quantity' guest.token reservation.reservation_id %}" class="d-flex gap-2 align-items-end">
+        {% csrf_token %}
+        <div>
+            <label class="form-label small mb-1" for="quantity-{{ reservation.reservation_id }}">{% trans "Quantity" %}</label>
+            <input type="number" name="quantity" min="1" max="{% if item.quantity > reservation.quantity %}{{ item.quantity }}{% else %}{{ reservation.quantity }}{% endif %}" value="{{ reservation.quantity }}" required class="form-control form-control-sm" id="quantity-{{ reservation.reservation_id }}">
+        </div>
+        <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Change" %}</button>
+    </form>
+    {% endif %}{% endif %}
+    <div class="gift-plan-card-actions flex-wrap">
+        <form method="post" action="{% url 'gift_manager:public_list_mark_bought' guest.token reservation.reservation_id %}">
+            {% csrf_token %}
+            <input type="hidden" name="bought" value="{% if reservation.bought %}0{% else %}1{% endif %}">
+            <button type="submit" class="btn btn-sm {% if reservation.bought %}btn-outline-secondary{% else %}btn-primary{% endif %}">{% if reservation.bought %}{% trans "Not bought yet" %}{% else %}<i class="fas fa-check me-1" aria-hidden="true"></i>{% trans "I bought it" %}{% endif %}</button>
+        </form>
+        {% include "gift_manager/public_lists/shop_link.html" %}
+        <form method="post" action="{% url 'gift_manager:public_list_cancel' guest.token reservation.reservation_id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-danger">{% trans "Cancel" %}<span class="visually-hidden">: {{ item.title }}</span></button>
+        </form>
+    </div>
+</article>
+{% endwith %}
+{% endfor %}
+{% elif not pending %}
+<p>{% trans "You have no reservation in this list." %}</p>
+{% endif %}
+
+{% if guest.confirmed_at and public_list.delivery_address %}
+<section class="card mb-4" aria-labelledby="address-title">
+    <div class="card-body">
+        <h2 class="h5 card-title" id="address-title">{% trans "Delivery address" %}</h2>
+        <p class="mb-0 text-break">{{ public_list.delivery_address|linebreaksbr }}</p>
+    </div>
+</section>
+{% endif %}
+
+{% if public_list.is_open %}
+<p><a href="{% url 'gift_manager:public_list_shared' public_list.token %}"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i>{% trans "Back to the list" %}</a></p>
+{% endif %}
+<p class="text-muted small">{% trans "This page is yours alone: do not share its address." %}</p>
+{% endblock %}

@@ -1,0 +1,88 @@
+# Public Gift Lists: Design
+
+Date: 2027-01-01.
+
+## Intent
+
+Let a Gift Manager user publish a list of gifts for a birth, a wedding or any other occasion, and
+let guests without an account say which gift they take care of. Two guests must never buy the same
+gift, and a guest must never have to create an account.
+
+## Goals
+
+- A guest opens a secret link and sees the gifts, what is left and the shop links, without typing
+  anything.
+- A guest reserves a gift with a name and an email address, confirmed once per list.
+- Every gift has a quantity (1 by default). Guests cannot reserve more than what is left.
+- A gift is a general idea (no link), one exact product, or a product given as an example.
+- The organizer sees who offers what, or chooses not to know until a date or the closing.
+
+## Non-goals
+
+- Collecting money. Later slices only show the payment details of the organizer.
+- Protecting the surprise from an organizer who opens their own link in a private window.
+- Email to the organizer about reservations.
+
+## Approaches
+
+1. **Extend the wishlist.** Rejected: its owner must never learn that a wish is claimed, a wish has
+   a single claimer, and claiming needs a friend with an account.
+2. **Use gift plans.** Rejected: a plan belongs to the giver and needs an account.
+3. **Own module, like Secret Santa (chosen).** Secret links, standalone pages and emails follow the
+   same patterns, and the existing rules stay as they are.
+
+## Slices
+
+1. **Reserve** (described below).
+2. **Contribute**: bank details or a payment link, promised and received amounts.
+3. **Connect**: a list managed by two people, received gifts and thank-yous, copied wishes, quick
+   capture, gift plans of guests who have an account.
+4. **Complete**: photos, QR code, one reminder to the guests who did not buy yet.
+
+## Slice 1
+
+### Data (`gift_manager/public_lists/models.py`)
+
+- `PublicList`: organizer, kind, title, date, welcome text, encrypted delivery address, currency,
+  link token, surprise and its end date, status (draft, open, closed).
+- `PublicListItem`: title, description, link and whether it is only an example, quantity, price,
+  section, priority, and whether it was removed from the list.
+- `PublicListGuest`: name, encrypted email address, keyed digest of the address (to find a guest
+  again, since the encryption is not deterministic), personal page token, confirmation date.
+- `PublicListReservation`: guest, item, quantity, message, end of the hold, confirmation date,
+  bought. A cancelled reservation is deleted.
+- `PublicListEmail`: one row per email of the last day, to limit them.
+
+The list has one organizer for now. Sharing rights come with the slice that lets two people manage
+a list.
+
+### Reserving
+
+- Reserving holds the gift for 24 hours and sends an email. Its link opens the personal page of the
+  guest, where a button confirms: opening the link is not enough, because some mail services visit
+  the links they receive.
+- What is left is computed from the reservations that are confirmed or still held, never stored. The
+  row of the item is locked while a reservation is made or changed.
+- After 24 hours the gift is free again. The link still confirms while enough is left.
+- A browser that used the personal page of a confirmed guest stays known for the list, so its next
+  reservations need no email. A logged-in user with a verified address needs none either.
+- A guest who did not get the email, or mistyped their address, asks again from the same browser:
+  the new request replaces the first one.
+- An address that is already known to the list gets the same answer as a new one, and its
+  reservation waits for a confirmation like any other.
+- On their page, guests change a quantity, cancel, say that a gift is bought, and read the delivery
+  address, which is shown only once their email address is confirmed.
+
+### Changing a shared list
+
+Reducing a quantity below what is reserved, or removing a gift, is always allowed. Reservations are
+kept and their guests get an email. With the surprise on, nothing tells the organizer that the gift
+was reserved.
+
+### Privacy
+
+- Guest pages: no store, no index, and no path in the referrer.
+- Guests see what is taken, never by whom. The organizer never sees the email addresses.
+- The email addresses are erased six months after the list is closed, by the daily run.
+- The emails are limited per list, per address and per visitor, counted in the database because the
+  cache may be local to each process.

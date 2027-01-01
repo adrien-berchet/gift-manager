@@ -55,6 +55,11 @@ day in one email, until the day of the exchange, and needs no opt-in: each email
 stops the emails of that exchange. A failed email is tried again by the next run. `--dry-run` counts
 them, and `--user` leaves them out.
 
+## Public List Guests
+
+The same run erases the email addresses of the guests of the public lists that were closed more than
+six months ago (`gift_manager.public_lists.service.erase_old_addresses`).
+
 ## Required Settings
 
 - `SITE_BASE_URL`: public base URL without trailing slash, for example

@@ -1,0 +1,1 @@
+{% load i18n %}<span class="badge {% if public_list.is_open %}text-bg-success{% elif public_list.is_closed %}text-bg-dark{% else %}text-bg-secondary{% endif %}">{{ public_list.get_status_display }}</span>

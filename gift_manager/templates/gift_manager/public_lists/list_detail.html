@@ -1,0 +1,141 @@
+{% extends "gift_manager/base.html" %}
+
+{% load i18n static %}
+
+{% block title %}Gift Manager - {{ public_list.title }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'gift_manager/css/gift-plan-workspace.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="d-flex flex-wrap align-items-center gap-2">
+    <span class="text-break">{{ public_list.title }}</span>
+    {% include "gift_manager/public_lists/status_badge.html" %}
+  </h1>
+  <div class="page-header-actions">
+    <a href="{% url 'gift_manager:public_list_item_add' public_list.list_id %}" class="btn btn-primary">
+      <i class="fas fa-plus me-1" aria-hidden="true"></i>{% trans "Add a gift" %}
+    </a>
+    <a href="{% url 'gift_manager:public_list_edit' public_list.list_id %}" class="btn btn-primary">
+      <i class="fas fa-pen me-1" aria-hidden="true"></i>{% trans "Edit" %}
+    </a>
+    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteListModal">
+      <i class="fas fa-trash me-1" aria-hidden="true"></i>{% trans "Delete" %}
+    </button>
+  </div>
+</div>
+
+<p class="text-muted">
+  {{ public_list.get_kind_display }}
+  {% if public_list.event_date %}· {{ public_list.event_date|date:"DATE_FORMAT" }}{% endif %}
+</p>
+
+<section class="card mb-4" aria-labelledby="share-title">
+  <div class="card-body">
+    <h2 class="h5 card-title" id="share-title">{% trans "Share the list" %}</h2>
+    {% if public_list.is_open %}
+    <p class="text-muted small">{% trans "Anyone who has this link sees the list and can reserve a gift." %}</p>
+    {% trans "Link of the list" as link_label %}
+    {% include "gift_manager/includes/copy_link_field.html" with id="public-list-link" url=shared_url label=link_label %}
+    {% elif public_list.is_closed %}
+    <p>{% trans "The list is closed: nobody can reserve any more. The guests keep their own page." %}</p>
+    {% else %}
+    <p>{% trans "Only you can see the list for now. Open it once the gifts are ready." %}</p>
+    {% endif %}
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      {% if not public_list.is_open %}
+      <form method="post" action="{% url 'gift_manager:public_list_open' public_list.list_id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-lock-open me-1" aria-hidden="true"></i>{% if public_list.is_closed %}{% trans "Open the list again" %}{% else %}{% trans "Open the list" %}{% endif %}</button>
+      </form>
+      {% endif %}
+      <a href="{{ shared_url }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-eye me-1" aria-hidden="true"></i>{% trans "See the page of the guests" %}</a>
+      {% if public_list.is_open %}
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#regenerateLinkModal"><i class="fas fa-rotate me-1" aria-hidden="true"></i>{% trans "Change the link" %}</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#closeListModal"><i class="fas fa-lock me-1" aria-hidden="true"></i>{% trans "Close the list" %}</button>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% if hides_reservations %}
+<div class="alert alert-info" role="status">
+  <i class="fas fa-gift me-1" aria-hidden="true"></i>
+  {% if public_list.surprise_until %}{% blocktrans with date=public_list.surprise_until|date:"DATE_FORMAT" %}The reservations stay hidden until {{ date }}.{% endblocktrans %}{% else %}{% trans "The reservations stay hidden until you close the list." %}{% endif %}
+</div>
+{% endif %}
+
+{% for item in items %}
+{% ifchanged item.section %}{% if item.section %}<h2 class="h5 mt-4 text-break">{{ item.section }}</h2>{% endif %}{% endifchanged %}
+<article class="gift-plan-card h-auto mb-3 {% if not hides_reservations and item.remaining == 0 %}gift-plan-card--completed{% else %}gift-plan-card--ideas{% endif %}">
+  {% if hides_reservations %}
+  {% blocktrans asvar count_label with quantity=item.quantity %}Quantity: {{ quantity }}{% endblocktrans %}
+  {% else %}
+  {% blocktrans asvar count_label with taken=item.taken quantity=item.quantity %}{{ taken }} reserved out of {{ quantity }}{% endblocktrans %}
+  {% endif %}
+  {% include "gift_manager/public_lists/item_summary.html" %}
+  {% if item.removed %}<p class="small text-muted mb-0">{% trans "Removed from the list" %}</p>{% endif %}
+  {% if not hides_reservations %}
+  {% for reservation in item.held_reservations %}
+  <div class="py-2 border-top">
+    <div class="fw-semibold text-break">{{ reservation.guest.name }}</div>
+    <div class="small text-muted">
+      {{ reservation.quantity }} ·
+      {% if not reservation.confirmed_at %}{% trans "waiting for the guest to confirm" %}{% elif reservation.bought %}{% trans "bought" %}{% else %}{% trans "reserved" %}{% endif %}
+    </div>
+    {% if reservation.message and reservation.confirmed_at %}<p class="gift-plan-note mb-0 mt-1 text-break">{{ reservation.message|linebreaksbr }}</p>{% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+  {% if not item.removed %}
+  <div class="gift-plan-card-actions flex-wrap">
+    <a class="btn btn-sm btn-primary" href="{% url 'gift_manager:public_list_item_edit' public_list.list_id item.item_id %}"><i class="fas fa-pen me-1" aria-hidden="true"></i>{% trans "Edit" %}</a>
+    {% include "gift_manager/public_lists/shop_link.html" %}
+    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#remove-{{ item.item_id }}"><i class="fas fa-trash me-1" aria-hidden="true"></i>{% trans "Remove" %}</button>
+  </div>
+  {% endif %}
+</article>
+{% empty %}
+<div class="gift-plan-empty-state">
+  <i class="fas fa-gift" aria-hidden="true"></i>
+  <h3>{% trans "No gift in this list yet." %}</h3>
+  <a href="{% url 'gift_manager:public_list_item_add' public_list.list_id %}" class="btn btn-primary">
+    <i class="fas fa-plus me-2" aria-hidden="true"></i>{% trans "Add a gift" %}
+  </a>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block modals %}
+{{ block.super }}
+{% trans "Remove the gift" as remove_title %}
+{% for item in items %}
+{% if not item.removed %}
+{% url 'gift_manager:public_list_item_remove' public_list.list_id item.item_id as remove_url %}
+{% blocktrans asvar remove_text with gift=item.title %}"{{ gift }}" leaves the list. Any guest who reserved it is told by email.{% endblocktrans %}
+{% with item_id=item.item_id|stringformat:"s" %}
+{% include "gift_manager/public_lists/confirm_modal.html" with id="remove-"|add:item_id url=remove_url title=remove_title text=remove_text button_class="btn-danger" %}
+{% endwith %}
+{% endif %}
+{% endfor %}
+{% url 'gift_manager:public_list_delete' public_list.list_id as delete_url %}
+{% trans "Delete the list" as delete_title %}
+{% trans "The gifts, the reservations and the pages of the guests are deleted, and the guests are not told. To only stop the reservations, close the list instead." as delete_text %}
+{% include "gift_manager/public_lists/confirm_modal.html" with id="deleteListModal" url=delete_url title=delete_title text=delete_text button_class="btn-danger" %}
+{% if public_list.is_open %}
+{% url 'gift_manager:public_list_regenerate_link' public_list.list_id as regenerate_url %}
+{% trans "Change the link" as regenerate_title %}
+{% trans "The link you already shared stops working. The guests who reserved a gift keep their own page, which leads to the list." as regenerate_text %}
+{% include "gift_manager/public_lists/confirm_modal.html" with id="regenerateLinkModal" url=regenerate_url title=regenerate_title text=regenerate_text button_class="btn-primary" %}
+{% url 'gift_manager:public_list_close' public_list.list_id as close_url %}
+{% trans "Close the list" as close_title %}
+{% if hides_reservations %}{% trans "Nobody can reserve any more, and you see who offers what. You can open the list again later." as close_text %}{% else %}{% trans "Nobody can reserve any more. You can open the list again later." as close_text %}{% endif %}
+{% include "gift_manager/public_lists/confirm_modal.html" with id="closeListModal" url=close_url title=close_title text=close_text button_class="btn-primary" %}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'gift_manager/js/copy-link.js' %}"></script>
+{% endblock %}

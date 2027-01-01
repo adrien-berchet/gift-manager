@@ -2665,3 +2665,18 @@ from gift_manager.expected_recipients.models import ExpectedRecipient  # noqa: E
 from gift_manager.expected_recipients.models import ExpectedRecipientList  # noqa: E402
 
 EXPECTED_RECIPIENT_MODELS = (ExpectedRecipientList, ExpectedRecipient)
+
+# Public gift lists live in their own package; importing them registers them too
+from gift_manager.public_lists.models import PublicList  # noqa: E402
+from gift_manager.public_lists.models import PublicListEmail  # noqa: E402
+from gift_manager.public_lists.models import PublicListGuest  # noqa: E402
+from gift_manager.public_lists.models import PublicListItem  # noqa: E402
+from gift_manager.public_lists.models import PublicListReservation  # noqa: E402
+
+PUBLIC_LIST_MODELS = (
+    PublicList,
+    PublicListEmail,
+    PublicListGuest,
+    PublicListItem,
+    PublicListReservation,
+)

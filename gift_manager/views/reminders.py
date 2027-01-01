@@ -28,6 +28,7 @@ from gift_manager.digest_sending import send_digests
 from gift_manager.forms import ReminderPreferencesForm
 from gift_manager.mixins.notifications import settings_form_response
 from gift_manager.models import Profile
+from gift_manager.public_lists.service import erase_old_addresses
 from gift_manager.reminders import absolute_url
 from gift_manager.reminders import read_unsubscribe_token
 from gift_manager.secret_santa.emails import send_wish_updates
@@ -178,6 +179,7 @@ def cron_send_gift_digest(request):
     if not _has_valid_cron_secret(request):
         return JsonResponse({"error": "unauthorized"}, status=401)
 
+    erase_old_addresses()
     try:
         run = send_digests()
         updates = send_wish_updates(absolute_url)

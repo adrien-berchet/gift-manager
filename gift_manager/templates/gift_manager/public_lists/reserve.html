@@ -1,0 +1,40 @@
+{% extends "gift_manager/public_lists/guest_base.html" %}
+{% load i18n %}
+{% block content %}
+<p class="small"><a href="{% url 'gift_manager:public_list_shared' public_list.token %}"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i>{% trans "Back to the list" %}</a></p>
+<h1 class="h3 mb-1 text-break">{{ item.title }}</h1>
+{% if item.description %}<p class="text-muted text-break">{{ item.description|linebreaksbr }}</p>{% endif %}
+<p>{% include "gift_manager/public_lists/shop_link.html" %}</p>
+
+{% if public_list.is_closed %}
+<p>{% trans "This list is closed: nothing can be reserved any more." %}</p>
+{% elif not item.remaining and not form.is_bound %}
+<p>{% trans "Someone already takes care of this gift." %}</p>
+{% else %}
+<div class="card">
+    <div class="card-body">
+        {% if guest %}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <span class="text-break">{% blocktrans with name=guest.name %}You reserve as {{ name }}.{% endblocktrans %}</span>
+            {% if can_forget_guest %}
+            <form method="post" action="{% url 'gift_manager:public_list_forget_guest' public_list.token %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "It is not me" %}</button>
+            </form>
+            {% endif %}
+        </div>
+        {% endif %}
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% include "gift_manager/includes/forms/field.html" with field=form.quantity %}
+            {% if item.quantity > 1 %}<p class="form-text mt-n2 mb-3">{% blocktrans count counter=item.remaining %}{{ counter }} is left.{% plural %}{{ counter }} are left.{% endblocktrans %}</p>{% endif %}
+            {% if form.name %}{% include "gift_manager/includes/forms/field.html" with field=form.name %}{% endif %}
+            {% if form.email %}{% include "gift_manager/includes/forms/field.html" with field=form.email %}{% endif %}
+            {% include "gift_manager/includes/forms/field.html" with field=form.message %}
+            <button type="submit" class="btn btn-primary w-100"><i class="fas fa-gift me-1" aria-hidden="true"></i>{% trans "Reserve" %}</button>
+        </form>
+        {% if form.email %}<p class="small text-muted mt-3 mb-0">{% trans "You will get an email to confirm. The gift is kept for you for 24 hours meanwhile." %}</p>{% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

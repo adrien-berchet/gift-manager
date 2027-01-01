@@ -155,6 +155,18 @@
   sets, previous-exchange pairs, mutual draws); only participants whose recipient changed are
   emailed. A closed exchange keeps its pairings for the next exchange's "no repeat" rule; its
   personal pages show other pairings only when the organizer revealed them at closing.
+- Public gift lists: `gift_manager/public_lists/` holds its own models, the business rules
+  (`service.py`) and the emails (`emails.py`). Like an exchange, a list belongs to its organizer
+  only: views look it up through `service.organized_by(request.user)` (404 otherwise). Guests have
+  no account; two kinds of secret links open standalone pages (`views.public_lists`): the list,
+  which says what is taken but never by whom, and the personal page of a guest. What is left of an
+  item is computed from its reservations (`PublicListReservation.objects.holding()`: confirmed, or
+  held for 24 hours), never stored, and every reservation change locks the item row. Only a POST
+  confirms, since mail scanners open links. A browser is trusted for a list once it used the
+  personal link of a confirmed guest, never because someone typed an address there. With the
+  surprise on (`PublicList.hides_reservations`), no organizer page or message may tell that a gift
+  is reserved. Emails hold nothing the visitor typed and are limited per list, address and visitor
+  with rows of `PublicListEmail`, not with the cache, which may be local to each process.
 - Gift suggestions: `gift_manager/suggestions/` holds catalogue scoring and LLM ideation.
   Candidates, history, ratings and tags are strictly scoped to the viewing user via `accessible_by`
   and `metadata_visibility.VisibleMetadata`; hidden surprise plans are never read. AI payloads are

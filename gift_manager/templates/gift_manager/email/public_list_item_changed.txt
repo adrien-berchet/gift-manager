@@ -1,0 +1,3 @@
+{% extends "gift_manager/email/public_list_base.txt" %}
+{% load i18n %}
+{% block message %}{% if item.removed %}{% blocktrans with gift=item.title %}"{{ gift }}", which you reserved, is no longer in the list. Your reservation is kept. If you did not buy the gift yet, you can cancel on your personal page.{% endblocktrans %}{% else %}{% blocktrans with gift=item.title quantity=item.quantity %}Fewer are now wanted of "{{ gift }}", which you reserved: {{ quantity }} in all. Your reservation is kept. If you did not buy the gift yet, you can change it on your personal page.{% endblocktrans %}{% endif %}{% endblock %}

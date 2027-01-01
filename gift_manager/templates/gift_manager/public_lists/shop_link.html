@@ -1,0 +1,1 @@
+{% load i18n custom_filters %}{% with link=item.url|safe_http_url %}{% if link %}<a class="btn btn-sm btn-outline-secondary" href="{{ link }}" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt me-1" aria-hidden="true"></i>{% trans "See the shop" %}</a>{% endif %}{% endwith %}

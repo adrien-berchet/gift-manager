@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}{{ public_list.title }}
+
+{% block message %}{% endblock %}
+{{ personal_url }}
+
+{% block note %}{% trans "This link is yours alone: do not share it." %}{% endblock %}
+{% endautoescape %}

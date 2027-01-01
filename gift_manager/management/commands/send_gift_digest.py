@@ -17,6 +17,7 @@ from django.core.management.base import BaseCommand
 from django.core.management.base import CommandError
 
 from gift_manager.digest_sending import send_digests
+from gift_manager.public_lists.service import erase_old_addresses
 from gift_manager.reminders import absolute_url
 from gift_manager.secret_santa.emails import send_wish_updates
 
@@ -24,7 +25,8 @@ from gift_manager.secret_santa.emails import send_wish_updates
 class Command(BaseCommand):
     help = (
         "Send the gift reminder digest to the users who opted in, and tell each Secret Santa "
-        "whose recipient changed their wishes."
+        "whose recipient changed their wishes. Also erase the email addresses of the guests of "
+        "the public lists closed long ago."
     )
 
     def add_arguments(self, parser):
@@ -69,6 +71,8 @@ class Command(BaseCommand):
             updates = send_wish_updates(absolute_url, dry_run=run.dry_run)
             self.stdout.write(f"{verb} {len(updates.sent)} Secret Santa wish update(s).")
             failed += len(updates.failed)
+            if not run.dry_run:
+                erase_old_addresses()
         if failed:
             msg = f"{failed} email(s) could not be sent (see the log)."
             raise CommandError(msg)

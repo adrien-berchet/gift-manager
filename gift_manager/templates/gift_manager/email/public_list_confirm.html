@@ -1,0 +1,4 @@
+{% extends "gift_manager/email/public_list_base.html" %}
+{% load i18n %}
+{% block message %}{% blocktrans with gift=item.title %}You want to take care of "{{ gift }}". Open your personal page and confirm: the gift is kept for you for 24 hours.{% endblocktrans %}{% endblock %}
+{% block note %}{% trans "If you did not ask for this, ignore this email: nothing will be reserved." %}{% endblock %}

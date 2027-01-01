@@ -6,6 +6,8 @@ from pathlib import Path
 import allauth
 
 from gift_manager.help_topics import HELP_TOPICS
+from gift_manager.public_lists.emails import CONFIRM
+from gift_manager.public_lists.emails import ITEM_CHANGED
 from gift_manager.secret_santa.emails import ASSIGNMENT
 from gift_manager.secret_santa.emails import INVITATION
 from gift_manager.secret_santa.emails import WISHES_CHANGED
@@ -16,11 +18,14 @@ TESTS_ROOT = APP_ROOT / "tests"
 VENDOR_ROOT = APP_ROOT / "static/gift_manager/vendor"
 ALLAUTH_TEMPLATES = Path(allauth.__file__).parent / "templates"
 
-# help_topics.py and secret_santa/emails.py build the names of these templates
+# help_topics.py and the emails.py modules build the names of these templates
 HELP_TEMPLATES = {topic.template for topic in HELP_TOPICS}
 EMAIL_TEMPLATES = {
-    f"gift_manager/email/secret_santa_{kind}.{extension}"
-    for kind in (ASSIGNMENT, INVITATION, WISHES_CHANGED)
+    f"gift_manager/email/{kind}.{extension}"
+    for kind in (
+        *(f"secret_santa_{kind}" for kind in (ASSIGNMENT, INVITATION, WISHES_CHANGED)),
+        *(f"public_list_{kind}" for kind in (CONFIRM, ITEM_CHANGED)),
+    )
     for extension in ("html", "txt")
 }
 # Django renders it for an address that leads nowhere
