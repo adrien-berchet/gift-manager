@@ -1,7 +1,9 @@
 """Tests for the ``send_gift_digest`` management command."""
 
+import re
 from datetime import date
 from datetime import timedelta
+from html import unescape
 from io import StringIO
 from unittest import mock
 
@@ -456,6 +458,29 @@ class TestContent:
         assert plan.gift.name in html
         # A mail program has no page to resolve a relative address from
         assert f'src="{BASE_URL}/static' in html
+
+    def test_html_alternative_has_the_lines_and_links_of_the_text(self, user):
+        plan = overdue_plan(user)
+        birthday = timezone.localdate() + timedelta(days=3)
+        PersonFactory(
+            first_name="Zoe",
+            birthday_day=birthday.day,
+            birthday_month=birthday.month,
+            shared_with=[user],
+        )
+        opt_in(user)
+
+        run()
+
+        message = mail.outbox[0]
+        html = unescape(message.alternatives[0].content)
+        assert f"{plan.gift.name} → {plan.recipient_name}" in html
+        assert "Zoe" in html
+        assert "No gift plan yet" in html
+        links = re.findall(rf"{BASE_URL}[^\s)]*", message.body)
+        # The plan, a new plan for the birthday and the link that stops the emails
+        assert len(links) == 3
+        assert all(f'href="{link}"' in html for link in links)
 
     def test_html_alternative_escapes_names_but_text_does_not(self, user):
         evil = "<script>alert(1)</script> & co"
