@@ -276,9 +276,12 @@ def _send(
 
 
 def _claim_update(santa: ExchangeParticipant, today: date) -> bool:
-    """Record that ``santa`` is told today; False when another run already did it."""
+    """Record that ``santa`` is told today; False when there is nothing to tell any more."""
     claimed = (
-        ExchangeParticipant.objects.filter(pk=santa.gives_to_id, santa_to_tell=True)
+        # A redraw may have given them another Santa since the run started
+        ExchangeParticipant.objects.filter(
+            pk=santa.gives_to_id, drawn_by=santa.pk, santa_to_tell=True
+        )
         .exclude(santa_told_on=today)
         .update(santa_to_tell=False, santa_told_on=today)
     )
@@ -309,7 +312,6 @@ def send_wish_updates(
     for santa in santas:
         address = santa.email
         if not address:
-            report.no_email.append(santa)
             continue
         if dry_run:
             report.sent.append(santa)
@@ -321,6 +323,7 @@ def send_wish_updates(
                 _build_message(santa, address, build_absolute_uri, WISHES_CHANGED).send()
                 report.sent.append(santa)
                 continue
+            logger.warning("Email quota used up: no Secret Santa update to %s", santa.pk)
             report.over_limit.append(santa)
         except Exception:
             # One broken recipient must not stop the emails of the others

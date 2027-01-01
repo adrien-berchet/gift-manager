@@ -136,7 +136,7 @@
   `ExchangeParticipant.gives_to` except in the two reveal actions (POST with `confirm=1`, not
   cached); a personal page reads only its own `gives_to` and nothing of a linked account. Emails
   are sent after the draw commits, with a signed stop link and a per-organizer quota. A change of
-  wishes or note after the draw sets `santa_to_tell`; the daily run of `send_gift_digest` tells the
+  wishes or note after the draw, also of a shared wish in the wishlist, sets `santa_to_tell`; the daily run of `send_gift_digest` tells the
   Santa (`emails.send_wish_updates`), and nothing of it shows to the organizer.
   `access.py` is the only place deciding what a Santa sees of their recipient (exchange wishes,
   note, and the real wishes the recipient shared, read through `wishlist.guest_wishes`). A

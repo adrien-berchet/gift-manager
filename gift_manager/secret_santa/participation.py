@@ -50,6 +50,22 @@ def _tell_santa(participant: ExchangeParticipant, exchange: Exchange) -> None:
         ExchangeParticipant.objects.filter(pk=participant.pk).update(santa_to_tell=True)
 
 
+def tell_santas_of_wish(wish: Wish) -> None:
+    """Have the Santas emailed when its owner changes a wish they can see.
+
+    Only for what the owner does: a claim or a gift of someone else must stay unknown.
+    """
+    ExchangeParticipant.objects.filter(
+        shared_wishes=wish, exchange__status=Exchange.Status.DRAWN
+    ).update(santa_to_tell=True)
+
+
+def _visible_shared_wishes(participant: ExchangeParticipant, user: User) -> set[int]:
+    """Return the selected wishes without the archived ones, which the Santa does not see."""
+    selected = participant.shared_wishes.values("pk")
+    return set(wishlist.active_wishes(user).filter(pk__in=selected).values_list("pk", flat=True))
+
+
 def add_exchange_wish(
     participant: ExchangeParticipant,
     *,
@@ -170,7 +186,7 @@ def detach_account(participant: ExchangeParticipant, user: User) -> None:
     with transaction.atomic():
         exchange = service.lock_open(participant.exchange)
         _check_linked(participant, user)
-        if participant.shared_wishes.exists():
+        if _visible_shared_wishes(participant, user):
             _tell_santa(participant, exchange)
         ExchangeParticipant.objects.filter(pk=participant.pk).update(
             linked_account=None, account_attached_by_participant=False, wishlist_confirmed=False
@@ -218,8 +234,8 @@ def save_shared_wishes(participant: ExchangeParticipant, user: User, wish_ids: I
             .filter(wish_id__in=[str(wish_id) for wish_id in wish_ids])
             .values_list("pk", flat=True)
         )
-        if chosen != set(participant.shared_wishes.values_list("pk", flat=True)):
-            participant.shared_wishes.set(chosen)
+        if chosen != _visible_shared_wishes(participant, user):
             _tell_santa(participant, exchange)
+        participant.shared_wishes.set(chosen)
         ExchangeParticipant.objects.filter(pk=participant.pk).update(wishlist_confirmed=True)
     participant.wishlist_confirmed = True

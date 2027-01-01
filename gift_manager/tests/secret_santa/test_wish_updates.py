@@ -9,8 +9,10 @@ from django.core.cache import cache
 from django.core.mail import EmailMultiAlternatives
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.urls import reverse
 from django.utils import timezone
 
+from gift_manager import wishlist
 from gift_manager.secret_santa import emails
 from gift_manager.secret_santa import participation
 from gift_manager.secret_santa import service
@@ -123,6 +125,79 @@ def test_sharing_other_wishes_of_the_account_is_a_change(anna):
 
     participation.detach_account(anna, account)
     assert len(send()) == 1
+
+
+@pytest.fixture
+def shared_wish(anna):
+    account = UserFactory()
+    wish = WishFactory(wisher=account, title="Scarf", url="https://shop.example/scarf")
+    participation.attach_account(anna, account)
+    participation.save_shared_wishes(anna, account, [wish.wish_id])
+    send()
+    next_day()
+    return wish
+
+
+@pytest.mark.parametrize(
+    ("action", "title"),
+    [("wish_edit", "Blue scarf"), ("wish_archive_toggle", ""), ("wish_delete", "")],
+)
+def test_changing_a_shared_wish_in_the_wishlist_is_a_change(client, shared_wish, action, title):
+    client.force_login(shared_wish.wisher)
+    data = {
+        "title": title,
+        "url": shared_wish.url,
+        "price_hint": shared_wish.price_hint,
+        "priority": shared_wish.priority,
+        "notes": shared_wish.notes,
+    }
+
+    client.post(reverse(f"gift_manager:{action}", args=[shared_wish.wish_id]), data)
+
+    assert len(send()) == 1
+
+
+def test_saving_a_shared_wish_without_a_change_is_not_news(client, shared_wish):
+    client.force_login(shared_wish.wisher)
+    data = {
+        name: getattr(shared_wish, name)
+        for name in ("title", "url", "price_hint", "priority", "notes")
+    }
+
+    client.post(reverse("gift_manager:wish_edit", args=[shared_wish.wish_id]), data)
+
+    assert send() == []
+
+
+def test_a_claim_by_a_friend_is_not_told(shared_wish):
+    friend = UserFactory()
+    friend.profile.friends.add(shared_wish.wisher.profile)
+
+    wishlist.claim_wish(shared_wish, friend)
+
+    assert send() == []
+
+
+def test_an_archived_wish_does_not_make_the_selection_change(anna, shared_wish):
+    shared_wish.is_archived = True
+    shared_wish.save()
+
+    participation.save_shared_wishes(anna, shared_wish.wisher, [])
+
+    assert send() == []
+
+
+def test_a_former_santa_is_not_told_after_a_redraw_during_the_run(anna, santa, monkeypatch):
+    participation.save_note(anna, "No wool")
+    claim = emails._claim_update
+
+    def redrawn_meanwhile(loaded_santa, today):
+        ExchangeParticipant.objects.filter(pk=santa.pk).update(gives_to=None)
+        return claim(loaded_santa, today)
+
+    monkeypatch.setattr(emails, "_claim_update", redrawn_meanwhile)
+
+    assert send() == []
 
 
 def test_saving_the_same_note_is_not_a_change(anna):

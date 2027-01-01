@@ -5,11 +5,16 @@ from unittest import mock
 
 import pytest
 from django.core import mail
+from django.core.mail import EmailMultiAlternatives
 from django.urls import reverse
 from django.utils import timezone
 
 from gift_manager.models import Profile
+from gift_manager.secret_santa import service
+from gift_manager.secret_santa.participation import save_note
 from gift_manager.statuses import RelationStatus
+from gift_manager.tests.factories import ExchangeFactory
+from gift_manager.tests.factories import ExchangeParticipantFactory
 from gift_manager.tests.factories import RelationFactory
 from gift_manager.tests.factories import UserFactory
 
@@ -175,3 +180,28 @@ class TestBehaviour:
 
         assert user.username not in body
         assert user.profile.email not in body
+
+
+@pytest.mark.django_db
+class TestSecretSantaUpdates:
+    @pytest.fixture(autouse=True)
+    def changed_note(self):
+        exchange = ExchangeFactory()
+        people = [ExchangeParticipantFactory(exchange=exchange) for _ in range(3)]
+        service.run_draw(exchange)
+        people[0].exchange.refresh_from_db()
+        save_note(people[0], "No wool")
+
+    def test_the_santa_is_told(self, client):
+        response = call(client)
+
+        assert response.status_code == 200
+        assert response.json()["wish_updates_sent"] == 1
+        assert len(mail.outbox) == 1
+
+    def test_a_failure_is_reported(self, client):
+        with mock.patch.object(EmailMultiAlternatives, "send", side_effect=OSError):
+            response = call(client)
+
+        assert response.status_code == 500
+        assert response.json()["wish_updates_failed"] == 1
