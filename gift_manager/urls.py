@@ -20,6 +20,7 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("news/seen/", views.news_seen, name="news_seen"),
     path("api/search/", views.global_search, name="global_search"),
+    path("api/search/recent/", views.recent_search_items, name="recent_search_items"),
     path("help/", views.HelpIndexView.as_view(), name="help_index"),
     path("help/<slug:topic>/", views.HelpTopicView.as_view(), name="help_topic"),
     path(

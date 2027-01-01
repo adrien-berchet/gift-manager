@@ -140,6 +140,77 @@ def test_global_search_shows_recent_items_to_their_user_only(
 
 @pytest.mark.frontend
 @pytest.mark.e2e
+def test_global_search_refreshes_its_recent_items(page: Page, live_server, seed_data_e2e):
+    alice = seed_data_e2e.alice
+    plan = RelationFactory(
+        gift=GiftFactory(name="Quokka lamp"), comment="In the attic", shared_with=[alice]
+    )
+    home_url = f"{live_server.url}{reverse('gift_manager:home')}"
+    recent = page.locator("#searchModal .search-result-item", has_text="Quokka lamp")
+    login_as(page, live_server.url, "alice")
+    open_page(page, home_url)
+    page.keyboard.press("Control+k")
+    page.locator("#globalSearchInput").fill("quokka")
+    recent.click()
+    page.wait_for_url(f"**{plan.get_absolute_url()}")
+
+    plan.comment = "In the cellar"
+    plan.save()
+    plan.gift.name = "Quokka lamp, large"
+    plan.gift.save()
+    open_page(page, home_url)
+    page.keyboard.press("Control+k")
+    expect(recent.locator(".search-result-comment")).to_have_text("In the cellar")
+    expect(recent.locator(".search-result-title")).to_have_text("Quokka lamp, large")
+    saved = page.evaluate("JSON.stringify(localStorage)")
+    assert "Quokka lamp, large" in saved
+    # The comment stays on the server: a shared device must not keep it
+    assert "cellar" not in saved
+
+    plan.shared_with.remove(alice)
+    open_page(page, home_url)
+    page.keyboard.press("Control+k")
+    expect(page.locator("#globalSearchInput")).to_be_focused()
+    expect(recent).to_have_count(0)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+@pytest.mark.parametrize("key", ["ArrowDown", "Tab"])
+def test_refreshing_the_recent_items_keeps_the_keyboard_position(
+    page: Page, live_server, seed_data_e2e, key
+):
+    gift = GiftFactory(name="Quokka lamp", shared_with=[seed_data_e2e.alice])
+    home_url = f"{live_server.url}{reverse('gift_manager:home')}"
+    recent = page.locator("#searchModal .search-result-item", has_text="Quokka lamp")
+    login_as(page, live_server.url, "alice")
+    open_page(page, home_url)
+    page.keyboard.press("Control+k")
+    page.locator("#globalSearchInput").fill("quokka")
+    recent.click()
+    page.wait_for_url(f"**{gift.get_absolute_url()}")
+
+    held = []
+
+    def hold(route):
+        held.append(route)
+
+    page.route("**/search/recent/**", hold)
+    open_page(page, home_url)
+    with page.expect_request("**/search/recent/**"):
+        page.keyboard.press("Control+k")
+    expect(page.locator("#globalSearchInput")).to_be_focused()
+    page.keyboard.press(key)
+    with page.expect_response("**/search/recent/**"):
+        held[0].continue_()
+    page.wait_for_timeout(300)
+
+    page.keyboard.press("Enter")
+    page.wait_for_url(f"**{gift.get_absolute_url()}")
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
 def test_global_search_without_result_offers_to_create_it(page: Page, live_server, seed_data_e2e):
     login_as(page, live_server.url, "alice")
     open_page(page, f"{live_server.url}{reverse('gift_manager:home')}")
@@ -158,6 +229,7 @@ def test_global_search_does_not_trust_its_results(page: Page, live_server, seed_
     hostile = {
         "type": "gift",
         "title": "<img src=x>",
+        "comment": "<img src=x> (novel <img src=x>",
         "url": "javascript:alert(1)",
         "icon": 'fa-gift"><img src=x>',
     }
@@ -165,11 +237,14 @@ def test_global_search_does_not_trust_its_results(page: Page, live_server, seed_
     login_as(page, live_server.url, "alice")
     open_page(page, f"{live_server.url}{reverse('gift_manager:home')}")
     page.keyboard.press("Control+k")
-    page.locator("#globalSearchInput").fill("novel")
+    page.locator("#globalSearchInput").fill("(novel")
 
     result = page.locator("#searchModal .search-result-item", has_text="<img src=x>")
     expect(result).to_have_attribute("href", "#")
     expect(result.locator("img")).to_have_count(0)
+    comment = result.locator(".search-result-comment")
+    expect(comment).to_contain_text("<img src=x> (novel <img src=x>")
+    expect(comment.locator("strong")).to_have_text("(novel")
 
 
 @pytest.mark.frontend

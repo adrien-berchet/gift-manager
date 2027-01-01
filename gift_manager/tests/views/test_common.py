@@ -15,6 +15,7 @@ from gift_manager.gift_plan_cards import DASHBOARD_MAX_RENDERED_ACTIONS_PER_GROU
 from gift_manager.models import Event
 from gift_manager.models import GiftTagPermission
 from gift_manager.models import PermissionLevel
+from gift_manager.models import RelationComment
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
@@ -739,25 +740,103 @@ class TestGlobalSearchView:
         # Should be limited to 5 per category
         assert len(gift_results) == 5
 
-    def test_search_truncates_long_subtitles(self):
-        """Test that long gift comments are truncated in subtitles."""
+    def _search_comment(self, query, result_type):
+        response = self.client.get(reverse("gift_manager:global_search"), {"q": query})
+        [result] = [r for r in response.json()["results"] if r["type"] == result_type]
+        return result["comment"]
+
+    @pytest.mark.parametrize(
+        ("comment", "expected"),
+        [
+            (None, ""),
+            ("Ask for\n gift wrapping", "Ask for gift wrapping"),
+            ("Ask for a large box. " * 10, "Ask for a large box. " * 4 + "Ask for a large…"),
+            (
+                "He wears a lot of grey, so take the dark blue scarf",
+                "…so take the dark blue scarf",
+            ),
+            ("aaaa bbbb cccc dddd eeee ffff blue", "…cccc dddd eeee ffff blue"),
+            ("x" * 60 + "blue scarf", "…" + "x" * 20 + "blue scarf"),
+        ],
+    )
+    def test_search_shows_the_part_of_a_gift_comment_that_matches(self, comment, expected):
+        """The comment is always shown: around the match, or else from its start."""
         # Arrange
-        long_comment = "a" * 100  # 100 characters
-        GiftFactory(name="Test Gift", comment=long_comment, shared_with=[self.user])
-        url = reverse("gift_manager:global_search")
+        GiftFactory(name="Present in blue", comment=comment, shared_with=[self.user])
+
+        # Act / Assert
+        assert self._search_comment("BLUE", "gift") == expected
+
+    def test_search_shows_the_comment_that_matches_a_gift_plan(self):
+        """A plan shows the comment that matches, or else its own comment."""
+        # Arrange
+        plan = RelationFactory(
+            gift=GiftFactory(name="Telescope", comment="Needs a tripod"),
+            comment="Hidden in the attic",
+            shared_with=[self.user],
+        )
+        for text in ("I can pay half", "Found a discount", "Maybe at half  price"):
+            RelationComment.objects.create(relation=plan, text=text)
+
+        for query, expected in (
+            ("telescope", "Hidden in the attic"),
+            ("attic", "Hidden in the attic"),
+            ("tripod", "Needs a tripod"),
+            ("discount", "Found a discount"),
+            ("half  price", "Maybe at half price"),
+        ):
+            # Act / Assert
+            assert self._search_comment(query, "gift_plan") == expected, query
+
+    def test_search_shows_the_gift_comment_of_a_plan_without_comment(self):
+        """The comment of the gift stands in for the missing comment of the plan."""
+        # Arrange
+        RelationFactory(
+            gift=GiftFactory(name="Telescope", comment="Needs a tripod"),
+            comment="",
+            shared_with=[self.user],
+        )
+
+        # Act / Assert
+        assert self._search_comment("telescope", "gift_plan") == "Needs a tripod"
+
+    def test_recent_items_are_returned_in_their_current_version(self):
+        """Recent gifts and plans come back up to date, without the ones that are not shared."""
+        # Arrange
+        gift = GiftFactory(name="Telescope", comment="Needs a tripod", shared_with=[self.user])
+        plan = RelationFactory(
+            gift=gift,
+            person=PersonFactory(first_name="Ada", family_name="Lovelace"),
+            comment="Hidden in the attic",
+            event=None,
+            shared_with=[self.user],
+        )
+        private = RelationFactory(comment="Private")
+        ids = [gift.gift_id, plan.relation_id, private.relation_id, private.gift.gift_id]
 
         # Act
-        response = self.client.get(url, {"q": "test"})
+        response = self.client.get(reverse("gift_manager:recent_search_items"), {"id": ids})
 
         # Assert
-        assert response.status_code == 200
-        data = response.json()
+        assert [
+            (r["type"], r["title"], r["subtitle"], r["comment"], r["url"])
+            for r in response.json()["results"]
+        ] == [
+            (
+                "gift_plan",
+                "Telescope",
+                "Ada Lovelace",
+                "Hidden in the attic",
+                plan.get_absolute_url(),
+            ),
+            ("gift", "Telescope", "", "Needs a tripod", gift.get_absolute_url()),
+        ]
 
-        gift_results = [r for r in data["results"] if r["type"] == "gift"]
-        assert len(gift_results) == 1
-        # Subtitle should be truncated to 50 chars + "..."
-        assert len(gift_results[0]["subtitle"]) == 53
-        assert gift_results[0]["subtitle"].endswith("...")
+    def test_recent_items_reject_an_invalid_id(self):
+        """A malformed id is a bad request, not a server error."""
+        response = self.client.get(reverse("gift_manager:recent_search_items"), {"id": "x"})
+
+        assert response.status_code == 400
 
     def test_search_returns_multiple_types(self):
         """Test that search can return results from multiple types."""
@@ -821,6 +900,41 @@ class TestGlobalSearchView:
         # Assert
         plan_results = [r for r in response.json()["results"] if r["type"] == "gift_plan"]
         assert [r["title"] for r in plan_results] == ["Board game"]
+
+    def _gift_plan_titles(self, query):
+        response = self.client.get(reverse("gift_manager:global_search"), {"q": query})
+        return [r["title"] for r in response.json()["results"] if r["type"] == "gift_plan"]
+
+    def test_search_finds_gift_plans_by_comments(self):
+        """Gift plans match on every comment shown on their page, and are listed once."""
+        # Arrange
+        plan = RelationFactory(
+            gift=GiftFactory(name="Telescope", comment="Needs a tripod"),
+            comment="Hidden in the attic",
+            shared_with=[self.user],
+        )
+        for text in ("Found a discount", "Another discount"):
+            RelationComment.objects.create(relation=plan, text=text)
+
+        for query in ("TRIPOD", "attic", "discount"):
+            # Act / Assert
+            assert self._gift_plan_titles(query) == ["Telescope"], query
+
+    def test_search_excludes_comments_of_inaccessible_gift_plans(self):
+        """A comment never reveals a plan that is not shared with the user."""
+        # Arrange
+        gift = GiftFactory(name="Telescope", comment="Needs a tripod")
+        for index, shared_with in enumerate(([self.user], [])):
+            plan = RelationFactory(
+                gift=gift, comment=f"Attic number {index}", shared_with=shared_with
+            )
+            RelationComment.objects.create(relation=plan, text=f"Discount number {index}")
+
+        # Act / Assert
+        assert self._gift_plan_titles("tripod") == ["Telescope"]
+        for query in ("Attic number", "Discount number"):
+            assert self._gift_plan_titles(f"{query} 0") == ["Telescope"]
+            assert self._gift_plan_titles(f"{query} 1") == []
 
     def test_search_excludes_inaccessible_gift_plans(self):
         """Gift plans the user cannot access are never returned."""

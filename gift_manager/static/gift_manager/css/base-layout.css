@@ -191,6 +191,16 @@ body {
     color: var(--text-muted);
 }
 
+.search-result-comment {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.search-result-comment strong {
+    color: var(--text-primary);
+}
+
 .search-no-results {
     text-align: center;
     padding: var(--space-8);
