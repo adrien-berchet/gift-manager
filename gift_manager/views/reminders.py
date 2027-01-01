@@ -165,7 +165,7 @@ def _has_valid_cron_secret(request) -> bool:
 
 @require_GET
 def cron_send_gift_digest(request):
-    """Do the work of ``send_gift_digest``; called by Vercel Cron, which cannot run commands.
+    """Do the work of ``send_gift_digest``; called by Vercel Schedules, which cannot run commands.
 
     The endpoint is disabled (404) until a ``CRON_SECRET`` of a sensible length is configured,
     and answers 401 to any request without it. Vercel does not follow redirects, so the URL lives

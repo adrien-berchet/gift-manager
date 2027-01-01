@@ -1,6 +1,6 @@
 """Send the reminder digest emails to the users who opted in.
 
-Shared by the ``send_gift_digest`` management command and by the Vercel Cron endpoint, so both
+Shared by the ``send_gift_digest`` management command and by the Vercel Schedules endpoint, so both
 select recipients and send emails the same way.
 
 Weekly digests are due on Mondays. Later in the week they are still due for the users whom no run

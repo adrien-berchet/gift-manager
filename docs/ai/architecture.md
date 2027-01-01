@@ -34,7 +34,7 @@
   buckets and `build_upcoming_birthdays`) and `gift_manager/calendar_feed.py` serializes the private
   `.ics` feed. Both read through `accessible_by(user)` and render in `Profile.language`. The digest is
   sent by `gift_manager/digest_sending.py`, run by `manage.py send_gift_digest` from a plain scheduler or
-  by the Vercel Cron endpoint `/cron/send-gift-digest/`; see `docs/operations/reminders.md`.
+  by the Vercel Schedules endpoint `/cron/send-gift-digest/`; see `docs/operations/reminders.md`.
   A view that saves a birthday, an event date or a gift day calls `reminders.offer_reminders`, which
   opens the one-time offer of these emails.
 - HTML emails extend `email/base.html` (logo, card, footer), whose values come from

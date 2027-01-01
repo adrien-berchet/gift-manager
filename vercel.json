@@ -27,10 +27,12 @@
         }
     ],
     "outputDirectory": "staticfiles",
-    "crons": [
-        {
+    "schedules": {
+        "gift-digest": {
+            "schedule": "0 7 * * *",
+            "timezone": "Europe/Paris",
             "path": "/cron/send-gift-digest/",
-            "schedule": "0 6 * * *"
+            "requestMethod": "GET"
         }
-    ]
+    }
 }
