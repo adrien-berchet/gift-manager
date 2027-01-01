@@ -158,7 +158,7 @@ def test_global_search_does_not_trust_its_results(page: Page, live_server, seed_
     hostile = {
         "type": "gift",
         "title": "<img src=x>",
-        "comment": "<img src=x> novel <img src=x>",
+        "comment": "<img src=x> (novel <img src=x>",
         "url": "javascript:alert(1)",
         "icon": 'fa-gift"><img src=x>',
     }
@@ -166,14 +166,14 @@ def test_global_search_does_not_trust_its_results(page: Page, live_server, seed_
     login_as(page, live_server.url, "alice")
     open_page(page, f"{live_server.url}{reverse('gift_manager:home')}")
     page.keyboard.press("Control+k")
-    page.locator("#globalSearchInput").fill("novel")
+    page.locator("#globalSearchInput").fill("(novel")
 
     result = page.locator("#searchModal .search-result-item", has_text="<img src=x>")
     expect(result).to_have_attribute("href", "#")
     expect(result.locator("img")).to_have_count(0)
     comment = result.locator(".search-result-comment")
-    expect(comment).to_contain_text("<img src=x> novel <img src=x>")
-    expect(comment.locator("strong")).to_have_text("novel")
+    expect(comment).to_contain_text("<img src=x> (novel <img src=x>")
+    expect(comment.locator("strong")).to_have_text("(novel")
 
 
 @pytest.mark.frontend

@@ -755,6 +755,7 @@ class TestGlobalSearchView:
                 "He wears a lot of grey, so take the dark blue scarf",
                 "…so take the dark blue scarf",
             ),
+            ("aaaa bbbb cccc dddd eeee ffff blue", "…cccc dddd eeee ffff blue"),
             ("x" * 60 + "blue scarf", "…" + "x" * 20 + "blue scarf"),
         ],
     )

@@ -166,7 +166,7 @@ def _search_comment(query: str, *comments: str | None) -> str:
     start = max(match_start - SEARCH_COMMENT_LEAD, 0)
     if start:
         # Start on a whole word when there is one before the match
-        start = text.find(" ", start, match_start) + 1 or start
+        start = text.find(" ", start - 1, match_start) + 1 or start
     end = start + SEARCH_COMMENT_LENGTH
     return ("…" if start else "") + text[start:end].rstrip() + ("…" if end < len(text) else "")
 
