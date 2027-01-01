@@ -405,6 +405,8 @@ def test_unlink_in_the_friends_list_is_readable(page: Page, live_server, seed_da
     _assert_readable(page, url, ["main .btn-link"])
 
 
+@pytest.mark.frontend
+@pytest.mark.e2e
 def test_birthday_plan_label_is_readable(page: Page, live_server, seed_data_e2e):
     mom = seed_data_e2e.persons["mom"]
     today = timezone.localdate()
@@ -491,6 +493,8 @@ def test_inner_boxes_have_the_colours_of_the_dark_theme(page: Page, live_server,
         assert _contrast(border, background) < MIN_CONTRAST, (selector, border)
 
 
+@pytest.mark.frontend
+@pytest.mark.e2e
 def test_cancel_is_readable_and_quieter_than_the_main_action(
     page: Page, live_server, seed_data_e2e
 ):
