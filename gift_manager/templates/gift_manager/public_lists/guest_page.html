@@ -4,7 +4,7 @@
 <h1 class="h3 mb-1 text-break">{{ public_list.title }}</h1>
 <p class="text-muted text-break">{% blocktrans with name=guest.name %}Personal page of {{ name }}{% endblocktrans %}</p>
 
-{% if just_confirmed %}
+{% if just_confirmed and reservations %}
 <div class="alert alert-success" role="status">{% trans "It is confirmed. Thank you!" %}</div>
 {% endif %}
 

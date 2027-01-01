@@ -229,7 +229,6 @@ def confirm(guest: PublicListGuest, *, name: str) -> list[PublicListItem]:
     """
     _check_open(guest.public_list)
     gone = []
-    asked = set()
     with transaction.atomic():
         # A second click waits for the first one. Without a key lock, which would block a
         # reservation that holds the item and needs the guest
@@ -243,17 +242,16 @@ def confirm(guest: PublicListGuest, *, name: str) -> list[PublicListItem]:
             if reservation is None:
                 continue
             # The same request twice comes from a guest who asked again from another browser
-            request = (item.pk, reservation.quantity)
-            if request in asked:
-                reservation.delete()
-                continue
-            asked.add(request)
+            pending.filter(item=item, quantity=reservation.quantity).exclude(
+                pk=reservation.pk
+            ).delete()
             if reservation.quantity <= _available(item, besides=reservation):
                 reservation.confirmed_at = timezone.now()
                 reservation.save(update_fields=["confirmed_at"])
             else:
-                gone.append(item)
                 reservation.delete()
+                if not guest.reservations.filter(item=item, confirmed_at__isnull=False).exists():
+                    gone.append(item)
         if guest.confirmed_at is None:
             guest.name = name
             guest.confirmed_at = timezone.now()

@@ -22,7 +22,6 @@ from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.translation import gettext
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
@@ -292,16 +291,10 @@ def _known_guest(request, public_list: PublicList) -> tuple[PublicListGuest | No
 
 
 def _own_requests(request, public_list: PublicList) -> dict[int, PublicListReservation]:
-    """Return what this browser asked for and did not confirm yet, by gift.
-
-    Without the lapsed ones: the gift can be reserved again as if they never existed.
-    """
+    """Return what this browser asked for and did not confirm yet, by gift."""
     asked = request.session.get(REQUESTS_SESSION_KEY, {}).values()
     reservations = PublicListReservation.objects.filter(
-        reservation_id__in=asked,
-        item__public_list=public_list,
-        confirmed_at__isnull=True,
-        held_until__gt=timezone.now(),
+        reservation_id__in=asked, item__public_list=public_list, confirmed_at__isnull=True
     )
     return {reservation.item_id: reservation for reservation in reservations}
 
@@ -320,7 +313,12 @@ def public_list_shared(request, token):
             "is_organizer": is_organizer,
             "hides_reservations": is_organizer and public_list.hides_reservations,
             "guest": _known_guest(request, public_list)[0],
-            "requested_item_ids": set(_own_requests(request, public_list)),
+            # Once lapsed, the gift can be reserved again like any other
+            "requested_item_ids": {
+                item_id
+                for item_id, reservation in _own_requests(request, public_list).items()
+                if reservation.is_held
+            },
             "check_email": CHECK_EMAIL_PARAM in request.GET,
         },
     )
@@ -374,7 +372,7 @@ def public_list_reserve(request, token, item_id):
     if guest and guest.reservations.filter(item=item, confirmed_at__isnull=False).exists():
         return see_other(_guest_url(guest))
     replaces = _own_requests(request, public_list).get(item.pk)
-    if replaces:
+    if replaces and replaces.is_held:
         # Their own request does not keep the gift from them
         item.taken -= replaces.quantity
     form = ReservationForm(

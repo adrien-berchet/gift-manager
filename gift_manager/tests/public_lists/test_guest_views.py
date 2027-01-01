@@ -374,6 +374,28 @@ class TestConfirm:
         assert "It is confirmed" in html(client.get(response.url))
         assert PublicListReservation.objects.get().confirmed_at
 
+    def test_lapsed_request_is_replaced_by_the_new_one(self, client, public_list):
+        item = PublicListItemFactory(public_list=public_list, quantity=3)
+        reserve(client, item, quantity=2)
+        PublicListReservation.objects.update(held_until=timezone.now() - timedelta(hours=1))
+        reserve(client, item, quantity=1)
+
+        confirm(client, PublicListGuest.objects.get())
+
+        assert PublicListReservation.objects.get().quantity == 1
+
+    def test_repeated_request_still_fits_a_reduced_quantity(self, client, public_list):
+        """The copy of a request does not take the gift from the request itself."""
+        item = PublicListItemFactory(public_list=public_list, quantity=4)
+        for browser in (client, Client()):
+            reserve(browser, item, quantity=2)
+        PublicListItem.objects.update(quantity=2)
+
+        response = confirm(client, PublicListGuest.objects.get())
+
+        assert response.status_code == 303
+        assert PublicListReservation.objects.get().confirmed_at
+
     def test_quantity_reduced_before_the_confirmation(self, client, public_list):
         item = PublicListItemFactory(public_list=public_list, title="Pram", quantity=3)
         reserve(client, item, quantity=3)

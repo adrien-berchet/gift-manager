@@ -23,6 +23,8 @@
 </p>
 {% if guest %}
 <p><a href="{% url 'gift_manager:public_list_guest' guest.token %}"><i class="fas fa-user me-1" aria-hidden="true"></i>{% trans "My reservations" %}</a></p>
+{% elif not is_organizer and not check_email %}
+<p class="small text-muted">{% trans "Did you already reserve a gift? Open the link in the email we sent you to find it again." %}</p>
 {% endif %}
 {% if public_list.is_closed %}
 <div class="alert alert-secondary" role="status">{% trans "This list is closed: nothing can be reserved any more." %}</div>

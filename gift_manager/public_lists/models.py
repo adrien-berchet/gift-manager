@@ -276,6 +276,10 @@ class PublicListReservation(models.Model):
     def __str__(self) -> str:
         return f"{self.guest} - {self.item} x{self.quantity}"
 
+    @property
+    def is_held(self) -> bool:
+        return self.held_until > timezone.now()
+
 
 class PublicListEmail(models.Model):
     """One email that a visitor made leave, kept to limit how many do in a day."""

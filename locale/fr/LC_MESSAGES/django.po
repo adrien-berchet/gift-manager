@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 19:31+0100\n"
+"POT-Creation-Date: 2027-01-01 19:33+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -8242,6 +8242,12 @@ msgid "My reservations"
 msgstr "Mes réservations"
 
 #: gift_manager/templates/gift_manager/public_lists/shared_list.html
+msgid ""
+"Did you already reserve a gift? Open the link in the email we sent you to "
+"find it again."
+msgstr "Vous avez déjà réservé un cadeau ? Ouvrez le lien de l'email que nous vous avons envoyé pour le retrouver."
+
+#: gift_manager/templates/gift_manager/public_lists/shared_list.html
 #, python-format
 msgid "%(remaining)s left out of %(quantity)s"
 msgstr "Disponibles : %(remaining)s sur %(quantity)s"
@@ -9599,10 +9605,8 @@ msgstr "Liste supprimée."
 #, python-format
 msgid "%(count)d guest who reserved this gift was told by email."
 msgid_plural "%(count)d guests who reserved this gift were told by email."
-msgstr[0] ""
-"%(count)d invité qui avait réservé ce cadeau a été prévenu par email."
-msgstr[1] ""
-"%(count)d invités qui avaient réservé ce cadeau ont été prévenus par email."
+msgstr[0] "%(count)d invité qui avait réservé ce cadeau a été prévenu par email."
+msgstr[1] "%(count)d invités qui avaient réservé ce cadeau ont été prévenus par email."
 
 #: gift_manager/views/public_lists.py
 msgid "Gift removed from the list."
