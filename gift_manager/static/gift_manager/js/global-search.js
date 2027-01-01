@@ -69,13 +69,22 @@
             }
         }
 
-        function renderResultItem(result, index) {
+        function highlightMatches(text, query) {
+            const pattern = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            // Splitting on a captured pattern puts the matches at the odd positions
+            return text.split(new RegExp(`(${pattern})`, 'gi'))
+                .map((part, index) => index % 2 ? `<strong>${escapeHtml(part)}</strong>` : escapeHtml(part))
+                .join('');
+        }
+
+        function renderResultItem(result, index, query) {
             return `
                 <a href="${safeSearchUrl(result.url)}" class="search-result-item" role="option" aria-selected="false" data-result-index="${index}">
                     <div class="search-result-icon"><i class="fas ${safeIconClass(result.icon)}" aria-hidden="true"></i></div>
                     <div class="search-result-content">
                         <div class="search-result-title">${escapeHtml(result.title)}</div>
                         ${result.subtitle ? `<div class="search-result-subtitle">${escapeHtml(result.subtitle)}</div>` : ''}
+                        ${result.comment ? `<div class="search-result-subtitle search-result-comment"><i class="fas fa-comment me-1" aria-hidden="true"></i>${highlightMatches(result.comment, query)}</div>` : ''}
                     </div>
                 </a>
             `;
@@ -238,7 +247,7 @@
                 for (const [type, results] of Object.entries(grouped)) {
                     html += `<div class="search-category">${escapeHtml(typeLabels[type] || type)}</div>`;
                     results.forEach(result => {
-                        html += renderResultItem(result, currentResults.length);
+                        html += renderResultItem(result, currentResults.length, query);
                         currentResults.push(result);
                     });
                 }

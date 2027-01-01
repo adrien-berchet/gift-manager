@@ -740,25 +740,63 @@ class TestGlobalSearchView:
         # Should be limited to 5 per category
         assert len(gift_results) == 5
 
-    def test_search_truncates_long_subtitles(self):
-        """Test that long gift comments are truncated in subtitles."""
+    def _search_comment(self, query, result_type):
+        response = self.client.get(reverse("gift_manager:global_search"), {"q": query})
+        [result] = [r for r in response.json()["results"] if r["type"] == result_type]
+        return result["comment"]
+
+    @pytest.mark.parametrize(
+        ("comment", "expected"),
+        [
+            (None, ""),
+            ("Ask for\n gift wrapping", "Ask for gift wrapping"),
+            ("Ask for a large box. " * 10, "Ask for a large box. " * 4 + "Ask for a large…"),
+            (
+                "He wears a lot of grey, so take the dark blue scarf",
+                "…so take the dark blue scarf",
+            ),
+            ("x" * 60 + "blue scarf", "…" + "x" * 20 + "blue scarf"),
+        ],
+    )
+    def test_search_shows_the_part_of_a_gift_comment_that_matches(self, comment, expected):
+        """The comment is always shown: around the match, or else from its start."""
         # Arrange
-        long_comment = "a" * 100  # 100 characters
-        GiftFactory(name="Test Gift", comment=long_comment, shared_with=[self.user])
-        url = reverse("gift_manager:global_search")
+        GiftFactory(name="Present in blue", comment=comment, shared_with=[self.user])
 
-        # Act
-        response = self.client.get(url, {"q": "test"})
+        # Act / Assert
+        assert self._search_comment("BLUE", "gift") == expected
 
-        # Assert
-        assert response.status_code == 200
-        data = response.json()
+    def test_search_shows_the_comment_that_matches_a_gift_plan(self):
+        """A plan shows the comment that matches, or else its own comment."""
+        # Arrange
+        plan = RelationFactory(
+            gift=GiftFactory(name="Telescope", comment="Needs a tripod"),
+            comment="Hidden in the attic",
+            shared_with=[self.user],
+        )
+        for text in ("I can pay half", "Found a discount"):
+            RelationComment.objects.create(relation=plan, text=text)
 
-        gift_results = [r for r in data["results"] if r["type"] == "gift"]
-        assert len(gift_results) == 1
-        # Subtitle should be truncated to 50 chars + "..."
-        assert len(gift_results[0]["subtitle"]) == 53
-        assert gift_results[0]["subtitle"].endswith("...")
+        for query, expected in (
+            ("telescope", "Hidden in the attic"),
+            ("attic", "Hidden in the attic"),
+            ("tripod", "Needs a tripod"),
+            ("discount", "Found a discount"),
+        ):
+            # Act / Assert
+            assert self._search_comment(query, "gift_plan") == expected, query
+
+    def test_search_shows_the_gift_comment_of_a_plan_without_comment(self):
+        """The comment of the gift stands in for the missing comment of the plan."""
+        # Arrange
+        RelationFactory(
+            gift=GiftFactory(name="Telescope", comment="Needs a tripod"),
+            comment="",
+            shared_with=[self.user],
+        )
+
+        # Act / Assert
+        assert self._search_comment("telescope", "gift_plan") == "Needs a tripod"
 
     def test_search_returns_multiple_types(self):
         """Test that search can return results from multiple types."""

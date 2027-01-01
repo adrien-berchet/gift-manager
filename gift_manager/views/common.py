@@ -5,6 +5,7 @@ from datetime import datetime
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Model
+from django.db.models import Prefetch
 from django.db.models import Q
 from django.http import HttpResponseBadRequest
 from django.http import JsonResponse
@@ -39,6 +40,11 @@ from gift_manager.statuses import is_terminal_status
 # Type definitions for clarity
 type ModelType = type[Model]
 SharedObjectType = Person | PersonGroup | Gift | Event | Relation
+
+# Characters of a comment shown in the global search, and how many of them come before the match:
+# few, because a phone only has room for about 40
+SEARCH_COMMENT_LENGTH = 100
+SEARCH_COMMENT_LEAD = 20
 
 
 def _find_next_upcoming_item(gift_plans: list[Relation], user, today: date) -> dict | None:
@@ -151,6 +157,20 @@ def news_seen(request):
     return redirect("gift_manager:home")
 
 
+def _search_comment(query: str, *comments: str | None) -> str:
+    """Return the part to show of the first comment that matches, or else of the first one."""
+    texts = [text for comment in comments if (text := " ".join((comment or "").split()))]
+    needle = query.lower()
+    text = next((text for text in texts if needle in text.lower()), texts[0] if texts else "")
+    match_start = text.lower().find(needle)
+    start = max(match_start - SEARCH_COMMENT_LEAD, 0)
+    if start:
+        # Start on a whole word when there is one before the match
+        start = text.find(" ", start, match_start) + 1 or start
+    end = start + SEARCH_COMMENT_LENGTH
+    return ("…" if start else "") + text[start:end].rstrip() + ("…" if end < len(text) else "")
+
+
 @login_required
 @require_GET
 def global_search(request):
@@ -162,6 +182,8 @@ def global_search(request):
 
     user = request.user
     max_per_category = 5
+
+    thread_matches = RelationComment.objects.filter(text__icontains=query)
 
     # Search Gift Plans, the latest first: by gift, recipient or event name, and by the comments
     # that their page shows to everyone who can see the plan
@@ -178,8 +200,9 @@ def global_search(request):
             | Q(comment__icontains=query)
             | Q(gift__comment__icontains=query)
             # A subquery, so a plan with several matching comments is not listed several times
-            | Q(pk__in=RelationComment.objects.filter(text__icontains=query).values("relation"))
+            | Q(pk__in=thread_matches.values("relation"))
         )
+        .prefetch_related(Prefetch("comments", thread_matches, to_attr="matching_comments"))
         .order_by_plan_date()[:max_per_category]
     )
     results = [
@@ -191,6 +214,12 @@ def global_search(request):
                 part
                 for part in (plan.recipient_name, plan.event.name if plan.event else "")
                 if part
+            ),
+            "comment": _search_comment(
+                query,
+                plan.comment,
+                plan.gift.comment,
+                *(comment.text for comment in plan.matching_comments),
             ),
             "url": reverse("gift_manager:relation_detail", kwargs={"pk": plan.relation_id}),
         }
@@ -208,9 +237,8 @@ def global_search(request):
             "type": "gift",
             "icon": "fa-gift",
             "title": gift.name,
-            "subtitle": gift.comment[:50] + "..."
-            if gift.comment and len(gift.comment) > 50
-            else gift.comment or "",
+            "subtitle": "",
+            "comment": _search_comment(query, gift.comment),
             "url": reverse("gift_manager:gift_detail", kwargs={"pk": gift.gift_id}),
         }
         for gift in gifts
