@@ -348,6 +348,103 @@
         margin-bottom: var(--space-6);
     }
 
+    /* News: one line each, in the order of time */
+    .news-card {
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        background: var(--surface-card);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .news-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .news-list li {
+        position: relative; /* the link covers the whole line */
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        padding: var(--space-2) var(--space-4);
+    }
+
+    .news-list li + li,
+    .news-card details,
+    .news-card details .news-list {
+        border-top: 1px solid var(--border-color);
+    }
+
+    .news-list li:hover,
+    .news-card summary:hover {
+        background: var(--color-gray-100);
+    }
+
+    .news-icon {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 50%;
+    }
+
+    .news-icon--primary {
+        background: var(--color-primary-light);
+        color: var(--color-primary-dark);
+    }
+
+    .news-icon--success {
+        background: var(--color-success-light);
+        color: var(--color-success-text);
+    }
+
+    .news-icon--info {
+        background: var(--color-info-light);
+        color: var(--color-info-text);
+    }
+
+    .news-icon--danger {
+        background: var(--color-danger-light);
+        color: var(--color-danger-text);
+    }
+
+    .news-icon--warning {
+        background: var(--color-warning-light);
+        color: var(--color-warning-text);
+    }
+
+    /* The date is at the end of the line, or below the text when both do not fit */
+    .news-body {
+        display: flex;
+        flex: 1;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0 var(--space-4);
+        min-width: 0;
+    }
+
+    .news-card .news-body a { /* as specific as the link color of the dark theme */
+        color: var(--text-primary);
+        text-decoration: none;
+        overflow-wrap: anywhere;
+    }
+
+    .news-body a:hover {
+        text-decoration: underline;
+    }
+
+    .news-card summary {
+        padding: var(--space-3) var(--space-4);
+        color: var(--color-primary-hover);
+        font-weight: 600;
+        outline-offset: -2px; /* the card hides what goes past its border */
+    }
+
     /* Small cards, several per row (about four on a wide screen, one on a phone) */
     .birthday-cards {
         display: grid;

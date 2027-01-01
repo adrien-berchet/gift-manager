@@ -1,10 +1,11 @@
-<ul class="birthday-list">
+{% load humanize %}
+<ul class="news-list">
     {% for item in items %}
     <li>
-        <i class="fas {{ item.icon }} birthday-card-icon" aria-hidden="true"></i>
-        <div class="birthday-card-body">
-            <a href="{{ item.url }}">{{ item.text }}</a>
-            <span class="birthday-card-when">{{ item.at|date:"MONTH_DAY_FORMAT" }}</span>
+        <span class="news-icon news-icon--{{ item.tone }}" aria-hidden="true"><i class="fas {{ item.icon }}"></i></span>
+        <div class="news-body">
+            <a href="{{ item.url }}" class="stretched-link">{{ item.text }}</a>
+            <span class="birthday-card-when">{{ item.at|naturalday:"MONTH_DAY_FORMAT"|capfirst }}</span>
         </div>
     </li>
     {% endfor %}

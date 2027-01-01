@@ -34,6 +34,7 @@ class NewsItem:
 
     at: datetime
     icon: str
+    tone: str  # color of the icon on the home page: a ".news-icon--" style
     text: str
     url: str
 
@@ -53,9 +54,9 @@ def _before_access(user, plan_field: str, time_field: str) -> Exists:
     )
 
 
-def _plan_item(plan: Relation, at: datetime, icon: str, text: str, **names) -> NewsItem:
+def _plan_item(plan: Relation, at: datetime, icon: str, tone: str, text: str, **names) -> NewsItem:
     values = {"gift": plan.gift.name, "recipient": plan.recipient_name, **names}
-    return NewsItem(at, icon, text % values, plan.get_absolute_url())
+    return NewsItem(at, icon, tone, text % values, plan.get_absolute_url())
 
 
 def _shared_plans(user, plans, period: Period) -> Iterable[NewsItem]:
@@ -66,6 +67,7 @@ def _shared_plans(user, plans, period: Period) -> Iterable[NewsItem]:
             access.relation,
             access.shared_at,
             "fa-share-nodes",
+            "primary",
             gettext("%(name)s shared a gift plan with you: “%(gift)s” for %(recipient)s."),
             name=access.shared_by.username,
         )
@@ -82,6 +84,7 @@ def _claimed_plans(user, plans, period: Period) -> Iterable[NewsItem]:
             plan,
             plan.claimed_at,
             "fa-hand",
+            "success",
             gettext("%(name)s is taking care of “%(gift)s” for %(recipient)s."),
             name=plan.claimed_by.username,
         )
@@ -105,6 +108,7 @@ def _commented_plans(user, plans, period: Period) -> Iterable[NewsItem]:
             latest.relation,
             latest.created_at,
             "fa-comment",
+            "info",
             ngettext(
                 "%(name)s commented on “%(gift)s” for %(recipient)s.",
                 "%(count)d new comments on “%(gift)s” for %(recipient)s, "
@@ -134,6 +138,7 @@ def _shared_reactions(user, plans, period: Period) -> Iterable[NewsItem]:
             received.source_relation,
             received.reaction_shared_at,
             "fa-heart",
+            "danger",
             gettext("%(name)s shared their reaction to “%(gift)s”."),
             name=received.recipient_user.username,
         )
@@ -146,6 +151,7 @@ def _accepted_invitations(user, period: Period) -> Iterable[NewsItem]:
         yield NewsItem(
             invitation.accepted_at,
             "fa-user-check",
+            "warning",
             gettext("%(name)s accepted your invitation.")
             % {"name": invitation.person or invitation.email},
             reverse("gift_manager:profile_friends"),

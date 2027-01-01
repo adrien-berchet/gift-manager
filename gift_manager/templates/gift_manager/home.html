@@ -117,13 +117,15 @@
                 </button>
             </form>
         </div>
-        {% include "gift_manager/includes/news_list.html" with items=news|slice:":6" %}
-        {% if news|length > 6 %}
-        <details>
-            <summary>{% trans "Older news" %}</summary>
-            {% include "gift_manager/includes/news_list.html" with items=news|slice:"6:" %}
-        </details>
-        {% endif %}
+        <div class="news-card">
+            {% include "gift_manager/includes/news_list.html" with items=news|slice:":4" %}
+            {% if news|length > 4 %}
+            <details>
+                <summary>{% trans "Older news" %}</summary>
+                {% include "gift_manager/includes/news_list.html" with items=news|slice:"4:" %}
+            </details>
+            {% endif %}
+        </div>
     </section>
     {% endif %}
 
