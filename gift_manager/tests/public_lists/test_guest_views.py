@@ -396,6 +396,18 @@ class TestConfirm:
         assert response.status_code == 303
         assert PublicListReservation.objects.get().confirmed_at
 
+    def test_guest_is_told_that_they_cannot_have_more(self, client, public_list):
+        item = PublicListItemFactory(public_list=public_list, title="Bodysuits", quantity=5)
+        reserve(client, item)
+        confirm(client, PublicListGuest.objects.get())
+        reserve(Client(), item, quantity=2)
+        PublicListItem.objects.update(quantity=2)
+
+        response = confirm(client, PublicListGuest.objects.get())
+
+        assert "No longer available: Bodysuits." in html(response)
+        assert PublicListReservation.objects.get().quantity == 1
+
     def test_quantity_reduced_before_the_confirmation(self, client, public_list):
         item = PublicListItemFactory(public_list=public_list, title="Pram", quantity=3)
         reserve(client, item, quantity=3)
