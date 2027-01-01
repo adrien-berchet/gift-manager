@@ -46,6 +46,13 @@ def add_css_class(field, css_class: str) -> None:
         field.widget.attrs["class"] = " ".join([*classes, css_class])
 
 
+def keep_username_as_typed(field) -> None:
+    """Stop phone keyboards from altering a username, which a password manager would then save."""
+    field.widget.attrs.update(
+        {"autocapitalize": "none", "autocorrect": "off", "spellcheck": "false"}
+    )
+
+
 class CustomAuthenticationForm(AllAuthLoginForm):
     """Login form with the Bootstrap classes of the sign-in page.
 
@@ -58,6 +65,7 @@ class CustomAuthenticationForm(AllAuthLoginForm):
             field = self.fields.get(name)
             if field is not None:
                 add_css_class(field, "form-control")
+        keep_username_as_typed(self.fields["login"])
         remember = self.fields.get("remember")
         if remember is not None:
             add_css_class(remember, "form-check-input")
@@ -70,6 +78,7 @@ class CustomSignupForm(AllAuthSignupForm):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             add_css_class(field, "form-control")
+        keep_username_as_typed(self.fields["username"])
         self.fields["username"].help_text = gettext("You log in with it, and your friends see it.")
         # The length is the only rule to know beforehand: an error explains the others if needed
         self.fields["password1"].help_text = " ".join(

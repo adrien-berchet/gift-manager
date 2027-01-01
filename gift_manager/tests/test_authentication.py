@@ -71,6 +71,40 @@ class TestReturnAfterLogin:
 
 
 @pytest.mark.django_db
+class TestPasswordManagers:
+    """Password managers and phone keyboards get the hints they need to fill the forms."""
+
+    def get_inputs(self, client, url_name):
+        page = client.get(reverse(url_name)).content.decode()
+        return {name: tag for tag, name in re.findall(r'(<input[^>]*\bname="([^"]*)"[^>]*>)', page)}
+
+    @pytest.mark.parametrize(
+        ("url_name", "username", "password", "password_hint"),
+        [
+            ("account_login", "login", "password", "current-password"),
+            ("account_signup", "username", "password1", "new-password"),
+        ],
+    )
+    def test_username_and_password_are_identified(
+        self, client, url_name, username, password, password_hint
+    ):
+        inputs = self.get_inputs(client, url_name)
+
+        assert 'autocomplete="username"' in inputs[username]
+        assert f'autocomplete="{password_hint}"' in inputs[password]
+
+    @pytest.mark.parametrize(
+        ("url_name", "username"), [("account_login", "login"), ("account_signup", "username")]
+    )
+    def test_keyboard_does_not_change_the_username(self, client, url_name, username):
+        username_input = self.get_inputs(client, url_name)[username]
+
+        assert 'autocapitalize="none"' in username_input
+        assert 'autocorrect="off"' in username_input
+        assert 'spellcheck="false"' in username_input
+
+
+@pytest.mark.django_db
 class TestEmailVerification:
     """Test email verification during signup and login."""
 
