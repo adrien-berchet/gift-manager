@@ -840,6 +840,8 @@
     // starts outside the menu ends with pointercancel instead. Bootstrap handles the menu button.
     document.addEventListener('pointerup', function(e) {
         if (e.target.closest('#navbarSupportedContent, .navbar-toggler')) return;
+        // Without its button the menu is the desktop bar, which stays open
+        if (!document.querySelector('.navbar-toggler').offsetParent) return;
         bootstrap.Collapse.getInstance('#navbarSupportedContent')?.hide();
     });
 

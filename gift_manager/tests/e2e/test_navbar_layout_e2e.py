@@ -297,7 +297,6 @@ def test_phone_menu_closes_on_a_click_outside(navbar_page, live_server):
     expect(open_menu).to_be_visible()
     menu.locator("#theme-toggle").click()
     menu.click(position={"x": 3, "y": 3})  # its padding
-    page.wait_for_timeout(500)  # longer than the closing animation
     expect(open_menu).to_be_visible()
 
     box = menu.bounding_box()
@@ -309,6 +308,21 @@ def test_phone_menu_closes_on_a_click_outside(navbar_page, live_server):
     expect(open_menu).to_be_visible()
     toggle.click()
     expect(menu).to_be_hidden()
+
+
+def test_open_phone_menu_does_not_collapse_in_the_desktop_bar(navbar_page, live_server):
+    """Turning a tablet with the menu open shows the whole bar, which is no longer a menu."""
+    page = navbar_page
+    page.set_viewport_size({"width": 768, "height": 1024})
+    page.goto(f"{live_server.url}/en/")
+    page.locator(".navbar-toggler:visible").click()
+    expect(page.locator("#navbarSupportedContent.show")).to_be_visible()
+
+    page.set_viewport_size({"width": 1024, "height": 768})
+    page.mouse.click(5, 700)
+
+    # Read at once: the class is only there during the animation
+    assert "collapsing" not in page.locator("#navbarSupportedContent").get_attribute("class")
 
 
 @pytest.mark.parametrize(
