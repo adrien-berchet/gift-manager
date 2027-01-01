@@ -128,6 +128,52 @@ class TestBirthdays:
         assert build_digest(user, TODAY, 14).birthdays == []
         assert len(build_digest(user, TODAY, 30).birthdays) == 1
 
+    def test_a_birthday_whose_plan_is_listed_is_not_repeated(self, user):
+        person = PersonFactory(birthday_day=5, birthday_month=10, shared_with=[user])
+        plan = make_plan(
+            user,
+            due_in=5,
+            person=person,
+            event=Event.objects.get_birthday_event(),
+            occasion_date=date(2026, 10, 5),
+        )
+
+        digest = build_digest(user, TODAY, 14)
+
+        assert digest.due_soon == [plan]
+        assert digest.birthdays == []
+        assert digest.attention_count == 1
+
+    def test_a_birthday_whose_plan_is_for_another_day_is_still_listed(self, user):
+        person = PersonFactory(birthday_day=5, birthday_month=10, shared_with=[user])
+        make_plan(
+            user,
+            due_in=-1,
+            person=person,
+            event=Event.objects.get_birthday_event(),
+            occasion_date=date(2026, 10, 5),
+        )
+
+        digest = build_digest(user, TODAY, 14)
+
+        assert [item["date"] for item in digest.birthdays] == [date(2026, 10, 5)]
+
+    def test_a_birthday_whose_gift_was_already_given_is_still_listed(self, user):
+        person = PersonFactory(birthday_day=5, birthday_month=10, shared_with=[user])
+        make_plan(
+            user,
+            due_in=-1,
+            status="Given",
+            person=person,
+            event=Event.objects.get_birthday_event(),
+            occasion_date=date(2026, 10, 5),
+        )
+
+        digest = build_digest(user, TODAY, 14)
+
+        assert [item["person"] for item in digest.birthdays] == [person]
+        assert digest.birthdays[0]["has_plan"] is True
+
 
 @pytest.mark.django_db
 class TestUnplannedEvents:

@@ -6,10 +6,12 @@ from django.utils.translation import get_language
 
 from gift_manager.account_links import link_label as _link_label
 from gift_manager.email_encoding import decode_email as _decode_email
+from gift_manager.gift_plan_cards import gift_plan_due_relative_label
 from gift_manager.metadata_visibility import VisibleMetadata
 from gift_manager.statuses import RelationStatus
 
 register = template.Library()
+register.filter("relative_day", gift_plan_due_relative_label)
 
 CURRENCY_SYMBOLS = {"EUR": "€", "USD": "$", "GBP": "£", "CHF": "CHF", "CAD": "CA$"}
 

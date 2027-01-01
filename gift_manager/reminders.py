@@ -183,13 +183,28 @@ def build_digest(user, today: date | None = None, lookahead_days: int | None = N
             plans, user=user, today=today, now=now, due_soon_days=lookahead_days
         )
     }
+    overdue = groups.get("overdue", [])
+    to_confirm = groups.get("to_confirm", [])
+    due_soon = groups.get("upcoming", [])
+    # Their lines already give the name and the day of the birthday
+    planned_birthdays = {
+        (plan.person_id, plan.occasion_date)
+        for plan in (*overdue, *to_confirm, *due_soon)
+        if plan.event is not None
+        and plan.event.is_birthday
+        and plan.gift_date == plan.occasion_date
+    }
     return Digest(
         today=today,
         lookahead_days=lookahead_days,
-        overdue=groups.get("overdue", []),
-        to_confirm=groups.get("to_confirm", []),
-        due_soon=groups.get("upcoming", []),
-        birthdays=build_upcoming_birthdays(user, today, window_days=lookahead_days),
+        overdue=overdue,
+        to_confirm=to_confirm,
+        due_soon=due_soon,
+        birthdays=[
+            item
+            for item in build_upcoming_birthdays(user, today, window_days=lookahead_days)
+            if (item["person"].pk, item["date"]) not in planned_birthdays
+        ],
         events=build_unplanned_events(user, today, lookahead_days),
         news=_build_digest_news(user, today),
     )

@@ -3551,6 +3551,16 @@ msgstr "Prochains événements sans projet de cadeau"
 msgid "News"
 msgstr "Nouvelles"
 
+#: gift_manager/templates/gift_manager/email/digest.html
+#: gift_manager/templates/gift_manager/email/digest.txt
+msgid "Open Gift Manager"
+msgstr "Ouvrir Gift Manager"
+
+#: gift_manager/templates/gift_manager/email/digest.html
+#: gift_manager/templates/gift_manager/email/digest.txt
+msgid "Change my reminders"
+msgstr "Modifier mes rappels"
+
 #: gift_manager/templates/gift_manager/email/digest.txt
 msgid "To stop receiving these emails, open this link:"
 msgstr "Pour ne plus recevoir ces emails, ouvrez ce lien :"

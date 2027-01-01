@@ -12,11 +12,13 @@ import pytest
 from django.core import mail
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.urls import reverse
 from django.utils import timezone
 
 from gift_manager import digest_sending
 from gift_manager.models import Profile
 from gift_manager.statuses import RelationStatus
+from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
@@ -491,9 +493,44 @@ class TestContent:
         assert "Zoe" in html
         assert "No gift plan yet" in html
         links = re.findall(rf"{BASE_URL}[^\s)]*", message.body)
-        # The plan, a new plan for the birthday and the link that stops the emails
-        assert len(links) == 3
+        # The plan, a new plan for the birthday, the app, the settings and the unsubscribe link
+        assert len(links) == 5
         assert all(f'href="{link}"' in html for link in links)
+
+    @pytest.mark.parametrize(
+        ("days", "expected"), [(-4, "4 days late"), (0, "Today"), (6, "in 6 days")]
+    )
+    def test_dates_say_how_far_they_are(self, user, days, expected):
+        overdue_plan(user, days=-days)
+        opt_in(user)
+
+        run()
+
+        message = mail.outbox[0]
+        assert expected in message.body
+        assert expected in message.alternatives[0].content
+
+    def test_a_plan_names_its_occasion(self, user):
+        event = EventFactory(name="Graduation", shared_with=[user])
+        plan = overdue_plan(user, event=event)
+        opt_in(user)
+
+        run()
+
+        message = mail.outbox[0]
+        assert plan.occasion_label in message.body
+        assert plan.occasion_label in message.alternatives[0].content
+
+    def test_email_links_to_the_reminder_settings(self, user):
+        overdue_plan(user)
+        opt_in(user, preferred_language="fr")
+
+        run()
+
+        link = BASE_URL + "/fr" + reverse("gift_manager:profile_reminders").removeprefix("/en")
+        message = mail.outbox[0]
+        assert link in message.body
+        assert f'href="{link}"' in message.alternatives[0].content
 
     def test_html_alternative_escapes_names_but_text_does_not(self, user):
         evil = "<script>alert(1)</script> & co"
