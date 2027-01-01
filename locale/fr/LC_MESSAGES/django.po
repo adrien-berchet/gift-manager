@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 21:56+0100\n"
+"POT-Creation-Date: 2027-01-01 21:59+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -2417,8 +2417,8 @@ msgstr[1] "Il n'en reste que %(count)d."
 #: gift_manager/public_lists/service.py
 #: gift_manager/templates/gift_manager/public_lists/reserve.html
 #: gift_manager/templates/gift_manager/public_lists/shared_list.html
-msgid "This gift does not take contributions any more."
-msgstr "Ce cadeau n'accepte plus de participations."
+msgid "Contributions to this gift are not possible for now."
+msgstr "Il n'est pas possible de participer à ce cadeau pour le moment."
 
 #: gift_manager/public_lists/service.py
 #: gift_manager/templates/gift_manager/public_lists/reserve.html
@@ -4087,7 +4087,10 @@ msgstr ""
 msgid ""
 "The organizer cancelled your contribution of %(amount)s to \"%(gift)s\", "
 "because the money did not arrive. If you did send it, contact the organizer."
-msgstr "L'organisateur a annulé votre participation de %(amount)s à « %(gift)s », car l'argent n'est pas arrivé. Si vous l'avez bien envoyé, contactez l'organisateur."
+msgstr ""
+"L'organisateur a annulé votre participation de %(amount)s à « %(gift)s », "
+"car l'argent n'est pas arrivé. Si vous l'avez bien envoyé, contactez "
+"l'organisateur."
 
 #: gift_manager/templates/gift_manager/email/secret_santa_assignment.html
 #: gift_manager/templates/gift_manager/email/secret_santa_assignment.txt
@@ -4852,6 +4855,12 @@ msgid "Once a guest contributes to a gift, nobody can buy it whole any more."
 msgstr ""
 "Dès qu'un invité participe à un cadeau, plus personne ne peut l'acheter en "
 "entier."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"Hiding the reservations also hides the contributions, but not the money that "
+"arrives on your account."
+msgstr "Masquer les réservations masque aussi les participations, mais pas l'argent qui arrive sur votre compte."
 
 #: gift_manager/templates/gift_manager/help/topics/public-lists.html
 msgid "Create a list, add the gifts, then open it and share its link."
@@ -8406,7 +8415,9 @@ msgstr "Retirer le cadeau"
 msgid ""
 "Cancel it if the %(amount)s of %(name)s never arrived: they can be funded "
 "again, and the guest is told by email."
-msgstr "Annulez-la si les %(amount)s de %(name)s ne sont jamais arrivés : ils sont de nouveau à financer, et l'invité est prévenu par email."
+msgstr ""
+"Annulez-la si les %(amount)s de %(name)s ne sont jamais arrivés : ils sont "
+"de nouveau à financer, et l'invité est prévenu par email."
 
 #: gift_manager/templates/gift_manager/public_lists/list_detail.html
 #, python-format
@@ -8554,7 +8565,10 @@ msgstr "Dernière étape : confirmez depuis l'email que nous vous avons envoyé.
 msgid ""
 "What you chose is kept for you for 24 hours. If the email does not arrive, "
 "look in your spam folder, or ask again with the button of the gift."
-msgstr "Votre choix est gardé pour vous pendant 24 heures. Si l'email n'arrive pas, regardez dans vos courriers indésirables, ou redemandez-le avec le bouton du cadeau."
+msgstr ""
+"Votre choix est gardé pour vous pendant 24 heures. Si l'email n'arrive pas, "
+"regardez dans vos courriers indésirables, ou redemandez-le avec le bouton du "
+"cadeau."
 
 #: gift_manager/templates/gift_manager/public_lists/shared_list.html
 msgid "My reservations"

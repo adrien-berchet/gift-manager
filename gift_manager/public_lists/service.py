@@ -167,8 +167,8 @@ def _refusal(
 
 
 def _amount_refusal(item: PublicListItem, amount: Decimal, promised: Decimal) -> str:
-    if not item.accepts_contributions:
-        return gettext("This gift does not take contributions any more.")
+    if not (item.accepts_contributions and item.public_list.has_payment_details):
+        return gettext("Contributions to this gift are not possible for now.")
     if item.price is None or promised + amount <= item.price:
         return ""
     if promised >= item.price:

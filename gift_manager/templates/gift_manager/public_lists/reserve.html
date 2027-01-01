@@ -9,7 +9,7 @@
 {% if public_list.is_closed %}
 <p>{% trans "This list is closed: nothing can be reserved any more." %}</p>
 {% elif not is_available and not form.is_bound %}
-<p>{% if not item.remaining or contributes and item.taken %}{% trans "Someone already takes care of this gift. If it is you, look for the email we sent you." %}{% elif not contributes %}{% trans "Guests contribute to this gift: it cannot be reserved." %}{% elif item.left_to_fund == 0 %}{% trans "This gift is already funded." %}{% else %}{% trans "This gift does not take contributions any more." %}{% endif %}</p>
+<p>{% if not item.remaining or contributes and item.taken %}{% trans "Someone already takes care of this gift. If it is you, look for the email we sent you." %}{% elif not contributes %}{% trans "Guests contribute to this gift: it cannot be reserved." %}{% elif item.left_to_fund == 0 %}{% trans "This gift is already funded." %}{% else %}{% trans "Contributions to this gift are not possible for now." %}{% endif %}</p>
 {% else %}
 <div class="card">
     <div class="card-body">

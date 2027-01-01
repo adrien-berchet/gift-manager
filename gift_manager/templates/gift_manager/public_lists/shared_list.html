@@ -47,7 +47,7 @@
     {% elif item.is_complete and not hides_reservations %}
     <p class="mb-0 text-success-emphasis"><i class="fas fa-check-circle me-1" aria-hidden="true"></i>{% if item.promised %}{% trans "Fully funded" %}{% else %}{% trans "Already reserved" %}{% endif %}</p>
     {% elif not item.can_be_bought and not item.can_be_funded and not hides_reservations %}
-    <p class="mb-0 text-muted">{% trans "This gift does not take contributions any more." %}</p>
+    <p class="mb-0 text-muted">{% trans "Contributions to this gift are not possible for now." %}</p>
     {% endif %}
     <div class="gift-plan-card-actions flex-wrap">
         {% if item.own_request %}

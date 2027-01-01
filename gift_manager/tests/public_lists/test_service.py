@@ -72,7 +72,14 @@ def test_confirming_uses_what_the_reservation_became(monkeypatch):
     ("fields", "offer"),
     [
         ({"quantity": 3}, {"quantity": 1}),
-        ({"price": 35, "accepts_contributions": True}, {"amount": 10}),
+        (
+            {
+                "price": 35,
+                "accepts_contributions": True,
+                "public_list__payment_url": "https://pay.example.com/",
+            },
+            {"amount": 10},
+        ),
     ],
     ids=["quantity", "contribution"],
 )

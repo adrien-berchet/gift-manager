@@ -144,6 +144,7 @@ class TestPaymentDetails:
 
         assert "guests cannot contribute yet" in html(authenticated_client.get(detail))
         page = html(Client().get(shared_url(item)))
+        assert "Contributions to this gift are not possible for now" in page
         assert item_url(item) not in page
         assert Client().get(item_url(item)).url == shared_url(item)
 
@@ -266,6 +267,15 @@ class TestContributing:
 
         assert "No longer available: Pram" in html(response)
         assert not late.guest.reservations.exists()
+
+    def test_promise_is_lost_when_the_payment_details_were_removed(self, client, pram):
+        waiting = contribution(pram, 50, confirmed_at=None, guest__confirmed_at=None)
+        PublicList.objects.update(encoded_iban="")
+
+        response = client.post(guest_url(waiting.guest, "confirm"), {"name": "Paul"})
+
+        assert "No longer available: Pram" in html(response)
+        assert not waiting.guest.reservations.exists()
 
     def test_lapsed_reservation_is_lost_when_someone_contributed_meanwhile(self, client, pram):
         late = PublicListReservationFactory(
@@ -400,7 +410,7 @@ class TestOrganizer:
         authenticated_client.post(edit, {"title": "Pram", "quantity": 2, "price": 450})
         page = html(Client().get(shared_url(pram)))
         assert "€100.00 promised" in page
-        assert "does not take contributions any more" in page
+        assert "Contributions to this gift are not possible for now" in page
         assert item_url(pram) not in page
         assert "You offer" not in html(Client().get(guest_url(guest)))
 
