@@ -157,6 +157,20 @@ def test_changing_a_shared_wish_in_the_wishlist_is_a_change(client, shared_wish,
     assert len(send()) == 1
 
 
+@pytest.mark.parametrize("action", ["wish_edit", "wish_delete"])
+def test_changing_an_archived_wish_is_not_news(client, shared_wish, action):
+    shared_wish.is_archived = True
+    shared_wish.save()
+    client.force_login(shared_wish.wisher)
+
+    client.post(
+        reverse(f"gift_manager:{action}", args=[shared_wish.wish_id]),
+        {"title": "Blue scarf", "priority": shared_wish.priority},
+    )
+
+    assert send() == []
+
+
 def test_saving_a_shared_wish_without_a_change_is_not_news(client, shared_wish):
     client.force_login(shared_wish.wisher)
     data = {
@@ -220,6 +234,8 @@ def test_changes_made_before_the_draw_are_not_news():
 
 
 def test_a_new_santa_is_not_told_about_earlier_changes(anna, exchange, santa):
+    # Two people who draw each other could not be repaired
+    Exchange.objects.filter(pk=exchange.pk).update(no_mutual_draw=True)
     participation.save_note(anna, "No wool")
     service.run_draw(exchange)
     assert send() == []

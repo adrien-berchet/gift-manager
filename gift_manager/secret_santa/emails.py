@@ -19,6 +19,8 @@ from django.core import signing
 from django.core.cache import cache
 from django.core.mail import EmailMultiAlternatives
 from django.core.mail import mailers
+from django.db.models import Exists
+from django.db.models import OuterRef
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -278,9 +280,12 @@ def _send(
 def _claim_update(santa: ExchangeParticipant, today: date) -> bool:
     """Record that ``santa`` is told today; False when there is nothing to tell any more."""
     claimed = (
-        # A redraw may have given them another Santa since the run started
         ExchangeParticipant.objects.filter(
-            pk=santa.gives_to_id, drawn_by=santa.pk, santa_to_tell=True
+            # A redraw may have given them another Santa since the run started. Not a join: it
+            # would put the other conditions in a subquery, and two runs could both claim.
+            Exists(ExchangeParticipant.objects.filter(pk=santa.pk, gives_to=OuterRef("pk"))),
+            pk=santa.gives_to_id,
+            santa_to_tell=True,
         )
         .exclude(santa_told_on=today)
         .update(santa_to_tell=False, santa_told_on=today)
