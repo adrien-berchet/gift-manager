@@ -176,6 +176,41 @@ def test_global_search_refreshes_its_recent_items(page: Page, live_server, seed_
 
 @pytest.mark.frontend
 @pytest.mark.e2e
+@pytest.mark.parametrize("key", ["ArrowDown", "Tab"])
+def test_refreshing_the_recent_items_keeps_the_keyboard_position(
+    page: Page, live_server, seed_data_e2e, key
+):
+    gift = GiftFactory(name="Quokka lamp", shared_with=[seed_data_e2e.alice])
+    home_url = f"{live_server.url}{reverse('gift_manager:home')}"
+    recent = page.locator("#searchModal .search-result-item", has_text="Quokka lamp")
+    login_as(page, live_server.url, "alice")
+    open_page(page, home_url)
+    page.keyboard.press("Control+k")
+    page.locator("#globalSearchInput").fill("quokka")
+    recent.click()
+    page.wait_for_url(f"**{gift.get_absolute_url()}")
+
+    held = []
+
+    def hold(route):
+        held.append(route)
+
+    page.route("**/search/recent/**", hold)
+    open_page(page, home_url)
+    with page.expect_request("**/search/recent/**"):
+        page.keyboard.press("Control+k")
+    expect(page.locator("#globalSearchInput")).to_be_focused()
+    page.keyboard.press(key)
+    with page.expect_response("**/search/recent/**"):
+        held[0].continue_()
+    page.wait_for_timeout(300)
+
+    page.keyboard.press("Enter")
+    page.wait_for_url(f"**{gift.get_absolute_url()}")
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
 def test_global_search_without_result_offers_to_create_it(page: Page, live_server, seed_data_e2e):
     login_as(page, live_server.url, "alice")
     open_page(page, f"{live_server.url}{reverse('gift_manager:home')}")

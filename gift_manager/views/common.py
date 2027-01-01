@@ -161,7 +161,7 @@ def news_seen(request):
 def _search_comment(query: str, *comments: str | None) -> str:
     """Return the part to show of the first comment that matches, or else of the first one."""
     texts = [text for comment in comments if (text := " ".join((comment or "").split()))]
-    needle = query.lower()
+    needle = " ".join(query.split()).lower()
     text = next((text for text in texts if needle in text.lower()), texts[0] if texts else "")
     match_start = text.lower().find(needle)
     start = max(match_start - SEARCH_COMMENT_LEAD, 0)

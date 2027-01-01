@@ -775,7 +775,7 @@ class TestGlobalSearchView:
             comment="Hidden in the attic",
             shared_with=[self.user],
         )
-        for text in ("I can pay half", "Found a discount"):
+        for text in ("I can pay half", "Found a discount", "Maybe at half  price"):
             RelationComment.objects.create(relation=plan, text=text)
 
         for query, expected in (
@@ -783,6 +783,7 @@ class TestGlobalSearchView:
             ("attic", "Hidden in the attic"),
             ("tripod", "Needs a tripod"),
             ("discount", "Found a discount"),
+            ("half  price", "Maybe at half price"),
         ):
             # Act / Assert
             assert self._search_comment(query, "gift_plan") == expected, query

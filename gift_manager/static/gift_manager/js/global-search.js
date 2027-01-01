@@ -102,8 +102,9 @@
                         .filter(Boolean)
                 );
                 recentComments = new Map(results.map((result) => [itemId(result), result.comment]));
-                // Rendering again would lose the item selected with the keyboard
-                if (!searchInput.value.trim() && selectedIndex < 0) {
+                // Rendering again would lose the item selected or focused with the keyboard
+                const isNavigating = selectedIndex >= 0 || searchResults.contains(document.activeElement);
+                if (!searchInput.value.trim() && !isNavigating) {
                     setResultsHtml(renderEmptyState());
                 }
             } catch (error) {
@@ -113,7 +114,8 @@
 
         function highlightMatches(text, query) {
             if (!query) return escapeHtml(text);
-            const pattern = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            // The server shows comments with single spaces, whatever was typed or searched
+            const pattern = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, ' ');
             // Splitting on a captured pattern puts the matches at the odd positions
             return text.split(new RegExp(`(${pattern})`, 'gi'))
                 .map((part, index) => index % 2 ? `<strong>${escapeHtml(part)}</strong>` : escapeHtml(part))
