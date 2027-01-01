@@ -28,6 +28,7 @@ from gift_manager.models import PersonGroup
 from gift_manager.models import Profile
 from gift_manager.models import ReceivedGift
 from gift_manager.models import Relation
+from gift_manager.models import RelationComment
 from gift_manager.models import Wish
 from gift_manager.models import birthday_event_name_q
 from gift_manager.news import NEWS_MAX_AGE
@@ -162,7 +163,8 @@ def global_search(request):
     user = request.user
     max_per_category = 5
 
-    # Search Gift Plans (by gift, recipient or event name), the latest first
+    # Search Gift Plans, the latest first: by gift, recipient or event name, and by the comments
+    # that their page shows to everyone who can see the plan
     gift_plans = (
         Relation.objects.accessible_by(user)
         .with_related_objects()
@@ -173,6 +175,10 @@ def global_search(request):
             | Q(group__name__icontains=query)
             | Q(event__name__icontains=query)
             | birthday_event_name_q(query, "event__")
+            | Q(comment__icontains=query)
+            | Q(gift__comment__icontains=query)
+            # A subquery, so a plan with several matching comments is not listed several times
+            | Q(pk__in=RelationComment.objects.filter(text__icontains=query).values("relation"))
         )
         .order_by_plan_date()[:max_per_category]
     )

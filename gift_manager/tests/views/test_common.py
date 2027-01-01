@@ -15,6 +15,7 @@ from gift_manager.gift_plan_cards import DASHBOARD_MAX_RENDERED_ACTIONS_PER_GROU
 from gift_manager.models import Event
 from gift_manager.models import GiftTagPermission
 from gift_manager.models import PermissionLevel
+from gift_manager.models import RelationComment
 from gift_manager.permissions import create_or_update_permission
 from gift_manager.statuses import RelationStatus
 from gift_manager.tests.factories import EventFactory
@@ -821,6 +822,41 @@ class TestGlobalSearchView:
         # Assert
         plan_results = [r for r in response.json()["results"] if r["type"] == "gift_plan"]
         assert [r["title"] for r in plan_results] == ["Board game"]
+
+    def _gift_plan_titles(self, query):
+        response = self.client.get(reverse("gift_manager:global_search"), {"q": query})
+        return [r["title"] for r in response.json()["results"] if r["type"] == "gift_plan"]
+
+    def test_search_finds_gift_plans_by_comments(self):
+        """Gift plans match on every comment shown on their page, and are listed once."""
+        # Arrange
+        plan = RelationFactory(
+            gift=GiftFactory(name="Telescope", comment="Needs a tripod"),
+            comment="Hidden in the attic",
+            shared_with=[self.user],
+        )
+        for text in ("Found a discount", "Another discount"):
+            RelationComment.objects.create(relation=plan, text=text)
+
+        for query in ("TRIPOD", "attic", "discount"):
+            # Act / Assert
+            assert self._gift_plan_titles(query) == ["Telescope"], query
+
+    def test_search_excludes_comments_of_inaccessible_gift_plans(self):
+        """A comment never reveals a plan that is not shared with the user."""
+        # Arrange
+        gift = GiftFactory(name="Telescope", comment="Needs a tripod")
+        for index, shared_with in enumerate(([self.user], [])):
+            plan = RelationFactory(
+                gift=gift, comment=f"Attic number {index}", shared_with=shared_with
+            )
+            RelationComment.objects.create(relation=plan, text=f"Discount number {index}")
+
+        # Act / Assert
+        assert self._gift_plan_titles("tripod") == ["Telescope"]
+        for query in ("Attic number", "Discount number"):
+            assert self._gift_plan_titles(f"{query} 0") == ["Telescope"]
+            assert self._gift_plan_titles(f"{query} 1") == []
 
     def test_search_excludes_inaccessible_gift_plans(self):
         """Gift plans the user cannot access are never returned."""

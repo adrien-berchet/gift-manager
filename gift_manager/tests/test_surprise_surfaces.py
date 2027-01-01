@@ -113,6 +113,7 @@ def _plan_surfaces(scene):
         ("relations list", reverse("gift_manager:relations")),
         ("relations advanced list", reverse("gift_manager:relation_advanced_list")),
         ("global search", reverse("gift_manager:global_search") + "?q=Surprise"),
+        ("global search by comment", reverse("gift_manager:global_search") + f"?q={COMMENT}"),
         ("gift detail", reverse("gift_manager:gift_detail", kwargs={"pk": scene.gift.gift_id})),
         ("event detail", reverse("gift_manager:event_detail", kwargs={"pk": scene.event.event_id})),
         ("share page", reverse("gift_manager:share_objects")),
