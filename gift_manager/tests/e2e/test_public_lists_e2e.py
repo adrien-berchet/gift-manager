@@ -107,7 +107,7 @@ def test_create_share_reserve_and_confirm(
         # Removing a gift asks first, then tells its guest
         page.get_by_role("button", name="Remove").last.click()
         page.get_by_role("dialog").get_by_role("button", name="Remove the gift").click()
-        expect(page.get_by_text("Removed from the list")).to_be_visible()
+        expect(page.get_by_text("Removed from the list", exact=True)).to_be_visible()
         assert len(mail.outbox) == 2
     finally:
         organizer_context.close()
