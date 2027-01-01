@@ -528,6 +528,9 @@ class Profile(models.Model):
     # Day of the last digest email actually sent; lets a re-run of the command skip the users
     # who already got theirs (e.g. after a partial failure)
     last_digest_sent_on = models.DateField(null=True, blank=True, editable=False)
+    # Day of the last run that handled the user without failing, even with nothing to report; tells
+    # a Monday that was missed, which is caught up, from one that had nothing to send
+    last_digest_run_on = models.DateField(null=True, blank=True, editable=False)
     # Offer of the reminder emails, made once: null until a first date is saved, true while it
     # waits for an answer, false once answered or once the user has set the reminders themselves
     reminder_offer_open = models.BooleanField(null=True, editable=False)

@@ -1,5 +1,5 @@
 {% extends "gift_manager/email/base.html" %}
-{% load i18n %}
+{% load i18n custom_filters %}
 {% block title %}{% trans "Gift Manager reminders" %}{% endblock %}
 {% block icon %}🔔{% endblock %}
 {% block heading %}{% blocktrans with username=user.username %}Hello {{ username }},{% endblocktrans %}{% endblock %}
@@ -8,34 +8,37 @@
 {% if digest.overdue %}
 {% trans "Overdue" as label %}
 {% include "gift_manager/email/digest_heading.html" with icon="⚠️" label=label color="#b91c1c" only %}
-{% for plan in digest.overdue %}{% url 'gift_manager:relation_detail' plan.relation_id as path %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:path label=plan.gift.name|add:" → "|add:plan.recipient_name date=plan.gift_date only %}{% endfor %}
+{% for plan in digest.overdue %}{% url 'gift_manager:relation_detail' plan.relation_id as path %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:path label=plan.gift.name|add:" → "|add:plan.recipient_name date=plan.gift_date distance=plan.gift_date|relative_day:digest.today occasion=plan.occasion_label only %}{% endfor %}
 {% endif %}
 {% if digest.to_confirm %}
 {% trans "To confirm" as label %}
 {% include "gift_manager/email/digest_heading.html" with icon="✅" label=label only %}
 <p style="margin: 0 0 8px;">{% trans "The gift day is past. Were these gifts given?" %}</p>
-{% for plan in digest.to_confirm %}{% url 'gift_manager:relation_detail' plan.relation_id as path %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:path label=plan.gift.name|add:" → "|add:plan.recipient_name date=plan.gift_date only %}{% endfor %}
+{% for plan in digest.to_confirm %}{% url 'gift_manager:relation_detail' plan.relation_id as path %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:path label=plan.gift.name|add:" → "|add:plan.recipient_name date=plan.gift_date occasion=plan.occasion_label only %}{% endfor %}
 {% endif %}
 {% if digest.due_soon %}
 {% blocktrans count days=digest.lookahead_days asvar label %}Due in the next day{% plural %}Due in the next {{ days }} days{% endblocktrans %}
 {% include "gift_manager/email/digest_heading.html" with icon="🎁" label=label only %}
-{% for plan in digest.due_soon %}{% url 'gift_manager:relation_detail' plan.relation_id as path %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:path label=plan.gift.name|add:" → "|add:plan.recipient_name date=plan.gift_date only %}{% endfor %}
+{% for plan in digest.due_soon %}{% url 'gift_manager:relation_detail' plan.relation_id as path %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:path label=plan.gift.name|add:" → "|add:plan.recipient_name date=plan.gift_date distance=plan.gift_date|relative_day:digest.today occasion=plan.occasion_label only %}{% endfor %}
 {% endif %}
 {% if digest.birthdays %}
 {% trans "Upcoming birthdays" as label %}
 {% include "gift_manager/email/digest_heading.html" with icon="🎂" label=label only %}
 {% trans "No gift plan yet" as no_plan %}
-{% for item in digest.birthdays %}{% url 'gift_manager:person_detail' item.person.person_id as path %}{% if item.has_plan %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:path label=item.person date=item.date only %}{% else %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:path label=item.person date=item.date more_url=base_url|add:item.create_url more_label=no_plan only %}{% endif %}{% endfor %}
+{% for item in digest.birthdays %}{% url 'gift_manager:person_detail' item.person.person_id as path %}{% if item.has_plan %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:path label=item.person date=item.date distance=item.date|relative_day:digest.today only %}{% else %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:path label=item.person date=item.date distance=item.date|relative_day:digest.today more_url=base_url|add:item.create_url more_label=no_plan only %}{% endif %}{% endfor %}
 {% endif %}
 {% if digest.events %}
 {% trans "Upcoming events without a gift plan" as label %}
 {% include "gift_manager/email/digest_heading.html" with icon="📅" label=label only %}
-{% for item in digest.events %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:item.url label=item.event.name date=item.date only %}{% endfor %}
+{% for item in digest.events %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:item.url label=item.event.name date=item.date distance=item.date|relative_day:digest.today only %}{% endfor %}
 {% endif %}
 {% if digest.news %}
 {% trans "News" as label %}
 {% include "gift_manager/email/digest_heading.html" with icon="💬" label=label only %}
 {% for item in digest.news %}{% include "gift_manager/email/digest_row.html" with url=base_url|add:item.url label=item.text only %}{% endfor %}
 {% endif %}
+{% trans "Open Gift Manager" as label %}
+{% url 'gift_manager:home' as path %}
+{% include "gift_manager/email/button.html" with url=base_url|add:path label=label only %}
 {% endblock %}
-{% block footer %}<a href="{{ unsubscribe_url }}" style="color: #6b7280;">{% trans "Stop receiving these emails" %}</a>{% endblock %}
+{% block footer %}<a href="{{ base_url }}{% url 'gift_manager:profile_reminders' %}" style="color: #6b7280;">{% trans "Change my reminders" %}</a> · <a href="{{ unsubscribe_url }}" style="color: #6b7280;">{% trans "Stop receiving these emails" %}</a>{% endblock %}

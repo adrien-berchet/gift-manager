@@ -31,6 +31,7 @@ from gift_manager.email_layout import layout_context
 from gift_manager.secret_santa.models import Exchange
 from gift_manager.secret_santa.models import ExchangeParticipant
 from gift_manager.secret_santa.service import ExchangeError
+from gift_manager.unsubscribe_header import unsubscribe_headers
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -153,10 +154,7 @@ def _build_message(
             body=render_to_string(f"{template}.txt", context),
             from_email=settings.DEFAULT_FROM_EMAIL,
             to=[recipient],
-            headers={
-                "List-Unsubscribe": f"<{stop_url}>",
-                "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-            },
+            headers=unsubscribe_headers(stop_url),
         )
         message.attach_alternative(
             render_to_string(f"{template}.html", context),

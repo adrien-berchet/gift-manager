@@ -1,5 +1,6 @@
 """Tests for the ``send_gift_digest`` management command."""
 
+import email.policy
 import re
 from datetime import date
 from datetime import timedelta
@@ -11,11 +12,13 @@ import pytest
 from django.core import mail
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.urls import reverse
 from django.utils import timezone
 
 from gift_manager import digest_sending
 from gift_manager.models import Profile
 from gift_manager.statuses import RelationStatus
+from gift_manager.tests.factories import EventFactory
 from gift_manager.tests.factories import GiftFactory
 from gift_manager.tests.factories import PersonFactory
 from gift_manager.tests.factories import RelationFactory
@@ -272,6 +275,9 @@ class TestSentTracking:
         assert mail.outbox == []
         assert "Sent 0 digest" in output
         assert "1 already sent today" in output
+        # The other run may still fail: only that run can tell that the user was handled
+        user.profile.refresh_from_db()
+        assert user.profile.last_digest_run_on is None
 
     def test_the_day_is_restored_when_sending_fails(self, user):
         yesterday = timezone.localdate() - timedelta(days=1)
@@ -295,6 +301,7 @@ class TestSentTracking:
 
         user.profile.refresh_from_db()
         assert user.profile.last_digest_sent_on is None
+        assert user.profile.last_digest_run_on is None
 
     def test_an_empty_digest_is_not_recorded_so_later_runs_can_still_send(self, user):
         opt_in(user)
@@ -348,7 +355,7 @@ class TestFrequency:
 
     def test_missed_monday_digest_is_sent_later_in_the_week(self, user):
         overdue_plan(user, today=TUESDAY)
-        opt_in(user, Profile.DIGEST_WEEKLY, last_digest_sent_on=MONDAY - timedelta(days=7))
+        opt_in(user, Profile.DIGEST_WEEKLY, last_digest_run_on=MONDAY - timedelta(days=7))
 
         with mock.patch("django.utils.timezone.localdate", return_value=TUESDAY):
             run()
@@ -357,9 +364,41 @@ class TestFrequency:
         user.profile.refresh_from_db()
         assert user.profile.last_digest_sent_on == TUESDAY
 
+    def test_monday_with_nothing_to_report_is_not_caught_up(self, user):
+        opt_in(user, Profile.DIGEST_WEEKLY, last_digest_run_on=MONDAY - timedelta(days=7))
+        with mock.patch("django.utils.timezone.localdate", return_value=MONDAY):
+            run()
+        overdue_plan(user, today=TUESDAY)
+
+        with mock.patch("django.utils.timezone.localdate", return_value=TUESDAY):
+            run()
+
+        assert mail.outbox == []
+
+    def test_failed_monday_digest_is_sent_later_in_the_week(self, user):
+        overdue_plan(user, today=MONDAY)
+        opt_in(user, Profile.DIGEST_WEEKLY, last_digest_run_on=MONDAY - timedelta(days=7))
+        with (
+            mock.patch("django.utils.timezone.localdate", return_value=MONDAY),
+            mock.patch.object(mail.EmailMultiAlternatives, "send", side_effect=OSError("down")),
+            pytest.raises(CommandError),
+        ):
+            run()
+
+        with mock.patch("django.utils.timezone.localdate", return_value=TUESDAY):
+            run()
+
+        assert len(mail.outbox) == 1
+
     def test_digest_sent_this_week_is_not_sent_again_later_in_the_week(self, user):
         overdue_plan(user, today=SATURDAY)
-        opt_in(user, Profile.DIGEST_WEEKLY, last_digest_sent_on=MONDAY)
+        opt_in(
+            user,
+            Profile.DIGEST_WEEKLY,
+            last_digest_sent_on=MONDAY,
+            # The run was stopped just after the email
+            last_digest_run_on=MONDAY - timedelta(days=7),
+        )
 
         with mock.patch("django.utils.timezone.localdate", return_value=SATURDAY):
             run()
@@ -368,7 +407,7 @@ class TestFrequency:
 
     def test_catch_up_reaches_the_end_of_the_week(self, user):
         overdue_plan(user, today=SATURDAY)
-        opt_in(user, Profile.DIGEST_WEEKLY, last_digest_sent_on=MONDAY - timedelta(days=7))
+        opt_in(user, Profile.DIGEST_WEEKLY, last_digest_run_on=MONDAY - timedelta(days=7))
 
         with mock.patch("django.utils.timezone.localdate", return_value=SATURDAY):
             run()
@@ -388,7 +427,7 @@ class TestFrequency:
         other = UserFactory()
         for account in (user, other):
             overdue_plan(account, today=TUESDAY)
-        opt_in(user, Profile.DIGEST_OFF, last_digest_sent_on=MONDAY - timedelta(days=7))
+        opt_in(user, Profile.DIGEST_OFF, last_digest_run_on=MONDAY - timedelta(days=7))
         opt_in(other, Profile.DIGEST_DAILY, last_digest_sent_on=TUESDAY)
 
         with mock.patch("django.utils.timezone.localdate", return_value=TUESDAY):
@@ -420,6 +459,18 @@ class TestContent:
         assert message.extra_headers["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
         assert link in message.body
         assert link in message.alternatives[0].content
+
+    def test_mail_programs_can_read_the_unsubscribe_header(self, user):
+        overdue_plan(user)
+        opt_in(user)
+
+        run()
+
+        message = mail.outbox[0]
+        link = message.extra_headers["List-Unsubscribe"]
+        # What the SMTP backend sends: the link must not be folded nor encoded
+        sent = message.message(policy=email.policy.SMTP).as_bytes()
+        assert f"\r\nList-Unsubscribe: {link}\r\n".encode() in sent
 
     def test_birthday_without_a_plan_links_to_plan_creation(self, user):
         soon = timezone.localdate() + timedelta(days=3)
@@ -478,9 +529,44 @@ class TestContent:
         assert "Zoe" in html
         assert "No gift plan yet" in html
         links = re.findall(rf"{BASE_URL}[^\s)]*", message.body)
-        # The plan, a new plan for the birthday and the link that stops the emails
-        assert len(links) == 3
+        # The plan, a new plan for the birthday, the app, the settings and the unsubscribe link
+        assert len(links) == 5
         assert all(f'href="{link}"' in html for link in links)
+
+    @pytest.mark.parametrize(
+        ("days", "expected"), [(-4, "4 days late"), (0, "Today"), (6, "in 6 days")]
+    )
+    def test_dates_say_how_far_they_are(self, user, days, expected):
+        overdue_plan(user, days=-days)
+        opt_in(user)
+
+        run()
+
+        message = mail.outbox[0]
+        assert expected in message.body
+        assert expected in message.alternatives[0].content
+
+    def test_a_plan_names_its_occasion(self, user):
+        event = EventFactory(name="Graduation", shared_with=[user])
+        plan = overdue_plan(user, event=event)
+        opt_in(user)
+
+        run()
+
+        message = mail.outbox[0]
+        assert plan.occasion_label in message.body
+        assert plan.occasion_label in message.alternatives[0].content
+
+    def test_email_links_to_the_reminder_settings(self, user):
+        overdue_plan(user)
+        opt_in(user, preferred_language="fr")
+
+        run()
+
+        link = BASE_URL + "/fr" + reverse("gift_manager:profile_reminders").removeprefix("/en")
+        message = mail.outbox[0]
+        assert link in message.body
+        assert f'href="{link}"' in message.alternatives[0].content
 
     def test_html_alternative_escapes_names_but_text_does_not(self, user):
         evil = "<script>alert(1)</script> & co"

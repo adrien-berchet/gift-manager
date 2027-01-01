@@ -14,14 +14,16 @@ python manage.py send_gift_digest
 What the command does:
 
 - Considers active users whose digest frequency is `daily`, plus the ones who chose `weekly`:
-  on Mondays (local time, `TIME_ZONE`), and later in the week for the users who got no digest since
-  that Monday (a missed run or a failed send). Someone who never got a digest waits for a Monday,
-  so opting in on a Wednesday does not send anything before the next one.
+  on Mondays (local time, `TIME_ZONE`), and later in the week for the users whom no run handled since
+  that Monday (a missed run or a failed send). A Monday with nothing to report is not caught up, and
+  someone whom no run ever handled waits for a Monday, so opting in on a Wednesday does not send
+  anything before the next one.
 - Sends at most one email per user and per run, in the language chosen on the profile
   (the site language by default), and nothing when there is nothing to report.
 - Lists overdue plans, purchased gifts whose day has passed ("To confirm"), plans due within the
   user's lookahead (7, 14 or 30 days),
-  upcoming birthdays (flagging the ones without a gift plan) and upcoming events that
+  upcoming birthdays (flagging the ones without a gift plan, and leaving out the ones whose plan is
+  already listed for the same day) and upcoming events that
   have no gift plan. For recurring events only the next occurrence is considered, and
   only yearly recurrences are listed; the other recurrences stay in the calendar feed.
 - Adds what other people did on the user's plans since the day of the previous digest
@@ -41,9 +43,9 @@ Options:
 The day of the last digest sent is stored on the profile (`last_digest_sent_on`), so running the
 command again on the same day only emails the users who did not get theirs yet. After a partial
 failure (the command exits non-zero and logs the recipients that failed) just run it again.
-Nothing is recorded for `--dry-run` or when there was nothing to report. The weekly catch-up
-uses the same date: on a day other than Monday, a weekly user is due when their last digest is dated
-before that week's Monday.
+Another date, `last_digest_run_on`, records the last run that handled the user without failing, even
+with nothing to report. The weekly catch-up uses it: on a day other than Monday, a weekly user is due
+when that date is before that week's Monday and they got no digest since. `--dry-run` records nothing.
 
 ## Secret Santa Updates
 

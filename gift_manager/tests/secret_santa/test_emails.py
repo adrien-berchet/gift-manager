@@ -1,5 +1,6 @@
 """Tests of the Secret Santa emails."""
 
+import email.policy
 import random
 import re
 from datetime import date
@@ -85,6 +86,9 @@ def test_email_names_the_participant_and_holds_the_personal_and_stop_links(excha
     stop_link = match.group(0)
     assert message.extra_headers["List-Unsubscribe"] == f"<{stop_link}>"
     assert message.extra_headers["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
+    # What the SMTP backend sends: the link must not be folded nor encoded
+    sent = message.message(policy=email.policy.SMTP).as_bytes()
+    assert f"\r\nList-Unsubscribe: <{stop_link}>\r\n".encode() in sent
     html = message.alternatives[0][0]
     assert me.token in html
     assert 'src="https://gifts.example.com/static' in html

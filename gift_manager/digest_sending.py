@@ -3,12 +3,15 @@
 Shared by the ``send_gift_digest`` management command and by the Vercel Cron endpoint, so both
 select recipients and send emails the same way.
 
-Weekly digests are due on Mondays. Later in the week they are still due for the users who got
-none since the last Monday (a missed run), but not for users who never got one: opting in on a
-Wednesday waits for the next Monday. At most one email is sent per user and per day. The day is
-recorded in ``Profile.last_digest_sent_on`` *before* sending, with a conditional update, so two
-runs that overlap (a scheduler that delivers twice) cannot both email the same user; the day is
-restored when sending fails, so the next run retries that user.
+Weekly digests are due on Mondays. Later in the week they are still due for the users whom no run
+handled since the last Monday (a missed run or a failed email), but not for the ones who had nothing
+to report that day, nor for users whom no run ever handled: opting in on a Wednesday waits for the
+next Monday. ``Profile.last_digest_run_on`` records the day of the last run that handled a user.
+
+At most one email is sent per user and per day. The day is recorded in
+``Profile.last_digest_sent_on`` *before* sending, with a conditional update, so two runs that
+overlap (a scheduler that delivers twice) cannot both email the same user; the day is restored when
+sending fails, so the next run retries that user.
 """
 
 import logging
@@ -32,6 +35,7 @@ from gift_manager.reminders import Digest
 from gift_manager.reminders import absolute_url
 from gift_manager.reminders import build_digest
 from gift_manager.reminders import unsubscribe_url
+from gift_manager.unsubscribe_header import unsubscribe_headers
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +62,9 @@ def due_users(today: date, *, include_weekly: bool = False, username: str | None
     weekly_due = Q(profile__digest_frequency=Profile.DIGEST_WEEKLY)
     if not (include_weekly or today.weekday() == MONDAY):
         last_monday = today - timedelta(days=today.weekday())
-        weekly_due &= Q(profile__last_digest_sent_on__lt=last_monday)
+        weekly_due &= Q(profile__last_digest_run_on__lt=last_monday)
+        # A run that is stopped just after an email has no time to record that it handled the user
+        weekly_due &= ~Q(profile__last_digest_sent_on__gte=last_monday)
 
     users = (
         User.objects.filter(
@@ -110,10 +116,7 @@ def _build_message(user, digest: Digest, recipient: str) -> EmailMultiAlternativ
         body=render_to_string("gift_manager/email/digest.txt", context),
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=[recipient],
-        headers={
-            "List-Unsubscribe": f"<{link}>",
-            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-        },
+        headers=unsubscribe_headers(link),
     )
     message.attach_alternative(
         render_to_string("gift_manager/email/digest.html", context), "text/html"
@@ -173,6 +176,9 @@ def send_digests(
             logger.exception("Could not send the gift digest to user %s", user.pk)
             run.failed += 1
             continue
+        # When another run claimed the user, only that run knows whether its email was sent
+        if not dry_run and outcome != ALREADY_SENT:
+            Profile.objects.filter(pk=user.profile.pk).update(last_digest_run_on=today)
         if outcome == SENT:
             run.sent += 1
         elif outcome == ALREADY_SENT:
