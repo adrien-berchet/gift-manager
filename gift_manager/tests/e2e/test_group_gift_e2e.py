@@ -223,8 +223,10 @@ class TestGroupGiftE2E:
             ):
                 enable_btn.click()
 
-            # Section updates: progress bar and contributor form appear
-            expect(alice_page.locator("#relation-group-gift .progress-bar")).to_be_visible()
+            # Section updates: nothing is collected yet and the contributor form appears
+            expect(alice_page.locator("#relation-group-gift")).to_contain_text(
+                "Nobody else shares the cost yet."
+            )
             # Alice is automatically present as Buyer
             expect(alice_page.locator("#relation-group-gift")).to_contain_text("Buyer")
             expect(alice_page.locator("#relation-group-gift")).to_contain_text("alice")

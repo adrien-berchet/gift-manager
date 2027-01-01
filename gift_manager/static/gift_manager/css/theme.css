@@ -265,16 +265,6 @@
 }
 
 /* Dark mode buttons - ensure readable text */
-[data-theme="dark"] .btn-secondary {
-    background-color: #7c3aed;
-    color: #ffffff;
-}
-
-[data-theme="dark"] .btn-secondary:hover {
-    background-color: #8b5cf6;
-    color: #ffffff;
-}
-
 [data-theme="dark"] .btn-success {
     background-color: #059669;
     color: #ffffff;
@@ -953,14 +943,21 @@ html .navbar-nav .nav-link.active {
     box-shadow: var(--shadow-md);
 }
 
+/* Cancel and other ways out: quieter than the main action next to them */
 .btn-secondary {
-    background-color: var(--color-secondary);
-    color: var(--text-inverse);
+    --bs-btn-hover-color: var(--text-primary);
+    --bs-btn-hover-bg: var(--color-gray-300);
+    --bs-btn-active-color: var(--text-primary);
+    --bs-btn-active-bg: var(--color-gray-300);
+    --bs-btn-disabled-color: var(--text-primary);
+    --bs-btn-disabled-bg: var(--color-gray-200);
+    background-color: var(--color-gray-200);
+    color: var(--text-primary);
 }
 
 .btn-secondary:hover {
-    background-color: var(--color-secondary-hover);
-    color: var(--text-inverse);
+    background-color: var(--color-gray-300);
+    color: var(--text-primary);
     transform: translateY(-1px);
     box-shadow: var(--shadow-md);
 }
@@ -1489,8 +1486,8 @@ html .navbar-nav .nav-link.active {
 /* Badge colors handled via --bs-*-rgb overrides in :root and [data-theme="dark"] */
 .badge.bg-danger { --bs-danger-rgb: 176, 42, 55; color: #ffffff; }
 .badge.bg-primary { --bs-primary-rgb: 79, 70, 229; color: #ffffff; }
-.badge.bg-success { --bs-success-rgb: 15, 118, 110; color: #ffffff; }
-.badge.bg-secondary { --bs-secondary-rgb: 75, 85, 99; color: #ffffff; }
+.badge:is(.bg-success, .text-bg-success) { --bs-success-rgb: 15, 118, 110; color: #ffffff; }
+.badge:is(.bg-secondary, .text-bg-secondary) { --bs-secondary-rgb: 75, 85, 99; color: #ffffff; }
 
 .badge.bg-warning {
     color: #111827;

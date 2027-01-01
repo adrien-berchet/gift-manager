@@ -8,6 +8,7 @@ from django.utils import timezone
 from playwright.sync_api import Page
 from playwright.sync_api import expect
 
+from gift_manager.models import Event
 from gift_manager.models import PermissionLevel
 from gift_manager.models import Relation
 from gift_manager.secret_santa import service as secret_santa_service
@@ -16,6 +17,7 @@ from gift_manager.tests.e2e.base_test import BaseE2ETest
 from gift_manager.tests.e2e.test_qa_second_pass_e2e import _contrast
 from gift_manager.tests.e2e.test_received_gift_e2e import login_as
 from gift_manager.tests.e2e.test_received_gift_e2e import open_page
+from gift_manager.tests.factories import RelationFactory
 
 MIN_CONTRAST = 4.5
 MIN_ICON_CONTRAST = 3
@@ -387,3 +389,43 @@ def test_bottom_navigation_create_icon_is_visible(page: Page, live_server, seed_
         _wait_for_transitions(page, icon)
         fg, bg, _ = page.locator(icon).evaluate(OWN_COLORS_JS)
         assert _contrast(fg, bg) >= MIN_ICON_CONTRAST, (theme, fg, bg)
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_birthday_plan_label_is_readable(page: Page, live_server, seed_data_e2e):
+    mom = seed_data_e2e.persons["mom"]
+    today = timezone.localdate()
+    mom.birthday_day, mom.birthday_month = today.day, today.month
+    mom.save()
+    plan = RelationFactory(person=mom, event=Event.objects.get_birthday_event())
+    PermissionService.create_or_update_permission(
+        seed_data_e2e.alice, plan, permission_level=PermissionLevel.OWNER
+    )
+    login_as(page, live_server.url, "alice")
+    url = f"{live_server.url}{reverse('gift_manager:home')}"
+    _assert_readable(page, url, [".birthday-list .badge"])
+
+
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_cancel_is_readable_and_quieter_than_the_main_action(
+    page: Page, live_server, seed_data_e2e
+):
+    login_as(page, live_server.url, "alice")
+    url = f"{live_server.url}{reverse('gift_manager:person_create')}"
+    cancel, save = "main form .btn-secondary", "main form .btn-primary"
+    _assert_readable(page, url, [cancel])
+    _assert_readable(page, url, [cancel], hover=True)
+    for theme in ("light", "dark"):
+        open_page(page, url)
+        page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
+        for selector in (cancel, save):
+            _wait_for_transitions(page, selector)
+        quiet, strong = (
+            _contrast(background, page.locator("main").evaluate(OWN_COLORS_JS)[1])
+            for _, background, _ in (
+                page.locator(selector).first.evaluate(OWN_COLORS_JS) for selector in (cancel, save)
+            )
+        )
+        assert quiet < strong, theme
