@@ -379,7 +379,7 @@
 
     .news-list li:hover,
     .news-card summary:hover {
-        background: var(--color-gray-50);
+        background: var(--color-gray-100);
     }
 
     .news-icon {
@@ -428,7 +428,7 @@
         min-width: 0;
     }
 
-    .news-body a {
+    .news-card .news-body a { /* as specific as the link color of the dark theme */
         color: var(--text-primary);
         text-decoration: none;
         overflow-wrap: anywhere;
