@@ -1,0 +1,3 @@
+{% load i18n %}
+{# Names the other organizer of public_list, if any. #}
+{% if public_list.co_organizer %}{% if public_list.co_organizer == user %}{% firstof public_list.organizer.get_full_name public_list.organizer.username as other %}{% else %}{% firstof public_list.co_organizer.get_full_name public_list.co_organizer.username as other %}{% endif %}· {% blocktrans %}managed with {{ other }}{% endblocktrans %}{% endif %}

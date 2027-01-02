@@ -1,6 +1,6 @@
 """Public gift list views.
 
-Organizer pages are behind login and scoped to the lists the user organizes. The pages of the
+Organizer pages are behind login and scoped to the lists the user manages. The pages of the
 guests are opened by a secret token, without login, as standalone pages: the page of a list says
 what is taken but never by whom, and the page of a guest shows their own reservations only.
 """
@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count
 from django.db.models import Prefetch
@@ -28,7 +29,9 @@ from django.views.decorators.http import require_http_methods
 from django.views.decorators.http import require_POST
 from django.views.decorators.http import require_safe
 
+from gift_manager.capture import with_query
 from gift_manager.invitations import best_email_for_account
+from gift_manager.models import Wish
 from gift_manager.public_lists import emails
 from gift_manager.public_lists import service
 from gift_manager.public_lists.forms import AmountForm
@@ -65,8 +68,8 @@ CONFIRMED_PARAM = "confirmed"
 
 
 def _get_list(request, list_id) -> PublicList:
-    """Return a list the user organizes, or 404 (never 403)."""
-    return get_object_or_404(service.organized_by(request.user), list_id=list_id)
+    """Return a list the user manages, or 404 (never 403)."""
+    return get_object_or_404(service.managed_by(request.user), list_id=list_id)
 
 
 def _get_item(public_list: PublicList, item_id) -> PublicListItem:
@@ -80,9 +83,11 @@ def _to_detail(public_list: PublicList) -> HttpResponse:
 @login_required
 @require_safe
 def public_lists(request):
-    """List the public lists the user organizes."""
-    lists = service.organized_by(request.user).annotate(
-        item_count=Count("items", filter=Q(items__removed=False))
+    """List the public lists the user manages."""
+    lists = (
+        service.managed_by(request.user)
+        .select_related("organizer", "co_organizer")
+        .annotate(item_count=Count("items", filter=Q(items__removed=False)))
     )
     return render(request, "gift_manager/public_lists/list_index.html", {"lists": lists})
 
@@ -98,12 +103,15 @@ def _list_form_page(request, form, public_list=None) -> HttpResponse:
 @login_required
 @require_http_methods(["GET", "POST"])
 def public_list_create(request):
-    """Create a list, as a draft."""
-    form = PublicListForm(request.POST or None)
+    """Create a list, as a draft, then add the product that the query string describes."""
+    form = PublicListForm(request.POST or None, user=request.user)
     if request.method == "POST" and form.is_valid():
         form.instance.organizer = request.user
         form.instance.currency = request.user.profile.currency
-        return _to_detail(form.save())
+        public_list = form.save()
+        if product := request.GET.urlencode():
+            return redirect(f"{_item_add_url(public_list)}?{product}")
+        return _to_detail(public_list)
     return _list_form_page(request, form)
 
 
@@ -111,7 +119,7 @@ def public_list_create(request):
 @require_http_methods(["GET", "POST"])
 def public_list_edit(request, list_id):
     public_list = _get_list(request, list_id)
-    form = PublicListForm(request.POST or None, instance=public_list)
+    form = PublicListForm(request.POST or None, instance=public_list, user=request.user)
     if request.method == "POST" and form.is_valid():
         return _to_detail(form.save())
     return _list_form_page(request, form, public_list)
@@ -131,7 +139,9 @@ def public_list_detail(request, list_id):
         items = items.exclude(removed=True, taken=0, promised=0).prefetch_related(
             Prefetch(
                 "reservations",
-                queryset=PublicListReservation.objects.holding().select_related("guest"),
+                queryset=PublicListReservation.objects.holding().select_related(
+                    "guest", "received_gift"
+                ),
                 to_attr="held_reservations",
             )
         )
@@ -145,6 +155,7 @@ def public_list_detail(request, list_id):
             "needs_payment_details": not public_list.has_payment_details
             and public_list.items.filter(removed=False, accepts_contributions=True).exists(),
             "shared_url": request.build_absolute_uri(_shared_url(public_list)),
+            "is_co_organizer": request.user.pk == public_list.co_organizer_id,
         },
     )
 
@@ -171,8 +182,19 @@ public_list_regenerate_link = _list_action(service.regenerate_link)
 @login_required
 @require_POST
 def public_list_delete(request, list_id):
-    _get_list(request, list_id).delete()
+    get_object_or_404(request.user.public_lists, list_id=list_id).delete()
     messages.success(request, gettext("List deleted."))
+    return redirect("gift_manager:public_lists")
+
+
+@login_required
+@require_POST
+def public_list_leave(request, list_id):
+    """Stop managing the list of a friend."""
+    public_list = get_object_or_404(PublicList, list_id=list_id, co_organizer=request.user)
+    public_list.co_organizer = None
+    public_list.save(update_fields=["co_organizer"])
+    messages.success(request, gettext("You no longer manage this list."))
     return redirect("gift_manager:public_lists")
 
 
@@ -184,11 +206,64 @@ def _item_form_page(request, form, public_list, item=None) -> HttpResponse:
     )
 
 
+def _item_add_url(public_list: PublicList) -> str:
+    return reverse("gift_manager:public_list_item_add", args=[public_list.list_id])
+
+
+@login_required
+@require_safe
+def public_list_choose(request):
+    """Choose the list that gets a wish or a captured product, kept in the query string."""
+    lists = service.managed_by(request.user).exclude(status=PublicList.Status.CLOSED)
+    product = request.GET.urlencode()
+    if len(lists) == 1:
+        return redirect(f"{_item_add_url(lists[0])}?{product}")
+    return render(
+        request,
+        "gift_manager/public_lists/list_choice.html",
+        {"lists": lists, "product": product},
+    )
+
+
+def _copied_wish(request) -> Wish | None:
+    try:
+        return Wish.objects.for_wisher(request.user).filter(wish_id=request.GET["wish"]).first()
+    except (KeyError, ValidationError):
+        return None
+
+
+def _item_initial(request, public_list: PublicList) -> dict:
+    """Return the values of a new gift, copied from a wish of the user or from a captured product.
+
+    They only fill in the form: the user checks them, and the form validates them.
+    """
+    wish = _copied_wish(request)
+    if wish is not None:
+        initial = {
+            "title": wish.title,
+            "description": wish.notes,
+            "url": wish.url,
+            "price": wish.price_hint,
+            "priority": wish.priority,
+        }
+    else:
+        initial = {
+            name: request.GET.get(name, "") for name in ("title", "description", "url", "price")
+        }
+    for name in ("title", "description"):
+        max_length = PublicListItem._meta.get_field(name).max_length  # noqa: SLF001
+        initial[name] = initial[name][:max_length]
+    if public_list.currency != request.user.profile.currency:
+        # Wishes and captured prices are in the currency of the user
+        del initial["price"]
+    return initial
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def public_list_item_add(request, list_id):
     public_list = _get_list(request, list_id)
-    form = PublicListItemForm(request.POST or None)
+    form = PublicListItemForm(request.POST or None, initial=_item_initial(request, public_list))
     if request.method == "POST" and form.is_valid():
         form.instance.public_list = public_list
         form.save()
@@ -239,8 +314,8 @@ def public_list_item_remove(request, list_id, item_id):
     return _to_detail(public_list)
 
 
-def _promise_action(action: Callable) -> Callable:
-    """Wrap a POST of the organizer on a contribution, which they must be allowed to see."""
+def _reservation_action(action: Callable) -> Callable:
+    """Wrap a POST of the organizer on a reservation, which they must be allowed to see."""
 
     @wraps(action)
     @login_required
@@ -249,15 +324,14 @@ def _promise_action(action: Callable) -> Callable:
         public_list = _get_list(request, list_id)
         if public_list.hides_reservations:
             raise Http404
-        promise = get_object_or_404(
+        reservation = get_object_or_404(
             PublicListReservation.objects.select_related("item", "guest__public_list"),
             item__public_list=public_list,
             reservation_id=reservation_id,
-            amount__isnull=False,
             confirmed_at__isnull=False,
         )
         try:
-            action(request, promise)
+            action(request, reservation)
         except PublicListReservation.DoesNotExist:  # cancelled meanwhile by the guest
             raise Http404 from None
         except PublicListError as error:
@@ -267,15 +341,18 @@ def _promise_action(action: Callable) -> Callable:
     return view
 
 
-@_promise_action
-def public_list_mark_received(request, promise):
-    PublicListReservation.objects.filter(pk=promise.pk).update(
-        received=request.POST.get("received") == "1"
-    )
+@_reservation_action
+def public_list_mark_received(request, reservation):
+    if request.POST.get("received") == "1":
+        service.receive(reservation, request.user)
+    else:
+        service.undo_receive(reservation, request.user)
 
 
-@_promise_action
+@_reservation_action
 def public_list_cancel_promise(request, promise):
+    if not promise.is_contribution:
+        raise Http404
     service.cancel_promise(promise)
     if emails.tell_promise_cancelled(promise, request.build_absolute_uri):
         messages.success(request, gettext("Contribution cancelled. The guest was told by email."))
@@ -304,11 +381,11 @@ def _render_guest_page(request, template: str, context: dict, *, status: int = 2
 
 
 def _shared_list(request, token: str) -> PublicList:
-    """Return the list of a link, or 404. Only its organizer sees a draft."""
+    """Return the list of a link, or 404. Only its organizers see a draft."""
     public_list = get_object_or_404(
         PublicList.objects.select_related("organizer"), token=token, organizer__is_active=True
     )
-    if public_list.is_draft and request.user != public_list.organizer:
+    if public_list.is_draft and not public_list.is_managed_by(request.user):
         raise Http404
     return public_list
 
@@ -350,7 +427,7 @@ def _own_requests(request, public_list: PublicList) -> dict[int, PublicListReser
 def public_list_shared(request, token):
     """Show what the list holds and what is left. The organizer gets a preview."""
     public_list = _shared_list(request, token)
-    is_organizer = request.user == public_list.organizer
+    is_organizer = public_list.is_managed_by(request.user)
     items = public_list.items.filter(removed=False).for_display()
     requests = _own_requests(request, public_list)
     for item in items:
@@ -413,7 +490,7 @@ def _reserve(request, item, guest, form, account_email, replaces) -> PublicListG
 def public_list_reserve(request, token, item_id, *, contributes=False):
     """Reserve a gift of the list, or contribute to it."""
     public_list = _shared_list(request, token)
-    if request.user == public_list.organizer or (
+    if public_list.is_managed_by(request.user) or (
         contributes and not public_list.has_payment_details
     ):
         return see_other(_shared_url(public_list))
@@ -480,11 +557,36 @@ def public_list_forget_guest(request, token):
 # ---------------------------------------------------------------------------
 
 
+def _plan_url(request, reservation: PublicListReservation, recipient: dict[str, str]) -> str:
+    """Return the form of a new gift plan, filled in with what a guest offers.
+
+    The link may only be an example: it still helps the guest to shop.
+    """
+    public_list = reservation.guest.public_list
+    price = reservation.amount
+    if not reservation.is_contribution and reservation.item.price is not None:
+        price = reservation.item.price * reservation.quantity
+    values = {
+        **recipient,
+        "new_gift-name": service.offer_title(reservation),
+        "new_gift-url": reservation.item.url,
+        "gift_date": public_list.event_date and public_list.event_date.isoformat(),
+    }
+    # Gift plans are in the currency of the user
+    if public_list.currency == request.user.profile.currency:
+        values["new_gift-price"] = price
+    return with_query(reverse("gift_manager:relation_create"), values)
+
+
 def _render_personal_page(
     request, guest: PublicListGuest, *, status: int = 200, error: str = ""
 ) -> HttpResponse:
     reservations = list(guest.reservations.select_related("item"))
     confirmed = [r for r in reservations if r.confirmed_at]
+    if request.user.is_authenticated and not guest.public_list.is_managed_by(request.user):
+        recipient = service.plan_recipient(request.user, guest.public_list)
+        for reservation in confirmed:
+            reservation.plan_url = _plan_url(request, reservation, recipient)
     for reservation in confirmed:
         auto_id = f"%s-{reservation.reservation_id}"
         if reservation.is_contribution:
@@ -505,7 +607,7 @@ def _render_personal_page(
             "guest": guest,
             "public_list": guest.public_list,
             "reservations": confirmed,
-            "to_pay": [r for r in confirmed if r.is_contribution and not r.is_paid],
+            "to_pay": [r for r in confirmed if r.is_contribution and not r.is_final],
             "pending": [r for r in reservations if not r.confirmed_at],
             "name_form": None
             if guest.confirmed_at

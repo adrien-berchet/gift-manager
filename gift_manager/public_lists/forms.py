@@ -5,8 +5,10 @@ from __future__ import annotations
 from decimal import Decimal
 
 from django import forms
+from django.contrib.auth.models import User
 from django.utils.translation import gettext_lazy
 
+from gift_manager.name_ordering import by_name
 from gift_manager.public_lists.models import MAX_ITEM_QUANTITY
 from gift_manager.public_lists.models import MAX_MESSAGE_LENGTH
 from gift_manager.public_lists.models import MAX_NAME_LENGTH
@@ -82,17 +84,30 @@ class PublicListForm(forms.ModelForm):
 
     class Meta:
         model = PublicList
-        fields = ("kind", "title", "event_date", "welcome_text", "surprise", "surprise_until")
+        fields = (
+            "kind",
+            "title",
+            "event_date",
+            "welcome_text",
+            "co_organizer",
+            "surprise",
+            "surprise_until",
+        )
         widgets = {
             "kind": forms.Select(attrs={"class": "form-select"}),
             "title": _text_input(),
             "event_date": _date_input(),
             "welcome_text": _textarea(),
+            "co_organizer": forms.Select(attrs={"class": "form-select"}),
             "surprise": forms.CheckboxInput(attrs={"class": "form-check-input"}),
             "surprise_until": _date_input(),
         }
         help_texts = {
             "welcome_text": gettext_lazy("Shown to the guests at the top of the list."),
+            "co_organizer": gettext_lazy(
+                "One of your friends on Gift Manager, who then does everything you do except "
+                "delete the list. They also see and change the payment details."
+            ),
             "surprise": gettext_lazy(
                 "You do not see what is reserved, nor by whom. This only avoids seeing it by "
                 "accident: the page of the guests shows what is taken."
@@ -102,8 +117,17 @@ class PublicListForm(forms.ModelForm):
             ),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.instance.pk and self.instance.organizer != user:
+            del self.fields["co_organizer"]
+        else:
+            friends = User.objects.filter(profile__friends=user.profile)
+            self.fields["co_organizer"].queryset = friends.order_by(by_name("username"))
+            self.fields["co_organizer"].empty_label = gettext_lazy("Nobody")
+            self.fields["co_organizer"].label_from_instance = lambda friend: (
+                friend.get_full_name() or friend.username
+            )
         for name in self.ENCODED_FIELDS:
             self.fields[name].initial = getattr(self.instance, name)
 

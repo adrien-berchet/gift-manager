@@ -156,6 +156,11 @@ urlpatterns = [
         name="public_list_create",
     ),
     path(
+        "public-lists/choose/",
+        views.public_list_choose,
+        name="public_list_choose",
+    ),
+    path(
         "public-lists/<uuid:list_id>/",
         views.public_list_detail,
         name="public_list_detail",
@@ -186,6 +191,11 @@ urlpatterns = [
         name="public_list_delete",
     ),
     path(
+        "public-lists/<uuid:list_id>/leave/",
+        views.public_list_leave,
+        name="public_list_leave",
+    ),
+    path(
         "public-lists/<uuid:list_id>/gifts/add/",
         views.public_list_item_add,
         name="public_list_item_add",
@@ -201,12 +211,12 @@ urlpatterns = [
         name="public_list_item_remove",
     ),
     path(
-        "public-lists/<uuid:list_id>/contributions/<uuid:reservation_id>/received/",
+        "public-lists/<uuid:list_id>/reservations/<uuid:reservation_id>/received/",
         views.public_list_mark_received,
         name="public_list_mark_received",
     ),
     path(
-        "public-lists/<uuid:list_id>/contributions/<uuid:reservation_id>/cancel/",
+        "public-lists/<uuid:list_id>/reservations/<uuid:reservation_id>/cancel/",
         views.public_list_cancel_promise,
         name="public_list_cancel_promise",
     ),

@@ -118,6 +118,7 @@ from .profile import WriteTastesDraftView
 from .public_lists import public_list_cancel
 from .public_lists import public_list_cancel_promise
 from .public_lists import public_list_change_offer
+from .public_lists import public_list_choose
 from .public_lists import public_list_close
 from .public_lists import public_list_confirm
 from .public_lists import public_list_create
@@ -129,6 +130,7 @@ from .public_lists import public_list_guest
 from .public_lists import public_list_item_add
 from .public_lists import public_list_item_edit
 from .public_lists import public_list_item_remove
+from .public_lists import public_list_leave
 from .public_lists import public_list_mark_bought
 from .public_lists import public_list_mark_received
 from .public_lists import public_list_open
@@ -370,6 +372,7 @@ __all__ = [
     "public_list_cancel",
     "public_list_cancel_promise",
     "public_list_change_offer",
+    "public_list_choose",
     "public_list_close",
     "public_list_confirm",
     "public_list_create",
@@ -381,6 +384,7 @@ __all__ = [
     "public_list_item_add",
     "public_list_item_edit",
     "public_list_item_remove",
+    "public_list_leave",
     "public_list_mark_bought",
     "public_list_mark_received",
     "public_list_open",

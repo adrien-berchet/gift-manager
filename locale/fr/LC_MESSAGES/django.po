@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GiftManager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 21:59+0100\n"
+"POT-Creation-Date: 2027-01-02 09:26+0100\n"
 "PO-Revision-Date: 2026-02-19 12:00+0100\n"
 "Last-Translator: Adrien <adrien@adriencadot.com>\n"
 "Language-Team: French\n"
@@ -2206,6 +2206,15 @@ msgstr "Montré aux invités en haut de la liste."
 
 #: gift_manager/public_lists/forms.py
 msgid ""
+"One of your friends on Gift Manager, who then does everything you do except "
+"delete the list. They also see and change the payment details."
+msgstr ""
+"L'un de vos amis sur Gift Manager, qui peut alors tout faire comme vous, "
+"sauf supprimer la liste. Cette personne voit et modifie aussi les "
+"coordonnées de paiement."
+
+#: gift_manager/public_lists/forms.py
+msgid ""
 "You do not see what is reserved, nor by whom. This only avoids seeing it by "
 "accident: the page of the guests shows what is taken."
 msgstr ""
@@ -2215,6 +2224,10 @@ msgstr ""
 #: gift_manager/public_lists/forms.py
 msgid "Without a date, you see the reservations once you close the list."
 msgstr "Sans date, vous voyez les réservations quand vous fermez la liste."
+
+#: gift_manager/public_lists/forms.py
+msgid "Nobody"
+msgstr "Personne"
 
 #: gift_manager/public_lists/forms.py
 msgid "Give the name of the holder of this account."
@@ -2317,6 +2330,10 @@ msgid "Closed"
 msgstr "Fermée"
 
 #: gift_manager/public_lists/models.py
+msgid "Managed with"
+msgstr "Gérée avec"
+
+#: gift_manager/public_lists/models.py
 msgid "Welcome text"
 msgstr "Mot d'accueil"
 
@@ -2382,6 +2399,20 @@ msgid "Public list emails"
 msgstr "Emails de liste publique"
 
 #: gift_manager/public_lists/service.py
+#, python-format
+msgid "%(gift)s (contribution of %(amount)s)"
+msgstr "%(gift)s (participation de %(amount)s)"
+
+#: gift_manager/public_lists/service.py
+msgid "This gift is in the received gifts of the other organizer."
+msgstr "Ce cadeau est dans les cadeaux reçus de l'autre organisateur."
+
+#: gift_manager/public_lists/service.py
+msgid "This gift already has a thank-you or a reaction in the received gifts."
+msgstr ""
+"Ce cadeau a déjà un remerciement ou une réaction dans les cadeaux reçus."
+
+#: gift_manager/public_lists/service.py
 msgid "You already received this contribution."
 msgstr "Vous avez déjà reçu cette participation."
 
@@ -2433,6 +2464,10 @@ msgstr "Il ne reste que %(amount)s à financer."
 #: gift_manager/public_lists/service.py
 msgid "This contribution is already paid."
 msgstr "Cette participation est déjà versée."
+
+#: gift_manager/public_lists/service.py
+msgid "The organizer already received this gift."
+msgstr "L'organisateur a déjà reçu ce cadeau."
 
 #: gift_manager/received_gifts.py
 #, python-format
@@ -3725,6 +3760,11 @@ msgstr "Ajouter à ma liste de souhaits"
 msgid "Save as a gift"
 msgstr "Enregistrer comme cadeau"
 
+#: gift_manager/templates/gift_manager/capture.html
+#: gift_manager/templates/gift_manager/public_lists/list_choice.html
+msgid "Add to a public list"
+msgstr "Ajouter à une liste publique"
+
 #: gift_manager/templates/gift_manager/confirm_delete.html
 #: gift_manager/templates/gift_manager/includes/delete_confirmation_modal.html
 #: gift_manager/templates/gift_manager/includes/detail_partial.html
@@ -4860,7 +4900,74 @@ msgstr ""
 msgid ""
 "Hiding the reservations also hides the contributions, but not the money that "
 "arrives on your account."
-msgstr "Masquer les réservations masque aussi les participations, mais pas l'argent qui arrive sur votre compte."
+msgstr ""
+"Masquer les réservations masque aussi les participations, mais pas l'argent "
+"qui arrive sur votre compte."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid "Managing a list together"
+msgstr "Gérer une liste à deux"
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"When you edit a list, choose one of your friends to manage it with you. They "
+"do everything you do except delete the list. They can leave the list at any "
+"time, and lose access to it if you are no longer friends."
+msgstr ""
+"En modifiant une liste, choisissez l'un de vos amis pour la gérer avec vous. "
+"Cette personne peut tout faire comme vous, sauf supprimer la liste. Elle "
+"peut quitter la liste à tout moment, et n'y a plus accès si vous n'êtes plus "
+"amis."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid "Filling the list"
+msgstr "Remplir la liste"
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"From your wishlist, copy a wish to a list. The copy is independent: a friend "
+"can still offer you the wish, so archive it if you only want one."
+msgstr ""
+"Depuis votre liste de souhaits, copiez un souhait dans une liste. La copie "
+"est indépendante : un ami peut encore vous offrir le souhait, archivez-le "
+"donc si vous n'en voulez qu'un."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"From the page of a shop, use the quick capture bookmarklet, then choose the "
+"list."
+msgstr ""
+"Depuis la page d'une boutique, utilisez le marque-page de capture rapide, "
+"puis choisissez la liste."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid "When a gift arrives"
+msgstr "Quand un cadeau arrive"
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"Say that you received it: it joins your received gifts with the name and the "
+"message of the guest, and a thank-you to send."
+msgstr ""
+"Indiquez que vous l'avez reçu : il rejoint vos cadeaux reçus avec le nom et "
+"le message de l'invité, et un remerciement à envoyer."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"When two people manage the list, the gift joins the received gifts of the "
+"one who says it arrived. Both see on the list whether the thank-you is sent."
+msgstr ""
+"Quand deux personnes gèrent la liste, le cadeau rejoint les cadeaux reçus de "
+"celle qui indique son arrivée. Toutes les deux voient sur la liste si le "
+"remerciement est envoyé."
+
+#: gift_manager/templates/gift_manager/help/topics/public-lists.html
+msgid ""
+"A guest who has an account can add what they offer to their gift plans, from "
+"their own page."
+msgstr ""
+"Un invité qui a un compte peut ajouter ce qu'il offre à ses projets de "
+"cadeaux, depuis sa page personnelle."
 
 #: gift_manager/templates/gift_manager/help/topics/public-lists.html
 msgid "Create a list, add the gifts, then open it and share its link."
@@ -4868,6 +4975,7 @@ msgstr ""
 "Créez une liste, ajoutez les cadeaux, puis ouvrez-la et partagez son lien."
 
 #: gift_manager/templates/gift_manager/help/topics/public-lists.html
+#: gift_manager/templates/gift_manager/public_lists/list_choice.html
 #: gift_manager/templates/gift_manager/public_lists/list_form.html
 #: gift_manager/templates/gift_manager/public_lists/list_index.html
 msgid "New list"
@@ -4886,11 +4994,11 @@ msgstr ""
 #: gift_manager/templates/gift_manager/help/topics/quick-capture.html
 msgid ""
 "Use it whenever you see something online: plan it for someone, add it to "
-"your wishlist, or keep it as a gift idea."
+"your wishlist or to a public list, or keep it as a gift idea."
 msgstr ""
 "Utilisez-le dès que vous repérez quelque chose en ligne : prévoyez-le pour "
-"quelqu'un, ajoutez-le à votre liste de souhaits ou gardez-le comme idée de "
-"cadeau."
+"quelqu'un, ajoutez-le à votre liste de souhaits ou à une liste publique, ou "
+"gardez-le comme idée de cadeau."
 
 #: gift_manager/templates/gift_manager/help/topics/quick-capture.html
 msgid "In your profile, open Preferences and find Save from a website."
@@ -7617,6 +7725,10 @@ msgstr "Supprimer le souhait"
 msgid "Edit wish"
 msgstr "Modifier le souhait"
 
+#: gift_manager/templates/gift_manager/includes/wish_item_partial.html
+msgid "Copy to a public list"
+msgstr "Copier dans une liste publique"
+
 #: gift_manager/templates/gift_manager/includes/wish_plan_form_partial.html
 msgid "Plan this gift"
 msgstr "Planifier ce cadeau"
@@ -8253,6 +8365,10 @@ msgid "I bought it"
 msgstr "C'est acheté"
 
 #: gift_manager/templates/gift_manager/public_lists/guest_page.html
+msgid "Add to my gift plans"
+msgstr "Ajouter à mes projets de cadeaux"
+
+#: gift_manager/templates/gift_manager/public_lists/guest_page.html
 msgid "You have no reservation in this list."
 msgstr "Vous n'avez aucune réservation dans cette liste."
 
@@ -8282,6 +8398,19 @@ msgstr "Ajouter à la liste"
 #: gift_manager/templates/gift_manager/public_lists/item_summary.html
 msgid "Pot: any amount"
 msgstr "Cagnotte : montant libre"
+
+#: gift_manager/templates/gift_manager/public_lists/list_choice.html
+msgid "Choose the list. You can change the gift before you add it."
+msgstr ""
+"Choisissez la liste. Vous pourrez modifier le cadeau avant de l'ajouter."
+
+#: gift_manager/templates/gift_manager/public_lists/list_choice.html
+msgid "You have no list in use: create one first."
+msgstr "Vous n'avez pas de liste en cours : créez-en une d'abord."
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Leave"
+msgstr "Quitter"
 
 #: gift_manager/templates/gift_manager/public_lists/list_detail.html
 msgid "Share the list"
@@ -8374,6 +8503,14 @@ msgid "received"
 msgstr "reçu"
 
 #: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "thank-you sent"
+msgstr "remerciement envoyé"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "thank-you to send"
+msgstr "remerciement à envoyer"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
 msgid "sent, according to the guest"
 msgstr "envoyé, selon l'invité"
 
@@ -8388,6 +8525,10 @@ msgstr "acheté"
 #: gift_manager/templates/gift_manager/public_lists/list_detail.html
 msgid "reserved"
 msgstr "réservé"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "See the received gift"
+msgstr "Voir le cadeau reçu"
 
 #: gift_manager/templates/gift_manager/public_lists/list_detail.html
 msgid "Not received yet"
@@ -8426,6 +8567,15 @@ msgid ""
 msgstr ""
 "« %(gift)s » quitte la liste. Les invités qui l'auraient réservé sont "
 "prévenus par email."
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid "Leave the list"
+msgstr "Quitter la liste"
+
+#: gift_manager/templates/gift_manager/public_lists/list_detail.html
+msgid ""
+"You will no longer manage this list. Only its organizer can add you again."
+msgstr "Vous ne gérerez plus cette liste. Seul son organisateur pourra vous ajouter de nouveau."
 
 #: gift_manager/templates/gift_manager/public_lists/list_detail.html
 msgid "Delete the list"
@@ -8490,6 +8640,11 @@ msgstr[1] "%(counter)s cadeaux"
 #: gift_manager/templates/gift_manager/public_lists/list_index.html
 msgid "No public list yet."
 msgstr "Aucune liste publique pour l'instant."
+
+#: gift_manager/templates/gift_manager/public_lists/managed_with.html
+#, python-format
+msgid "managed with %(other)s"
+msgstr "gérée avec %(other)s"
 
 #: gift_manager/templates/gift_manager/public_lists/reserve.html
 #, python-format
@@ -9947,6 +10102,10 @@ msgstr "{username} a été retiré de vos amis."
 #: gift_manager/views/public_lists.py
 msgid "List deleted."
 msgstr "Liste supprimée."
+
+#: gift_manager/views/public_lists.py
+msgid "You no longer manage this list."
+msgstr "Vous ne gérez plus cette liste."
 
 #: gift_manager/views/public_lists.py
 #, python-format

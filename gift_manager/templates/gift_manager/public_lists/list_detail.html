@@ -21,15 +21,22 @@
     <a href="{% url 'gift_manager:public_list_edit' public_list.list_id %}" class="btn btn-primary">
       <i class="fas fa-pen me-1" aria-hidden="true"></i>{% trans "Edit" %}
     </a>
+    {% if is_co_organizer %}
+    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#leaveListModal">
+      <i class="fas fa-right-from-bracket me-1" aria-hidden="true"></i>{% trans "Leave" %}
+    </button>
+    {% else %}
     <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteListModal">
       <i class="fas fa-trash me-1" aria-hidden="true"></i>{% trans "Delete" %}
     </button>
+    {% endif %}
   </div>
 </div>
 
 <p class="text-muted">
   {{ public_list.get_kind_display }}
   {% if public_list.event_date %}· {{ public_list.event_date|date:"DATE_FORMAT" }}{% endif %}
+  {% include "gift_manager/public_lists/managed_with.html" %}
 </p>
 
 <section class="card mb-4" aria-labelledby="share-title">
@@ -91,17 +98,22 @@
     <div class="fw-semibold text-break">{{ reservation.guest.name }}</div>
     <div class="small text-muted">
       {% if reservation.is_contribution %}{{ reservation.amount|format_price:public_list.currency }} · {{ reservation.reference }}{% else %}{{ reservation.quantity }}{% endif %} ·
-      {% if not reservation.confirmed_at %}{% trans "waiting for the guest to confirm" %}{% elif reservation.received %}{% trans "received" %}{% elif reservation.is_contribution and reservation.bought %}{% trans "sent, according to the guest" %}{% elif reservation.is_contribution %}{% trans "promised" %}{% elif reservation.bought %}{% trans "bought" %}{% else %}{% trans "reserved" %}{% endif %}
+      {% if not reservation.confirmed_at %}{% trans "waiting for the guest to confirm" %}{% elif reservation.received %}{% trans "received" %}{% if reservation.followed_gift %}, {% if reservation.followed_gift.thank_you_sent %}{% trans "thank-you sent" %}{% else %}{% trans "thank-you to send" %}{% endif %}{% endif %}{% elif reservation.is_contribution and reservation.bought %}{% trans "sent, according to the guest" %}{% elif reservation.is_contribution %}{% trans "promised" %}{% elif reservation.bought %}{% trans "bought" %}{% else %}{% trans "reserved" %}{% endif %}
     </div>
     {% if reservation.message and reservation.confirmed_at %}<p class="gift-plan-note mb-0 mt-1 text-break">{{ reservation.message|linebreaksbr }}</p>{% endif %}
-    {% if reservation.is_contribution and reservation.confirmed_at %}
+    {% if reservation.confirmed_at %}
     <div class="gift-plan-card-actions flex-wrap">
+      {% if reservation.followed_gift.recipient_user_id == user.pk %}
+      <a class="btn btn-sm btn-outline-secondary" href="{{ reservation.followed_gift.get_absolute_url }}"><i class="fas fa-box-open me-1" aria-hidden="true"></i>{% trans "See the received gift" %}<span class="visually-hidden">: {{ reservation.guest.name }}</span></a>
+      {% endif %}
+      {% if not reservation.followed_gift or reservation.followed_gift.recipient_user_id == user.pk and not reservation.is_answered %}
       <form method="post" action="{% url 'gift_manager:public_list_mark_received' public_list.list_id reservation.reservation_id %}">
         {% csrf_token %}
         <input type="hidden" name="received" value="{% if reservation.received %}0{% else %}1{% endif %}">
         <button type="submit" class="btn btn-sm btn-outline-secondary">{% if reservation.received %}{% trans "Not received yet" %}{% else %}<i class="fas fa-check me-1" aria-hidden="true"></i>{% trans "I received it" %}{% endif %}<span class="visually-hidden">: {{ reservation.guest.name }}</span></button>
       </form>
-      {% if not reservation.received %}
+      {% endif %}
+      {% if reservation.is_contribution and not reservation.received %}
       <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancel-{{ reservation.reservation_id }}">{% trans "Cancel the contribution" %}<span class="visually-hidden">: {{ reservation.guest.name }}</span></button>
       {% endif %}
     </div>
@@ -152,10 +164,17 @@
 {% endwith %}
 {% endif %}
 {% endfor %}
+{% if is_co_organizer %}
+{% url 'gift_manager:public_list_leave' public_list.list_id as leave_url %}
+{% trans "Leave the list" as leave_title %}
+{% trans "You will no longer manage this list. Only its organizer can add you again." as leave_text %}
+{% include "gift_manager/public_lists/confirm_modal.html" with id="leaveListModal" url=leave_url title=leave_title text=leave_text button_class="btn-danger" %}
+{% else %}
 {% url 'gift_manager:public_list_delete' public_list.list_id as delete_url %}
 {% trans "Delete the list" as delete_title %}
 {% trans "The gifts, the reservations and the pages of the guests are deleted, and the guests are not told. To only stop the reservations, close the list instead." as delete_text %}
 {% include "gift_manager/public_lists/confirm_modal.html" with id="deleteListModal" url=delete_url title=delete_title text=delete_text button_class="btn-danger" %}
+{% endif %}
 {% if public_list.is_open %}
 {% url 'gift_manager:public_list_regenerate_link' public_list.list_id as regenerate_url %}
 {% trans "Change the link" as regenerate_title %}

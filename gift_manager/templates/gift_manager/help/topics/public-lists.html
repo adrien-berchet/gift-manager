@@ -36,6 +36,28 @@
 </section>
 
 <section>
+  <h2>{% trans "Managing a list together" %}</h2>
+  <p>{% trans "When you edit a list, choose one of your friends to manage it with you. They do everything you do except delete the list. They can leave the list at any time, and lose access to it if you are no longer friends." %}</p>
+</section>
+
+<section>
+  <h2>{% trans "Filling the list" %}</h2>
+  <ul>
+    <li>{% trans "From your wishlist, copy a wish to a list. The copy is independent: a friend can still offer you the wish, so archive it if you only want one." %}</li>
+    <li>{% trans "From the page of a shop, use the quick capture bookmarklet, then choose the list." %}</li>
+  </ul>
+</section>
+
+<section>
+  <h2>{% trans "When a gift arrives" %}</h2>
+  <ul>
+    <li>{% trans "Say that you received it: it joins your received gifts with the name and the message of the guest, and a thank-you to send." %}</li>
+    <li>{% trans "When two people manage the list, the gift joins the received gifts of the one who says it arrived. Both see on the list whether the thank-you is sent." %}</li>
+    <li>{% trans "A guest who has an account can add what they offer to their gift plans, from their own page." %}</li>
+  </ul>
+</section>
+
+<section>
   <h2>{% trans "How to start" %}</h2>
   <p>{% trans "Create a list, add the gifts, then open it and share its link." %}</p>
   <p><a href="{% url 'gift_manager:public_list_create' %}">{% trans "New list" %}</a></p>

@@ -129,7 +129,7 @@ class TestCaptureView:
         next_url = parse_qs(urlsplit(response["Location"]).query)["next"][0]
         assert parse_qs(urlsplit(next_url).query)["title"] == ["Red scarf"]
 
-    def test_shows_the_product_and_the_three_targets(self, authenticated_client, url):
+    def test_shows_the_product_and_its_targets(self, authenticated_client, url):
         response = authenticated_client.get(url, PRODUCT)
         content = response.content.decode()
 
@@ -148,7 +148,13 @@ class TestCaptureView:
             "new_gift-url": ["https://shop.example/scarf?ref=1"],
             "new_gift-price": ["24.50"],
         }
-        for name in ("wish", "plan", "gift"):
+        assert parse_qs(urlsplit(targets["public_list"]).query) == {
+            "title": ["Red scarf"],
+            "url": ["https://shop.example/scarf?ref=1"],
+            "price": ["24.50"],
+            "description": ["A warm scarf"],
+        }
+        for name in ("wish", "plan", "gift", "public_list"):
             assert f'data-capture-target="{name}"' in content
 
     def test_price_in_another_currency_is_left_out(self, authenticated_client, url):

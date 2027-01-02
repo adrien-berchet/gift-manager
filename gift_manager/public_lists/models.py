@@ -26,6 +26,7 @@ from django.utils.translation import pgettext_lazy
 
 from gift_manager.email_encoding import decode_email
 from gift_manager.email_encoding import encode_email
+from gift_manager.models import ReceivedGift
 from gift_manager.models import WishPriority
 from gift_manager.name_ordering import by_name
 from gift_manager.validators import validate_http_url
@@ -88,6 +89,15 @@ class PublicList(models.Model):
     organizer = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="public_lists"
     )
+    # A friend who manages the list too: only the organizer deletes it and chooses them
+    co_organizer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        verbose_name=gettext_lazy("Managed with"),
+    )
     kind = models.CharField(
         gettext_lazy("Occasion"), max_length=20, choices=Kind.choices, default=Kind.BIRTH
     )
@@ -130,6 +140,10 @@ class PublicList(models.Model):
     account_holder = _decoded("encoded_account_holder")
     payment_url = _decoded("encoded_payment_url")
 
+    def is_managed_by(self, user) -> bool:
+        # An anonymous visitor has no key, like a missing co-organizer
+        return user.is_authenticated and user.pk in (self.organizer_id, self.co_organizer_id)
+
     @property
     def grouped_iban(self) -> str:
         """Return the IBAN as banks print it, in groups of four characters."""
@@ -153,7 +167,7 @@ class PublicList(models.Model):
 
     @property
     def hides_reservations(self) -> bool:
-        """Return whether the organizer asked not to see the reservations for now."""
+        """Return whether the organizers asked not to see the reservations for now."""
         if not self.surprise or self.is_closed:
             return False
         return self.surprise_until is None or timezone.localdate() < self.surprise_until
@@ -181,10 +195,11 @@ class PublicListReservationQuerySet(models.QuerySet):
     def ongoing(self) -> models.QuerySet:
         """Return the confirmed ones that the guest changes instead of making another one.
 
-        Once its money is sent, a contribution stays as it is and the guest can add another one.
+        Once its money is sent, or the gift received, a reservation stays as it is and the guest
+        can add another one.
         """
-        return self.filter(confirmed_at__isnull=False).filter(
-            Q(amount__isnull=True) | Q(bought=False, received=False)
+        return self.filter(confirmed_at__isnull=False, received=False).filter(
+            Q(amount__isnull=True) | Q(bought=False)
         )
 
 
@@ -345,8 +360,12 @@ class PublicListReservation(models.Model):
     confirmed_at = models.DateTimeField(null=True, blank=True)
     # The guest says that the gift is bought, or that the money is sent
     bought = models.BooleanField(default=False)
-    # The organizer says that the money of a contribution arrived
+    # The organizer says that the gift, or the money of a contribution, arrived
     received = models.BooleanField(default=False)
+    # Its entry in the private log of the organizer who received it, unless they deleted it
+    received_gift = models.OneToOneField(
+        ReceivedGift, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     objects = PublicListReservationQuerySet.as_manager()
@@ -376,9 +395,24 @@ class PublicListReservation(models.Model):
         return self.amount is not None
 
     @property
-    def is_paid(self) -> bool:
-        """Return whether the money of a contribution is on its way, or arrived."""
-        return self.is_contribution and (self.bought or self.received)
+    def is_final(self) -> bool:
+        """Return whether the guest can no longer change it: it arrived, or its money is sent."""
+        return self.received or (self.is_contribution and self.bought)
+
+    @property
+    def followed_gift(self) -> ReceivedGift | None:
+        """Return its log entry, private again once its owner no longer manages the list."""
+        gift, public_list = self.received_gift, self.item.public_list
+        managers = (public_list.organizer_id, public_list.co_organizer_id)
+        return gift if gift is not None and gift.recipient_user_id in managers else None
+
+    @property
+    def is_answered(self) -> bool:
+        """Return whether the log entry of the gift holds a thank-you or a reaction."""
+        gift = self.followed_gift
+        return gift is not None and (
+            gift.thank_you_sent or gift.reaction_rating is not None or bool(gift.reaction_note)
+        )
 
     @property
     def reference(self) -> str:

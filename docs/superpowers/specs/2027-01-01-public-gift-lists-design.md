@@ -35,7 +35,7 @@ gift, and a guest must never have to create an account.
 
 1. **Reserve** (described below).
 2. **Contribute** (described below): bank details or a payment link, promised and received amounts.
-3. **Connect**: a list managed by two people, received gifts and thank-yous, copied wishes, quick
+3. **Connect** (described below): a list managed by two people, received gifts and thank-yous, copied wishes, quick
    capture, gift plans of guests who have an account.
 4. **Complete**: photos, QR code, one reminder to the guests who did not buy yet.
 
@@ -52,9 +52,6 @@ gift, and a guest must never have to create an account.
 - `PublicListReservation`: guest, item, quantity, message, end of the hold, confirmation date,
   bought. A cancelled reservation is deleted.
 - `PublicListEmail`: one row per email of the last day, to limit them.
-
-The list has one organizer for now. Sharing rights come with the slice that lets two people manage
-a list.
 
 ### Reserving
 
@@ -121,3 +118,42 @@ was reserved.
 - With the surprise on, the organizer sees and does nothing about contributions. Guests only see the
   promised sum.
 - The payment details stay on the page of a guest who still has to pay after the list is closed.
+
+## Slice 3
+
+### A list managed by two people
+
+- The organizer chooses one of their friends (`PublicList.co_organizer`). Both do the same things,
+  except that only the organizer chooses the other one and deletes the list. The co-organizer can
+  leave. Ending the friendship ends the sharing, like for the other objects.
+- The levels of the existing sharing (viewer, editor, owner) are not used: a list that is
+  managed by two people needs a single right, and guests already see the list by its link.
+- The surprise is a setting of the list: it hides the reservations from both.
+
+### Received gifts and thank-yous
+
+- Both kinds of reservations can be marked as received. It adds an entry to the received gifts of
+  the organizer who says so, with the name and message of the guest, and the title of the list as
+  the occasion. Received gifts are private to one account, so the entry is not duplicated.
+- The list shows to both organizers whether the thank-you is sent.
+- Taking the reception back deletes the entry. Only its owner can, and not once it holds a
+  thank-you or a reaction, which would be lost.
+- When its owner no longer manages the list, the entry stays in their log but the list no longer
+  tells anything about it, nor changes it.
+- The guest can no longer change nor cancel what was received, and is not told about later changes
+  of that gift.
+
+### Filling a list
+
+- A wish and a captured product open the form of a new gift, prefilled. The page that chooses the
+  list is skipped when there is only one, and leads to a new list when there is none.
+- The copy of a wish is independent. The application cannot warn that a friend already claimed the
+  wish, since its owner must never know it.
+- A price is only copied when the list is in the currency of the user.
+
+### Gift plans of the guests
+
+- On their own page, guests who are logged in open the form of a new gift plan, prefilled with the
+  gift, the amount and the date of the list. The plan is theirs and does not follow the reservation.
+- The recipient is filled in when the organizer is one of their contacts or friends. Otherwise it
+  stays empty: the link of a list must not tell whose account it belongs to.
