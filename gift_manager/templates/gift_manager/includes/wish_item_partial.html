@@ -100,5 +100,10 @@
            title="{% trans 'Edit wish' %}">
             <i class="fas fa-pen" aria-hidden="true"></i>
         </a>
+        {% if not wish.is_archived and not wish.receipt.received_gift %}
+        <a href="{% url 'gift_manager:public_list_choose' %}?wish={{ wish.wish_id }}" class="btn btn-sm btn-outline-secondary">
+            <i class="fas fa-clipboard-list me-1" aria-hidden="true"></i>{% trans "Copy to a public list" %}
+        </a>
+        {% endif %}
     </div>
 </article>

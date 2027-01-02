@@ -11,11 +11,14 @@ from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext
 from django.utils.translation import ngettext
 
 from gift_manager.email_encoding import encode_email
+from gift_manager.models import Person
+from gift_manager.models import ReceivedGift
 from gift_manager.public_lists.models import PublicList
 from gift_manager.public_lists.models import PublicListEmail
 from gift_manager.public_lists.models import PublicListGuest
@@ -23,6 +26,7 @@ from gift_manager.public_lists.models import PublicListItem
 from gift_manager.public_lists.models import PublicListReservation
 from gift_manager.public_lists.models import new_token
 from gift_manager.public_lists.models import private_digest
+from gift_manager.services import PermissionService
 from gift_manager.templatetags.custom_filters import format_price
 
 if TYPE_CHECKING:
@@ -50,9 +54,17 @@ class PublicListError(Exception):
 # ---------------------------------------------------------------------------
 
 
-def organized_by(user: User) -> QuerySet[PublicList]:
-    """Return the lists the user organizes; the only way organizer pages look a list up."""
-    return PublicList.objects.filter(organizer=user)
+def managed_by(user: User) -> QuerySet[PublicList]:
+    """Return the lists the user organizes, alone or not; the way organizer pages find a list."""
+    return PublicList.objects.filter(Q(organizer=user) | Q(co_organizer=user))
+
+
+def stop_sharing_after_unfriending(user: User, former_friend: User) -> None:
+    """Former friends no longer manage the lists of each other."""
+    PublicList.objects.filter(
+        Q(organizer=user, co_organizer=former_friend)
+        | Q(organizer=former_friend, co_organizer=user)
+    ).update(co_organizer=None)
 
 
 def open_list(public_list: PublicList) -> None:
@@ -96,10 +108,73 @@ def remove_item(item: PublicListItem) -> None:
             item.delete()
 
 
+def offer_title(reservation: PublicListReservation) -> str:
+    """Return the gift and how much of it a guest offers, as a title outside of the list."""
+    title = reservation.item.title
+    if reservation.is_contribution:
+        return gettext("%(gift)s (contribution of %(amount)s)") % {
+            "gift": title,
+            "amount": format_price(reservation.amount, reservation.item.public_list.currency),
+        }
+    return f"{title} ({reservation.quantity})" if reservation.quantity > 1 else title
+
+
+def receive(reservation: PublicListReservation, user: User) -> None:
+    """Record that a gift or its money arrived, and add it to the received gifts of ``user``.
+
+    The thank-you is then followed there, like for any other received gift.
+    """
+    with transaction.atomic():
+        reservation = _lock_for_organizer(reservation)
+        if reservation.received:
+            return
+        item = reservation.item
+        occasion_length = ReceivedGift._meta.get_field("occasion_text").max_length  # noqa: SLF001
+        reservation.received = True
+        reservation.received_gift = ReceivedGift.objects.create(
+            recipient_user=user,
+            title=offer_title(reservation),
+            description=item.description,
+            # An example is not what the guest bought
+            url="" if item.link_is_example else item.url,
+            occasion_text=item.public_list.title[:occasion_length],
+            giver_label=reservation.guest.name,
+            giver_note=reservation.message,
+        )
+        reservation.save(update_fields=["received", "received_gift"])
+
+
+def undo_receive(reservation: PublicListReservation, user: User) -> None:
+    """Take a reception back, with its entry in the received gifts of ``user``.
+
+    Refused when it would lose a thank-you or a reaction, or change the log of the other organizer.
+    """
+    with transaction.atomic():
+        reservation = _lock_for_organizer(reservation)
+        gift = reservation.followed_gift
+        if gift is not None and gift.recipient_user_id != user.pk:
+            raise PublicListError(
+                gettext("This gift is in the received gifts of the other organizer.")
+            )
+        if reservation.is_answered:
+            raise PublicListError(
+                gettext("This gift already has a thank-you or a reaction in the received gifts.")
+            )
+        reservation.received = False
+        reservation.received_gift = None
+        reservation.save(update_fields=["received", "received_gift"])
+        if gift is not None:
+            gift.delete()
+
+
+def _lock_for_organizer(reservation: PublicListReservation) -> PublicListReservation:
+    return PublicListReservation.objects.select_for_update().get(pk=reservation.pk)
+
+
 def cancel_promise(reservation: PublicListReservation) -> None:
     """Cancel a contribution whose money never arrived."""
     with transaction.atomic():
-        reservation = PublicListReservation.objects.select_for_update().get(pk=reservation.pk)
+        reservation = _lock_for_organizer(reservation)
         if reservation.received:
             raise PublicListError(gettext("You already received this contribution."))
         reservation.delete()
@@ -293,10 +368,14 @@ def confirm(guest: PublicListGuest, *, name: str) -> list[PublicListItem]:
 
 
 def _lock_reservation(reservation: PublicListReservation) -> None:
-    """Lock and refresh a reservation that its guest changes; the money already sent is final."""
+    """Lock and refresh a reservation that its guest changes, unless it is final."""
     reservation.refresh_from_db(from_queryset=PublicListReservation.objects.select_for_update())
-    if reservation.is_paid:
-        raise PublicListError(gettext("This contribution is already paid."))
+    if reservation.is_final:
+        raise PublicListError(
+            gettext("This contribution is already paid.")
+            if reservation.is_contribution
+            else gettext("The organizer already received this gift.")
+        )
 
 
 def change_offer(reservation: PublicListReservation, value: int | Decimal) -> None:
@@ -318,6 +397,24 @@ def cancel(reservation: PublicListReservation) -> None:
     with transaction.atomic():
         _lock_reservation(reservation)
         reservation.delete()
+
+
+def plan_recipient(user: User, public_list: PublicList) -> dict[str, str]:
+    """Return the fields that name the organizer in a new gift plan of ``user``.
+
+    They stay empty when the organizer is neither a contact nor a friend: the link of a list must
+    not tell whose account it belongs to.
+    """
+    organizer = public_list.organizer
+    contact = Person.objects.accessible_by(user).filter(account=organizer).first()
+    if contact is not None:
+        return {"recipient": f"person:{contact.person_id}"}
+    if PermissionService.users_are_friends(user, organizer):
+        return {
+            "new_person-first_name": organizer.first_name or organizer.username,
+            "new_person-family_name": organizer.last_name,
+        }
+    return {}
 
 
 def erase_old_addresses() -> None:

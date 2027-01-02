@@ -19,6 +19,7 @@
       {% include "gift_manager/includes/forms/field.html" with field=form.event_date %}
       {% include "gift_manager/includes/forms/field.html" with field=form.welcome_text %}
       {% include "gift_manager/includes/forms/field.html" with field=form.delivery_address %}
+      {% if form.co_organizer %}{% include "gift_manager/includes/forms/field.html" with field=form.co_organizer %}{% endif %}
       <fieldset class="mb-3">
         <legend class="h5">{% trans "Contributions of the guests" %}</legend>
         <p class="form-text mt-0">{% trans "Fill in an account, a payment link or both, then choose the gifts that take contributions. The money goes straight to you: Gift Manager only shows these details to the guests who confirmed their email address." %}</p>

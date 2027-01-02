@@ -109,7 +109,8 @@ def tell_item_changed(item: PublicListItem, build_absolute_uri: Callable[[str], 
     These emails are not limited: they only go to confirmed guests, and a stranger who used the
     limits up must not keep them from leaving.
     """
-    reservations = item.reservations.filter(confirmed_at__isnull=False).exclude(
+    # Nothing changes for a gift that already arrived
+    reservations = item.reservations.filter(confirmed_at__isnull=False, received=False).exclude(
         guest__email_address=""
     )
     # One email for each guest, even if they contributed twice

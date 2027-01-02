@@ -115,15 +115,16 @@ def clean_capture(params, user_currency: str) -> Capture:
     )
 
 
-def _with_query(url: str, values: dict[str, str]) -> str:
+def with_query(url: str, values: dict[str, object]) -> str:
+    """Return ``url`` with the values that are not empty in its query string."""
     query = urlencode({name: value for name, value in values.items() if value})
     return f"{url}?{query}" if query else url
 
 
 def target_urls(capture: Capture) -> dict[str, str]:
-    """Return the creation pages of a wish, a gift plan and a gift, prefilled with ``capture``."""
+    """Return the creation pages of each kind of object, prefilled with ``capture``."""
     return {
-        "wish": _with_query(
+        "wish": with_query(
             reverse("gift_manager:wish_create"),
             {
                 "title": capture.title,
@@ -132,7 +133,7 @@ def target_urls(capture: Capture) -> dict[str, str]:
                 "notes": capture.notes,
             },
         ),
-        "plan": _with_query(
+        "plan": with_query(
             reverse("gift_manager:relation_create"),
             {
                 "new_gift-name": capture.title,
@@ -140,9 +141,18 @@ def target_urls(capture: Capture) -> dict[str, str]:
                 "new_gift-price": capture.price_text,
             },
         ),
-        "gift": _with_query(
+        "gift": with_query(
             reverse("gift_manager:gift_create"),
             {"name": capture.title, "url": capture.url, "price": capture.price_text},
+        ),
+        "public_list": with_query(
+            reverse("gift_manager:public_list_choose"),
+            {
+                "title": capture.title,
+                "url": capture.url,
+                "price": capture.price_text,
+                "description": capture.notes,
+            },
         ),
     }
 

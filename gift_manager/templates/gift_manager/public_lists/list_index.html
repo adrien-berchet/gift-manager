@@ -28,6 +28,7 @@
         {{ public_list.get_kind_display }}
         {% if public_list.event_date %}· {{ public_list.event_date|date:"DATE_FORMAT" }}{% endif %}
         · {% blocktrans count counter=public_list.item_count %}{{ counter }} gift{% plural %}{{ counter }} gifts{% endblocktrans %}
+        {% include "gift_manager/public_lists/managed_with.html" %}
       </span>
     </span>
     {% include "gift_manager/public_lists/status_badge.html" %}

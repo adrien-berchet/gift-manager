@@ -156,8 +156,10 @@
   emailed. A closed exchange keeps its pairings for the next exchange's "no repeat" rule; its
   personal pages show other pairings only when the organizer revealed them at closing.
 - Public gift lists: `gift_manager/public_lists/` holds its own models, the business rules
-  (`service.py`) and the emails (`emails.py`). Like an exchange, a list belongs to its organizer
-  only: views look it up through `service.organized_by(request.user)` (404 otherwise). Guests have
+  (`service.py`) and the emails (`emails.py`). A list is managed by its
+  organizer and optionally one friend (`co_organizer`): views look it up through
+  `service.managed_by(request.user)` (404 otherwise). Receiving a reservation creates a
+  `ReceivedGift` for the organizer who says so, where the thank-you is followed. Guests have
   no account; two kinds of secret links open standalone pages (`views.public_lists`): the list,
   which says what is taken but never by whom, and the personal page of a guest. What is left of an
   item is computed from its reservations (`PublicListReservation.objects.holding()`: confirmed, or

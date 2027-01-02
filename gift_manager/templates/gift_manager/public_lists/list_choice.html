@@ -1,0 +1,28 @@
+{% extends "gift_manager/base.html" %}
+
+{% load i18n %}
+
+{% block title %}Gift Manager - {% trans "Add to a public list" %}{% endblock %}
+
+{% block content %}
+<div class="container form-page-container">
+  <div class="form-page-header mb-4">
+    <h1>{% trans "Add to a public list" %}</h1>
+    <p class="text-muted mb-0">{% if lists %}{% trans "Choose the list. You can change the gift before you add it." %}{% else %}{% trans "You have no list in use: create one first." %}{% endif %}</p>
+  </div>
+
+  {% if lists %}
+  <div class="list-group mb-3">
+    {% for public_list in lists %}
+    <a href="{% url 'gift_manager:public_list_item_add' public_list.list_id %}?{{ product }}" class="list-group-item list-group-item-action d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span class="fw-semibold text-break">{{ public_list.title }}</span>
+      {% include "gift_manager/public_lists/status_badge.html" %}
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <a href="{% url 'gift_manager:public_list_create' %}?{{ product }}" class="btn {% if lists %}btn-outline-primary{% else %}btn-primary{% endif %}">
+    <i class="fas fa-plus me-2" aria-hidden="true"></i>{% trans "New list" %}
+  </a>
+</div>
+{% endblock %}

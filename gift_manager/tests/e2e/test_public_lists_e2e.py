@@ -5,15 +5,19 @@ import re
 from pathlib import Path
 
 import pytest
+from django.contrib.auth.models import User
 from django.core import mail
 from django.urls import reverse
 from playwright.sync_api import Browser
 from playwright.sync_api import Page
 from playwright.sync_api import expect
 
+from gift_manager.public_lists.models import PublicListItem
 from gift_manager.public_lists.models import PublicListReservation
 from gift_manager.tests.e2e.test_secret_santa_e2e import login_as
 from gift_manager.tests.e2e.test_secret_santa_e2e import open_page
+from gift_manager.tests.factories import PublicListReservationFactory
+from gift_manager.tests.factories import WishFactory
 
 # Set to a directory to keep screenshots of the pages for a visual check
 SCREENSHOT_DIR = os.environ.get("PUBLIC_LISTS_SCREENSHOTS")
@@ -121,7 +125,7 @@ def test_create_share_reserve_and_confirm(
         # The organizer follows what is reserved
         page.reload(wait_until="domcontentloaded")
         expect(page.get_by_text("4 reserved out of 5")).to_be_visible()
-        expect(page.get_by_text("Grandma Jeanne")).to_have_count(2)
+        expect(page.get_by_text("Grandma Jeanne", exact=True)).to_have_count(2)
         check_layout(page, "organizer")
         page.set_viewport_size({"width": 360, "height": 780})
         check_layout(page, "organizer-phone")
@@ -210,3 +214,87 @@ def test_contribute_by_bank_transfer(
     finally:
         organizer_context.close()
         phone_context.close()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_two_organizers_fill_a_list_and_receive_a_gift(
+    browser: Browser, browser_context_args, live_server, seed_data_e2e
+):
+    alice, bob = (User.objects.get(username=name) for name in ("alice", "bob"))
+    alice.profile.friends.add(bob.profile)
+    WishFactory(wisher=bob, title="Baby sling", notes="Organic cotton", url="https://shop.example")
+    alice_context = browser.new_context(**browser_context_args)
+    bob_context = browser.new_context(
+        **{**browser_context_args, "viewport": {"width": 360, "height": 780}}
+    )
+    try:
+        # Alice creates a list that Bob manages too
+        page = alice_context.new_page()
+        login_as(page, live_server.url, "alice")
+        open_page(page, f"{live_server.url}{reverse('gift_manager:public_list_create')}")
+        page.fill('input[name="title"]', "Baby Zoe")
+        page.select_option('select[name="co_organizer"]', value=str(bob.pk))
+        check_layout(page, "shared-list-form")
+        page.get_by_role("button", name="Create").click()
+        page.get_by_role("button", name="Open the list").click()
+        check_layout(page, "two-organizers")
+
+        # Bob copies one of his wishes to it, on his phone
+        phone = bob_context.new_page()
+        login_as(phone, live_server.url, "bob")
+        open_page(phone, f"{live_server.url}{reverse('gift_manager:wishlist_list')}")
+        check_layout(phone, "wishlist")
+        card = phone.locator(".wish-card").filter(has_text="Baby sling")
+        card.get_by_role("link", name="Copy to a public list").click()
+        expect(phone.locator('input[name="title"]')).to_have_value("Baby sling")
+        check_layout(phone, "copied-wish")
+        phone.get_by_role("button", name="Add to the list").click()
+        expect(phone.get_by_role("heading", name="Baby sling")).to_be_visible()
+
+        # Once the gift arrived, Bob finds it in his received gifts and thanks for it
+        PublicListReservationFactory(
+            item=PublicListItem.objects.get(), guest__name="Grandma Jeanne", message="Welcome!"
+        )
+        phone.reload(wait_until="domcontentloaded")
+        phone.get_by_role("button", name="I received it").click()
+        expect(phone.get_by_text("received, thank-you to send")).to_be_visible()
+        check_layout(phone, "received-phone")
+        open_page(phone, f"{live_server.url}{reverse('gift_manager:received_gift_list')}")
+        gift = phone.locator(".received-gift-item").filter(has_text="Grandma Jeanne")
+        check_layout(phone, "received-gifts")
+        gift.get_by_role("button", name="Thank-you pending").click()
+        expect(gift.get_by_role("button", name="Thank-you pending")).to_have_count(0)
+
+        # Alice sees it on the list
+        page.reload(wait_until="domcontentloaded")
+        expect(page.get_by_text("received, thank-you sent")).to_be_visible()
+        expect(page.get_by_role("button", name="Not received yet")).to_have_count(0)
+        check_layout(page, "thanked")
+    finally:
+        alice_context.close()
+        bob_context.close()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.frontend
+@pytest.mark.e2e
+def test_guest_with_an_account_plans_what_they_offer(
+    browser: Browser, browser_context_args, live_server, seed_data_e2e
+):
+    reservation = PublicListReservationFactory(item__title="Bodysuits")
+    context = browser.new_context(
+        **{**browser_context_args, "viewport": {"width": 360, "height": 780}}
+    )
+    try:
+        page = context.new_page()
+        login_as(page, live_server.url, "alice")
+        guest_page = reverse("gift_manager:public_list_guest", args=[reservation.guest.token])
+        page.goto(f"{live_server.url}{guest_page}", wait_until="domcontentloaded")
+        check_layout(page, "guest-with-account")
+        page.get_by_role("link", name="Add to my gift plans").click()
+        expect(page.get_by_role("combobox", name="Which gift?")).to_have_value("Bodysuits")
+        check_layout(page, "filled-plan")
+    finally:
+        context.close()

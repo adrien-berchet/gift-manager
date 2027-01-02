@@ -51,6 +51,7 @@ from gift_manager.models import Person
 from gift_manager.models import PersonGroup
 from gift_manager.models import Profile
 from gift_manager.models import Relation
+from gift_manager.public_lists.service import stop_sharing_after_unfriending
 from gift_manager.services import PermissionService
 from gift_manager.suggestions import tastes
 from gift_manager.suggestions.ai.client import get_ai_client
@@ -577,6 +578,7 @@ class RemoveFriendView(LoginRequiredMixin, View):
             self._cleanup_former_friend_permissions(request.user, friend)
             remove_links_after_unfriending(request.user, friend)
             release_claims_after_unfriending(request.user, friend)
+            stop_sharing_after_unfriending(request.user, friend)
 
         messages.success(
             request,
